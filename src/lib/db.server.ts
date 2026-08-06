@@ -1,20 +1,56 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { getRequest } from "@tanstack/react-start/server";
 
 import type { Database } from "@/integrations/supabase/types";
 
 let cached: SupabaseClient<Database> | undefined;
 
+function bearerToken(): string | null {
+  try {
+    const header = getRequest()?.headers?.get("authorization");
+    if (!header?.startsWith("Bearer ")) return null;
+    const token = header.slice(7).trim();
+    return token.split(".").length === 3 ? token : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Service-role client. Every table in this app is locked to service_role only,
- * so all reads and writes flow through server functions that scope by closet id.
+ * Database client for server functions.
+ *
+ * Preferred: the service-role client (Lovable-hosted, where the key is injected).
+ * Fallback: when no service-role key exists — e.g. a Vercel deploy, where the
+ * key is not available — act as the signed-in user with the request's bearer
+ * token. Owner-scoped RLS then does the same job the closet scoping does.
  */
 export function getAdmin(): SupabaseClient<Database> {
-  if (cached) return cached;
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_SERVICE_ROLE_KEY"];
-  if (!url || !key) throw new Error("Backend credentials are not configured");
-  cached = createClient<Database>(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
+  if (!url) throw new Error("Backend credentials are not configured");
+
+  if (key) {
+    if (cached) return cached;
+    cached = createClient<Database>(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    return cached;
+  }
+
+  const publishable = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  const token = bearerToken();
+  if (!publishable) throw new Error("Backend credentials are not configured");
+  if (!token) throw new Error("Please sign in to continue");
+
+  return createClient<Database>(url, publishable, {
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init) => {
+        const headers = new Headers(init?.headers);
+        headers.set("apikey", publishable);
+        headers.set("Authorization", `Bearer ${token}`);
+        return fetch(input, { ...init, headers });
+      },
+    },
   });
-  return cached;
 }

@@ -78,6 +78,17 @@ Optional, only if you use those engines:
 Never add `SUPABASE_SERVICE_ROLE_KEY` or any secret with a `VITE_` prefix — `VITE_*`
 values are shipped to the browser.
 
+### Why data appears empty on Vercel
+
+On Lovable hosting the server uses the admin (service-role) key. That key is not available
+outside Lovable, so on Vercel the server functions fall back to acting **as the signed-in
+user** with their access token and rely on row-level security. Two consequences:
+
+- `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` **must** be set in Vercel, otherwise every
+  read fails with "Backend credentials are not configured".
+- Anonymous (signed-out) closets do not work on Vercel — sign in first, then your wardrobe,
+  looks, profile and try-on results load normally.
+
 **Google OAuth values are not environment variables.** The Google **Client ID** and
 **Client Secret** are pasted into Lovable → **Cloud → Users → Authentication Settings →
 Google**, not into Vercel. The only Google-related thing you configure outside Lovable is
