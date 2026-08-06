@@ -221,6 +221,11 @@ export const checkIsAdmin = createServerFn({ method: "GET" }).handler(async () =
   return { isAdmin: await viewerIsAdmin() };
 });
 
+export const getAdminUsage = createServerFn({ method: "GET" }).handler(async () => {
+  const { loadUsageStats } = await import("./admin.server");
+  return loadUsageStats();
+});
+
 export const getFeedbackList = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z

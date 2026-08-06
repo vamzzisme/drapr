@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { ImageField } from "@/components/atelier/image-field";
 import { GeneratingCanvas } from "@/components/atelier/generating-canvas";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { pretty, settingsQuery, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import {
   addBodyShot,
@@ -57,6 +58,7 @@ const ENGINE_LABELS: Record<string, string> = {
   mock: "Studio Mock",
   hf_spaces: "Hugging Face Spaces",
   openai_byok: "OpenAI (your key)",
+  gemini_byok: "Gemini (your key)",
 };
 
 function TryOnPage() {
@@ -74,10 +76,21 @@ function TryOnPage() {
   const [photoDraft, setPhotoDraft] = useState<string | null>(null);
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
   const [selectedGarment, setSelectedGarment] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ src: string; name: string } | null>(null);
+  /** Set when the user has been warned this pair was already rendered. */
+  const [confirmedPair, setConfirmedPair] = useState<string | null>(null);
 
   const bodyPhotos = wardrobe.data?.bodyPhotos ?? [];
   const garments = wardrobe.data?.garments ?? [];
   const activePhoto = selectedPhoto ?? bodyPhotos.find((p) => p.is_primary)?.id ?? bodyPhotos[0]?.id ?? null;
+
+  const pairKey = activePhoto && selectedGarment ? `${activePhoto}::${selectedGarment}` : null;
+  const existingRender = (jobs.data ?? []).find(
+    (job) =>
+      job.status === "succeeded" &&
+      job.body_photo_id === activePhoto &&
+      job.garment_id === selectedGarment,
+  );
 
   const invalidateWardrobe = () => queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
   const invalidateJobs = () => queryClient.invalidateQueries({ queryKey: ["tryon-jobs"] });
@@ -125,6 +138,18 @@ function TryOnPage() {
       toast.error(error.message);
     },
   });
+
+  /** Warns once before re-rendering a pair that already has a result. */
+  function handleRun() {
+    if (existingRender && confirmedPair !== pairKey) {
+      setConfirmedPair(pairKey);
+      toast.info("You've already tried this piece on with this photo", {
+        description: "Scroll to results to view it, or press Run try-on again to re-render.",
+      });
+      return;
+    }
+    run.mutate();
+  }
 
   const dropJob = useMutation({
     mutationFn: (id: string) => removeTryOn({ data: { id } }),
@@ -265,15 +290,21 @@ function TryOnPage() {
           )}
 
           <button
-            onClick={() => run.mutate()}
+            onClick={handleRun}
             disabled={run.isPending || !activePhoto || !selectedGarment}
             className="micro mt-8 inline-flex w-full items-center justify-center gap-2 bg-foreground px-8 py-4 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:w-auto"
           >
             <Sparkles className="h-4 w-4" />
-            {run.isPending ? "Rendering the fit…" : "Run try-on"}
+            {run.isPending
+              ? "Rendering the fit…"
+              : existingRender
+                ? "Re-run try-on"
+                : "Run try-on"}
           </button>
           <p className="micro mt-3 text-muted-foreground">
-            Free engines queue publicly, so a render can take a minute.
+            {existingRender
+              ? "This pairing already has a result below — re-running costs another render."
+              : "Free engines queue publicly, so a render can take a minute."}
           </p>
 
           {run.isPending ? (
@@ -286,7 +317,18 @@ function TryOnPage() {
 
       <section className="border-t border-border pt-10">
         <h2 className="display text-display-sm">Results</h2>
-        {(jobs.data ?? []).length === 0 ? (
+        {jobs.isPending ? (
+          <div className="mt-8 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {Array.from({ length: 5 }).map((_, index) => (
+              <div key={index} className="-ml-px -mt-px border border-border p-2 sm:p-3">
+                <div className="aspect-[3/4] animate-pulse bg-secondary" />
+                <div className="mt-3 h-3 w-2/3 animate-pulse bg-secondary" />
+              </div>
+            ))}
+          </div>
+        ) : jobs.error ? (
+          <p className="copy py-10 text-destructive">{(jobs.error as Error).message}</p>
+        ) : (jobs.data ?? []).length === 0 ? (
           <p className="copy py-10 text-muted-foreground">No fits rendered yet.</p>
         ) : (
           <div className="mt-8 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
@@ -297,7 +339,23 @@ function TryOnPage() {
               >
                 <div className="flex aspect-[3/4] items-center justify-center overflow-hidden bg-secondary">
                   {job.status === "succeeded" && job.resultSrc ? (
-                    <img src={job.resultSrc} alt="Try-on result" className="h-full w-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreview({
+                          src: job.resultSrc!,
+                          name: job.garmentName ?? "Try-on result",
+                        })
+                      }
+                      aria-label="Open result"
+                      className="h-full w-full"
+                    >
+                      <img
+                        src={job.resultSrc}
+                        alt="Try-on result"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      />
+                    </button>
                   ) : job.status === "failed" ? (
                     <span className="micro px-3 text-center text-destructive">Failed</span>
                   ) : (
@@ -361,6 +419,27 @@ function TryOnPage() {
           </div>
         )}
       </section>
+
+      <Dialog open={Boolean(preview)} onOpenChange={(open) => !open && setPreview(null)}>
+        <DialogContent className="max-w-3xl rounded-none border-border p-3 sm:p-4">
+          <DialogTitle className="micro">{preview?.name}</DialogTitle>
+          {preview ? (
+            <>
+              <img
+                src={preview.src}
+                alt={preview.name}
+                className="max-h-[70vh] w-full object-contain"
+              />
+              <button
+                onClick={() => void downloadResult(preview.src, preview.name)}
+                className="micro inline-flex items-center justify-center gap-2 border border-border px-4 py-2 transition-colors hover:bg-secondary"
+              >
+                <Download className="h-3.5 w-3.5" /> Download
+              </button>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

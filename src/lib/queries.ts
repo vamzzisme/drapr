@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import {
   checkIsAdmin,
   getAccount,
+  getAdminUsage,
   getSettings,
   getTryOnJobs,
   getWardrobe,
@@ -23,6 +24,7 @@ export const settingsQuery = queryOptions({
 export const tryOnJobsQuery = queryOptions({
   queryKey: ["tryon-jobs"],
   queryFn: () => getTryOnJobs(),
+  staleTime: 10_000,
 });
 
 export const accountQuery = queryOptions({
@@ -65,6 +67,12 @@ export const adminStatusQuery = queryOptions({
   queryKey: ["admin-status"],
   queryFn: () => checkIsAdmin(),
   staleTime: 60_000,
+});
+
+export const adminUsageQuery = queryOptions({
+  queryKey: ["admin-usage"],
+  queryFn: () => getAdminUsage(),
+  staleTime: 30_000,
 });
 
 export const FEEDBACK_KINDS = ["all", "bug", "feature", "design", "other"] as const;
