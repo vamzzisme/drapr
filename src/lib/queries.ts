@@ -1,0 +1,50 @@
+import { queryOptions } from "@tanstack/react-query";
+
+import { getSettings, getTryOnJobs, getWardrobe } from "./wardrobe.functions";
+
+export const wardrobeQuery = queryOptions({
+  queryKey: ["wardrobe"],
+  queryFn: () => getWardrobe(),
+  staleTime: 15_000,
+});
+
+export const settingsQuery = queryOptions({
+  queryKey: ["settings"],
+  queryFn: () => getSettings(),
+  staleTime: 60_000,
+});
+
+export const tryOnJobsQuery = queryOptions({
+  queryKey: ["tryon-jobs"],
+  queryFn: () => getTryOnJobs(),
+});
+
+export const CATEGORIES = [
+  "tops",
+  "bottoms",
+  "dresses",
+  "outerwear",
+  "footwear",
+  "caps",
+  "eyewear",
+  "bags",
+  "jewellery",
+  "watches",
+  "accessories",
+] as const;
+
+export const SEASONS = ["spring", "summer", "autumn", "winter", "all_season"] as const;
+
+export const OCCASIONS = [
+  "casual",
+  "work",
+  "formal",
+  "party",
+  "sport",
+  "travel",
+  "loungewear",
+] as const;
+
+export function pretty(value: string): string {
+  return value.replace(/_/g, " ");
+}
