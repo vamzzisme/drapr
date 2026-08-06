@@ -1,0 +1,1 @@
+UPDATE public.closet_ai_keys SET preferred_engine = 'lovable_ai' WHERE preferred_engine IN ('hf_spaces','mock');
