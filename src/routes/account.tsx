@@ -122,7 +122,7 @@ function AccountPage() {
         </p>
         <Link
           to="/auth"
-          className="micro mt-8 inline-flex bg-foreground px-6 py-3 text-background transition-opacity hover:opacity-85"
+          className="micro mt-8 inline-flex bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert"
         >
           Sign in or create an account
         </Link>
@@ -202,7 +202,7 @@ function AccountPage() {
             type="button"
             disabled={save.isPending}
             onClick={() => save.mutate()}
-            className="micro bg-foreground px-6 py-3 text-background transition-opacity hover:opacity-85 disabled:opacity-40"
+            className="micro bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40"
           >
             {save.isPending ? "Saving…" : "Save profile"}
           </button>

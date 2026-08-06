@@ -265,7 +265,7 @@ function TryOnPage() {
           <button
             onClick={() => run.mutate()}
             disabled={run.isPending || !activePhoto || !selectedGarment}
-            className="micro mt-8 inline-flex items-center gap-2 bg-foreground px-8 py-4 text-background transition-opacity hover:opacity-85 disabled:opacity-40"
+            className="micro mt-8 inline-flex items-center gap-2 bg-foreground px-8 py-4 text-background ink-fill ink-fill-invert disabled:opacity-40"
           >
             <Sparkles className="h-4 w-4" />
             {run.isPending ? "Rendering the fit…" : "Run try-on"}

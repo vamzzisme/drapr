@@ -166,7 +166,7 @@ function AuthPage() {
             <button
               type="submit"
               disabled={busy}
-              className="micro w-full bg-foreground px-6 py-3 text-background transition-opacity hover:opacity-85 disabled:opacity-40"
+              className="micro w-full bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40"
             >
               {busy ? "One moment…" : mode === "signin" ? "Sign in" : "Create account"}
             </button>
@@ -183,7 +183,7 @@ function AuthPage() {
           type="button"
           onClick={() => void google()}
           disabled={busy}
-          className="micro w-full border border-foreground px-6 py-3 transition-colors hover:bg-foreground hover:text-background disabled:opacity-40"
+          className="micro w-full border border-foreground px-6 py-3 ink-fill disabled:opacity-40"
         >
           Continue with Google
         </button>

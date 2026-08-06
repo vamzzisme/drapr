@@ -76,7 +76,7 @@ function WardrobePage() {
             setEditing(null);
             setDialogOpen(true);
           }}
-          className="micro inline-flex items-center gap-2 bg-foreground px-6 py-4 text-background transition-opacity hover:opacity-85"
+          className="micro inline-flex items-center gap-2 bg-foreground px-6 py-4 text-background ink-fill ink-fill-invert"
         >
           <Plus className="h-4 w-4" /> Add piece
         </button>

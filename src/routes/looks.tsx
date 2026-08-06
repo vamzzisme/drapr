@@ -90,7 +90,7 @@ function LooksPage() {
           <button
             onClick={() => create.mutate()}
             disabled={!name.trim() || picked.length === 0 || create.isPending}
-            className="micro w-full bg-foreground py-4 text-background transition-opacity hover:opacity-85 disabled:opacity-40"
+            className="micro w-full bg-foreground py-4 text-background ink-fill ink-fill-invert disabled:opacity-40"
           >
             {create.isPending ? "Saving…" : "Save look"}
           </button>

@@ -141,7 +141,7 @@ export function GarmentDialog({
             type="button"
             disabled={!draft.imageDataUrl || autoTag.isPending}
             onClick={() => autoTag.mutate()}
-            className="micro -mt-2 w-full border border-foreground px-4 py-2.5 transition-colors hover:bg-foreground hover:text-background disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
+            className="micro -mt-2 w-full border border-foreground px-4 py-2.5 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
           >
             {autoTag.isPending ? "Reading the piece…" : "Auto-tag with AI"}
           </button>
@@ -254,7 +254,7 @@ export function GarmentDialog({
             type="button"
             disabled={!draft.name.trim() || save.isPending}
             onClick={() => save.mutate()}
-            className="micro bg-foreground px-6 py-3 text-background transition-opacity hover:opacity-85 disabled:opacity-40"
+            className="micro bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40"
           >
             {save.isPending ? "Saving…" : garment ? "Save changes" : "Add piece"}
           </button>

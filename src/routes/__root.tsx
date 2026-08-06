@@ -26,7 +26,7 @@ function NotFoundComponent() {
         </p>
         <Link
           to="/"
-          className="micro mt-8 inline-flex border border-foreground px-6 py-3 transition-colors hover:bg-foreground hover:text-background"
+          className="micro mt-8 inline-flex border border-foreground px-6 py-3 ink-fill"
         >
           Back to the studio
         </Link>
@@ -54,7 +54,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
               router.invalidate();
               reset();
             }}
-            className="micro border border-foreground px-6 py-3 transition-colors hover:bg-foreground hover:text-background"
+            className="micro border border-foreground px-6 py-3 ink-fill"
           >
             Try again
           </button>
