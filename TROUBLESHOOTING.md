@@ -75,7 +75,7 @@ Optional, only if you use those engines:
 
 | Variable | Purpose |
 | --- | --- |
-| `LOVABLE_API_KEY` | Lovable AI gateway (auto-tagging + generative try-on). Without it those features fall back to the mock engine. |
+| `LOVABLE_API_KEY` | Lovable AI gateway (auto-tagging + generative try-on). Only injected on Lovable hosting. Outside it, auto-tagging falls back to the OpenAI key saved in **Settings** (or an `OPENAI_API_KEY` env var), and try-on falls back to the mock engine. |
 | `HUGGINGFACE_API_KEY` | Hugging Face Spaces try-on engine. |
 
 Never add `SUPABASE_SERVICE_ROLE_KEY` or any secret with a `VITE_` prefix — `VITE_*`
@@ -87,8 +87,9 @@ On Lovable hosting the server uses the admin (service-role) key. That key is not
 outside Lovable, so on Vercel the server functions fall back to acting **as the signed-in
 user** with their access token and rely on row-level security. Two consequences:
 
-- `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` **must** be set in Vercel, otherwise every
-  read fails with "Backend credentials are not configured".
+- `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` should be set in Vercel. If they are
+  missing, the server now falls back to the build-time `VITE_SUPABASE_*` values, but
+  setting both pairs is still the reliable configuration.
 - Anonymous (signed-out) closets do not work on Vercel — sign in first, then your wardrobe,
   looks, profile and try-on results load normally.
 
@@ -132,8 +133,10 @@ Route/component code may only import `src/lib/wardrobe.functions.ts`.
 ### `process.env.X is undefined`
 It was read at module scope. Move the read **inside** the `.handler()`.
 
-### Auto-tag fills nothing / errors
-No photo attached (button should be disabled), or the gateway returned 429/402. The model
+### "AI tagging is not configured" / auto-tag errors
+Outside Lovable hosting there is no `LOVABLE_API_KEY`. Add your own OpenAI key under
+**Settings → AI engine** and auto-tagging uses `gpt-4o-mini` vision instead.
+Otherwise: no photo attached (button should be disabled), or the gateway returned 429/402. The model
 response is validated against the enums; unknown values are dropped silently rather than
 throwing, so a partial fill is expected behaviour, not a crash.
 Owner: `src/lib/tagging.server.ts`.
