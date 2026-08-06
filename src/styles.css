@@ -450,7 +450,6 @@
   display: block;
   transition: transform var(--roll-duration) var(--roll-ease);
   transition-delay: var(--roll-delay, 0ms);
-  will-change: transform;
 }
 
 .roll-stack > span {
