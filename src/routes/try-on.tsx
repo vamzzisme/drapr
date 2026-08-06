@@ -1,17 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Sparkles, Star, Trash2 } from "lucide-react";
+import { Bookmark, Layers, Sparkles, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { ImageField } from "@/components/atelier/image-field";
+import { GeneratingCanvas } from "@/components/atelier/generating-canvas";
 import { pretty, settingsQuery, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import {
   addBodyShot,
+  addOutfit,
   makeBodyShotPrimary,
   processTryOn,
   queueTryOn,
   removeBodyShot,
+  removeTryOn,
+  saveTryOn,
 } from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/try-on")({
