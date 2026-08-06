@@ -16,28 +16,26 @@ Lovable's managed Google OAuth broker (`oauth.lovable.app`) only accepts origins
    - Application type: **Web application**.
    - Name it (e.g., `Drapr Vercel`).
 
-2. **Add the authorized redirect URI**
+2. **Add the backend callback as Google's authorized redirect URI**
 
-   Use the exact Vercel production URL, including the `/auth` callback path:
-
-   ```text
-   https://<your-vercel-domain>/auth
-   ```
-
-   Examples:
+   Google must return to the authentication backend first. Copy the exact URI shown in
+   Google's `redirect_uri_mismatch` message. It has this shape:
 
    ```text
-   https://drapr.vercel.app/auth
-   https://drapr-git-main-your-username.vercel.app/auth
-   https://drapr-123abc456.vercel.app/auth
+   https://<your-backend-project-ref>.supabase.co/auth/v1/callback
    ```
 
-   > Do **not** use `/auth/callback` or just the origin (`https://drapr.vercel.app`). The code calls `supabase.auth.signInWithOAuth({ redirectTo: "<origin>/auth" })`, so Google must be allowed to return exactly to `/auth`.
+   In Google Cloud Console, open your Web OAuth client and paste that value under
+   **Authorized redirect URIs**. The screenshot error is showing this exact missing value.
 
-3. **Add the same URI to Lovable Cloud Auth settings**
-   - Open the project in Lovable → **Cloud → Users → Authentication Settings → Google**.
-   - Paste the same `https://<your-vercel-domain>/auth` URL into the **Authorized redirect URIs** list.
-   - This makes the Supabase Auth provider accept the callback.
+   > Do **not** put `https://<your-vercel-domain>/auth` in Google's redirect URI field.
+   > That is the app's final return URL, not Google's OAuth callback.
+
+3. **Allow the Vercel app return URL in backend Auth settings**
+   - Open the project in Lovable → **Cloud → Users → Authentication Settings → URL Configuration**.
+   - Add `https://<your-vercel-domain>/auth` under **Redirect URLs**.
+   - Add the production domain and any preview domains you actually test separately.
+   - This lets the backend send the completed session back to Drapr after Google returns.
 
 4. **Paste the Google client credentials**
    - Copy the **Client ID** and **Client Secret** from the Google Cloud Console.
@@ -49,7 +47,9 @@ Lovable's managed Google OAuth broker (`oauth.lovable.app`) only accepts origins
    - Click **Continue with Google**.
    - After the Google consent screen, you should land back on `/auth` and then be forwarded to `/wardrobe`.
 
-If you still see the 404 page after these steps, open the browser console and check the error message from the Google popup — it usually says whether the redirect URI is mismatched or the client is not enabled for Google sign-in in Supabase.
+If Google still shows `redirect_uri_mismatch`, compare the `redirect_uri=` in **Request
+details** character-for-character with the URI in Google Cloud Console. Scheme, host, path,
+and trailing slash must match exactly.
 
 ### Environment variables to set in Vercel
 
@@ -81,7 +81,8 @@ values are shipped to the browser.
 **Google OAuth values are not environment variables.** The Google **Client ID** and
 **Client Secret** are pasted into Lovable → **Cloud → Users → Authentication Settings →
 Google**, not into Vercel. The only Google-related thing you configure outside Lovable is
-the authorized redirect URI in Google Cloud Console (step 2 above).
+the backend callback URI in Google Cloud Console (step 2 above). The Vercel `/auth` URL
+belongs only in the backend redirect allow-list (step 3).
 
 ---
 
