@@ -279,6 +279,19 @@ export async function createOutfit(input: {
   const closetId = await requireClosetId();
   const admin = getAdmin();
 
+  const garmentIds = Array.from(new Set(input.garmentIds));
+  if (garmentIds.length) {
+    const { data: owned, error: ownedError } = await admin
+      .from("garments")
+      .select("id")
+      .eq("closet_id", closetId)
+      .in("id", garmentIds);
+    if (ownedError) fail(ownedError.message, "Could not verify these pieces");
+    if ((owned?.length ?? 0) !== garmentIds.length) {
+      fail("garment ownership mismatch", "One of those pieces is not in your closet");
+    }
+  }
+
   const { data: outfit, error } = await admin
     .from("outfits")
     .insert({ closet_id: closetId, name: input.name.trim(), notes: input.notes?.trim() || null })
@@ -286,9 +299,9 @@ export async function createOutfit(input: {
     .single();
   if (error || !outfit) fail(error?.message, "Could not save this look");
 
-  if (input.garmentIds.length) {
+  if (garmentIds.length) {
     const { error: piecesError } = await admin.from("outfit_pieces").insert(
-      input.garmentIds.map((garmentId, index) => ({
+      garmentIds.map((garmentId, index) => ({
         outfit_id: outfit.id,
         garment_id: garmentId,
         position: index,
