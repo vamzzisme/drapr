@@ -1,0 +1,1 @@
+ALTER TABLE public.tryon_jobs ADD COLUMN IF NOT EXISTS is_saved boolean NOT NULL DEFAULT false;
