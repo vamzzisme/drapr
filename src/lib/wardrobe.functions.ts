@@ -1,0 +1,145 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+const category = z.enum([
+  "tops",
+  "bottoms",
+  "dresses",
+  "outerwear",
+  "footwear",
+  "caps",
+  "eyewear",
+  "bags",
+  "jewellery",
+  "watches",
+  "accessories",
+]);
+const season = z.enum(["spring", "summer", "autumn", "winter", "all_season"]);
+const occasion = z.enum(["casual", "work", "formal", "party", "sport", "travel", "loungewear"]);
+const engine = z.enum(["mock", "hf_spaces", "openai_byok"]);
+
+const garmentSchema = z.object({
+  name: z.string().min(1).max(120),
+  brand: z.string().max(120).nullish(),
+  category,
+  colour: z.string().max(60).nullish(),
+  season,
+  occasion,
+  notes: z.string().max(600).nullish(),
+  imageDataUrl: z.string().nullish(),
+});
+
+const idSchema = z.object({ id: z.string().uuid() });
+
+export const getWardrobe = createServerFn({ method: "GET" }).handler(async () => {
+  const { loadWardrobe } = await import("./wardrobe.server");
+  return loadWardrobe();
+});
+
+export const getSettings = createServerFn({ method: "GET" }).handler(async () => {
+  const { loadSettings } = await import("./wardrobe.server");
+  return loadSettings();
+});
+
+export const updateSettings = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z.object({ preferredEngine: engine, openaiKey: z.string().max(200).nullish() }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { saveSettings } = await import("./wardrobe.server");
+    return saveSettings(data);
+  });
+
+export const addGarment = createServerFn({ method: "POST" })
+  .inputValidator((input) => garmentSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { createGarment } = await import("./wardrobe.server");
+    return createGarment(data);
+  });
+
+export const editGarment = createServerFn({ method: "POST" })
+  .inputValidator((input) => garmentSchema.extend({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { updateGarment } = await import("./wardrobe.server");
+    return updateGarment(data);
+  });
+
+export const favouriteGarment = createServerFn({ method: "POST" })
+  .inputValidator((input) => idSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { toggleGarmentFavourite } = await import("./wardrobe.server");
+    return toggleGarmentFavourite(data.id);
+  });
+
+export const removeGarment = createServerFn({ method: "POST" })
+  .inputValidator((input) => idSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { deleteGarment } = await import("./wardrobe.server");
+    return deleteGarment(data.id);
+  });
+
+export const addBodyShot = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z.object({ label: z.string().max(80).nullish(), imageDataUrl: z.string().min(1) }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { addBodyPhoto } = await import("./wardrobe.server");
+    return addBodyPhoto(data);
+  });
+
+export const makeBodyShotPrimary = createServerFn({ method: "POST" })
+  .inputValidator((input) => idSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { setPrimaryBodyPhoto } = await import("./wardrobe.server");
+    return setPrimaryBodyPhoto(data.id);
+  });
+
+export const removeBodyShot = createServerFn({ method: "POST" })
+  .inputValidator((input) => idSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { deleteBodyPhoto } = await import("./wardrobe.server");
+    return deleteBodyPhoto(data.id);
+  });
+
+export const addOutfit = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        name: z.string().min(1).max(120),
+        notes: z.string().max(600).nullish(),
+        garmentIds: z.array(z.string().uuid()).min(1).max(12),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { createOutfit } = await import("./wardrobe.server");
+    return createOutfit(data);
+  });
+
+export const removeOutfit = createServerFn({ method: "POST" })
+  .inputValidator((input) => idSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { deleteOutfit } = await import("./wardrobe.server");
+    return deleteOutfit(data.id);
+  });
+
+export const queueTryOn = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z.object({ bodyPhotoId: z.string().uuid(), garmentId: z.string().uuid() }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { createTryOnJob } = await import("./tryon.server");
+    return createTryOnJob(data);
+  });
+
+export const processTryOn = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ jobId: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { runTryOnJob } = await import("./tryon.server");
+    return runTryOnJob(data.jobId);
+  });
+
+export const getTryOnJobs = createServerFn({ method: "GET" }).handler(async () => {
+  const { listTryOnJobs } = await import("./tryon.server");
+  return listTryOnJobs();
+});
