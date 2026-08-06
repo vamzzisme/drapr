@@ -48,8 +48,8 @@ button.
 | Family | Token | Used for |
 | --- | --- | --- |
 | **Bodoni Moda** | `--font-display` / `.display` | Headlines. High-contrast didone; only works large — never below ~28px. |
-| **Space Grotesk** | `--font-sans` | Body, forms, everything default. |
-| **JetBrains Mono** | `--font-mono` / `.micro` | Labels, nav, metadata, buttons. ~10–11px, uppercase, wide tracking. |
+| **Familjen Grotesk** | `--font-sans` | Body copy, forms, everything default. |
+| **Outfit** | `--font-ui` / `.micro` | Labels, nav, marquee, buttons. ~11.5px, medium, uppercase, 0.16em tracking. |
 
 Fonts are loaded via `<link>` in `src/routes/__root.tsx` — **not** `@import` in CSS
 (Tailwind v4's Lightning CSS resolves imports from disk and would fail).
