@@ -64,6 +64,109 @@ const mockProvider: TryOnProvider = {
 };
 
 /* ------------------------------------------------------------------ */
+/* Lovable AI — generative try-on, drapes the garment on the person.   */
+/* ------------------------------------------------------------------ */
+
+const LOVABLE_MODEL = "google/gemini-3.1-flash-image";
+
+function findImageUrl(node: unknown, depth = 0): string | null {
+  if (depth > 8 || node == null) return null;
+  if (typeof node === "string") {
+    return node.startsWith("data:image") || /^https?:\/\/\S+$/.test(node) ? node : null;
+  }
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = findImageUrl(child, depth + 1);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (typeof node === "object") {
+    const record = node as Record<string, unknown>;
+    const b64 = record["b64_json"];
+    if (typeof b64 === "string") return `data:image/png;base64,${b64}`;
+    for (const key of ["url", "image_url", "images", "data", "message", "choices", "content"]) {
+      if (key in record) {
+        const found = findImageUrl(record[key], depth + 1);
+        if (found) return found;
+      }
+    }
+    for (const value of Object.values(record)) {
+      const found = findImageUrl(value, depth + 1);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+async function toBytes(source: string): Promise<TryOnOutput> {
+  if (source.startsWith("data:")) {
+    const [header, payload] = source.split(",", 2);
+    const contentType = header?.slice(5).split(";")[0] || "image/png";
+    return { bytes: fromBase64(payload ?? ""), contentType };
+  }
+  const res = await fetch(source);
+  if (!res.ok) throw new Error("Could not download the try-on result");
+  return {
+    bytes: new Uint8Array(await res.arrayBuffer()),
+    contentType: res.headers.get("content-type") ?? "image/png",
+  };
+}
+
+const lovableProvider: TryOnProvider = {
+  id: "lovable_ai",
+  label: "Lovable AI",
+  isAvailable: () => Boolean(process.env["LOVABLE_API_KEY"]),
+  run: async (input) => {
+    const key = process.env["LOVABLE_API_KEY"];
+    if (!key) throw new Error("Lovable AI is not configured");
+
+    const [person, garment] = await Promise.all([
+      fetchAsDataUrl(input.personUrl),
+      fetchAsDataUrl(input.garmentUrl),
+    ]);
+
+    const prompt = `Virtual try-on. The FIRST image is a photo of a person. The SECOND image is a garment (${input.garmentDescription || "clothing item"}).
+Generate a single photorealistic image of the SAME person from the first image now wearing that garment.
+Keep the person's face, hair, skin tone, body proportions, pose, camera angle, lighting and background exactly as in the first photo.
+The garment must be worn on the body: drape it naturally with realistic folds, wrinkles, shadows and fit around the shoulders, chest, sleeves and torso, replacing whatever they were wearing on that layer.
+Match the garment's exact colour, pattern, print, texture, collar, buttons and cut.
+Do NOT paste, overlay or collage the flat garment image on top of the photo. No text, labels, borders or watermarks. Output only the final image.`;
+
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
+      method: "POST",
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        model: LOVABLE_MODEL,
+        modalities: ["image", "text"],
+        stream: false,
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: prompt },
+              { type: "image_url", image_url: { url: person } },
+              { type: "image_url", image_url: { url: garment } },
+            ],
+          },
+        ],
+      }),
+    });
+
+    if (!res.ok) {
+      if (res.status === 429) throw new Error("Try-on is rate limited right now — try again shortly");
+      if (res.status === 402) throw new Error("AI credits are exhausted for this workspace");
+      throw new Error(`Lovable AI rejected the try-on (${res.status})`);
+    }
+
+    const json: unknown = await res.json();
+    const image = findImageUrl(json);
+    if (!image) throw new Error("Lovable AI returned no image");
+    return toBytes(image);
+  },
+};
+
+/* ------------------------------------------------------------------ */
 /* Hugging Face Spaces — free tier, queued, garment faithful.          */
 /* ------------------------------------------------------------------ */
 
@@ -241,6 +344,7 @@ const openaiProvider: TryOnProvider = {
 };
 
 const providers: Record<TryOnEngine, TryOnProvider> = {
+  lovable_ai: lovableProvider,
   mock: mockProvider,
   hf_spaces: hfProvider,
   openai_byok: openaiProvider,
@@ -252,7 +356,7 @@ export function providerLabel(engine: TryOnEngine): string {
 
 /** Ordered fallback chain, starting from the visitor's preferred engine. */
 export function buildChain(preferred: TryOnEngine, input: TryOnInput): TryOnProvider[] {
-  const order: TryOnEngine[] = [preferred, "hf_spaces", "openai_byok", "mock"];
+  const order: TryOnEngine[] = [preferred, "lovable_ai", "openai_byok", "hf_spaces", "mock"];
   const seen = new Set<TryOnEngine>();
   const chain: TryOnProvider[] = [];
   for (const id of order) {
