@@ -68,7 +68,7 @@ function AuthPage() {
         if (error) throw error;
       }
       await queryClient.invalidateQueries();
-      toast.success("Welcome to the atelier");
+      toast.success("Welcome to Drapr");
       void navigate({ to: "/wardrobe", replace: true });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not sign you in");
@@ -116,7 +116,7 @@ function AuthPage() {
   return (
     <div className="mx-auto grid w-full max-w-[1600px] gap-10 px-4 py-10 sm:px-8 sm:py-16 lg:gap-14 lg:grid-cols-[1.1fr_0.9fr]">
       <div className="hidden lg:block">
-        <p className="micro text-muted-foreground">Phase 02 — Accounts</p>
+        <p className="micro text-muted-foreground">Drapr — Accounts</p>
         <h1 className="display mt-6 text-display-xl">
           Your closet,
           <br />

@@ -22,7 +22,7 @@ function NotFoundComponent() {
         <p className="micro text-muted-foreground">Error 404</p>
         <h1 className="display mt-4 text-display-md">Off the rail.</h1>
         <p className="copy mt-4 max-w-sm text-muted-foreground">
-          This page isn't hanging in the atelier. Try the wardrobe instead.
+          This page isn't hanging in the Drapr closet. Try the wardrobe instead.
         </p>
         <Link
           to="/"
