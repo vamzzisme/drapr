@@ -122,15 +122,15 @@ export function GarmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[92vh] w-[calc(100vw-1.5rem)] overflow-y-auto p-5 sm:w-full sm:max-w-3xl sm:p-6">
         <DialogHeader>
-          <DialogTitle className="display text-4xl">
+          <DialogTitle className="display text-display-sm">
             {garment ? "Edit piece" : "New piece"}
           </DialogTitle>
         </DialogHeader>
 
         <div className="grid gap-6 sm:grid-cols-[240px_1fr]">
-          <div className="space-y-4">
+          <div className="mx-auto w-full max-w-[240px] space-y-4 sm:mx-0 sm:max-w-none">
           <ImageField
             value={preview}
             onChange={(value) => setDraft((prev) => ({ ...prev, imageDataUrl: value }))}
@@ -242,11 +242,11 @@ export function GarmentDialog({
           </div>
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="flex-col gap-2 sm:flex-row">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="micro border border-border px-6 py-3 transition-colors hover:border-foreground"
+            className="micro w-full border border-border px-6 py-3 transition-colors hover:border-foreground sm:w-auto"
           >
             Cancel
           </button>
@@ -254,7 +254,7 @@ export function GarmentDialog({
             type="button"
             disabled={!draft.name.trim() || save.isPending}
             onClick={() => save.mutate()}
-            className="micro bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40"
+            className="micro w-full bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:w-auto"
           >
             {save.isPending ? "Saving…" : garment ? "Save changes" : "Add piece"}
           </button>

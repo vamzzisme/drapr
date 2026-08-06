@@ -92,21 +92,22 @@ function AuthPage() {
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-[1600px] gap-14 px-5 py-16 sm:px-8 lg:grid-cols-[1.1fr_0.9fr]">
+    <div className="mx-auto grid w-full max-w-[1600px] gap-10 px-4 py-10 sm:px-8 sm:py-16 lg:gap-14 lg:grid-cols-[1.1fr_0.9fr]">
       <div className="hidden lg:block">
         <p className="micro text-muted-foreground">Phase 02 — Accounts</p>
-        <h1 className="display mt-6 text-[clamp(4rem,11vw,10rem)] leading-[0.82]">
+        <h1 className="display mt-6 text-display-xl">
           Your closet,
           <br />
           everywhere.
         </h1>
-        <p className="mt-8 max-w-md text-sm leading-relaxed text-muted-foreground">
+        <p className="copy mt-8 max-w-md text-muted-foreground">
           Everything you have already added on this device is carried into your account the moment
           you sign in — nothing is left behind.
         </p>
       </div>
 
-      <div className="border border-border p-8">
+      <div className="border border-border p-5 sm:p-8">
+        <h1 className="display mb-6 text-display-sm lg:hidden">Your closet, everywhere.</h1>
         <div className="flex gap-6 border-b border-border pb-4">
           {(["signin", "signup"] as const).map((value) => (
             <button
@@ -129,8 +130,8 @@ function AuthPage() {
 
         {sent ? (
           <div className="py-10">
-            <h2 className="display text-4xl">Check your inbox.</h2>
-            <p className="mt-4 text-sm text-muted-foreground">
+            <h2 className="display text-display-sm">Check your inbox.</h2>
+            <p className="copy mt-4 text-muted-foreground">
               We sent a confirmation link to {email}. Open it to finish creating your account.
             </p>
           </div>

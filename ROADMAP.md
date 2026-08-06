@@ -26,6 +26,14 @@
 - In-app feedback (bug / feature / design / other)
 - App renamed to Drapr; nav text-roll hover
 
+**Phase 3b — Type system + mobile**
+- Centralised type scale (`--text-display-*`, `--text-body-*`, `--text-micro*`) in
+  `src/styles.css`; every component now uses tokens instead of ad-hoc sizes
+- New `.copy` / `.copy-lg` / `.copy-sm` / `.ui-label` utilities; `.display` is family-only
+- Mobile nav drawer below `md`, full-width primary buttons, scrollable filter chips,
+  touch-visible card actions, phone-width dialogs
+- Every route verified at 390px with no horizontal overflow
+
 ## Next
 
 - **Cloudflare R2 storage.** The abstraction already exists in `storage.server.ts`;

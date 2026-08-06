@@ -113,16 +113,16 @@ function AccountPage() {
 
   if (!isPending && !data?.signedIn) {
     return (
-      <div className="mx-auto w-full max-w-[900px] px-5 py-24 sm:px-8">
+      <div className="mx-auto w-full max-w-[900px] px-4 py-16 sm:px-8 sm:py-24">
         <p className="micro text-muted-foreground">Account</p>
-        <h1 className="display mt-4 text-[clamp(3rem,9vw,7rem)] leading-[0.85]">Not signed in.</h1>
-        <p className="mt-6 max-w-md text-sm text-muted-foreground">
+        <h1 className="display mt-4 text-display-lg">Not signed in.</h1>
+        <p className="copy mt-6 max-w-md text-muted-foreground">
           Your closet is currently tied to this device. Make an account and it follows you
           everywhere — the pieces you have already added come with you.
         </p>
         <Link
           to="/auth"
-          className="micro mt-8 inline-flex bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert"
+          className="micro mt-8 inline-flex w-full justify-center bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert sm:w-auto"
         >
           Sign in or create an account
         </Link>
@@ -131,22 +131,22 @@ function AccountPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1100px] px-5 py-12 sm:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-6 border-b border-border pb-6">
-        <div>
-          <p className="micro text-muted-foreground">{data?.email ?? "Account"}</p>
-          <h1 className="display mt-3 text-[clamp(3rem,9vw,7rem)] leading-[0.85]">Your profile</h1>
+    <div className="mx-auto w-full max-w-[1100px] px-4 py-10 sm:px-8 sm:py-12">
+      <div className="flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-6">
+        <div className="min-w-0">
+          <p className="micro truncate text-muted-foreground">{data?.email ?? "Account"}</p>
+          <h1 className="display mt-3 text-display-lg">Your profile</h1>
         </div>
         <button
           type="button"
           onClick={() => void signOut()}
-          className="micro border border-border px-6 py-3 transition-colors hover:border-foreground"
+          className="micro w-full border border-border px-6 py-3 transition-colors hover:border-foreground sm:w-auto"
         >
           Sign out
         </button>
       </div>
 
-      <div className="mt-10 grid gap-10 sm:grid-cols-[240px_1fr]">
+      <div className="mt-8 grid gap-8 sm:mt-10 sm:gap-10 md:grid-cols-[240px_1fr]">
         <ImageField
           value={draft.avatarUrl}
           onChange={(value) => setDraft((prev) => ({ ...prev, avatarUrl: value }))}
@@ -165,7 +165,7 @@ function AccountPage() {
 
           <div>
             <p className="micro text-muted-foreground">Measurements</p>
-            <div className="mt-3 grid gap-4 sm:grid-cols-3">
+            <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3">
               {MEASUREMENTS.map((field) => (
                 <div key={field.key} className="space-y-1.5">
                   <Label className="micro">{field.label}</Label>
@@ -202,7 +202,7 @@ function AccountPage() {
             type="button"
             disabled={save.isPending}
             onClick={() => save.mutate()}
-            className="micro bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40"
+            className="micro w-full bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:w-auto"
           >
             {save.isPending ? "Saving…" : "Save profile"}
           </button>

@@ -45,6 +45,8 @@ button.
 
 ## 3. Typography
 
+### 3.1 Families
+
 | Family | Token | Used for |
 | --- | --- | --- |
 | **Bodoni Moda** | `--font-display` / `.display` | Headlines. High-contrast didone; only works large — never below ~28px. |
@@ -54,19 +56,61 @@ button.
 Fonts are loaded via `<link>` in `src/routes/__root.tsx` — **not** `@import` in CSS
 (Tailwind v4's Lightning CSS resolves imports from disk and would fail).
 
-Two helper classes carry most of the look:
-- `.display` — Bodoni, tight tracking, tight leading.
-- `.micro` — mono, uppercase, letter-spaced, small.
+### 3.2 The type scale (single source of truth)
+
+Every size in the app comes from a `--text-*` token declared in `@theme inline` in
+`src/styles.css`. Each token also carries its own line-height, tracking and weight, so a
+single class sets the whole style. **Never write `text-[clamp(...)]`, `text-5xl`, or a raw
+`leading-*` in a component** — if a size is missing, add a token.
+
+| Class | Token value | Line-height | Used for |
+| --- | --- | --- | --- |
+| `text-display-xl` | `clamp(3.25rem, 12vw, 13rem)` | 0.84 | Home + auth hero only |
+| `text-display-lg` | `clamp(2.75rem, 9vw, 7rem)` | 0.86 | Page `h1` (Wardrobe, Fitting Room, Looks, Settings, Account) |
+| `text-display-md` | `clamp(2.25rem, 6vw, 4.5rem)` | 0.90 | Stat numerals, 404 |
+| `text-display-sm` | `clamp(1.75rem, 4.5vw, 3rem)` | 0.95 | Section headings, dialog titles, outfit names |
+| `text-display-xs` | `clamp(1.375rem, 3.4vw, 2rem)` | 1.0 | Logo, mobile nav items, engine names |
+| `copy-lg` | `clamp(1rem, 1.4vw, 1.125rem)` | 1.65 | Lead paragraph |
+| `copy` | `0.9375rem` | 1.6 | Default paragraph |
+| `copy-sm` | `0.8125rem` | 1.55 | Card captions, helper text |
+| `micro` | `0.72rem` | 1.1 | Uppercase Outfit labels, nav, buttons, marquee |
+| `text-micro-sm` | `0.625rem` | 1.1 | Densest chips |
+
+Helper utilities (all in `src/styles.css`):
+- `.display` — sets the Bodoni family only; **pair it with a `text-display-*` class**,
+  which supplies size, leading and tracking. It adds `padding-bottom: 0.06em` so tight
+  leading doesn't clip descenders.
+- `.micro` — Outfit, uppercase, `--text-micro`, 0.16em tracking.
+- `.copy` / `.copy-lg` / `.copy-sm` — body copy in Familjen Grotesk.
+- `.ui-label` — Outfit, sentence case, for non-uppercase UI text.
 
 ---
 
-## 4. Layout
+## 4. Layout & responsiveness
 
-- Page container: `mx-auto w-full max-w-[1600px] px-5 sm:px-8`. Wide, magazine-like.
-- Sections separated by `border-t border-border pt-10`, headed with a `.display text-5xl`.
-- Grids: 2 cols mobile → 3 sm → 5 lg for dense card sets (wardrobe, results).
+- Page container: `mx-auto w-full max-w-[1600px] px-4 sm:px-8`. Wide, magazine-like.
+- Vertical rhythm: `py-10 sm:py-12` on pages, `border-t border-border pt-10` between
+  sections, headed with `.display text-display-sm`.
+- Grids: 2 cols mobile → 3 `sm` → 4 `md` → 5 `lg` for dense card sets (wardrobe, results).
+  An extra `xs` breakpoint (`26rem`) exists for very narrow phones.
 - Media wells are `aspect-[3/4]` (garment/portrait ratio) on `bg-secondary`.
-- Sticky header: `bg-background/85 backdrop-blur` with a bottom hairline.
+- Sticky header: `bg-background/90 backdrop-blur` with a bottom hairline.
+
+### Mobile rules
+
+1. **Nav collapses below `md`.** The desktop link row is `hidden md:flex`; phones get a
+   `Menu` button that opens a full-width panel of Bodoni links plus the account/sign-in
+   action. It closes on route change and on `Escape`, and locks body scroll while open.
+2. **Header rows use `grid-cols-[minmax(0,1fr)_auto]`** on mobile and promote to `flex` at
+   `md`, so a long email or garment name truncates instead of pushing the layout sideways.
+3. **Primary buttons are `w-full` on mobile, `sm:w-auto`.** Never a stranded 40%-wide button.
+4. **Hover-only affordances are always visible on touch.** Card action rows use
+   `opacity-100 md:opacity-0 md:group-hover:opacity-100`.
+5. **Filter chips scroll horizontally** (`-mx-4 overflow-x-auto px-4`) instead of wrapping
+   into four ragged rows.
+6. **Dialogs are `w-[calc(100vw-1.5rem)] p-5`** on phones, `sm:max-w-*` and `p-6` above.
+7. Nothing may exceed the viewport width — `document.scrollWidth` must equal the device
+   width at 390px on every route.
 
 ---
 

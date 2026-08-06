@@ -17,11 +17,11 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-6">
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 sm:px-6">
       <div className="max-w-lg">
         <p className="micro text-muted-foreground">Error 404</p>
-        <h1 className="display mt-4 text-7xl">Off the rail.</h1>
-        <p className="mt-4 max-w-sm text-sm text-muted-foreground">
+        <h1 className="display mt-4 text-display-md">Off the rail.</h1>
+        <p className="copy mt-4 max-w-sm text-muted-foreground">
           This page isn't hanging in the atelier. Try the wardrobe instead.
         </p>
         <Link
@@ -43,11 +43,11 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-6">
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 sm:px-6">
       <div className="max-w-lg">
         <p className="micro text-muted-foreground">Something tore a seam</p>
-        <h1 className="display mt-4 text-6xl">This page didn't load.</h1>
-        <p className="mt-4 text-sm text-muted-foreground">{error.message}</p>
+        <h1 className="display mt-4 text-display-sm">This page didn't load.</h1>
+        <p className="copy mt-4 text-muted-foreground">{error.message}</p>
         <div className="mt-8 flex flex-wrap gap-3">
           <button
             onClick={() => {

@@ -64,13 +64,13 @@ export function FeedbackDialog({ trigger }: { trigger?: React.ReactNode }) {
           </button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="w-[calc(100vw-1.5rem)] p-5 sm:w-full sm:max-w-md sm:p-6">
         <DialogHeader>
-          <DialogTitle className="display text-4xl">Tell us what broke</DialogTitle>
+          <DialogTitle className="display text-display-sm">Tell us what broke</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="grid grid-cols-4 gap-0">
+          <div className="grid grid-cols-2 gap-0 sm:grid-cols-4">
             {KINDS.map((option) => (
               <button
                 key={option.value}

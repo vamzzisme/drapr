@@ -158,24 +158,26 @@ function TryOnPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-5 py-12 sm:px-8">
+    <div className="mx-auto w-full max-w-[1600px] px-4 py-10 sm:px-8 sm:py-12">
       <div className="border-b border-border pb-6">
         <p className="micro text-muted-foreground">
           Engine · {ENGINE_LABELS[settings.data?.preferredEngine ?? "hf_spaces"]}
         </p>
-        <h1 className="display mt-3 text-[clamp(3rem,9vw,7rem)]">Fitting Room</h1>
+        <h1 className="display mt-3 text-display-lg">Fitting Room</h1>
       </div>
 
-      <div className="grid gap-10 py-10 lg:grid-cols-[320px_1fr]">
+      <div className="grid gap-10 py-8 sm:py-10 lg:grid-cols-[320px_1fr]">
         <section>
           <h2 className="micro border-b border-border pb-3">01 — Your body shot</h2>
 
           <div className="mt-5 space-y-4">
-            <ImageField
-              value={photoDraft}
-              onChange={setPhotoDraft}
-              label="Upload a full-body photo"
-            />
+            <div className="mx-auto w-full max-w-[260px] lg:mx-0 lg:max-w-none">
+              <ImageField
+                value={photoDraft}
+                onChange={setPhotoDraft}
+                label="Upload a full-body photo"
+              />
+            </div>
             {photoDraft ? (
               <button
                 onClick={() => uploadPhoto.mutate(photoDraft)}
@@ -187,7 +189,7 @@ function TryOnPage() {
             ) : null}
 
             {bodyPhotos.length > 0 ? (
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-3">
                 {bodyPhotos.map((photo) => (
                   <div key={photo.id} className="group relative">
                     <button
@@ -200,7 +202,7 @@ function TryOnPage() {
                         <img src={photo.imageSrc} alt="Body shot" className="h-full w-full object-cover" />
                       ) : null}
                     </button>
-                    <div className="absolute right-1 top-1 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                    <div className="absolute right-1 top-1 flex gap-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
                       <button
                         onClick={() => primary.mutate(photo.id)}
                         aria-label="Make default"
@@ -229,11 +231,11 @@ function TryOnPage() {
           <h2 className="micro border-b border-border pb-3">02 — Pick a garment</h2>
 
           {garments.length === 0 ? (
-            <p className="py-10 text-sm text-muted-foreground">
+            <p className="copy py-10 text-muted-foreground">
               Your wardrobe is empty. Add a piece first.
             </p>
           ) : (
-            <div className="mt-5 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
+            <div className="mt-5 grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
               {garments.map((garment) => (
                 <button
                   key={garment.id}
@@ -256,7 +258,7 @@ function TryOnPage() {
                       />
                     ) : null}
                   </div>
-                  <p className="mt-2 truncate text-xs">{garment.name}</p>
+                  <p className="copy-sm mt-2 truncate">{garment.name}</p>
                 </button>
               ))}
             </div>
@@ -265,7 +267,7 @@ function TryOnPage() {
           <button
             onClick={() => run.mutate()}
             disabled={run.isPending || !activePhoto || !selectedGarment}
-            className="micro mt-8 inline-flex items-center gap-2 bg-foreground px-8 py-4 text-background ink-fill ink-fill-invert disabled:opacity-40"
+            className="micro mt-8 inline-flex w-full items-center justify-center gap-2 bg-foreground px-8 py-4 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:w-auto"
           >
             <Sparkles className="h-4 w-4" />
             {run.isPending ? "Rendering the fit…" : "Run try-on"}
@@ -283,15 +285,15 @@ function TryOnPage() {
       </div>
 
       <section className="border-t border-border pt-10">
-        <h2 className="display text-5xl">Results</h2>
+        <h2 className="display text-display-sm">Results</h2>
         {(jobs.data ?? []).length === 0 ? (
-          <p className="py-10 text-sm text-muted-foreground">No fits rendered yet.</p>
+          <p className="copy py-10 text-muted-foreground">No fits rendered yet.</p>
         ) : (
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="mt-8 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {(jobs.data ?? []).map((job) => (
               <article
                 key={job.id}
-                className="group -ml-px -mt-px border border-border bg-background p-3"
+                className="group -ml-px -mt-px border border-border bg-background p-2 sm:p-3"
               >
                 <div className="flex aspect-[3/4] items-center justify-center overflow-hidden bg-secondary">
                   {job.status === "succeeded" && job.resultSrc ? (
@@ -302,16 +304,16 @@ function TryOnPage() {
                     <GeneratingCanvas label={pretty(job.status)} />
                   )}
                 </div>
-                <p className="mt-3 truncate text-sm">{job.garmentName ?? "Removed piece"}</p>
+                <p className="copy-sm mt-3 truncate">{job.garmentName ?? "Removed piece"}</p>
                 <p className="micro mt-1 truncate text-muted-foreground">
                   {job.engine ? ENGINE_LABELS[job.engine] : pretty(job.status)}
                 </p>
                 {job.error_message ? (
-                  <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                  <p className="copy-sm mt-1 line-clamp-2 text-muted-foreground">
                     {job.error_message}
                   </p>
                 ) : null}
-                <div className="mt-3 flex items-center gap-2">
+                <div className="mt-3 flex flex-wrap items-center gap-2">
                   <button
                     onClick={() => toggleSaved.mutate({ id: job.id, isSaved: !job.is_saved })}
                     aria-label={job.is_saved ? "Unsave result" : "Save result"}

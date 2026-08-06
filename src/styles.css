@@ -12,9 +12,56 @@
 
 @theme inline {
   --font-display: "Bodoni Moda", "Times New Roman", serif;
+
+  /* Extra-small breakpoint for dense mobile grids. */
+  --breakpoint-xs: 26rem;
   --font-sans: "Familjen Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-ui: "Outfit", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Outfit", ui-sans-serif, system-ui, sans-serif;
+
+  /* ---------------------------------------------------------------
+   * Type scale. Every size in the app comes from one of these tokens
+   * (`text-display-lg`, `text-body`, `text-micro`, …). Never write a
+   * raw text-[clamp()] or a Tailwind default step in a component.
+   * --------------------------------------------------------------- */
+  --text-display-xl: clamp(3.25rem, 12vw, 13rem);
+  --text-display-xl--line-height: 0.84;
+  --text-display-xl--letter-spacing: -0.035em;
+  --text-display-xl--font-weight: 500;
+
+  --text-display-lg: clamp(2.75rem, 9vw, 7rem);
+  --text-display-lg--line-height: 0.86;
+  --text-display-lg--letter-spacing: -0.03em;
+  --text-display-lg--font-weight: 500;
+
+  --text-display-md: clamp(2.25rem, 6vw, 4.5rem);
+  --text-display-md--line-height: 0.9;
+  --text-display-md--letter-spacing: -0.03em;
+  --text-display-md--font-weight: 500;
+
+  --text-display-sm: clamp(1.75rem, 4.5vw, 3rem);
+  --text-display-sm--line-height: 0.95;
+  --text-display-sm--letter-spacing: -0.025em;
+  --text-display-sm--font-weight: 500;
+
+  --text-display-xs: clamp(1.375rem, 3.4vw, 2rem);
+  --text-display-xs--line-height: 1;
+  --text-display-xs--letter-spacing: -0.02em;
+  --text-display-xs--font-weight: 500;
+
+  --text-body-lg: clamp(1rem, 1.4vw, 1.125rem);
+  --text-body-lg--line-height: 1.65;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.6;
+  --text-body-sm: 0.8125rem;
+  --text-body-sm--line-height: 1.55;
+
+  --text-micro: 0.72rem;
+  --text-micro--line-height: 1.1;
+  --text-micro--letter-spacing: 0.16em;
+  --text-micro-sm: 0.625rem;
+  --text-micro-sm--line-height: 1.1;
+  --text-micro-sm--letter-spacing: 0.18em;
 
   --radius-sm: 0px;
   --radius-md: 0px;
@@ -162,17 +209,44 @@
 
 @utility display {
   font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 0.86;
+  /* tight line-heights clip descenders — reserve a sliver of space */
+  padding-bottom: 0.06em;
 }
 
 @utility micro {
   font-family: var(--font-ui);
-  font-size: 0.72rem;
+  font-size: var(--text-micro);
   font-weight: 500;
-  letter-spacing: 0.16em;
+  letter-spacing: var(--text-micro--letter-spacing);
+  line-height: 1.1;
   text-transform: uppercase;
+}
+
+/* Body copy: the default reading style for paragraphs. */
+@utility copy {
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+}
+
+@utility copy-lg {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-lg);
+  line-height: var(--text-body-lg--line-height);
+}
+
+@utility copy-sm {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  line-height: var(--text-body-sm--line-height);
+}
+
+/* UI chrome: buttons, chips, tabs, marquee. */
+@utility ui-label {
+  font-family: var(--font-ui);
+  font-size: var(--text-body-sm);
+  font-weight: 500;
+  letter-spacing: 0.01em;
 }
 
 /* ---------------------------------------------------------------
