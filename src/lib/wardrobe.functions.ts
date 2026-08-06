@@ -209,3 +209,22 @@ export const sendFeedback = createServerFn({ method: "POST" })
     const { submitFeedback } = await import("./feedback.server");
     return submitFeedback(data);
   });
+
+export const checkIsAdmin = createServerFn({ method: "GET" }).handler(async () => {
+  const { viewerIsAdmin } = await import("./admin.server");
+  return { isAdmin: await viewerIsAdmin() };
+});
+
+export const getFeedbackList = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        search: z.string().max(120).nullish(),
+        kind: z.string().max(20).nullish(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { listFeedback } = await import("./admin.server");
+    return listFeedback({ search: data.search ?? null, kind: data.kind ?? null });
+  });

@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
-import { accountQuery } from "@/lib/queries";
+import { accountQuery, adminStatusQuery } from "@/lib/queries";
 
 const NAV = [
   { to: "/", label: "Studio" },
@@ -28,6 +28,7 @@ const NAV = [
 export function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { data: account } = useQuery(accountQuery);
+  const { data: adminStatus } = useQuery(adminStatusQuery);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -77,6 +78,10 @@ export function SiteChrome({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const navItems = adminStatus?.isAdmin
+    ? [...NAV, { to: "/feedback", label: "Feedback" } as const]
+    : NAV;
+
   const accountLabel = account?.signedIn
     ? account.profile?.displayName || account.email || "Account"
     : "Sign in";
@@ -109,7 +114,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
 
           {/* Desktop nav */}
           <nav className="hidden items-center gap-x-5 md:flex lg:gap-x-7">
-            {NAV.map((item) => {
+            {navItems.map((item) => {
               const active =
                 item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
               return (
@@ -198,7 +203,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         {menuOpen ? (
           <div className="border-t border-border bg-background md:hidden">
             <nav className="mx-auto flex w-full max-w-[1600px] flex-col px-4 pb-4 pt-2 sm:px-6">
-              {NAV.map((item) => {
+              {navItems.map((item) => {
                 const active =
                   item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
                 return (

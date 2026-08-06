@@ -222,8 +222,20 @@ Guards to know about:
 Captured: kind, message, optional email (falls back to the signed-in email), the current
 `pathname`, and a truncated user agent. Closet id is attached when resolvable.
 
-The table is service-role only — there is no read path in the app. Read it from the
-Cloud → Database view.
+### Admin inbox (`/feedback`)
+
+Admins get an extra `Feedback` nav link and an inbox at `/feedback` (under the
+`_authenticated` layout). It lists every submission newest-first with a debounced text
+search across message / email / page path, plus kind filters.
+
+Roles live in `public.user_roles` (`app_role` enum: `admin | moderator | user`) — never on
+`profiles`. `public.has_role(uuid, app_role)` is a `SECURITY DEFINER` helper used by RLS.
+`admin.server.ts` re-checks the role server-side on every read, so the page is not merely
+hidden in the UI. Grant admin with:
+
+```sql
+insert into public.user_roles (user_id, role) values ('<auth user id>', 'admin');
+```
 
 ---
 
@@ -241,6 +253,7 @@ Cloud → Database view.
 | `tagGarmentPhoto` | POST | AI auto-tagging |
 | `getAccount` / `updateAccount` | GET/POST | profile + measurements |
 | `sendFeedback` | POST | feedback |
+| `checkIsAdmin` / `getFeedbackList` | GET/POST | admin role check + feedback inbox search |
 
 Every input is validated with Zod at the boundary. All ids are `z.string().uuid()`.
 
