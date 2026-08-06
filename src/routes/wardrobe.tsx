@@ -65,29 +65,29 @@ function WardrobePage() {
   const filters: Filter[] = ["all", "favourites", ...CATEGORIES];
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-5 py-12 sm:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-6 border-b border-border pb-6">
-        <div>
+    <div className="mx-auto w-full max-w-[1600px] px-4 py-10 sm:px-8 sm:py-12">
+      <div className="flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-6">
+        <div className="min-w-0">
           <p className="micro text-muted-foreground">{garments.length} pieces on the rail</p>
-          <h1 className="display mt-3 text-[clamp(3rem,9vw,7rem)]">The Wardrobe</h1>
+          <h1 className="display mt-3 text-display-lg">The Wardrobe</h1>
         </div>
         <button
           onClick={() => {
             setEditing(null);
             setDialogOpen(true);
           }}
-          className="micro inline-flex items-center gap-2 bg-foreground px-6 py-4 text-background ink-fill ink-fill-invert"
+          className="micro inline-flex w-full items-center justify-center gap-2 bg-foreground px-6 py-4 text-background ink-fill ink-fill-invert sm:w-auto"
         >
           <Plus className="h-4 w-4" /> Add piece
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-2 py-6">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-6 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         {filters.map((value) => (
           <button
             key={value}
             onClick={() => setFilter(value)}
-            className={`micro border px-4 py-2 transition-colors ${
+            className={`micro shrink-0 whitespace-nowrap border px-4 py-2 transition-colors ${
               filter === value
                 ? "border-foreground bg-foreground text-background"
                 : "border-border text-muted-foreground hover:border-foreground hover:text-foreground"
@@ -99,22 +99,25 @@ function WardrobePage() {
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {Array.from({ length: 10 }).map((_, index) => (
             <div key={index} className="-ml-px -mt-px aspect-[3/4] animate-pulse border border-border bg-secondary" />
           ))}
         </div>
       ) : visible.length === 0 ? (
-        <div className="border border-dashed border-border px-8 py-24 text-center">
-          <p className="display text-4xl">Nothing here yet.</p>
-          <p className="mt-3 text-sm text-muted-foreground">
+        <div className="border border-dashed border-border px-5 py-16 text-center sm:px-8 sm:py-24">
+          <p className="display text-display-sm">Nothing here yet.</p>
+          <p className="copy mt-3 text-muted-foreground">
             Add a piece and it appears on the rail instantly.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {visible.map((garment) => (
-            <article key={garment.id} className="group relative -ml-px -mt-px border border-border bg-background p-3">
+            <article
+              key={garment.id}
+              className="group relative -ml-px -mt-px border border-border bg-background p-2 sm:p-3"
+            >
               <div className="aspect-[3/4] overflow-hidden bg-secondary">
                 {garment.imageSrc ? (
                   <img
@@ -132,7 +135,7 @@ function WardrobePage() {
 
               <div className="mt-3 flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{garment.name}</p>
+                  <p className="copy-sm truncate font-medium">{garment.name}</p>
                   <p className="micro mt-1 truncate text-muted-foreground">
                     {[garment.brand, pretty(garment.category), garment.colour]
                       .filter(Boolean)
@@ -150,7 +153,7 @@ function WardrobePage() {
                 </button>
               </div>
 
-              <div className="mt-3 flex gap-2 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+              <div className="mt-3 flex gap-2 opacity-100 transition-opacity focus-within:opacity-100 md:opacity-0 md:group-hover:opacity-100">
                 <button
                   onClick={() => {
                     setEditing(garment);
