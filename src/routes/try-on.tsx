@@ -34,6 +34,7 @@ export const Route = createFileRoute("/try-on")({
 });
 
 const ENGINE_LABELS: Record<string, string> = {
+  lovable_ai: "Lovable AI",
   mock: "Studio Mock",
   hf_spaces: "Hugging Face Spaces",
   openai_byok: "OpenAI (your key)",
