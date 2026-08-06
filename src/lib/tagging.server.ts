@@ -42,18 +42,24 @@ export async function autoTagGarment(imageDataUrl: string): Promise<GarmentTags>
     const closetId = await requireClosetId();
     const { data } = await getAdmin()
       .from("closet_ai_keys")
-      .select("openai_key")
+      .select("openai_key, gemini_key")
       .eq("closet_id", closetId)
       .maybeSingle();
+    const geminiKey = data?.gemini_key ?? process.env["GEMINI_API_KEY"] ?? null;
     const openaiKey = data?.openai_key ?? process.env["OPENAI_API_KEY"] ?? null;
-    if (!openaiKey) {
-      throw new Error(
-        "AI tagging needs a key — add your OpenAI key in Settings (or deploy with LOVABLE_API_KEY set)",
-      );
+
+    if (geminiKey) {
+      // Google's OpenAI-compatible endpoint keeps the same request/response shape.
+      endpoint = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+      apiKey = geminiKey;
+      model = "gemini-2.5-flash";
+    } else if (openaiKey) {
+      endpoint = "https://api.openai.com/v1/chat/completions";
+      apiKey = openaiKey;
+      model = "gpt-4o-mini";
+    } else {
+      throw new Error("AI tagging needs a key — add your Gemini or OpenAI key in Settings");
     }
-    endpoint = "https://api.openai.com/v1/chat/completions";
-    apiKey = openaiKey;
-    model = "gpt-4o-mini";
   }
 
   const response = await fetch(endpoint, {
