@@ -12,6 +12,9 @@
 
 @theme inline {
   --font-display: "Bodoni Moda", "Times New Roman", serif;
+
+  /* Extra-small breakpoint for dense mobile grids. */
+  --breakpoint-xs: 26rem;
   --font-sans: "Familjen Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-ui: "Outfit", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Outfit", ui-sans-serif, system-ui, sans-serif;

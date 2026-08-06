@@ -77,30 +77,30 @@ function SettingsPage() {
   const active = data?.preferredEngine ?? "hf_spaces";
 
   return (
-    <div className="mx-auto w-full max-w-[1100px] px-5 py-12 sm:px-8">
+    <div className="mx-auto w-full max-w-[1100px] px-4 py-10 sm:px-8 sm:py-12">
       <div className="border-b border-border pb-6">
         <p className="micro text-muted-foreground">
           Images stored on {data?.backend === "r2" ? "Cloudflare R2" : "Lovable Cloud storage"}
         </p>
-        <h1 className="display mt-3 text-[clamp(3rem,9vw,7rem)]">Settings</h1>
+        <h1 className="display mt-3 text-display-lg">Settings</h1>
       </div>
 
-      <section className="py-10">
+      <section className="py-8 sm:py-10">
         <h2 className="micro border-b border-border pb-3">Try-on engine</h2>
         <div className="mt-6 space-y-px bg-border">
           {ENGINES.map((engine) => (
             <button
               key={engine.id}
               onClick={() => save.mutate({ preferredEngine: engine.id })}
-              className={`flex w-full flex-wrap items-start justify-between gap-4 p-6 text-left transition-colors ${
+              className={`flex w-full flex-col gap-3 p-5 text-left transition-colors sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-4 sm:p-6 ${
                 active === engine.id ? "bg-foreground text-background" : "bg-background hover:bg-secondary"
               }`}
             >
-              <div className="max-w-xl">
-                <p className="display text-3xl">{engine.name}</p>
-                <p className="mt-2 text-sm opacity-80">{engine.blurb}</p>
+              <div className="min-w-0 max-w-xl">
+                <p className="display text-display-xs">{engine.name}</p>
+                <p className="copy mt-2 opacity-80">{engine.blurb}</p>
               </div>
-              <span className="micro">{active === engine.id ? "Active" : engine.cost}</span>
+              <span className="micro shrink-0">{active === engine.id ? "Active" : engine.cost}</span>
             </button>
           ))}
         </div>
@@ -110,14 +110,14 @@ function SettingsPage() {
         </p>
       </section>
 
-      <section className="border-t border-border py-10">
+      <section className="border-t border-border py-8 sm:py-10">
         <h2 className="micro border-b border-border pb-3">OpenAI key</h2>
-        <p className="mt-5 max-w-2xl text-sm text-muted-foreground">
+        <p className="copy mt-5 max-w-2xl text-muted-foreground">
           Optional. Stored server-side against this closet and never sent to the browser.{" "}
           {data?.hasOpenAiKey ? "A key is currently saved." : "No key saved yet."}
         </p>
-        <div className="mt-5 flex flex-wrap items-end gap-3">
-          <div className="min-w-[280px] flex-1 space-y-1.5">
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="w-full min-w-0 space-y-1.5 sm:w-auto sm:min-w-[280px] sm:flex-1">
             <Label className="micro">Secret key</Label>
             <Input
               type="password"
@@ -130,14 +130,14 @@ function SettingsPage() {
           <button
             onClick={() => save.mutate({ preferredEngine: active, openaiKey: key })}
             disabled={!key.trim() || save.isPending}
-            className="micro bg-foreground px-6 py-3 text-background disabled:opacity-40"
+            className="micro w-full bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:w-auto"
           >
             Save key
           </button>
           {data?.hasOpenAiKey ? (
             <button
               onClick={() => save.mutate({ preferredEngine: active, openaiKey: null })}
-              className="micro border border-border px-6 py-3 hover:border-destructive hover:text-destructive"
+              className="micro w-full border border-border px-6 py-3 hover:border-destructive hover:text-destructive sm:w-auto"
             >
               Remove key
             </button>
