@@ -192,13 +192,13 @@
     transparent var(--ink-r)
   );
   transition:
-    --ink-r 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    --ink-r 600ms cubic-bezier(0.22, 1, 0.36, 1),
     color 220ms ease;
 }
 
 .ink-fill:hover,
 .ink-fill:focus-visible {
-  --ink-r: 720px;
+  --ink-r: 360px;
   color: var(--ink-fill-text, var(--color-background));
 }
 
