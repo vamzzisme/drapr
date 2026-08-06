@@ -421,39 +421,59 @@
 }
 
 /* ---------------------------------------------------------------
- * Nav text-roll: the label slides up and a duplicate rolls in from
- * below on hover / focus. Purely presentational, honours reduced motion.
+ * Nav text-roll: every character is its own little shutter. On hover the
+ * real glyph exits through the top while a ghost rolls up from below,
+ * staggered left-to-right so the word flips like a split-flap board.
+ * Purely presentational, honours reduced motion.
  * --------------------------------------------------------------- */
 .roll {
-  --roll-duration: 260ms;
+  --roll-duration: 380ms;
+  --roll-ease: cubic-bezier(0.62, 0, 0.2, 1);
+  display: inline-flex;
   line-height: 1.1;
   height: 1.1em;
+  overflow: hidden;
+  white-space: nowrap;
   padding-bottom: 0 !important;
 }
 
-.roll-line {
-  transition: transform var(--roll-duration) cubic-bezier(0.65, 0, 0.35, 1);
+.roll-char {
+  display: inline-block;
+  height: 1.1em;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.roll-stack {
+  display: block;
+  transition: transform var(--roll-duration) var(--roll-ease);
+  transition-delay: var(--roll-delay, 0ms);
   will-change: transform;
 }
 
-.roll-line-ghost {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 1.1em;
+.roll-stack > span {
+  display: block;
+  height: 1.1em;
 }
 
-.roll:hover .roll-line,
-.roll:focus-visible .roll-line {
+.roll:hover .roll-stack,
+.roll:focus-visible .roll-stack,
+a:hover .roll .roll-stack,
+a:focus-visible .roll .roll-stack,
+button:hover .roll .roll-stack,
+button:focus-visible .roll .roll-stack {
   transform: translateY(-1.1em);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .roll-line {
+  .roll-stack {
     transition: none;
+    transition-delay: 0ms;
   }
-  .roll:hover .roll-line,
-  .roll:focus-visible .roll-line {
+  .roll:hover .roll-stack,
+  .roll:focus-visible .roll-stack,
+  a:hover .roll .roll-stack,
+  a:focus-visible .roll .roll-stack {
     transform: none;
   }
 }
