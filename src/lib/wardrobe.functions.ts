@@ -178,3 +178,17 @@ export const tagGarmentPhoto = createServerFn({ method: "POST" })
     const { autoTagGarment } = await import("./tagging.server");
     return autoTagGarment(data.imageDataUrl);
   });
+
+export const removeTryOn = createServerFn({ method: "POST" })
+  .inputValidator((input) => idSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { deleteTryOnJob } = await import("./tryon.server");
+    return deleteTryOnJob(data.id);
+  });
+
+export const saveTryOn = createServerFn({ method: "POST" })
+  .inputValidator((input) => idSchema.extend({ isSaved: z.boolean() }).parse(input))
+  .handler(async ({ data }) => {
+    const { setTryOnSaved } = await import("./tryon.server");
+    return setTryOnSaved(data.id, data.isSaved);
+  });

@@ -1,17 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Sparkles, Star, Trash2 } from "lucide-react";
+import { Bookmark, Layers, Sparkles, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { ImageField } from "@/components/atelier/image-field";
+import { GeneratingCanvas } from "@/components/atelier/generating-canvas";
 import { pretty, settingsQuery, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import {
   addBodyShot,
+  addOutfit,
   makeBodyShotPrimary,
   processTryOn,
   queueTryOn,
   removeBodyShot,
+  removeTryOn,
+  saveTryOn,
 } from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/try-on")({
@@ -105,6 +109,37 @@ function TryOnPage() {
       void invalidateJobs();
       toast.error(error.message);
     },
+  });
+
+  const dropJob = useMutation({
+    mutationFn: (id: string) => removeTryOn({ data: { id } }),
+    onSuccess: () => {
+      void invalidateJobs();
+      toast.success("Result deleted");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const toggleSaved = useMutation({
+    mutationFn: (vars: { id: string; isSaved: boolean }) =>
+      saveTryOn({ data: { id: vars.id, isSaved: vars.isSaved } }),
+    onSuccess: (result) => {
+      void invalidateJobs();
+      toast.success(result.is_saved ? "Saved to your fits" : "Removed from saved");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const saveAsLook = useMutation({
+    mutationFn: (vars: { garmentId: string; name: string }) =>
+      addOutfit({
+        data: { name: vars.name, notes: "Saved from the fitting room", garmentIds: [vars.garmentId] },
+      }),
+    onSuccess: () => {
+      void invalidateWardrobe();
+      toast.success("Saved as a look");
+    },
+    onError: (error: Error) => toast.error(error.message),
   });
 
   return (
@@ -223,6 +258,12 @@ function TryOnPage() {
           <p className="micro mt-3 text-muted-foreground">
             Free engines queue publicly, so a render can take a minute.
           </p>
+
+          {run.isPending ? (
+            <div className="mt-6 aspect-[3/4] w-full max-w-[280px] border border-border">
+              <GeneratingCanvas label="Draping the garment" />
+            </div>
+          ) : null}
         </section>
       </div>
 
@@ -233,16 +274,17 @@ function TryOnPage() {
         ) : (
           <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
             {(jobs.data ?? []).map((job) => (
-              <article key={job.id} className="-ml-px -mt-px border border-border bg-background p-3">
+              <article
+                key={job.id}
+                className="group -ml-px -mt-px border border-border bg-background p-3"
+              >
                 <div className="flex aspect-[3/4] items-center justify-center overflow-hidden bg-secondary">
                   {job.status === "succeeded" && job.resultSrc ? (
                     <img src={job.resultSrc} alt="Try-on result" className="h-full w-full object-cover" />
                   ) : job.status === "failed" ? (
                     <span className="micro px-3 text-center text-destructive">Failed</span>
                   ) : (
-                    <span className="micro animate-pulse text-muted-foreground">
-                      {pretty(job.status)}…
-                    </span>
+                    <GeneratingCanvas label={pretty(job.status)} />
                   )}
                 </div>
                 <p className="mt-3 truncate text-sm">{job.garmentName ?? "Removed piece"}</p>
@@ -254,6 +296,38 @@ function TryOnPage() {
                     {job.error_message}
                   </p>
                 ) : null}
+                <div className="mt-3 flex items-center gap-2">
+                  <button
+                    onClick={() => toggleSaved.mutate({ id: job.id, isSaved: !job.is_saved })}
+                    aria-label={job.is_saved ? "Unsave result" : "Save result"}
+                    className="border border-border p-1.5 transition-colors hover:bg-secondary"
+                  >
+                    <Bookmark
+                      className={`h-3.5 w-3.5 ${job.is_saved ? "fill-accent text-accent" : ""}`}
+                    />
+                  </button>
+                  {job.garment_id ? (
+                    <button
+                      onClick={() =>
+                        saveAsLook.mutate({
+                          garmentId: job.garment_id!,
+                          name: job.garmentName ?? "Fitting room look",
+                        })
+                      }
+                      aria-label="Save as look"
+                      className="border border-border p-1.5 transition-colors hover:bg-secondary"
+                    >
+                      <Layers className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null}
+                  <button
+                    onClick={() => dropJob.mutate(job.id)}
+                    aria-label="Delete result"
+                    className="ml-auto border border-border p-1.5 transition-colors hover:bg-secondary"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </article>
             ))}
           </div>

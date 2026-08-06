@@ -306,6 +306,7 @@ export type Database = {
           finished_at: string | null
           garment_id: string | null
           id: string
+          is_saved: boolean
           result_key: string | null
           result_url: string | null
           started_at: string | null
@@ -322,6 +323,7 @@ export type Database = {
           finished_at?: string | null
           garment_id?: string | null
           id?: string
+          is_saved?: boolean
           result_key?: string | null
           result_url?: string | null
           started_at?: string | null
@@ -338,6 +340,7 @@ export type Database = {
           finished_at?: string | null
           garment_id?: string | null
           id?: string
+          is_saved?: boolean
           result_key?: string | null
           result_url?: string | null
           started_at?: string | null

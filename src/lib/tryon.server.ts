@@ -1,6 +1,6 @@
 import { requireClosetId } from "./closet.server";
 import { getAdmin } from "./db.server";
-import { putObject, resolveImage } from "./storage.server";
+import { putObject, removeObject, resolveImage } from "./storage.server";
 import { runChain } from "./tryon/providers.server";
 import type { TryOnEngine } from "./tryon/types";
 import type { TryOnJob } from "./wardrobe.server";
@@ -141,4 +141,36 @@ export async function listTryOnJobs(): Promise<TryOnJob[]> {
     });
   }
   return jobs;
+}
+
+export async function deleteTryOnJob(id: string) {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const { data } = await admin
+    .from("tryon_jobs")
+    .select("result_key")
+    .eq("id", id)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+
+  const { error } = await admin
+    .from("tryon_jobs")
+    .delete()
+    .eq("id", id)
+    .eq("closet_id", closetId);
+  if (error) throw new Error(error.message);
+
+  if (data?.result_key) await removeObject(data.result_key).catch(() => undefined);
+  return { id };
+}
+
+export async function setTryOnSaved(id: string, isSaved: boolean) {
+  const closetId = await requireClosetId();
+  const { error } = await getAdmin()
+    .from("tryon_jobs")
+    .update({ is_saved: isSaved })
+    .eq("id", id)
+    .eq("closet_id", closetId);
+  if (error) throw new Error(error.message);
+  return { id, is_saved: isSaved };
 }
