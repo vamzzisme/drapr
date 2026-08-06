@@ -1,0 +1,26 @@
+import { getClosetId } from "./closet.server";
+import { getAdmin } from "./db.server";
+
+export type FeedbackKind = "bug" | "feature" | "design" | "other";
+
+export async function submitFeedback(input: {
+  kind: FeedbackKind;
+  message: string;
+  email?: string | null;
+  pagePath?: string | null;
+  userAgent?: string | null;
+  userId?: string | null;
+}) {
+  const closetId = await getClosetId().catch(() => null);
+  const { error } = await getAdmin().from("feedback").insert({
+    closet_id: closetId,
+    user_id: input.userId ?? null,
+    email: input.email?.trim() || null,
+    kind: input.kind,
+    message: input.message.trim(),
+    page_path: input.pagePath ?? null,
+    user_agent: input.userAgent?.slice(0, 400) ?? null,
+  });
+  if (error) throw new Error(error.message);
+  return { ok: true };
+}
