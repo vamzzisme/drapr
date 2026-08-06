@@ -21,13 +21,13 @@ export type TryOnJob = Omit<TryOnJobRow, "result_key"> & {
 
 export type GarmentInput = {
   name: string;
-  brand?: string | null;
+  brand?: string | null | undefined;
   category: Database["public"]["Enums"]["garment_category"];
-  colour?: string | null;
+  colour?: string | null | undefined;
   season: Database["public"]["Enums"]["garment_season"];
   occasion: Database["public"]["Enums"]["garment_occasion"];
-  notes?: string | null;
-  imageDataUrl?: string | null;
+  notes?: string | null | undefined;
+  imageDataUrl?: string | null | undefined;
 };
 
 function fail(message: string | undefined, fallback: string): never {
@@ -36,7 +36,7 @@ function fail(message: string | undefined, fallback: string): never {
 
 async function storeImage(prefix: string, dataUrl: string): Promise<string> {
   const { bytes, contentType } = decodeDataUrl(dataUrl);
-  const ext = contentType.split("/")[1].replace("+xml", "");
+  const ext = (contentType.split("/")[1] ?? "png").replace("+xml", "");
   const key = `${prefix}/${crypto.randomUUID()}.${ext}`;
   await putObject(key, bytes, contentType);
   return key;
@@ -107,7 +107,7 @@ export async function loadSettings() {
 
 export async function saveSettings(input: {
   preferredEngine: TryOnEngine;
-  openaiKey?: string | null;
+  openaiKey?: string | null | undefined;
 }) {
   const closetId = await requireClosetId();
   const admin = getAdmin();
@@ -214,7 +214,10 @@ export async function deleteGarment(id: string) {
 
 /* -------------------------- body photos --------------------------- */
 
-export async function addBodyPhoto(input: { label?: string | null; imageDataUrl: string }) {
+export async function addBodyPhoto(input: {
+  label?: string | null | undefined;
+  imageDataUrl: string;
+}) {
   const closetId = await requireClosetId();
   const admin = getAdmin();
   const imageKey = await storeImage("body", input.imageDataUrl);
@@ -270,7 +273,7 @@ export async function deleteBodyPhoto(id: string) {
 
 export async function createOutfit(input: {
   name: string;
-  notes?: string | null;
+  notes?: string | null | undefined;
   garmentIds: string[];
 }) {
   const closetId = await requireClosetId();

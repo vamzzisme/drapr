@@ -25,11 +25,11 @@ export function storageBackend(): "r2" | "cloud" {
 export function decodeDataUrl(dataUrl: string): { bytes: Uint8Array; contentType: string } {
   const match = /^data:([^;]+);base64,(.+)$/.exec(dataUrl);
   if (!match) throw new Error("Unsupported image payload");
-  const contentType = match[1];
+  const contentType = match[1]!;
   if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(contentType)) {
     throw new Error("Only PNG, JPEG or WebP images are allowed");
   }
-  const binary = atob(match[2]);
+  const binary = atob(match[2]!);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
   if (bytes.byteLength > 8 * 1024 * 1024) throw new Error("Image is larger than 8MB");
