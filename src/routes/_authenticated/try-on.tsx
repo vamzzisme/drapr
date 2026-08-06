@@ -33,7 +33,7 @@ async function downloadResult(src: string, name: string) {
   URL.revokeObjectURL(href);
 }
 
-export const Route = createFileRoute("/try-on")({
+export const Route = createFileRoute("/_authenticated/try-on")({
   head: () => ({
     meta: [
       { title: "Fitting Room — Drapr" },

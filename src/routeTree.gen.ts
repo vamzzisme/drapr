@@ -10,21 +10,21 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AccountRouteImport } from './routes/account'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as LooksRouteImport } from './routes/looks'
-import { Route as SettingsRouteImport } from './routes/settings'
-import { Route as TryOnRouteImport } from './routes/try-on'
-import { Route as WardrobeRouteImport } from './routes/wardrobe'
+import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
+import { Route as AuthenticatedLooksRouteImport } from './routes/_authenticated/looks'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedTryOnRouteImport } from './routes/_authenticated/try-on'
+import { Route as AuthenticatedWardrobeRouteImport } from './routes/_authenticated/wardrobe'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AccountRoute = AccountRouteImport.update({
-  id: '/account',
-  path: '/account',
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -32,61 +32,67 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LooksRoute = LooksRouteImport.update({
+const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedLooksRoute = AuthenticatedLooksRouteImport.update({
   id: '/looks',
   path: '/looks',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const SettingsRoute = SettingsRouteImport.update({
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const TryOnRoute = TryOnRouteImport.update({
+const AuthenticatedTryOnRoute = AuthenticatedTryOnRouteImport.update({
   id: '/try-on',
   path: '/try-on',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const WardrobeRoute = WardrobeRouteImport.update({
+const AuthenticatedWardrobeRoute = AuthenticatedWardrobeRouteImport.update({
   id: '/wardrobe',
   path: '/wardrobe',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/account': typeof AccountRoute
   '/auth': typeof AuthRoute
-  '/looks': typeof LooksRoute
-  '/settings': typeof SettingsRoute
-  '/try-on': typeof TryOnRoute
-  '/wardrobe': typeof WardrobeRoute
+  '/account': typeof AuthenticatedAccountRoute
+  '/looks': typeof AuthenticatedLooksRoute
+  '/settings': typeof AuthenticatedSettingsRoute
+  '/try-on': typeof AuthenticatedTryOnRoute
+  '/wardrobe': typeof AuthenticatedWardrobeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/account': typeof AccountRoute
   '/auth': typeof AuthRoute
-  '/looks': typeof LooksRoute
-  '/settings': typeof SettingsRoute
-  '/try-on': typeof TryOnRoute
-  '/wardrobe': typeof WardrobeRoute
+  '/account': typeof AuthenticatedAccountRoute
+  '/looks': typeof AuthenticatedLooksRoute
+  '/settings': typeof AuthenticatedSettingsRoute
+  '/try-on': typeof AuthenticatedTryOnRoute
+  '/wardrobe': typeof AuthenticatedWardrobeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/account': typeof AccountRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
-  '/looks': typeof LooksRoute
-  '/settings': typeof SettingsRoute
-  '/try-on': typeof TryOnRoute
-  '/wardrobe': typeof WardrobeRoute
+  '/_authenticated/account': typeof AuthenticatedAccountRoute
+  '/_authenticated/looks': typeof AuthenticatedLooksRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/try-on': typeof AuthenticatedTryOnRoute
+  '/_authenticated/wardrobe': typeof AuthenticatedWardrobeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/account'
     | '/auth'
+    | '/account'
     | '/looks'
     | '/settings'
     | '/try-on'
@@ -94,8 +100,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/account'
     | '/auth'
+    | '/account'
     | '/looks'
     | '/settings'
     | '/try-on'
@@ -103,22 +109,19 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/account'
+    | '/_authenticated'
     | '/auth'
-    | '/looks'
-    | '/settings'
-    | '/try-on'
-    | '/wardrobe'
+    | '/_authenticated/account'
+    | '/_authenticated/looks'
+    | '/_authenticated/settings'
+    | '/_authenticated/try-on'
+    | '/_authenticated/wardrobe'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AccountRoute: typeof AccountRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
-  LooksRoute: typeof LooksRoute
-  SettingsRoute: typeof SettingsRoute
-  TryOnRoute: typeof TryOnRoute
-  WardrobeRoute: typeof WardrobeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -130,11 +133,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/account': {
-      id: '/account'
-      path: '/account'
-      fullPath: '/account'
-      preLoaderRoute: typeof AccountRouteImport
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -144,56 +147,68 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/looks': {
-      id: '/looks'
+    '/_authenticated/account': {
+      id: '/_authenticated/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AuthenticatedAccountRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/looks': {
+      id: '/_authenticated/looks'
       path: '/looks'
       fullPath: '/looks'
-      preLoaderRoute: typeof LooksRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedLooksRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/settings': {
-      id: '/settings'
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
       path: '/settings'
       fullPath: '/settings'
-      preLoaderRoute: typeof SettingsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/try-on': {
-      id: '/try-on'
+    '/_authenticated/try-on': {
+      id: '/_authenticated/try-on'
       path: '/try-on'
       fullPath: '/try-on'
-      preLoaderRoute: typeof TryOnRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedTryOnRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/wardrobe': {
-      id: '/wardrobe'
+    '/_authenticated/wardrobe': {
+      id: '/_authenticated/wardrobe'
       path: '/wardrobe'
       fullPath: '/wardrobe'
-      preLoaderRoute: typeof WardrobeRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthenticatedWardrobeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
+  AuthenticatedLooksRoute: typeof AuthenticatedLooksRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedTryOnRoute: typeof AuthenticatedTryOnRoute
+  AuthenticatedWardrobeRoute: typeof AuthenticatedWardrobeRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAccountRoute: AuthenticatedAccountRoute,
+  AuthenticatedLooksRoute: AuthenticatedLooksRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedTryOnRoute: AuthenticatedTryOnRoute,
+  AuthenticatedWardrobeRoute: AuthenticatedWardrobeRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AccountRoute: AccountRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
-  LooksRoute: LooksRoute,
-  SettingsRoute: SettingsRoute,
-  TryOnRoute: TryOnRoute,
-  WardrobeRoute: WardrobeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

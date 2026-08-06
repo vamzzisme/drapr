@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { accountQuery } from "@/lib/queries";
 import { saveAccountProfile } from "@/lib/wardrobe.functions";
 
-export const Route = createFileRoute("/account")({
+export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({
     meta: [
       { title: "Your account — Drapr" },
