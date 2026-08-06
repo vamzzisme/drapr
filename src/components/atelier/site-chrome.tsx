@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
 import { accountQuery } from "@/lib/queries";
 
 const NAV = [
@@ -31,13 +32,16 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 <Link
                   key={item.to}
                   to={item.to}
-                  className={`micro border-b pb-0.5 transition-colors ${
+                  className={`micro roll group relative block overflow-hidden border-b pb-0.5 transition-colors ${
                     active
                       ? "border-foreground text-foreground"
                       : "border-transparent text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {item.label}
+                  <span className="roll-line block">{item.label}</span>
+                  <span aria-hidden className="roll-line roll-line-ghost block">
+                    {item.label}
+                  </span>
                 </Link>
               );
             })}
