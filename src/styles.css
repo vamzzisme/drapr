@@ -265,7 +265,7 @@
     var(--ink-fill, var(--color-foreground)) var(--ink-r),
     transparent var(--ink-r)
   );
-  --ink-duration: 560ms;
+  --ink-duration: 440ms;
   /* symmetric ease so the wave crosses the label at a readable speed
      instead of snapping open in the first 60ms */
   --ink-ease: cubic-bezier(0.65, 0, 0.35, 1);
@@ -274,12 +274,12 @@
    * two never read as separate animations. */
   transition:
     --ink-r var(--ink-duration) var(--ink-ease),
-    color calc(var(--ink-duration) * 0.28) linear calc(var(--ink-duration) * 0.42);
+    color calc(var(--ink-duration) * 0.26) linear calc(var(--ink-duration) * 0.34);
 }
 
 .ink-fill:hover,
 .ink-fill:focus-visible {
-  --ink-r: 300px;
+  --ink-r: var(--ink-max, 300px);
   color: var(--ink-fill-text, var(--color-background));
 }
 
@@ -288,7 +288,7 @@
 .ink-fill:not(:hover):not(:focus-visible) {
   transition:
     --ink-r var(--ink-duration) var(--ink-ease),
-    color calc(var(--ink-duration) * 0.28) linear calc(var(--ink-duration) * 0.3);
+    color calc(var(--ink-duration) * 0.26) linear calc(var(--ink-duration) * 0.28);
 }
 
 .ink-fill:disabled {

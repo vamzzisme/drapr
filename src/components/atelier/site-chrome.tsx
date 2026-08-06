@@ -48,6 +48,13 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       const rect = el.getBoundingClientRect();
       el.style.setProperty("--mx", `${event.clientX - rect.left}px`);
       el.style.setProperty("--my", `${event.clientY - rect.top}px`);
+      // Furthest corner from the entry point — the fill travels exactly this
+      // far, so a small chip and a wide CTA flood at the same perceived speed
+      // and the colour flip (timed as a fraction of the same transition)
+      // always lands as the wave crosses the label.
+      const dx = Math.max(event.clientX - rect.left, rect.right - event.clientX);
+      const dy = Math.max(event.clientY - rect.top, rect.bottom - event.clientY);
+      el.style.setProperty("--ink-max", `${Math.hypot(dx, dy)}px`);
     };
     document.addEventListener("pointerover", mark);
     document.addEventListener("pointerout", mark);
