@@ -51,6 +51,38 @@ Lovable's managed Google OAuth broker (`oauth.lovable.app`) only accepts origins
 
 If you still see the 404 page after these steps, open the browser console and check the error message from the Google popup — it usually says whether the redirect URI is mismatched or the client is not enabled for Google sign-in in Supabase.
 
+### Environment variables to set in Vercel
+
+Vercel builds do **not** inherit the Lovable `.env`. Add these in the Vercel dashboard →
+**your project → Settings → Environment Variables** (tick *Production*, *Preview* and
+*Development*), then redeploy — Vite inlines `VITE_*` values at build time, so an existing
+deployment will not pick them up until it is rebuilt.
+
+| Variable | Value | Where to copy it from |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL` | `https://<project-ref>.supabase.co` | Lovable → **Cloud → Settings** (API URL). Same value as the local `.env`. |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` | Lovable → **Cloud → Settings** (publishable/anon key). Safe to expose in the browser. |
+| `VITE_SUPABASE_PROJECT_ID` | the project ref, e.g. `abcd1234efgh` | The subdomain of the Supabase URL above. |
+| `SUPABASE_URL` | same as `VITE_SUPABASE_URL` | Server-side copy, used by server functions during SSR. |
+| `SUPABASE_PUBLISHABLE_KEY` | same as `VITE_SUPABASE_PUBLISHABLE_KEY` | Server-side copy. |
+| `SUPABASE_PROJECT_ID` | same as `VITE_SUPABASE_PROJECT_ID` | Server-side copy. |
+| `CLOSET_COOKIE_SECRET` | any long random string (`openssl rand -hex 32`) | Signs the anonymous-closet cookie. Must stay **identical** across deploys or existing anonymous wardrobes stop resolving. |
+
+Optional, only if you use those engines:
+
+| Variable | Purpose |
+| --- | --- |
+| `LOVABLE_API_KEY` | Lovable AI gateway (auto-tagging + generative try-on). Without it those features fall back to the mock engine. |
+| `HUGGINGFACE_API_KEY` | Hugging Face Spaces try-on engine. |
+
+Never add `SUPABASE_SERVICE_ROLE_KEY` or any secret with a `VITE_` prefix — `VITE_*`
+values are shipped to the browser.
+
+**Google OAuth values are not environment variables.** The Google **Client ID** and
+**Client Secret** are pasted into Lovable → **Cloud → Users → Authentication Settings →
+Google**, not into Vercel. The only Google-related thing you configure outside Lovable is
+the authorized redirect URI in Google Cloud Console (step 2 above).
+
 ---
 
 
