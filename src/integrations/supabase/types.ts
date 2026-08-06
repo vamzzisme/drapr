@@ -1,0 +1,508 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.15"
+  }
+  public: {
+    Tables: {
+      body_photos: {
+        Row: {
+          closet_id: string
+          created_at: string
+          id: string
+          image_key: string
+          image_url: string | null
+          is_primary: boolean
+          label: string | null
+          updated_at: string
+        }
+        Insert: {
+          closet_id: string
+          created_at?: string
+          id?: string
+          image_key: string
+          image_url?: string | null
+          is_primary?: boolean
+          label?: string | null
+          updated_at?: string
+        }
+        Update: {
+          closet_id?: string
+          created_at?: string
+          id?: string
+          image_key?: string
+          image_url?: string | null
+          is_primary?: boolean
+          label?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "body_photos_closet_id_fkey"
+            columns: ["closet_id"]
+            isOneToOne: false
+            referencedRelation: "closets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      closet_ai_keys: {
+        Row: {
+          closet_id: string
+          created_at: string
+          openai_key: string | null
+          preferred_engine: Database["public"]["Enums"]["tryon_engine"]
+          updated_at: string
+        }
+        Insert: {
+          closet_id: string
+          created_at?: string
+          openai_key?: string | null
+          preferred_engine?: Database["public"]["Enums"]["tryon_engine"]
+          updated_at?: string
+        }
+        Update: {
+          closet_id?: string
+          created_at?: string
+          openai_key?: string | null
+          preferred_engine?: Database["public"]["Enums"]["tryon_engine"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "closet_ai_keys_closet_id_fkey"
+            columns: ["closet_id"]
+            isOneToOne: true
+            referencedRelation: "closets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      closets: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          id: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      garments: {
+        Row: {
+          brand: string | null
+          category: Database["public"]["Enums"]["garment_category"]
+          closet_id: string
+          colour: string | null
+          created_at: string
+          id: string
+          image_key: string | null
+          image_url: string | null
+          is_favourite: boolean
+          name: string
+          notes: string | null
+          occasion: Database["public"]["Enums"]["garment_occasion"]
+          season: Database["public"]["Enums"]["garment_season"]
+          updated_at: string
+        }
+        Insert: {
+          brand?: string | null
+          category?: Database["public"]["Enums"]["garment_category"]
+          closet_id: string
+          colour?: string | null
+          created_at?: string
+          id?: string
+          image_key?: string | null
+          image_url?: string | null
+          is_favourite?: boolean
+          name: string
+          notes?: string | null
+          occasion?: Database["public"]["Enums"]["garment_occasion"]
+          season?: Database["public"]["Enums"]["garment_season"]
+          updated_at?: string
+        }
+        Update: {
+          brand?: string | null
+          category?: Database["public"]["Enums"]["garment_category"]
+          closet_id?: string
+          colour?: string | null
+          created_at?: string
+          id?: string
+          image_key?: string | null
+          image_url?: string | null
+          is_favourite?: boolean
+          name?: string
+          notes?: string | null
+          occasion?: Database["public"]["Enums"]["garment_occasion"]
+          season?: Database["public"]["Enums"]["garment_season"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "garments_closet_id_fkey"
+            columns: ["closet_id"]
+            isOneToOne: false
+            referencedRelation: "closets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      outfit_pieces: {
+        Row: {
+          created_at: string
+          garment_id: string
+          id: string
+          outfit_id: string
+          position: number
+        }
+        Insert: {
+          created_at?: string
+          garment_id: string
+          id?: string
+          outfit_id: string
+          position?: number
+        }
+        Update: {
+          created_at?: string
+          garment_id?: string
+          id?: string
+          outfit_id?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outfit_pieces_garment_id_fkey"
+            columns: ["garment_id"]
+            isOneToOne: false
+            referencedRelation: "garments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "outfit_pieces_outfit_id_fkey"
+            columns: ["outfit_id"]
+            isOneToOne: false
+            referencedRelation: "outfits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      outfits: {
+        Row: {
+          closet_id: string
+          created_at: string
+          id: string
+          is_favourite: boolean
+          name: string
+          notes: string | null
+          updated_at: string
+        }
+        Insert: {
+          closet_id: string
+          created_at?: string
+          id?: string
+          is_favourite?: boolean
+          name: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          closet_id?: string
+          created_at?: string
+          id?: string
+          is_favourite?: boolean
+          name?: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outfits_closet_id_fkey"
+            columns: ["closet_id"]
+            isOneToOne: false
+            referencedRelation: "closets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tryon_jobs: {
+        Row: {
+          attempted_engines: string[]
+          body_photo_id: string | null
+          closet_id: string
+          created_at: string
+          engine: Database["public"]["Enums"]["tryon_engine"] | null
+          error_message: string | null
+          finished_at: string | null
+          garment_id: string | null
+          id: string
+          result_key: string | null
+          result_url: string | null
+          started_at: string | null
+          status: Database["public"]["Enums"]["tryon_status"]
+          updated_at: string
+        }
+        Insert: {
+          attempted_engines?: string[]
+          body_photo_id?: string | null
+          closet_id: string
+          created_at?: string
+          engine?: Database["public"]["Enums"]["tryon_engine"] | null
+          error_message?: string | null
+          finished_at?: string | null
+          garment_id?: string | null
+          id?: string
+          result_key?: string | null
+          result_url?: string | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["tryon_status"]
+          updated_at?: string
+        }
+        Update: {
+          attempted_engines?: string[]
+          body_photo_id?: string | null
+          closet_id?: string
+          created_at?: string
+          engine?: Database["public"]["Enums"]["tryon_engine"] | null
+          error_message?: string | null
+          finished_at?: string | null
+          garment_id?: string | null
+          id?: string
+          result_key?: string | null
+          result_url?: string | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["tryon_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tryon_jobs_body_photo_id_fkey"
+            columns: ["body_photo_id"]
+            isOneToOne: false
+            referencedRelation: "body_photos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tryon_jobs_closet_id_fkey"
+            columns: ["closet_id"]
+            isOneToOne: false
+            referencedRelation: "closets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tryon_jobs_garment_id_fkey"
+            columns: ["garment_id"]
+            isOneToOne: false
+            referencedRelation: "garments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
+    }
+    Enums: {
+      garment_category:
+        | "tops"
+        | "bottoms"
+        | "dresses"
+        | "outerwear"
+        | "footwear"
+        | "caps"
+        | "eyewear"
+        | "bags"
+        | "jewellery"
+        | "watches"
+        | "accessories"
+      garment_occasion:
+        | "casual"
+        | "work"
+        | "formal"
+        | "party"
+        | "sport"
+        | "travel"
+        | "loungewear"
+      garment_season: "spring" | "summer" | "autumn" | "winter" | "all_season"
+      tryon_engine: "mock" | "hf_spaces" | "openai_byok"
+      tryon_status: "queued" | "running" | "succeeded" | "failed"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      garment_category: [
+        "tops",
+        "bottoms",
+        "dresses",
+        "outerwear",
+        "footwear",
+        "caps",
+        "eyewear",
+        "bags",
+        "jewellery",
+        "watches",
+        "accessories",
+      ],
+      garment_occasion: [
+        "casual",
+        "work",
+        "formal",
+        "party",
+        "sport",
+        "travel",
+        "loungewear",
+      ],
+      garment_season: ["spring", "summer", "autumn", "winter", "all_season"],
+      tryon_engine: ["mock", "hf_spaces", "openai_byok"],
+      tryon_status: ["queued", "running", "succeeded", "failed"],
+    },
+  },
+} as const

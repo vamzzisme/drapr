@@ -1,0 +1,307 @@
+import { requireClosetId } from "./closet.server";
+import { getAdmin } from "./db.server";
+import { decodeDataUrl, putObject, removeObject, resolveImage, storageBackend } from "./storage.server";
+import type { TryOnEngine } from "./tryon/types";
+import type { Database } from "@/integrations/supabase/types";
+
+type Tables = Database["public"]["Tables"];
+export type GarmentRow = Tables["garments"]["Row"];
+export type BodyPhotoRow = Tables["body_photos"]["Row"];
+export type OutfitRow = Tables["outfits"]["Row"];
+export type TryOnJobRow = Tables["tryon_jobs"]["Row"];
+
+export type Garment = Omit<GarmentRow, "image_key"> & { imageSrc: string | null };
+export type BodyPhoto = Omit<BodyPhotoRow, "image_key"> & { imageSrc: string | null };
+export type Outfit = OutfitRow & { pieces: Garment[] };
+export type TryOnJob = Omit<TryOnJobRow, "result_key"> & {
+  resultSrc: string | null;
+  garmentName: string | null;
+  garmentImage: string | null;
+};
+
+export type GarmentInput = {
+  name: string;
+  brand?: string | null | undefined;
+  category: Database["public"]["Enums"]["garment_category"];
+  colour?: string | null | undefined;
+  season: Database["public"]["Enums"]["garment_season"];
+  occasion: Database["public"]["Enums"]["garment_occasion"];
+  notes?: string | null | undefined;
+  imageDataUrl?: string | null | undefined;
+};
+
+function fail(message: string | undefined, fallback: string): never {
+  throw new Error(message ?? fallback);
+}
+
+async function storeImage(prefix: string, dataUrl: string): Promise<string> {
+  const { bytes, contentType } = decodeDataUrl(dataUrl);
+  const ext = (contentType.split("/")[1] ?? "png").replace("+xml", "");
+  const key = `${prefix}/${crypto.randomUUID()}.${ext}`;
+  await putObject(key, bytes, contentType);
+  return key;
+}
+
+/* ----------------------------- reads ----------------------------- */
+
+export async function loadWardrobe() {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+
+  const [garmentsRes, photosRes, outfitsRes] = await Promise.all([
+    admin.from("garments").select("*").eq("closet_id", closetId).order("created_at", { ascending: false }),
+    admin.from("body_photos").select("*").eq("closet_id", closetId).order("created_at", { ascending: false }),
+    admin
+      .from("outfits")
+      .select("*, outfit_pieces(position, garments(*))")
+      .eq("closet_id", closetId)
+      .order("created_at", { ascending: false }),
+  ]);
+
+  if (garmentsRes.error) fail(garmentsRes.error.message, "Could not load garments");
+  if (photosRes.error) fail(photosRes.error.message, "Could not load photos");
+  if (outfitsRes.error) fail(outfitsRes.error.message, "Could not load outfits");
+
+  const garments = await Promise.all((garmentsRes.data ?? []).map(toGarment));
+  const bodyPhotos = await Promise.all((photosRes.data ?? []).map(toBodyPhoto));
+
+  const outfits: Outfit[] = [];
+  for (const row of outfitsRes.data ?? []) {
+    const { outfit_pieces: pieces, ...outfit } = row as OutfitRow & {
+      outfit_pieces: Array<{ position: number; garments: GarmentRow | null }>;
+    };
+    const ordered = [...(pieces ?? [])]
+      .sort((a, b) => a.position - b.position)
+      .map((piece) => piece.garments)
+      .filter((garment): garment is GarmentRow => Boolean(garment));
+    outfits.push({ ...outfit, pieces: await Promise.all(ordered.map(toGarment)) });
+  }
+
+  return { closetId, garments, bodyPhotos, outfits, backend: storageBackend() };
+}
+
+async function toGarment(row: GarmentRow): Promise<Garment> {
+  const { image_key: key, ...rest } = row;
+  return { ...rest, imageSrc: await resolveImage(key, row.image_url) };
+}
+
+async function toBodyPhoto(row: BodyPhotoRow): Promise<BodyPhoto> {
+  const { image_key: key, ...rest } = row;
+  return { ...rest, imageSrc: await resolveImage(key, row.image_url) };
+}
+
+export async function loadSettings() {
+  const closetId = await requireClosetId();
+  const { data } = await getAdmin()
+    .from("closet_ai_keys")
+    .select("preferred_engine, openai_key")
+    .eq("closet_id", closetId)
+    .maybeSingle();
+
+  return {
+    preferredEngine: (data?.preferred_engine ?? "hf_spaces") as TryOnEngine,
+    hasOpenAiKey: Boolean(data?.openai_key),
+    backend: storageBackend(),
+  };
+}
+
+export async function saveSettings(input: {
+  preferredEngine: TryOnEngine;
+  openaiKey?: string | null | undefined;
+}) {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const payload: Tables["closet_ai_keys"]["Insert"] = {
+    closet_id: closetId,
+    preferred_engine: input.preferredEngine,
+    updated_at: new Date().toISOString(),
+  };
+  if (input.openaiKey !== undefined) {
+    payload.openai_key = input.openaiKey ? input.openaiKey.trim() : null;
+  }
+  const { error } = await admin.from("closet_ai_keys").upsert(payload, { onConflict: "closet_id" });
+  if (error) fail(error.message, "Could not save settings");
+  return loadSettings();
+}
+
+/* ---------------------------- garments ---------------------------- */
+
+export async function createGarment(input: GarmentInput) {
+  const closetId = await requireClosetId();
+  const imageKey = input.imageDataUrl ? await storeImage("garments", input.imageDataUrl) : null;
+
+  const { data, error } = await getAdmin()
+    .from("garments")
+    .insert({
+      closet_id: closetId,
+      name: input.name.trim(),
+      brand: input.brand?.trim() || null,
+      category: input.category,
+      colour: input.colour?.trim() || null,
+      season: input.season,
+      occasion: input.occasion,
+      notes: input.notes?.trim() || null,
+      image_key: imageKey,
+    })
+    .select("*")
+    .single();
+  if (error || !data) fail(error?.message, "Could not save this piece");
+  return toGarment(data);
+}
+
+export async function updateGarment(input: GarmentInput & { id: string }) {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const patch: Tables["garments"]["Update"] = {
+    name: input.name.trim(),
+    brand: input.brand?.trim() || null,
+    category: input.category,
+    colour: input.colour?.trim() || null,
+    season: input.season,
+    occasion: input.occasion,
+    notes: input.notes?.trim() || null,
+    updated_at: new Date().toISOString(),
+  };
+  if (input.imageDataUrl) patch.image_key = await storeImage("garments", input.imageDataUrl);
+
+  const { data, error } = await admin
+    .from("garments")
+    .update(patch)
+    .eq("id", input.id)
+    .eq("closet_id", closetId)
+    .select("*")
+    .single();
+  if (error || !data) fail(error?.message, "Could not update this piece");
+  return toGarment(data);
+}
+
+export async function toggleGarmentFavourite(id: string) {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const { data: current } = await admin
+    .from("garments")
+    .select("is_favourite")
+    .eq("id", id)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  if (!current) fail(undefined, "That piece is no longer in your closet");
+
+  const { data, error } = await admin
+    .from("garments")
+    .update({ is_favourite: !current.is_favourite, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("closet_id", closetId)
+    .select("*")
+    .single();
+  if (error || !data) fail(error?.message, "Could not update this piece");
+  return toGarment(data);
+}
+
+export async function deleteGarment(id: string) {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const { data } = await admin
+    .from("garments")
+    .select("image_key")
+    .eq("id", id)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  const { error } = await admin.from("garments").delete().eq("id", id).eq("closet_id", closetId);
+  if (error) fail(error.message, "Could not remove this piece");
+  if (data?.image_key) await removeObject(data.image_key).catch(() => undefined);
+  return { id };
+}
+
+/* -------------------------- body photos --------------------------- */
+
+export async function addBodyPhoto(input: {
+  label?: string | null | undefined;
+  imageDataUrl: string;
+}) {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const imageKey = await storeImage("body", input.imageDataUrl);
+
+  const { count } = await admin
+    .from("body_photos")
+    .select("id", { count: "exact", head: true })
+    .eq("closet_id", closetId);
+
+  const { data, error } = await admin
+    .from("body_photos")
+    .insert({
+      closet_id: closetId,
+      label: input.label?.trim() || null,
+      image_key: imageKey,
+      is_primary: (count ?? 0) === 0,
+    })
+    .select("*")
+    .single();
+  if (error || !data) fail(error?.message, "Could not save this photo");
+  return toBodyPhoto(data);
+}
+
+export async function setPrimaryBodyPhoto(id: string) {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  await admin.from("body_photos").update({ is_primary: false }).eq("closet_id", closetId);
+  const { error } = await admin
+    .from("body_photos")
+    .update({ is_primary: true, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("closet_id", closetId);
+  if (error) fail(error.message, "Could not update this photo");
+  return { id };
+}
+
+export async function deleteBodyPhoto(id: string) {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const { data } = await admin
+    .from("body_photos")
+    .select("image_key")
+    .eq("id", id)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  const { error } = await admin.from("body_photos").delete().eq("id", id).eq("closet_id", closetId);
+  if (error) fail(error.message, "Could not remove this photo");
+  if (data?.image_key) await removeObject(data.image_key).catch(() => undefined);
+  return { id };
+}
+
+/* ----------------------------- outfits ----------------------------- */
+
+export async function createOutfit(input: {
+  name: string;
+  notes?: string | null | undefined;
+  garmentIds: string[];
+}) {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+
+  const { data: outfit, error } = await admin
+    .from("outfits")
+    .insert({ closet_id: closetId, name: input.name.trim(), notes: input.notes?.trim() || null })
+    .select("*")
+    .single();
+  if (error || !outfit) fail(error?.message, "Could not save this look");
+
+  if (input.garmentIds.length) {
+    const { error: piecesError } = await admin.from("outfit_pieces").insert(
+      input.garmentIds.map((garmentId, index) => ({
+        outfit_id: outfit.id,
+        garment_id: garmentId,
+        position: index,
+      })),
+    );
+    if (piecesError) fail(piecesError.message, "Could not attach pieces to this look");
+  }
+  return { id: outfit.id };
+}
+
+export async function deleteOutfit(id: string) {
+  const closetId = await requireClosetId();
+  const { error } = await getAdmin().from("outfits").delete().eq("id", id).eq("closet_id", closetId);
+  if (error) fail(error.message, "Could not remove this look");
+  return { id };
+}
