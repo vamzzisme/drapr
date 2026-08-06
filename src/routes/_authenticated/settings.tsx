@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { settingsQuery } from "@/lib/queries";
 import { updateSettings } from "@/lib/wardrobe.functions";
+import type { TryOnEngine } from "@/lib/tryon/types";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -33,7 +34,14 @@ const ENGINES = [
     name: "Lovable AI",
     cost: "Included",
     blurb:
-      "Generative try-on: the model re-renders your photo with the garment actually draped on your body. Best default.",
+      "Generative try-on that re-renders your photo with the garment draped on your body. Only available when the app runs on Lovable hosting.",
+  },
+  {
+    id: "gemini_byok" as const,
+    name: "Gemini — your key",
+    cost: "Free tier",
+    blurb:
+      "The same generative image model, billed to your own Google AI Studio key. Get a free key at aistudio.google.com and paste it below — this is the one to use on your own hosting.",
   },
   {
     id: "hf_spaces" as const,
@@ -62,12 +70,17 @@ function SettingsPage() {
   const { data } = useQuery(settingsQuery);
   const queryClient = useQueryClient();
   const [key, setKey] = useState("");
+  const [geminiKey, setGeminiKey] = useState("");
 
   const save = useMutation({
-    mutationFn: (input: { preferredEngine: (typeof ENGINES)[number]["id"]; openaiKey?: string | null }) =>
-      updateSettings({ data: input }),
+    mutationFn: (input: {
+      preferredEngine: TryOnEngine;
+      openaiKey?: string | null;
+      geminiKey?: string | null;
+    }) => updateSettings({ data: input }),
     onSuccess: () => {
       setKey("");
+      setGeminiKey("");
       void queryClient.invalidateQueries({ queryKey: ["settings"] });
       toast.success("Settings saved");
     },
@@ -108,6 +121,42 @@ function SettingsPage() {
           If your chosen engine fails, Drapr automatically falls back down the list so you always
           get a render.
         </p>
+      </section>
+
+      <section className="border-t border-border py-8 sm:py-10">
+        <h2 className="micro border-b border-border pb-3">Gemini key</h2>
+        <p className="copy mt-5 max-w-2xl text-muted-foreground">
+          Free from Google AI Studio. Powers generative try-on and auto-tagging when the app runs
+          outside Lovable hosting. Stored server-side against this closet and never sent to the
+          browser. {data?.hasGeminiKey ? "A key is currently saved." : "No key saved yet."}
+        </p>
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="w-full min-w-0 space-y-1.5 sm:w-auto sm:min-w-[280px] sm:flex-1">
+            <Label className="micro">API key</Label>
+            <Input
+              type="password"
+              value={geminiKey}
+              onChange={(event) => setGeminiKey(event.target.value)}
+              placeholder="AIza..."
+              autoComplete="off"
+            />
+          </div>
+          <button
+            onClick={() => save.mutate({ preferredEngine: active, geminiKey })}
+            disabled={!geminiKey.trim() || save.isPending}
+            className="micro w-full bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:w-auto"
+          >
+            Save key
+          </button>
+          {data?.hasGeminiKey ? (
+            <button
+              onClick={() => save.mutate({ preferredEngine: active, geminiKey: null })}
+              className="micro w-full border border-border px-6 py-3 hover:border-destructive hover:text-destructive sm:w-auto"
+            >
+              Remove key
+            </button>
+          ) : null}
+        </div>
       </section>
 
       <section className="border-t border-border py-8 sm:py-10">
