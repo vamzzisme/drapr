@@ -209,6 +209,8 @@
 
 @utility display {
   font-family: var(--font-display);
+  /* tight line-heights clip descenders — reserve a sliver of space */
+  padding-bottom: 0.06em;
 }
 
 @utility micro {
