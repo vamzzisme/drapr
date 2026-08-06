@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Bookmark, Layers, Sparkles, Star, Trash2 } from "lucide-react";
+import { Bookmark, Download, Layers, Sparkles, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -18,16 +18,31 @@ import {
   saveTryOn,
 } from "@/lib/wardrobe.functions";
 
+/** Downloads a rendered try-on. Works for both data URLs and signed storage URLs. */
+async function downloadResult(src: string, name: string) {
+  const safe = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "try-on";
+  const response = await fetch(src);
+  const blob = await response.blob();
+  const href = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = href;
+  anchor.download = `drapr-${safe}.png`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(href);
+}
+
 export const Route = createFileRoute("/try-on")({
   head: () => ({
     meta: [
-      { title: "Fitting Room — ATELIER" },
+      { title: "Fitting Room — Drapr" },
       {
         name: "description",
         content:
           "Drop any garment from your wardrobe onto your own photo and let the AI try-on engine render the fit.",
       },
-      { property: "og:title", content: "Fitting Room — ATELIER" },
+      { property: "og:title", content: "Fitting Room — Drapr" },
       {
         property: "og:description",
         content: "Virtual try-on that runs on free-tier AI engines with your own photos.",
@@ -318,6 +333,17 @@ function TryOnPage() {
                       className="border border-border p-1.5 transition-colors hover:bg-secondary"
                     >
                       <Layers className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null}
+                  {job.status === "succeeded" && job.resultSrc ? (
+                    <button
+                      onClick={() =>
+                        void downloadResult(job.resultSrc!, job.garmentName ?? "drapr-try-on")
+                      }
+                      aria-label="Download result"
+                      className="border border-border p-1.5 transition-colors hover:bg-secondary"
+                    >
+                      <Download className="h-3.5 w-3.5" />
                     </button>
                   ) : null}
                   <button

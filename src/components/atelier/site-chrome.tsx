@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
 import { accountQuery } from "@/lib/queries";
 
 const NAV = [
@@ -21,7 +22,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
         <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-6 px-5 py-4 sm:px-8">
           <Link to="/" className="display text-2xl leading-none tracking-tight">
-            ATELIER<span className="text-accent">.</span>
+            DRAPR<span className="text-accent">.</span>
           </Link>
           <nav className="flex flex-wrap items-center gap-x-5 gap-y-1">
             {NAV.map((item) => {
@@ -31,13 +32,16 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 <Link
                   key={item.to}
                   to={item.to}
-                  className={`micro border-b pb-0.5 transition-colors ${
+                  className={`micro roll group relative block overflow-hidden border-b pb-0.5 transition-colors ${
                     active
                       ? "border-foreground text-foreground"
                       : "border-transparent text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {item.label}
+                  <span className="roll-line block">{item.label}</span>
+                  <span aria-hidden className="roll-line roll-line-ghost block">
+                    {item.label}
+                  </span>
                 </Link>
               );
             })}
@@ -82,9 +86,12 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         </div>
         <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-end justify-between gap-6 px-5 py-10 sm:px-8">
           <p className="display text-5xl leading-none">Dress the pixel.</p>
-          <p className="micro max-w-xs text-muted-foreground">
-            Signed out, your closet lives on this device. Sign in and it follows you everywhere.
-          </p>
+          <div className="flex max-w-xs flex-col items-start gap-3">
+            <p className="micro text-muted-foreground">
+              Signed out, your closet lives on this device. Sign in and it follows you everywhere.
+            </p>
+            <FeedbackDialog />
+          </div>
         </div>
       </footer>
     </div>

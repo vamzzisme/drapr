@@ -13,13 +13,13 @@ import { saveAccountProfile } from "@/lib/wardrobe.functions";
 export const Route = createFileRoute("/account")({
   head: () => ({
     meta: [
-      { title: "Your account — ATELIER" },
+      { title: "Your account — Drapr" },
       {
         name: "description",
         content:
-          "Manage your ATELIER profile: display name, portrait and the measurements that guide fit and try-on.",
+          "Manage your Drapr profile: display name, portrait and the measurements that guide fit and try-on.",
       },
-      { property: "og:title", content: "Your account — ATELIER" },
+      { property: "og:title", content: "Your account — Drapr" },
       { property: "og:description", content: "Name, portrait and measurements." },
       { property: "og:type", content: "profile" },
       { name: "twitter:card", content: "summary" },

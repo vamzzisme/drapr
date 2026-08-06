@@ -111,6 +111,50 @@ export type Database = {
         }
         Relationships: []
       }
+      feedback: {
+        Row: {
+          closet_id: string | null
+          created_at: string
+          email: string | null
+          id: string
+          kind: Database["public"]["Enums"]["feedback_kind"]
+          message: string
+          page_path: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          closet_id?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["feedback_kind"]
+          message: string
+          page_path?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          closet_id?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["feedback_kind"]
+          message?: string
+          page_path?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_closet_id_fkey"
+            columns: ["closet_id"]
+            isOneToOne: false
+            referencedRelation: "closets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       garments: {
         Row: {
           brand: string | null
@@ -379,6 +423,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
+      feedback_kind: "bug" | "feature" | "design" | "other"
       garment_category:
         | "tops"
         | "bottoms"
@@ -529,6 +574,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      feedback_kind: ["bug", "feature", "design", "other"],
       garment_category: [
         "tops",
         "bottoms",

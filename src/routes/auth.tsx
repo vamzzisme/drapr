@@ -11,13 +11,13 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — ATELIER" },
+      { title: "Sign in — Drapr" },
       {
         name: "description",
         content:
-          "Create an ATELIER account to keep your wardrobe, body shots and saved looks across every device.",
+          "Create a Drapr account to keep your wardrobe, body shots and saved looks across every device.",
       },
-      { property: "og:title", content: "Sign in — ATELIER" },
+      { property: "og:title", content: "Sign in — Drapr" },
       {
         property: "og:description",
         content: "Keep your digital wardrobe with you on every device.",

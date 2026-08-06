@@ -192,3 +192,20 @@ export const saveTryOn = createServerFn({ method: "POST" })
     const { setTryOnSaved } = await import("./tryon.server");
     return setTryOnSaved(data.id, data.isSaved);
   });
+
+export const sendFeedback = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        kind: z.enum(["bug", "feature", "design", "other"]),
+        message: z.string().min(5).max(4000),
+        email: z.string().max(200).nullish(),
+        pagePath: z.string().max(300).nullish(),
+        userAgent: z.string().max(400).nullish(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { submitFeedback } = await import("./feedback.server");
+    return submitFeedback(data);
+  });
