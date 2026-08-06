@@ -179,40 +179,32 @@
  * Ink fill: buttons flood with ink from the exact point the cursor
  * entered (--mx / --my are set by the pointer handler in SiteChrome).
  * --------------------------------------------------------------- */
+@property --ink-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 .ink-fill {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  transition: color 260ms ease;
-}
-
-.ink-fill::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: var(--mx, 50%);
-  top: var(--my, 50%);
-  width: 260%;
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  border-radius: 50%;
-  background: var(--ink-fill, var(--color-foreground));
-  transform: scale(0);
-  transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.ink-fill:hover::before,
-.ink-fill:focus-visible::before {
-  transform: scale(1);
+  background-image: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 50%),
+    var(--ink-fill, var(--color-foreground)) var(--ink-r),
+    transparent var(--ink-r)
+  );
+  transition:
+    --ink-r 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 220ms ease;
 }
 
 .ink-fill:hover,
 .ink-fill:focus-visible {
+  --ink-r: 720px;
   color: var(--ink-fill-text, var(--color-background));
 }
 
-.ink-fill:disabled::before {
-  transform: scale(0);
+.ink-fill:disabled {
+  --ink-r: 0px;
+  color: inherit;
 }
 
 .ink-fill-invert {
