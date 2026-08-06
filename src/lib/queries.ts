@@ -1,6 +1,12 @@
 import { queryOptions } from "@tanstack/react-query";
 
-import { getAccount, getSettings, getTryOnJobs, getWardrobe } from "./wardrobe.functions";
+import {
+  checkIsAdmin,
+  getAccount,
+  getSettings,
+  getTryOnJobs,
+  getWardrobe,
+} from "./wardrobe.functions";
 
 export const wardrobeQuery = queryOptions({
   queryKey: ["wardrobe"],
@@ -54,3 +60,11 @@ export const OCCASIONS = [
 export function pretty(value: string): string {
   return value.replace(/_/g, " ");
 }
+
+export const adminStatusQuery = queryOptions({
+  queryKey: ["admin-status"],
+  queryFn: () => checkIsAdmin(),
+  staleTime: 60_000,
+});
+
+export const FEEDBACK_KINDS = ["all", "bug", "feature", "design", "other"] as const;
