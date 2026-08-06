@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { ImageField } from "@/components/atelier/image-field";
 import { GeneratingCanvas } from "@/components/atelier/generating-canvas";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { pretty, settingsQuery, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import {
   addBodyShot,
@@ -57,6 +58,7 @@ const ENGINE_LABELS: Record<string, string> = {
   mock: "Studio Mock",
   hf_spaces: "Hugging Face Spaces",
   openai_byok: "OpenAI (your key)",
+  gemini_byok: "Gemini (your key)",
 };
 
 function TryOnPage() {
@@ -74,10 +76,21 @@ function TryOnPage() {
   const [photoDraft, setPhotoDraft] = useState<string | null>(null);
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
   const [selectedGarment, setSelectedGarment] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ src: string; name: string } | null>(null);
+  /** Set when the user has been warned this pair was already rendered. */
+  const [confirmedPair, setConfirmedPair] = useState<string | null>(null);
 
   const bodyPhotos = wardrobe.data?.bodyPhotos ?? [];
   const garments = wardrobe.data?.garments ?? [];
   const activePhoto = selectedPhoto ?? bodyPhotos.find((p) => p.is_primary)?.id ?? bodyPhotos[0]?.id ?? null;
+
+  const pairKey = activePhoto && selectedGarment ? `${activePhoto}::${selectedGarment}` : null;
+  const existingRender = (jobs.data ?? []).find(
+    (job) =>
+      job.status === "succeeded" &&
+      job.body_photo_id === activePhoto &&
+      job.garment_id === selectedGarment,
+  );
 
   const invalidateWardrobe = () => queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
   const invalidateJobs = () => queryClient.invalidateQueries({ queryKey: ["tryon-jobs"] });
@@ -125,6 +138,18 @@ function TryOnPage() {
       toast.error(error.message);
     },
   });
+
+  /** Warns once before re-rendering a pair that already has a result. */
+  function handleRun() {
+    if (existingRender && confirmedPair !== pairKey) {
+      setConfirmedPair(pairKey);
+      toast.info("You've already tried this piece on with this photo", {
+        description: "Scroll to results to view it, or press Run try-on again to re-render.",
+      });
+      return;
+    }
+    run.mutate();
+  }
 
   const dropJob = useMutation({
     mutationFn: (id: string) => removeTryOn({ data: { id } }),
