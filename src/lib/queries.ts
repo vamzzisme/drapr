@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 
-import { getSettings, getTryOnJobs, getWardrobe } from "./wardrobe.functions";
+import { getAccount, getSettings, getTryOnJobs, getWardrobe } from "./wardrobe.functions";
 
 export const wardrobeQuery = queryOptions({
   queryKey: ["wardrobe"],
@@ -17,6 +17,12 @@ export const settingsQuery = queryOptions({
 export const tryOnJobsQuery = queryOptions({
   queryKey: ["tryon-jobs"],
   queryFn: () => getTryOnJobs(),
+});
+
+export const accountQuery = queryOptions({
+  queryKey: ["account"],
+  queryFn: () => getAccount(),
+  staleTime: 30_000,
 });
 
 export const CATEGORIES = [

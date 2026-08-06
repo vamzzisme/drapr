@@ -247,6 +247,54 @@ export type Database = {
           },
         ]
       }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          chest_cm: number | null
+          created_at: string
+          display_name: string | null
+          height_cm: number | null
+          hips_cm: number | null
+          id: string
+          preferred_size: string | null
+          shoe_size: string | null
+          updated_at: string
+          user_id: string
+          waist_cm: number | null
+          weight_kg: number | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          chest_cm?: number | null
+          created_at?: string
+          display_name?: string | null
+          height_cm?: number | null
+          hips_cm?: number | null
+          id?: string
+          preferred_size?: string | null
+          shoe_size?: string | null
+          updated_at?: string
+          user_id: string
+          waist_cm?: number | null
+          weight_kg?: number | null
+        }
+        Update: {
+          avatar_url?: string | null
+          chest_cm?: number | null
+          created_at?: string
+          display_name?: string | null
+          height_cm?: number | null
+          hips_cm?: number | null
+          id?: string
+          preferred_size?: string | null
+          shoe_size?: string | null
+          updated_at?: string
+          user_id?: string
+          waist_cm?: number | null
+          weight_kg?: number | null
+        }
+        Relationships: []
+      }
       tryon_jobs: {
         Row: {
           attempted_engines: string[]

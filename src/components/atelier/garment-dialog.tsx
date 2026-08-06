@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CATEGORIES, OCCASIONS, SEASONS, pretty } from "@/lib/queries";
-import { addGarment, editGarment } from "@/lib/wardrobe.functions";
+import { addGarment, editGarment, tagGarmentPhoto } from "@/lib/wardrobe.functions";
 import type { Garment } from "@/lib/wardrobe.server";
 
 type Draft = {
@@ -97,6 +97,27 @@ export function GarmentDialog({
     onError: (error: Error) => toast.error(error.message),
   });
 
+  const autoTag = useMutation({
+    mutationFn: async () => {
+      if (!draft.imageDataUrl) throw new Error("Add a photo of the piece first");
+      return tagGarmentPhoto({ data: { imageDataUrl: draft.imageDataUrl } });
+    },
+    onSuccess: (tags) => {
+      setDraft((prev) => ({
+        ...prev,
+        name: tags.name,
+        brand: tags.brand ?? prev.brand,
+        colour: tags.colour ?? prev.colour,
+        category: tags.category,
+        season: tags.season,
+        occasion: tags.occasion,
+        notes: tags.notes ?? prev.notes,
+      }));
+      toast.success("Tagged — edit anything that looks off");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
   const preview = draft.imageDataUrl ?? garment?.imageSrc ?? null;
 
   return (
@@ -109,11 +130,22 @@ export function GarmentDialog({
         </DialogHeader>
 
         <div className="grid gap-6 sm:grid-cols-[240px_1fr]">
+          <div className="space-y-4">
           <ImageField
             value={preview}
             onChange={(value) => setDraft((prev) => ({ ...prev, imageDataUrl: value }))}
             label="Garment photo"
           />
+
+          <button
+            type="button"
+            disabled={!draft.imageDataUrl || autoTag.isPending}
+            onClick={() => autoTag.mutate()}
+            className="micro -mt-2 w-full border border-foreground px-4 py-2.5 transition-colors hover:bg-foreground hover:text-background disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
+          >
+            {autoTag.isPending ? "Reading the piece…" : "Auto-tag with AI"}
+          </button>
+          </div>
 
           <div className="space-y-4">
             <div className="space-y-1.5">

@@ -1,5 +1,6 @@
 import { useSession } from "@tanstack/react-start/server";
 
+import { getViewer } from "./auth.server";
 import { getAdmin } from "./db.server";
 
 type ClosetSession = { closetId?: string };
@@ -21,21 +22,61 @@ function sessionConfig() {
 }
 
 /**
- * Resolves the current visitor's closet, creating one on first visit.
- * Ownership lives in an encrypted, http-only cookie so no login is needed yet.
- * When accounts land, the closet row simply gains a user_id.
+ * Resolves the current closet.
+ *
+ * Signed in  -> the closet owned by that account. On first sign-in the closet
+ *               already sitting in the device cookie is claimed, so nothing a
+ *               visitor built before making an account is lost.
+ * Signed out -> the closet id in the encrypted, http-only device cookie.
  */
 export async function requireClosetId(): Promise<string> {
+  const admin = getAdmin();
   const session = await useSession<ClosetSession>(sessionConfig());
-  const existing = session.data.closetId;
+  const cookieClosetId = session.data.closetId;
+  const viewer = await getViewer();
 
-  if (existing) {
-    const admin = getAdmin();
-    const { data } = await admin.from("closets").select("id").eq("id", existing).maybeSingle();
+  if (viewer) {
+    const { data: owned } = await admin
+      .from("closets")
+      .select("id")
+      .eq("user_id", viewer.userId)
+      .maybeSingle();
+    if (owned?.id) {
+      if (cookieClosetId !== owned.id) await session.update({ closetId: owned.id });
+      return owned.id;
+    }
+
+    if (cookieClosetId) {
+      const { data: claimed } = await admin
+        .from("closets")
+        .update({ user_id: viewer.userId, updated_at: new Date().toISOString() })
+        .eq("id", cookieClosetId)
+        .is("user_id", null)
+        .select("id")
+        .maybeSingle();
+      if (claimed?.id) return claimed.id;
+    }
+
+    const { data, error } = await admin
+      .from("closets")
+      .insert({ user_id: viewer.userId, display_name: null })
+      .select("id")
+      .single();
+    if (error || !data) throw new Error(error?.message ?? "Could not create a closet");
+    await session.update({ closetId: data.id });
+    return data.id;
+  }
+
+  if (cookieClosetId) {
+    const { data } = await admin
+      .from("closets")
+      .select("id")
+      .eq("id", cookieClosetId)
+      .is("user_id", null)
+      .maybeSingle();
     if (data?.id) return data.id;
   }
 
-  const admin = getAdmin();
   const { data, error } = await admin
     .from("closets")
     .insert({ display_name: null })

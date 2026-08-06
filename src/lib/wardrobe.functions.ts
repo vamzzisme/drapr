@@ -143,3 +143,38 @@ export const getTryOnJobs = createServerFn({ method: "GET" }).handler(async () =
   const { listTryOnJobs } = await import("./tryon.server");
   return listTryOnJobs();
 });
+
+export const getAccount = createServerFn({ method: "GET" }).handler(async () => {
+  const { loadAccount } = await import("./account.server");
+  return loadAccount();
+});
+
+const numberish = z.coerce.number().min(0).max(400).nullish();
+
+export const saveAccountProfile = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        displayName: z.string().max(80).nullish(),
+        avatarUrl: z.string().max(2_000_000).nullish(),
+        heightCm: numberish,
+        weightKg: numberish,
+        chestCm: numberish,
+        waistCm: numberish,
+        hipsCm: numberish,
+        shoeSize: z.string().max(12).nullish(),
+        preferredSize: z.string().max(12).nullish(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { saveProfile } = await import("./account.server");
+    return saveProfile(data);
+  });
+
+export const tagGarmentPhoto = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ imageDataUrl: z.string().min(1) }).parse(input))
+  .handler(async ({ data }) => {
+    const { autoTagGarment } = await import("./tagging.server");
+    return autoTagGarment(data.imageDataUrl);
+  });

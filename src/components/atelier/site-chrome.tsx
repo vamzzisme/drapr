@@ -1,5 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+
+import { accountQuery } from "@/lib/queries";
 
 const NAV = [
   { to: "/", label: "Studio" },
@@ -11,6 +14,7 @@ const NAV = [
 
 export function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { data: account } = useQuery(accountQuery);
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -37,6 +41,25 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 </Link>
               );
             })}
+            {account?.signedIn ? (
+              <Link
+                to="/account"
+                className={`micro border px-3 py-1.5 transition-colors ${
+                  pathname.startsWith("/account")
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border hover:border-foreground"
+                }`}
+              >
+                {account.profile?.displayName || account.email || "Account"}
+              </Link>
+            ) : (
+              <Link
+                to="/auth"
+                className="micro border border-foreground px-3 py-1.5 transition-colors hover:bg-foreground hover:text-background"
+              >
+                Sign in
+              </Link>
+            )}
           </nav>
         </div>
       </header>
@@ -50,7 +73,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
               <span key={i} className="flex shrink-0">
                 {Array.from({ length: 6 }).map((__, j) => (
                   <span key={j} className="px-6">
-                    Digital wardrobe · Virtual try-on · No account needed ·
+                    Digital wardrobe · Virtual try-on · AI auto-tagging ·
                   </span>
                 ))}
               </span>
@@ -60,7 +83,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-end justify-between gap-6 px-5 py-10 sm:px-8">
           <p className="display text-5xl leading-none">Dress the pixel.</p>
           <p className="micro max-w-xs text-muted-foreground">
-            Your closet lives on this device's private session. Accounts arrive in a later phase.
+            Signed out, your closet lives on this device. Sign in and it follows you everywhere.
           </p>
         </div>
       </footer>
