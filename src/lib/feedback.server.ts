@@ -1,4 +1,5 @@
-import { getClosetId } from "./closet.server";
+import { getViewer } from "./auth.server";
+import { requireClosetId } from "./closet.server";
 import { getAdmin } from "./db.server";
 
 export type FeedbackKind = "bug" | "feature" | "design" | "other";
@@ -9,18 +10,21 @@ export async function submitFeedback(input: {
   email?: string | null;
   pagePath?: string | null;
   userAgent?: string | null;
-  userId?: string | null;
 }) {
-  const closetId = await getClosetId().catch(() => null);
+  const [closetId, viewer] = await Promise.all([
+    requireClosetId().catch(() => null),
+    getViewer().catch(() => null),
+  ]);
+
   const { error } = await getAdmin().from("feedback").insert({
     closet_id: closetId,
-    user_id: input.userId ?? null,
-    email: input.email?.trim() || null,
+    user_id: viewer?.userId ?? null,
+    email: input.email?.trim() || viewer?.email || null,
     kind: input.kind,
     message: input.message.trim(),
     page_path: input.pagePath ?? null,
     user_agent: input.userAgent?.slice(0, 400) ?? null,
   });
   if (error) throw new Error(error.message);
-  return { ok: true };
+  return { ok: true as const };
 }
