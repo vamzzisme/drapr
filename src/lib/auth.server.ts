@@ -1,6 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { getRequest } from "@tanstack/react-start/server";
 
+import { supabasePublishableKey, supabaseUrl } from "./env.server";
+
 export type Viewer = { userId: string; email: string | null } | null;
 
 /**
@@ -14,8 +16,8 @@ export async function getViewer(): Promise<Viewer> {
   const token = header.slice(7).trim();
   if (token.split(".").length !== 3) return null;
 
-  const url = process.env["SUPABASE_URL"];
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  const url = supabaseUrl();
+  const key = supabasePublishableKey();
   if (!url || !key) return null;
 
   const client = createClient(url, key, {
