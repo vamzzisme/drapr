@@ -434,7 +434,7 @@
   display: inline-flex;
   line-height: 1.1;
   height: 1.1em;
-  overflow: hidden;
+  overflow: clip;
   white-space: nowrap;
   padding-bottom: 0 !important;
 }
@@ -442,7 +442,7 @@
 .roll-char {
   display: inline-block;
   height: 1.1em;
-  overflow: hidden;
+  overflow: clip;
   vertical-align: top;
 }
 
