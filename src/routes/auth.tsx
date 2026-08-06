@@ -79,6 +79,28 @@ function AuthPage() {
 
   async function google() {
     setBusy(true);
+    // Lovable's managed OAuth broker only accepts Lovable-hosted origins.
+    // On any other host (Vercel, custom deploys) go straight to Supabase,
+    // which requires your own Google client configured in auth settings.
+    const host = window.location.hostname;
+    const onLovableHost =
+      host.endsWith(".lovable.app") ||
+      host.endsWith(".lovable.dev") ||
+      host === "localhost" ||
+      host === "127.0.0.1";
+
+    if (!onLovableHost) {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}/auth` },
+      });
+      if (error) {
+        toast.error(error.message);
+        setBusy(false);
+      }
+      return;
+    }
+
     const result = await lovable.auth.signInWithOAuth("google", {
       redirect_uri: window.location.origin,
     });
