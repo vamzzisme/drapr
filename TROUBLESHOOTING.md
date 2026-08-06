@@ -53,10 +53,13 @@ and trailing slash must match exactly.
 
 ### Environment variables to set in Vercel
 
-Vercel builds do **not** inherit the Lovable `.env`. Add these in the Vercel dashboard →
-**your project → Settings → Environment Variables** (tick *Production*, *Preview* and
-*Development*), then redeploy — Vite inlines `VITE_*` values at build time, so an existing
-deployment will not pick them up until it is rebuilt.
+Vercel builds do **not** inherit the Lovable `.env`. Add these in the Vercel dashboard:
+
+1. Open your project at [vercel.com/dashboard](https://vercel.com/dashboard).
+2. Click the **Settings** tab at the top.
+3. In the left sidebar, click **Environment Variables**.
+4. Add each variable below. For every variable, tick **Production**, **Preview** and **Development**, then click **Save**.
+5. After all variables are saved, go to **Deployments** → click the latest deployment → **Redeploy** → choose **Use existing Build Cache: No** so Vite picks up the new values.
 
 | Variable | Value | Where to copy it from |
 | --- | --- | --- |
