@@ -118,7 +118,11 @@ export async function runTryOnJob(jobId: string) {
         engine: result.engine,
         attempted_engines: result.attempted,
         result_key: key,
-        error_message: null,
+        // When a better engine failed and we fell back, keep the reason so it
+        // can be shown instead of silently returning the mock composite.
+        error_message: result.failures.length
+          ? result.failures.map((f) => `${f.engine}: ${f.message}`).join(" · ")
+          : null,
         finished_at: new Date().toISOString(),
       })
       .eq("id", job.id);

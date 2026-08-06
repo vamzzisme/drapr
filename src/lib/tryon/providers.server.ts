@@ -305,8 +305,9 @@ const hfProvider: TryOnProvider = {
 
 // Google retires pinned model ids for new keys; try current ones in order.
 const GEMINI_IMAGE_MODELS = [
-  "gemini-3-pro-image-preview",
   "gemini-2.5-flash-image",
+  "gemini-2.5-flash-image-preview",
+  "gemini-3-pro-image-preview",
   "gemini-2.0-flash-preview-image-generation",
 ];
 
@@ -473,24 +474,31 @@ export type RunResult = {
   output: TryOnOutput;
   engine: TryOnEngine;
   attempted: string[];
+  failures: Array<{ engine: TryOnEngine; message: string }>;
 };
 
 export async function runChain(preferred: TryOnEngine, input: TryOnInput): Promise<RunResult> {
   const chain = buildChain(preferred, input);
   const attempted: string[] = [];
+  const failures: Array<{ engine: TryOnEngine; message: string }> = [];
   let lastError: unknown;
 
   for (const provider of chain) {
     attempted.push(provider.id);
     try {
       const output = await provider.run(input);
-      return { output, engine: provider.id, attempted };
+      return { output, engine: provider.id, attempted, failures };
     } catch (error) {
       lastError = error;
+      failures.push({
+        engine: provider.id,
+        message: error instanceof Error ? error.message : String(error),
+      });
       console.error(`[tryon] ${provider.id} failed`, error);
     }
   }
   throw new Error(
-    lastError instanceof Error ? lastError.message : "Every try-on engine failed",
+    failures.map((f) => `${f.engine}: ${f.message}`).join(" · ") ||
+      (lastError instanceof Error ? lastError.message : "Every try-on engine failed"),
   );
 }
