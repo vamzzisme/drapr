@@ -299,6 +299,83 @@ const hfProvider: TryOnProvider = {
 };
 
 /* ------------------------------------------------------------------ */
+/* Gemini, using the visitor's own Google AI Studio key.               */
+/* Same image model Lovable AI uses, on Google's free tier.            */
+/* ------------------------------------------------------------------ */
+
+const GEMINI_MODEL = "gemini-2.5-flash-image";
+
+function tryOnPrompt(description: string): string {
+  return `Virtual try-on. The FIRST image is a photo of a person. The SECOND image is a garment (${description || "clothing item"}).
+Generate a single photorealistic image of the SAME person from the first image now wearing that garment.
+Keep the person's face, hair, skin tone, body proportions, pose, camera angle, lighting and background exactly as in the first photo.
+The garment must be worn on the body: drape it naturally with realistic folds, wrinkles, shadows and fit around the shoulders, chest, sleeves and torso, replacing whatever they were wearing on that layer.
+Match the garment's exact colour, pattern, print, texture, collar, buttons and cut.
+Do NOT paste, overlay or collage the flat garment image on top of the photo. No text, labels, borders or watermarks. Output only the final image.`;
+}
+
+function splitDataUrl(dataUrl: string): { mimeType: string; data: string } {
+  const [header, payload] = dataUrl.split(",", 2);
+  return {
+    mimeType: header?.slice(5).split(";")[0] || "image/jpeg",
+    data: payload ?? "",
+  };
+}
+
+const geminiProvider: TryOnProvider = {
+  id: "gemini_byok",
+  label: "Gemini (your key)",
+  isAvailable: (input) => Boolean(input.geminiKey),
+  run: async (input) => {
+    const key = input.geminiKey;
+    if (!key) throw new Error("No Gemini key saved");
+
+    const [person, garment] = await Promise.all([
+      fetchAsDataUrl(input.personUrl),
+      fetchAsDataUrl(input.garmentUrl),
+    ]);
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+      {
+        method: "POST",
+        headers: { "x-goog-api-key": key, "content-type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: "user",
+              parts: [
+                { text: tryOnPrompt(input.garmentDescription) },
+                { inlineData: splitDataUrl(person) },
+                { inlineData: splitDataUrl(garment) },
+              ],
+            },
+          ],
+          generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
+        }),
+      },
+    );
+
+    if (!res.ok) {
+      const detail = (await res.json().catch(() => null)) as {
+        error?: { message?: string };
+      } | null;
+      throw new Error(detail?.error?.message ?? `Gemini rejected the try-on (${res.status})`);
+    }
+
+    const json = (await res.json()) as {
+      candidates?: Array<{
+        content?: { parts?: Array<{ inlineData?: { mimeType?: string; data?: string } }> };
+      }>;
+    };
+    const part = json.candidates?.[0]?.content?.parts?.find((item) => item.inlineData?.data);
+    const data = part?.inlineData?.data;
+    if (!data) throw new Error("Gemini returned no image");
+    return { bytes: fromBase64(data), contentType: part?.inlineData?.mimeType ?? "image/png" };
+  },
+};
+
+/* ------------------------------------------------------------------ */
 /* OpenAI, using the visitor's own key.                                */
 /* ------------------------------------------------------------------ */
 
@@ -348,6 +425,7 @@ const providers: Record<TryOnEngine, TryOnProvider> = {
   mock: mockProvider,
   hf_spaces: hfProvider,
   openai_byok: openaiProvider,
+  gemini_byok: geminiProvider,
 };
 
 export function providerLabel(engine: TryOnEngine): string {
@@ -356,7 +434,14 @@ export function providerLabel(engine: TryOnEngine): string {
 
 /** Ordered fallback chain, starting from the visitor's preferred engine. */
 export function buildChain(preferred: TryOnEngine, input: TryOnInput): TryOnProvider[] {
-  const order: TryOnEngine[] = [preferred, "lovable_ai", "openai_byok", "hf_spaces", "mock"];
+  const order: TryOnEngine[] = [
+    preferred,
+    "lovable_ai",
+    "gemini_byok",
+    "openai_byok",
+    "hf_spaces",
+    "mock",
+  ];
   const seen = new Set<TryOnEngine>();
   const chain: TryOnProvider[] = [];
   for (const id of order) {

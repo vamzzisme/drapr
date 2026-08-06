@@ -94,13 +94,14 @@ export async function loadSettings() {
   const closetId = await requireClosetId();
   const { data } = await getAdmin()
     .from("closet_ai_keys")
-    .select("preferred_engine, openai_key")
+    .select("preferred_engine, openai_key, gemini_key")
     .eq("closet_id", closetId)
     .maybeSingle();
 
   return {
     preferredEngine: (data?.preferred_engine ?? "lovable_ai") as TryOnEngine,
     hasOpenAiKey: Boolean(data?.openai_key),
+    hasGeminiKey: Boolean(data?.gemini_key),
     backend: storageBackend(),
   };
 }
@@ -108,6 +109,7 @@ export async function loadSettings() {
 export async function saveSettings(input: {
   preferredEngine: TryOnEngine;
   openaiKey?: string | null | undefined;
+  geminiKey?: string | null | undefined;
 }) {
   const closetId = await requireClosetId();
   const admin = getAdmin();
@@ -118,6 +120,9 @@ export async function saveSettings(input: {
   };
   if (input.openaiKey !== undefined) {
     payload.openai_key = input.openaiKey ? input.openaiKey.trim() : null;
+  }
+  if (input.geminiKey !== undefined) {
+    payload.gemini_key = input.geminiKey ? input.geminiKey.trim() : null;
   }
   const { error } = await admin.from("closet_ai_keys").upsert(payload, { onConflict: "closet_id" });
   if (error) fail(error.message, "Could not save settings");

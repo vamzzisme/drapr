@@ -80,7 +80,7 @@ export async function runTryOnJob(jobId: string) {
         .maybeSingle(),
       admin
         .from("closet_ai_keys")
-        .select("preferred_engine, openai_key")
+        .select("preferred_engine, openai_key, gemini_key")
         .eq("closet_id", closetId)
         .maybeSingle(),
     ]);
@@ -102,6 +102,7 @@ export async function runTryOnJob(jobId: string) {
       garmentUrl,
       garmentDescription: description,
       openaiKey: settings?.openai_key ?? null,
+      geminiKey: settings?.gemini_key ?? null,
     });
 
     const ext = result.output.contentType.includes("svg")

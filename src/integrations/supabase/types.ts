@@ -59,6 +59,7 @@ export type Database = {
         Row: {
           closet_id: string
           created_at: string
+          gemini_key: string | null
           openai_key: string | null
           preferred_engine: Database["public"]["Enums"]["tryon_engine"]
           updated_at: string
@@ -66,6 +67,7 @@ export type Database = {
         Insert: {
           closet_id: string
           created_at?: string
+          gemini_key?: string | null
           openai_key?: string | null
           preferred_engine?: Database["public"]["Enums"]["tryon_engine"]
           updated_at?: string
@@ -73,6 +75,7 @@ export type Database = {
         Update: {
           closet_id?: string
           created_at?: string
+          gemini_key?: string | null
           openai_key?: string | null
           preferred_engine?: Database["public"]["Enums"]["tryon_engine"]
           updated_at?: string
@@ -473,7 +476,12 @@ export type Database = {
         | "travel"
         | "loungewear"
       garment_season: "spring" | "summer" | "autumn" | "winter" | "all_season"
-      tryon_engine: "mock" | "hf_spaces" | "openai_byok" | "lovable_ai"
+      tryon_engine:
+        | "mock"
+        | "hf_spaces"
+        | "openai_byok"
+        | "lovable_ai"
+        | "gemini_byok"
       tryon_status: "queued" | "running" | "succeeded" | "failed"
     }
     CompositeTypes: {
@@ -627,7 +635,13 @@ export const Constants = {
         "loungewear",
       ],
       garment_season: ["spring", "summer", "autumn", "winter", "all_season"],
-      tryon_engine: ["mock", "hf_spaces", "openai_byok", "lovable_ai"],
+      tryon_engine: [
+        "mock",
+        "hf_spaces",
+        "openai_byok",
+        "lovable_ai",
+        "gemini_byok",
+      ],
       tryon_status: ["queued", "running", "succeeded", "failed"],
     },
   },

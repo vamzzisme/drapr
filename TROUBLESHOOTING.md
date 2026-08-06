@@ -104,6 +104,13 @@ belongs only in the backend redirect allow-list (step 3).
 
 ### The try-on result looks like the garment was pasted on as a flat rectangle
 The generative engine failed and the chain fell through to **Studio Mock**.
+
+Most common cause outside Lovable hosting: there is no `LOVABLE_API_KEY`, so the generative
+engine is simply unavailable. Fix: go to **Settings → Gemini key**, paste a free Google AI
+Studio key (https://aistudio.google.com/apikey) and select **Gemini — your key** as the
+engine. It runs the same `gemini-2.5-flash-image` model Lovable AI used, on your own quota,
+and also powers auto-tagging.
+
 Check `tryon_jobs.engine`, `attempted_engines` and `error_message` for that row.
 Common causes: AI gateway `429` (rate limited) or `402` (credits exhausted), Hugging Face
 Space cold/offline, invalid BYO OpenAI key. Fix the engine, then re-run — results are

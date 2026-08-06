@@ -16,7 +16,7 @@ const category = z.enum([
 ]);
 const season = z.enum(["spring", "summer", "autumn", "winter", "all_season"]);
 const occasion = z.enum(["casual", "work", "formal", "party", "sport", "travel", "loungewear"]);
-const engine = z.enum(["mock", "hf_spaces", "openai_byok"]);
+const engine = z.enum(["mock", "hf_spaces", "openai_byok", "gemini_byok", "lovable_ai"]);
 
 const garmentSchema = z.object({
   name: z.string().min(1).max(120),
@@ -43,7 +43,13 @@ export const getSettings = createServerFn({ method: "GET" }).handler(async () =>
 
 export const updateSettings = createServerFn({ method: "POST" })
   .inputValidator((input) =>
-    z.object({ preferredEngine: engine, openaiKey: z.string().max(200).nullish() }).parse(input),
+    z
+      .object({
+        preferredEngine: engine,
+        openaiKey: z.string().max(200).nullish(),
+        geminiKey: z.string().max(200).nullish(),
+      })
+      .parse(input),
   )
   .handler(async ({ data }) => {
     const { saveSettings } = await import("./wardrobe.server");
