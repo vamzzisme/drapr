@@ -1,0 +1,263 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { Sparkles, Star, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { ImageField } from "@/components/atelier/image-field";
+import { pretty, settingsQuery, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
+import {
+  addBodyShot,
+  makeBodyShotPrimary,
+  processTryOn,
+  queueTryOn,
+  removeBodyShot,
+} from "@/lib/wardrobe.functions";
+
+export const Route = createFileRoute("/try-on")({
+  head: () => ({
+    meta: [
+      { title: "Fitting Room — ATELIER" },
+      {
+        name: "description",
+        content:
+          "Drop any garment from your wardrobe onto your own photo and let the AI try-on engine render the fit.",
+      },
+      { property: "og:title", content: "Fitting Room — ATELIER" },
+      {
+        property: "og:description",
+        content: "Virtual try-on that runs on free-tier AI engines with your own photos.",
+      },
+    ],
+  }),
+  component: TryOnPage,
+});
+
+const ENGINE_LABELS: Record<string, string> = {
+  mock: "Studio Mock",
+  hf_spaces: "Hugging Face Spaces",
+  openai_byok: "OpenAI (your key)",
+};
+
+function TryOnPage() {
+  const queryClient = useQueryClient();
+  const wardrobe = useQuery(wardrobeQuery);
+  const settings = useQuery(settingsQuery);
+  const jobs = useQuery({
+    ...tryOnJobsQuery,
+    refetchInterval: (query) =>
+      (query.state.data ?? []).some((job) => job.status === "queued" || job.status === "running")
+        ? 4000
+        : false,
+  });
+
+  const [photoDraft, setPhotoDraft] = useState<string | null>(null);
+  const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
+  const [selectedGarment, setSelectedGarment] = useState<string | null>(null);
+
+  const bodyPhotos = wardrobe.data?.bodyPhotos ?? [];
+  const garments = wardrobe.data?.garments ?? [];
+  const activePhoto = selectedPhoto ?? bodyPhotos.find((p) => p.is_primary)?.id ?? bodyPhotos[0]?.id ?? null;
+
+  const invalidateWardrobe = () => queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
+  const invalidateJobs = () => queryClient.invalidateQueries({ queryKey: ["tryon-jobs"] });
+
+  const uploadPhoto = useMutation({
+    mutationFn: (imageDataUrl: string) => addBodyShot({ data: { imageDataUrl, label: null } }),
+    onSuccess: (photo) => {
+      setPhotoDraft(null);
+      setSelectedPhoto(photo.id);
+      void invalidateWardrobe();
+      toast.success("Body shot saved");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const primary = useMutation({
+    mutationFn: (id: string) => makeBodyShotPrimary({ data: { id } }),
+    onSuccess: () => void invalidateWardrobe(),
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const dropPhoto = useMutation({
+    mutationFn: (id: string) => removeBodyShot({ data: { id } }),
+    onSuccess: () => void invalidateWardrobe(),
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const run = useMutation({
+    mutationFn: async () => {
+      if (!activePhoto) throw new Error("Add a body photo first");
+      if (!selectedGarment) throw new Error("Pick a garment to try on");
+      const job = await queueTryOn({
+        data: { bodyPhotoId: activePhoto, garmentId: selectedGarment },
+      });
+      void invalidateJobs();
+      return processTryOn({ data: { jobId: job.id } });
+    },
+    onSuccess: (result) => {
+      void invalidateJobs();
+      if (result.status === "failed") toast.error(result.error ?? "The try-on failed");
+      else toast.success("Fit rendered");
+    },
+    onError: (error: Error) => {
+      void invalidateJobs();
+      toast.error(error.message);
+    },
+  });
+
+  return (
+    <div className="mx-auto w-full max-w-[1600px] px-5 py-12 sm:px-8">
+      <div className="border-b border-border pb-6">
+        <p className="micro text-muted-foreground">
+          Engine · {ENGINE_LABELS[settings.data?.preferredEngine ?? "hf_spaces"]}
+        </p>
+        <h1 className="display mt-3 text-[clamp(3rem,9vw,7rem)]">Fitting Room</h1>
+      </div>
+
+      <div className="grid gap-10 py-10 lg:grid-cols-[320px_1fr]">
+        <section>
+          <h2 className="micro border-b border-border pb-3">01 — Your body shot</h2>
+
+          <div className="mt-5 space-y-4">
+            <ImageField
+              value={photoDraft}
+              onChange={setPhotoDraft}
+              label="Upload a full-body photo"
+            />
+            {photoDraft ? (
+              <button
+                onClick={() => uploadPhoto.mutate(photoDraft)}
+                disabled={uploadPhoto.isPending}
+                className="micro w-full bg-foreground py-3 text-background disabled:opacity-40"
+              >
+                {uploadPhoto.isPending ? "Saving…" : "Save body shot"}
+              </button>
+            ) : null}
+
+            {bodyPhotos.length > 0 ? (
+              <div className="grid grid-cols-3 gap-2">
+                {bodyPhotos.map((photo) => (
+                  <div key={photo.id} className="group relative">
+                    <button
+                      onClick={() => setSelectedPhoto(photo.id)}
+                      className={`block aspect-[3/4] w-full overflow-hidden border-2 ${
+                        activePhoto === photo.id ? "border-foreground" : "border-transparent"
+                      }`}
+                    >
+                      {photo.imageSrc ? (
+                        <img src={photo.imageSrc} alt="Body shot" className="h-full w-full object-cover" />
+                      ) : null}
+                    </button>
+                    <div className="absolute right-1 top-1 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                      <button
+                        onClick={() => primary.mutate(photo.id)}
+                        aria-label="Make default"
+                        className="border border-foreground bg-background p-1"
+                      >
+                        <Star
+                          className={`h-3 w-3 ${photo.is_primary ? "fill-accent text-accent" : ""}`}
+                        />
+                      </button>
+                      <button
+                        onClick={() => dropPhoto.mutate(photo.id)}
+                        aria-label="Delete photo"
+                        className="border border-foreground bg-background p-1"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </section>
+
+        <section>
+          <h2 className="micro border-b border-border pb-3">02 — Pick a garment</h2>
+
+          {garments.length === 0 ? (
+            <p className="py-10 text-sm text-muted-foreground">
+              Your wardrobe is empty. Add a piece first.
+            </p>
+          ) : (
+            <div className="mt-5 grid grid-cols-3 gap-px bg-border sm:grid-cols-4 lg:grid-cols-6">
+              {garments.map((garment) => (
+                <button
+                  key={garment.id}
+                  onClick={() => setSelectedGarment(garment.id)}
+                  className={`bg-background p-2 text-left transition-colors ${
+                    selectedGarment === garment.id ? "bg-secondary" : "hover:bg-secondary"
+                  }`}
+                >
+                  <div
+                    className={`aspect-[3/4] overflow-hidden border-2 bg-secondary ${
+                      selectedGarment === garment.id ? "border-foreground" : "border-transparent"
+                    }`}
+                  >
+                    {garment.imageSrc ? (
+                      <img
+                        src={garment.imageSrc}
+                        alt={garment.name}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : null}
+                  </div>
+                  <p className="mt-2 truncate text-xs">{garment.name}</p>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <button
+            onClick={() => run.mutate()}
+            disabled={run.isPending || !activePhoto || !selectedGarment}
+            className="micro mt-8 inline-flex items-center gap-2 bg-foreground px-8 py-4 text-background transition-opacity hover:opacity-85 disabled:opacity-40"
+          >
+            <Sparkles className="h-4 w-4" />
+            {run.isPending ? "Rendering the fit…" : "Run try-on"}
+          </button>
+          <p className="micro mt-3 text-muted-foreground">
+            Free engines queue publicly, so a render can take a minute.
+          </p>
+        </section>
+      </div>
+
+      <section className="border-t border-border pt-10">
+        <h2 className="display text-5xl">Results</h2>
+        {(jobs.data ?? []).length === 0 ? (
+          <p className="py-10 text-sm text-muted-foreground">No fits rendered yet.</p>
+        ) : (
+          <div className="mt-8 grid grid-cols-2 gap-px bg-border sm:grid-cols-3 lg:grid-cols-5">
+            {(jobs.data ?? []).map((job) => (
+              <article key={job.id} className="bg-background p-3">
+                <div className="flex aspect-[3/4] items-center justify-center overflow-hidden bg-secondary">
+                  {job.status === "succeeded" && job.resultSrc ? (
+                    <img src={job.resultSrc} alt="Try-on result" className="h-full w-full object-cover" />
+                  ) : job.status === "failed" ? (
+                    <span className="micro px-3 text-center text-destructive">Failed</span>
+                  ) : (
+                    <span className="micro animate-pulse text-muted-foreground">
+                      {pretty(job.status)}…
+                    </span>
+                  )}
+                </div>
+                <p className="mt-3 truncate text-sm">{job.garmentName ?? "Removed piece"}</p>
+                <p className="micro mt-1 truncate text-muted-foreground">
+                  {job.engine ? ENGINE_LABELS[job.engine] : pretty(job.status)}
+                </p>
+                {job.error_message ? (
+                  <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                    {job.error_message}
+                  </p>
+                ) : null}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
