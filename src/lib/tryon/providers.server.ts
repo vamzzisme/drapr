@@ -303,7 +303,12 @@ const hfProvider: TryOnProvider = {
 /* Same image model Lovable AI uses, on Google's free tier.            */
 /* ------------------------------------------------------------------ */
 
-const GEMINI_MODEL = "gemini-2.5-flash-image";
+// Google retires pinned model ids for new keys; try current ones in order.
+const GEMINI_IMAGE_MODELS = [
+  "gemini-3-pro-image-preview",
+  "gemini-2.5-flash-image",
+  "gemini-2.0-flash-preview-image-generation",
+];
 
 function tryOnPrompt(description: string): string {
   return `Virtual try-on. The FIRST image is a photo of a person. The SECOND image is a garment (${description || "clothing item"}).
@@ -335,33 +340,44 @@ const geminiProvider: TryOnProvider = {
       fetchAsDataUrl(input.garmentUrl),
     ]);
 
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
-      {
-        method: "POST",
-        headers: { "x-goog-api-key": key, "content-type": "application/json" },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [
-                { text: tryOnPrompt(input.garmentDescription) },
-                { inlineData: splitDataUrl(person) },
-                { inlineData: splitDataUrl(garment) },
-              ],
-            },
+    const body = JSON.stringify({
+      contents: [
+        {
+          role: "user",
+          parts: [
+            { text: tryOnPrompt(input.garmentDescription) },
+            { inlineData: splitDataUrl(person) },
+            { inlineData: splitDataUrl(garment) },
           ],
-          generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
-        }),
-      },
-    );
+        },
+      ],
+      generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
+    });
 
-    if (!res.ok) {
-      const detail = (await res.json().catch(() => null)) as {
+    let res: Response | null = null;
+    let lastError = "";
+    for (const model of GEMINI_IMAGE_MODELS) {
+      const attempt = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: { "x-goog-api-key": key, "content-type": "application/json" },
+          body,
+        },
+      );
+      if (attempt.ok) {
+        res = attempt;
+        break;
+      }
+      const detail = (await attempt.json().catch(() => null)) as {
         error?: { message?: string };
       } | null;
-      throw new Error(detail?.error?.message ?? `Gemini rejected the try-on (${res.status})`);
+      lastError = detail?.error?.message ?? `Gemini rejected the try-on (${attempt.status})`;
+      // Only a missing/retired model is worth retrying with another id.
+      if (attempt.status !== 404 && attempt.status !== 400) break;
     }
+
+    if (!res) throw new Error(lastError || "Gemini rejected the try-on");
 
     const json = (await res.json()) as {
       candidates?: Array<{

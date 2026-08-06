@@ -57,7 +57,9 @@ export async function autoTagGarment(imageDataUrl: string): Promise<GarmentTags>
       // Google's OpenAI-compatible endpoint keeps the same request/response shape.
       endpoint = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
       apiKey = geminiKey;
-      model = "gemini-2.5-flash";
+      // "…-latest" tracks Google's current Flash release; pinned 2.5 ids are
+      // now 404 for new API keys.
+      model = "gemini-flash-latest";
     } else if (openaiKey) {
       endpoint = "https://api.openai.com/v1/chat/completions";
       apiKey = openaiKey;
