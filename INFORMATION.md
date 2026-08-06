@@ -41,6 +41,8 @@ src/
 │   └── auth.tsx            sign in / sign up / Google
 ├── components/atelier/
 │   ├── site-chrome.tsx     header (nav + roll animation), footer, feedback entry
+│   │                        also owns the mobile menu (open state, Escape, scroll lock)
+│   │                        and the pointer listener that positions the ink-fill origin
 │   ├── garment-dialog.tsx  add/edit garment + "Auto-tag with AI"
 │   ├── image-field.tsx     file picker → client-side compression → data URL
 │   ├── generating-canvas.tsx  grainy dot-field render animation
