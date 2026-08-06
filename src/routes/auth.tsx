@@ -15,7 +15,7 @@ export const Route = createFileRoute("/auth")({
       {
         name: "description",
         content:
-          "Create an DRAPR account to keep your wardrobe, body shots and saved looks across every device.",
+          "Create a Drapr account to keep your wardrobe, body shots and saved looks across every device.",
       },
       { property: "og:title", content: "Sign in — Drapr" },
       {
