@@ -1,0 +1,144 @@
+import { requireClosetId } from "./closet.server";
+import { getAdmin } from "./db.server";
+import { putObject, resolveImage } from "./storage.server";
+import { runChain } from "./tryon/providers.server";
+import type { TryOnEngine } from "./tryon/types";
+import type { TryOnJob } from "./wardrobe.server";
+
+async function absoluteSource(key: string | null, url: string | null): Promise<string> {
+  const src = await resolveImage(key, url);
+  if (!src) throw new Error("That image is missing from storage");
+  return src;
+}
+
+export async function createTryOnJob(input: { bodyPhotoId: string; garmentId: string }) {
+  const closetId = await requireClosetId();
+  const { data, error } = await getAdmin()
+    .from("tryon_jobs")
+    .insert({
+      closet_id: closetId,
+      body_photo_id: input.bodyPhotoId,
+      garment_id: input.garmentId,
+      status: "queued",
+    })
+    .select("id")
+    .single();
+  if (error || !data) throw new Error(error?.message ?? "Could not queue this try-on");
+  return { id: data.id };
+}
+
+export async function runTryOnJob(jobId: string) {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+
+  const { data: job } = await admin
+    .from("tryon_jobs")
+    .select("id, status, body_photo_id, garment_id")
+    .eq("id", jobId)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  if (!job) throw new Error("That try-on no longer exists");
+  if (job.status !== "queued") return { id: job.id, status: job.status };
+
+  await admin
+    .from("tryon_jobs")
+    .update({ status: "running", started_at: new Date().toISOString() })
+    .eq("id", job.id);
+
+  try {
+    const [{ data: photo }, { data: garment }, { data: settings }] = await Promise.all([
+      admin
+        .from("body_photos")
+        .select("image_key, image_url")
+        .eq("id", job.body_photo_id ?? "")
+        .maybeSingle(),
+      admin
+        .from("garments")
+        .select("name, brand, colour, category, image_key, image_url")
+        .eq("id", job.garment_id ?? "")
+        .maybeSingle(),
+      admin
+        .from("closet_ai_keys")
+        .select("preferred_engine, openai_key")
+        .eq("closet_id", closetId)
+        .maybeSingle(),
+    ]);
+
+    if (!photo) throw new Error("Pick a body photo first");
+    if (!garment) throw new Error("That piece is no longer in your closet");
+
+    const [personUrl, garmentUrl] = await Promise.all([
+      absoluteSource(photo.image_key, photo.image_url),
+      absoluteSource(garment.image_key, garment.image_url),
+    ]);
+
+    const description = [garment.colour, garment.brand, garment.name, garment.category]
+      .filter(Boolean)
+      .join(" ");
+
+    const result = await runChain((settings?.preferred_engine ?? "hf_spaces") as TryOnEngine, {
+      personUrl,
+      garmentUrl,
+      garmentDescription: description,
+      openaiKey: settings?.openai_key ?? null,
+    });
+
+    const ext = result.output.contentType.includes("svg")
+      ? "svg"
+      : result.output.contentType.split("/")[1] || "png";
+    const key = `tryon/${job.id}.${ext}`;
+    await putObject(key, result.output.bytes, result.output.contentType);
+
+    await admin
+      .from("tryon_jobs")
+      .update({
+        status: "succeeded",
+        engine: result.engine,
+        attempted_engines: result.attempted,
+        result_key: key,
+        error_message: null,
+        finished_at: new Date().toISOString(),
+      })
+      .eq("id", job.id);
+
+    return { id: job.id, status: "succeeded" as const };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The try-on failed";
+    await admin
+      .from("tryon_jobs")
+      .update({
+        status: "failed",
+        error_message: message,
+        finished_at: new Date().toISOString(),
+      })
+      .eq("id", job.id);
+    return { id: job.id, status: "failed" as const, error: message };
+  }
+}
+
+export async function listTryOnJobs(): Promise<TryOnJob[]> {
+  const closetId = await requireClosetId();
+  const { data, error } = await getAdmin()
+    .from("tryon_jobs")
+    .select("*, garments(name, image_key, image_url)")
+    .eq("closet_id", closetId)
+    .order("created_at", { ascending: false })
+    .limit(24);
+  if (error) throw new Error(error.message);
+
+  const jobs: TryOnJob[] = [];
+  for (const row of data ?? []) {
+    const { result_key: resultKey, garments, ...rest } = row as (typeof data)[number] & {
+      garments: { name: string; image_key: string | null; image_url: string | null } | null;
+    };
+    jobs.push({
+      ...rest,
+      resultSrc: await resolveImage(resultKey, rest.result_url),
+      garmentName: garments?.name ?? null,
+      garmentImage: garments
+        ? await resolveImage(garments.image_key, garments.image_url)
+        : null,
+    });
+  }
+  return jobs;
+}
