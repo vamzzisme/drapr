@@ -13,7 +13,26 @@ async function absoluteSource(key: string | null, url: string | null): Promise<s
 
 export async function createTryOnJob(input: { bodyPhotoId: string; garmentId: string }) {
   const closetId = await requireClosetId();
-  const { data, error } = await getAdmin()
+  const admin = getAdmin();
+
+  const [{ data: ownedPhoto }, { data: ownedGarment }] = await Promise.all([
+    admin
+      .from("body_photos")
+      .select("id")
+      .eq("id", input.bodyPhotoId)
+      .eq("closet_id", closetId)
+      .maybeSingle(),
+    admin
+      .from("garments")
+      .select("id")
+      .eq("id", input.garmentId)
+      .eq("closet_id", closetId)
+      .maybeSingle(),
+  ]);
+  if (!ownedPhoto) throw new Error("That body photo is not in your closet");
+  if (!ownedGarment) throw new Error("That piece is not in your closet");
+
+  const { data, error } = await admin
     .from("tryon_jobs")
     .insert({
       closet_id: closetId,
@@ -51,11 +70,13 @@ export async function runTryOnJob(jobId: string) {
         .from("body_photos")
         .select("image_key, image_url")
         .eq("id", job.body_photo_id ?? "")
+        .eq("closet_id", closetId)
         .maybeSingle(),
       admin
         .from("garments")
         .select("name, brand, colour, category, image_key, image_url")
         .eq("id", job.garment_id ?? "")
+        .eq("closet_id", closetId)
         .maybeSingle(),
       admin
         .from("closet_ai_keys")
