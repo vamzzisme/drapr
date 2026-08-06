@@ -56,7 +56,9 @@ local database setup is needed.
 
 ## Deploying to Vercel with Google sign-in
 
-If you host on Vercel, Google sign-in requires your own Google OAuth client and a redirect URI of exactly `https://<your-vercel-domain>/auth`. See the full step-by-step in [`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md#google-sign-in-fails-on-vercel-404-off-the-rail).
+If you host on Vercel, Google sign-in requires your own Google OAuth client and a redirect URI of exactly `https://<your-vercel-domain>/auth`. See the full step-by-step in [`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md#google-sign-in-fails-on-vercel-404-off-the-rail), including the [exact environment variables to set in Vercel](./TROUBLESHOOTING.md#environment-variables-to-set-in-vercel) and where each value is pasted.
+
+Email/password sign-up is currently **auto-confirmed** — new accounts are signed in immediately, no confirmation email. Re-enable confirmation later from Cloud → Users → Auth Settings.
 
 ## Developer docs
 
