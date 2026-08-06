@@ -7,9 +7,9 @@ export type FeedbackKind = "bug" | "feature" | "design" | "other";
 export async function submitFeedback(input: {
   kind: FeedbackKind;
   message: string;
-  email?: string | null;
-  pagePath?: string | null;
-  userAgent?: string | null;
+  email?: string | null | undefined;
+  pagePath?: string | null | undefined;
+  userAgent?: string | null | undefined;
 }) {
   const [closetId, viewer] = await Promise.all([
     requireClosetId().catch(() => null),
