@@ -269,3 +269,9 @@ A user's OpenAI key is **not** an env secret — it is per-closet data in `close
 4. No colour literals in components; tokens only (see `DESIGN.md`).
 5. `try-on` results are immutable — regenerate rather than edit.
 6. Anonymous closets must keep working; never gate a core flow behind sign-in.
+7. No ad-hoc font sizes. Sizes come from `--text-*` tokens via `text-display-*`,
+   `copy*`, `micro` (see `DESIGN.md` §3.2). A `.display` element always carries a
+   `text-display-*` class — `.display` alone sets only the family.
+8. Every screen must survive 390px: no horizontal scroll, nav collapses below `md`,
+   primary actions are full-width on mobile, hover-only controls stay visible on touch
+   (see `DESIGN.md` §4).
