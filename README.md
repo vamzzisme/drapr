@@ -6,8 +6,6 @@ Drapr is an AI virtual try-on and digital wardrobe. Photograph your clothes, let
 them for you, upload a photo of yourself, and see any garment draped onto your body —
 photorealistically, not pasted on top.
 
-![Drapr](public/og.png)
-
 ---
 
 ## What you can do
