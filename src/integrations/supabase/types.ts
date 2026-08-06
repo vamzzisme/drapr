@@ -420,7 +420,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      owns_closet: { Args: { _closet_id: string }; Returns: boolean }
+      [_ in never]: never
     }
     Enums: {
       feedback_kind: "bug" | "feature" | "design" | "other"
