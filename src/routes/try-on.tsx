@@ -320,6 +320,17 @@ function TryOnPage() {
                       <Layers className="h-3.5 w-3.5" />
                     </button>
                   ) : null}
+                  {job.status === "succeeded" && job.resultSrc ? (
+                    <button
+                      onClick={() =>
+                        void downloadResult(job.resultSrc!, job.garmentName ?? "drapr-try-on")
+                      }
+                      aria-label="Download result"
+                      className="border border-border p-1.5 transition-colors hover:bg-secondary"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null}
                   <button
                     onClick={() => dropJob.mutate(job.id)}
                     aria-label="Delete result"
