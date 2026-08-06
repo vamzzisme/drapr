@@ -18,6 +18,21 @@ import {
   saveTryOn,
 } from "@/lib/wardrobe.functions";
 
+/** Downloads a rendered try-on. Works for both data URLs and signed storage URLs. */
+async function downloadResult(src: string, name: string) {
+  const safe = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "try-on";
+  const response = await fetch(src);
+  const blob = await response.blob();
+  const href = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = href;
+  anchor.download = `drapr-${safe}.png`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(href);
+}
+
 export const Route = createFileRoute("/try-on")({
   head: () => ({
     meta: [
