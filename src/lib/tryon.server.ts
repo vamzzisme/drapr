@@ -76,7 +76,7 @@ export async function runTryOnJob(jobId: string) {
       .filter(Boolean)
       .join(" ");
 
-    const result = await runChain((settings?.preferred_engine ?? "hf_spaces") as TryOnEngine, {
+    const result = await runChain((settings?.preferred_engine ?? "lovable_ai") as TryOnEngine, {
       personUrl,
       garmentUrl,
       garmentDescription: description,

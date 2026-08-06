@@ -1,4 +1,4 @@
-export type TryOnEngine = "mock" | "hf_spaces" | "openai_byok";
+export type TryOnEngine = "lovable_ai" | "mock" | "hf_spaces" | "openai_byok";
 
 export type TryOnInput = {
   personUrl: string;

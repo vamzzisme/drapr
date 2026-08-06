@@ -99,7 +99,7 @@ export async function loadSettings() {
     .maybeSingle();
 
   return {
-    preferredEngine: (data?.preferred_engine ?? "hf_spaces") as TryOnEngine,
+    preferredEngine: (data?.preferred_engine ?? "lovable_ai") as TryOnEngine,
     hasOpenAiKey: Boolean(data?.openai_key),
     backend: storageBackend(),
   };

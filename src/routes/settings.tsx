@@ -29,6 +29,13 @@ export const Route = createFileRoute("/settings")({
 
 const ENGINES = [
   {
+    id: "lovable_ai" as const,
+    name: "Lovable AI",
+    cost: "Included",
+    blurb:
+      "Generative try-on: the model re-renders your photo with the garment actually draped on your body. Best default.",
+  },
+  {
     id: "hf_spaces" as const,
     name: "Hugging Face Spaces",
     cost: "Free",

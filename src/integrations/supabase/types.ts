@@ -397,7 +397,7 @@ export type Database = {
         | "travel"
         | "loungewear"
       garment_season: "spring" | "summer" | "autumn" | "winter" | "all_season"
-      tryon_engine: "mock" | "hf_spaces" | "openai_byok"
+      tryon_engine: "mock" | "hf_spaces" | "openai_byok" | "lovable_ai"
       tryon_status: "queued" | "running" | "succeeded" | "failed"
     }
     CompositeTypes: {
@@ -549,7 +549,7 @@ export const Constants = {
         "loungewear",
       ],
       garment_season: ["spring", "summer", "autumn", "winter", "all_season"],
-      tryon_engine: ["mock", "hf_spaces", "openai_byok"],
+      tryon_engine: ["mock", "hf_spaces", "openai_byok", "lovable_ai"],
       tryon_status: ["queued", "running", "succeeded", "failed"],
     },
   },
