@@ -4,6 +4,56 @@ Symptom → likely cause → where to look. Ordered by how often it bites.
 
 ---
 
+## Google sign-in fails on Vercel (404 "Off the rail")
+
+Lovable's managed Google OAuth broker (`oauth.lovable.app`) only accepts origins hosted on `*.lovable.app` or a custom domain added inside Lovable. When you deploy to Vercel, the app detects the non-Lovable host and switches to **direct Supabase Google sign-in**. That path requires your own Google OAuth client.
+
+### What to configure
+
+1. **Create a Google OAuth 2.0 client**
+   - Go to [Google Cloud Console → APIs & Services → Credentials](https://console.cloud.google.com/apis/credentials).
+   - Click **Create credentials → OAuth client ID**.
+   - Application type: **Web application**.
+   - Name it (e.g., `Drapr Vercel`).
+
+2. **Add the authorized redirect URI**
+
+   Use the exact Vercel production URL, including the `/auth` callback path:
+
+   ```text
+   https://<your-vercel-domain>/auth
+   ```
+
+   Examples:
+
+   ```text
+   https://drapr.vercel.app/auth
+   https://drapr-git-main-your-username.vercel.app/auth
+   https://drapr-123abc456.vercel.app/auth
+   ```
+
+   > Do **not** use `/auth/callback` or just the origin (`https://drapr.vercel.app`). The code calls `supabase.auth.signInWithOAuth({ redirectTo: "<origin>/auth" })`, so Google must be allowed to return exactly to `/auth`.
+
+3. **Add the same URI to Lovable Cloud Auth settings**
+   - Open the project in Lovable → **Cloud → Users → Authentication Settings → Google**.
+   - Paste the same `https://<your-vercel-domain>/auth` URL into the **Authorized redirect URIs** list.
+   - This makes the Supabase Auth provider accept the callback.
+
+4. **Paste the Google client credentials**
+   - Copy the **Client ID** and **Client Secret** from the Google Cloud Console.
+   - Paste them into the Google provider section in **Lovable Cloud Auth settings**.
+   - Save. The change is usually live within a few seconds.
+
+5. **Verify in the deployed app**
+   - Visit `https://<your-vercel-domain>/auth`.
+   - Click **Continue with Google**.
+   - After the Google consent screen, you should land back on `/auth` and then be forwarded to `/wardrobe`.
+
+If you still see the 404 page after these steps, open the browser console and check the error message from the Google popup — it usually says whether the redirect URI is mismatched or the client is not enabled for Google sign-in in Supabase.
+
+---
+
+
 ### The try-on result looks like the garment was pasted on as a flat rectangle
 The generative engine failed and the chain fell through to **Studio Mock**.
 Check `tryon_jobs.engine`, `attempted_engines` and `error_message` for that row.
