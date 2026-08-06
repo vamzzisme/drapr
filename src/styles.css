@@ -265,19 +265,21 @@
     var(--ink-fill, var(--color-foreground)) var(--ink-r),
     transparent var(--ink-r)
   );
-  --ink-duration: 460ms;
-  --ink-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --ink-duration: 560ms;
+  /* symmetric ease so the wave crosses the label at a readable speed
+     instead of snapping open in the first 60ms */
+  --ink-ease: cubic-bezier(0.65, 0, 0.35, 1);
   /* The colour flip rides the ink wave: it waits until the flood has
    * covered most of the label, then crossfades over a short window so the
    * two never read as separate animations. */
   transition:
     --ink-r var(--ink-duration) var(--ink-ease),
-    color calc(var(--ink-duration) * 0.3) linear calc(var(--ink-duration) * 0.42);
+    color calc(var(--ink-duration) * 0.28) linear calc(var(--ink-duration) * 0.42);
 }
 
 .ink-fill:hover,
 .ink-fill:focus-visible {
-  --ink-r: 220px;
+  --ink-r: 300px;
   color: var(--ink-fill-text, var(--color-background));
 }
 
@@ -286,7 +288,7 @@
 .ink-fill:not(:hover):not(:focus-visible) {
   transition:
     --ink-r var(--ink-duration) var(--ink-ease),
-    color calc(var(--ink-duration) * 0.3) linear calc(var(--ink-duration) * 0.34);
+    color calc(var(--ink-duration) * 0.28) linear calc(var(--ink-duration) * 0.3);
 }
 
 .ink-fill:disabled {
