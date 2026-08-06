@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as LooksRouteImport } from './routes/looks'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TryOnRouteImport } from './routes/try-on'
@@ -18,6 +19,11 @@ import { Route as WardrobeRouteImport } from './routes/wardrobe'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LooksRoute = LooksRouteImport.update({
@@ -43,6 +49,7 @@ const WardrobeRoute = WardrobeRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/looks': typeof LooksRoute
   '/settings': typeof SettingsRoute
   '/try-on': typeof TryOnRoute
@@ -50,6 +57,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/looks': typeof LooksRoute
   '/settings': typeof SettingsRoute
   '/try-on': typeof TryOnRoute
@@ -58,6 +66,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/looks': typeof LooksRoute
   '/settings': typeof SettingsRoute
   '/try-on': typeof TryOnRoute
@@ -65,14 +74,22 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/looks' | '/settings' | '/try-on' | '/wardrobe'
+  fullPaths: '/' | '/auth' | '/looks' | '/settings' | '/try-on' | '/wardrobe'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/looks' | '/settings' | '/try-on' | '/wardrobe'
-  id: '__root__' | '/' | '/looks' | '/settings' | '/try-on' | '/wardrobe'
+  to: '/' | '/auth' | '/looks' | '/settings' | '/try-on' | '/wardrobe'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth'
+    | '/looks'
+    | '/settings'
+    | '/try-on'
+    | '/wardrobe'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRoute
   LooksRoute: typeof LooksRoute
   SettingsRoute: typeof SettingsRoute
   TryOnRoute: typeof TryOnRoute
@@ -86,6 +103,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/looks': {
@@ -121,6 +145,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRoute: AuthRoute,
   LooksRoute: LooksRoute,
   SettingsRoute: SettingsRoute,
   TryOnRoute: TryOnRoute,
