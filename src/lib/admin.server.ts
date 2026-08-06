@@ -81,3 +81,55 @@ export async function listFeedback(input: {
     })),
   };
 }
+
+export type UsageStats = {
+  totalRenders: number;
+  rendersLast30Days: number;
+  succeeded: number;
+  failed: number;
+  byEngine: Array<{ engine: string; count: number }>;
+  taggedGarments: number;
+  closets: number;
+  feedbackCount: number;
+};
+
+/** Aggregate AI/render usage for the admin dashboard. */
+export async function loadUsageStats(): Promise<UsageStats> {
+  await requireAdmin();
+  const admin = getAdmin();
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+
+  const [jobsRes, garmentsRes, closetsRes, feedbackRes] = await Promise.all([
+    admin.from("tryon_jobs").select("status, engine, created_at").limit(5000),
+    admin.from("garments").select("id", { count: "exact", head: true }),
+    admin.from("closets").select("id", { count: "exact", head: true }),
+    admin.from("feedback").select("id", { count: "exact", head: true }),
+  ]);
+  if (jobsRes.error) throw new Error(jobsRes.error.message);
+
+  const jobs = jobsRes.data ?? [];
+  const engineCounts = new Map<string, number>();
+  let succeeded = 0;
+  let failed = 0;
+  let recent = 0;
+  for (const job of jobs) {
+    const engine = job.engine ?? "not run";
+    engineCounts.set(engine, (engineCounts.get(engine) ?? 0) + 1);
+    if (job.status === "succeeded") succeeded += 1;
+    if (job.status === "failed") failed += 1;
+    if (job.created_at >= since) recent += 1;
+  }
+
+  return {
+    totalRenders: jobs.length,
+    rendersLast30Days: recent,
+    succeeded,
+    failed,
+    byEngine: [...engineCounts.entries()]
+      .map(([engine, count]) => ({ engine, count }))
+      .sort((a, b) => b.count - a.count),
+    taggedGarments: garmentsRes.count ?? 0,
+    closets: closetsRes.count ?? 0,
+    feedbackCount: feedbackRes.count ?? 0,
+  };
+}
