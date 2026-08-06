@@ -209,9 +209,6 @@
 
 @utility display {
   font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 0.86;
 }
 
 @utility micro {
