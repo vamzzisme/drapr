@@ -7,7 +7,7 @@ type ClosetSession = { closetId?: string };
 
 function sessionConfig() {
   const password = process.env["CLOSET_COOKIE_SECRET"];
-  if (!password) throw new Error("CLOSET_COOKIE_SECRET is not configured");
+  if (!password) return null;
   return {
     name: "atelier_closet",
     password,
@@ -21,6 +21,26 @@ function sessionConfig() {
   };
 }
 
+type Session = {
+  data: ClosetSession;
+  update: (value: ClosetSession) => Promise<unknown>;
+};
+
+/**
+ * The device cookie is a convenience for signed-out visitors. When the cookie
+ * secret is not configured (e.g. a fresh Vercel deploy) we degrade gracefully
+ * instead of breaking every read for signed-in users.
+ */
+async function readSession(): Promise<Session> {
+  const config = sessionConfig();
+  if (!config) return { data: {}, update: async () => undefined };
+  try {
+    return (await useSession<ClosetSession>(config)) as unknown as Session;
+  } catch {
+    return { data: {}, update: async () => undefined };
+  }
+}
+
 /**
  * Resolves the current closet.
  *
@@ -31,7 +51,7 @@ function sessionConfig() {
  */
 export async function requireClosetId(): Promise<string> {
   const admin = getAdmin();
-  const session = await useSession<ClosetSession>(sessionConfig());
+  const session = await readSession();
   const cookieClosetId = session.data.closetId;
   const viewer = await getViewer();
 
@@ -75,6 +95,10 @@ export async function requireClosetId(): Promise<string> {
       .is("user_id", null)
       .maybeSingle();
     if (data?.id) return data.id;
+  }
+
+  if (!sessionConfig()) {
+    throw new Error("Please sign in to continue");
   }
 
   const { data, error } = await admin

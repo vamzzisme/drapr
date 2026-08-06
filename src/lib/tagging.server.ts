@@ -21,17 +21,46 @@ Return only the requested structured fields. Be specific but brief:
 - notes: one short styling line, under 100 characters.
 If a field cannot be read from the photo, use null.`;
 
-/** Reads a garment photo and proposes catalogue fields via the Lovable AI gateway. */
+/**
+ * Reads a garment photo and proposes catalogue fields.
+ *
+ * Primary: the Lovable AI gateway (available on Lovable hosting).
+ * Fallback: the closet's own OpenAI key from Settings — this is what keeps
+ * auto-tagging working on self-hosted deploys such as Vercel.
+ */
 export async function autoTagGarment(imageDataUrl: string): Promise<GarmentTags> {
-  const apiKey = process.env["LOVABLE_API_KEY"];
-  if (!apiKey) throw new Error("AI tagging is not configured");
   if (!imageDataUrl.startsWith("data:image/")) throw new Error("Add a photo first");
 
-  const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  const lovableKey = process.env["LOVABLE_API_KEY"];
+  let endpoint = "https://ai.gateway.lovable.dev/v1/chat/completions";
+  let apiKey = lovableKey;
+  let model = "google/gemini-2.5-flash";
+
+  if (!apiKey) {
+    const { requireClosetId } = await import("./closet.server");
+    const { getAdmin } = await import("./db.server");
+    const closetId = await requireClosetId();
+    const { data } = await getAdmin()
+      .from("closet_ai_keys")
+      .select("openai_key")
+      .eq("closet_id", closetId)
+      .maybeSingle();
+    const openaiKey = data?.openai_key ?? process.env["OPENAI_API_KEY"] ?? null;
+    if (!openaiKey) {
+      throw new Error(
+        "AI tagging needs a key — add your OpenAI key in Settings (or deploy with LOVABLE_API_KEY set)",
+      );
+    }
+    endpoint = "https://api.openai.com/v1/chat/completions";
+    apiKey = openaiKey;
+    model = "gpt-4o-mini";
+  }
+
+  const response = await fetch(endpoint, {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "google/gemini-2.5-flash",
+      model,
       messages: [
         { role: "system", content: SYSTEM },
         {

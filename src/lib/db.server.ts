@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getRequest } from "@tanstack/react-start/server";
 
 import type { Database } from "@/integrations/supabase/types";
+import { supabasePublishableKey, supabaseUrl } from "./env.server";
 
 let cached: SupabaseClient<Database> | undefined;
 
@@ -25,9 +26,9 @@ function bearerToken(): string | null {
  * token. Owner-scoped RLS then does the same job the closet scoping does.
  */
 export function getAdmin(): SupabaseClient<Database> {
-  const url = process.env["SUPABASE_URL"];
+  const url = supabaseUrl();
   const key = process.env["SUPABASE_SERVICE_ROLE_KEY"];
-  if (!url) throw new Error("Backend credentials are not configured");
+  if (!url) throw new Error("Backend credentials are not configured (missing SUPABASE_URL)");
 
   if (key) {
     if (cached) return cached;
@@ -37,9 +38,10 @@ export function getAdmin(): SupabaseClient<Database> {
     return cached;
   }
 
-  const publishable = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  const publishable = supabasePublishableKey();
   const token = bearerToken();
-  if (!publishable) throw new Error("Backend credentials are not configured");
+  if (!publishable)
+    throw new Error("Backend credentials are not configured (missing SUPABASE_PUBLISHABLE_KEY)");
   if (!token) throw new Error("Please sign in to continue");
 
   return createClient<Database>(url, publishable, {
