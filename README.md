@@ -54,6 +54,10 @@ bun run dev     # http://localhost:8080
 The backend (database, auth, storage, AI gateway) is provisioned by Lovable Cloud — no
 local database setup is needed.
 
+## Deploying to Vercel with Google sign-in
+
+If you host on Vercel, Google sign-in requires your own Google OAuth client and a redirect URI of exactly `https://<your-vercel-domain>/auth`. See the full step-by-step in [`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md#google-sign-in-fails-on-vercel-404-off-the-rail).
+
 ## Developer docs
 
 - [`INFORMATION.md`](./INFORMATION.md) — full feature-by-feature technical reference.
