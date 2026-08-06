@@ -122,7 +122,7 @@ export function FeedbackDialog({ trigger }: { trigger?: React.ReactNode }) {
           <button
             disabled={message.trim().length < 5 || submit.isPending}
             onClick={() => submit.mutate()}
-            className="micro w-full border border-foreground bg-foreground px-4 py-2.5 text-background transition-opacity hover:opacity-85 disabled:opacity-40"
+            className="micro w-full border border-foreground bg-foreground px-4 py-2.5 text-background ink-fill ink-fill-invert disabled:opacity-40"
           >
             {submit.isPending ? "Sending…" : "Send feedback"}
           </button>

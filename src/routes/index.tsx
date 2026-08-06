@@ -59,14 +59,14 @@ function StudioPage() {
             <div className="flex flex-wrap items-start gap-3">
               <Link
                 to="/wardrobe"
-                className="micro group inline-flex items-center gap-2 bg-foreground px-7 py-4 text-background transition-opacity hover:opacity-85"
+                className="micro group inline-flex items-center gap-2 bg-foreground px-7 py-4 text-background ink-fill ink-fill-invert"
               >
                 Build the wardrobe
                 <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
               </Link>
               <Link
                 to="/try-on"
-                className="micro inline-flex items-center gap-2 border border-foreground px-7 py-4 transition-colors hover:bg-foreground hover:text-background"
+                className="micro inline-flex items-center gap-2 border border-foreground px-7 py-4 ink-fill"
               >
                 Open the fitting room
               </Link>
