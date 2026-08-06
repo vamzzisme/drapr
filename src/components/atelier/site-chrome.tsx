@@ -4,6 +4,7 @@ import { Menu, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
+import { RollText } from "@/components/atelier/roll-text";
 import { accountQuery } from "@/lib/queries";
 
 const NAV = [
@@ -85,12 +86,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                     active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <span className="roll relative block overflow-hidden">
-                    <span className="roll-line block">{item.label}</span>
-                    <span aria-hidden className="roll-line roll-line-ghost block">
-                      {item.label}
-                    </span>
-                  </span>
+                  <RollText text={item.label} />
                 </Link>
               );
             })}
