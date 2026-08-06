@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useRouterState } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
 import { accountQuery } from "@/lib/queries";
@@ -17,6 +17,25 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { data: account } = useQuery(accountQuery);
 
+  // Track where the pointer enters/leaves an ink-fill control so the fill
+  // originates from that exact point.
+  useEffect(() => {
+    const mark = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      const el = target?.closest<HTMLElement>(".ink-fill");
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      el.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+      el.style.setProperty("--my", `${event.clientY - rect.top}px`);
+    };
+    document.addEventListener("pointerover", mark);
+    document.addEventListener("pointerout", mark);
+    return () => {
+      document.removeEventListener("pointerover", mark);
+      document.removeEventListener("pointerout", mark);
+    };
+  }, []);
+
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
@@ -32,15 +51,15 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 <Link
                   key={item.to}
                   to={item.to}
-                  className={`micro roll group relative block overflow-hidden border-b pb-0.5 transition-colors ${
-                    active
-                      ? "border-foreground text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-foreground"
+                  className={`micro nav-underline relative block transition-colors ${
+                    active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <span className="roll-line block">{item.label}</span>
-                  <span aria-hidden className="roll-line roll-line-ghost block">
-                    {item.label}
+                  <span className="roll relative block overflow-hidden">
+                    <span className="roll-line block">{item.label}</span>
+                    <span aria-hidden className="roll-line roll-line-ghost block">
+                      {item.label}
+                    </span>
                   </span>
                 </Link>
               );
@@ -48,7 +67,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             {account?.signedIn ? (
               <Link
                 to="/account"
-                className={`micro border px-3 py-1.5 transition-colors ${
+                className={`micro ink-fill border px-3 py-1.5 ${
                   pathname.startsWith("/account")
                     ? "border-foreground bg-foreground text-background"
                     : "border-border hover:border-foreground"
@@ -59,7 +78,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             ) : (
               <Link
                 to="/auth"
-                className="micro border border-foreground px-3 py-1.5 transition-colors hover:bg-foreground hover:text-background"
+                className="micro ink-fill border border-foreground px-3 py-1.5"
               >
                 Sign in
               </Link>
