@@ -265,3 +265,38 @@
     opacity: 1;
   }
 }
+
+/* ---------------------------------------------------------------
+ * Nav text-roll: the label slides up and a duplicate rolls in from
+ * below on hover / focus. Purely presentational, honours reduced motion.
+ * --------------------------------------------------------------- */
+.roll {
+  --roll-duration: 260ms;
+  line-height: 1.1;
+  height: 1.1em;
+}
+
+.roll-line {
+  transition: transform var(--roll-duration) cubic-bezier(0.65, 0, 0.35, 1);
+  will-change: transform;
+}
+
+.roll-line-ghost {
+  position: absolute;
+  inset: 0;
+}
+
+.roll:hover .roll-line,
+.roll:focus-visible .roll-line {
+  transform: translateY(-1.1em);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roll-line {
+    transition: none;
+  }
+  .roll:hover .roll-line,
+  .roll:focus-visible .roll-line {
+    transform: none;
+  }
+}
