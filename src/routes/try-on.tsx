@@ -182,12 +182,12 @@ function TryOnPage() {
               Your wardrobe is empty. Add a piece first.
             </p>
           ) : (
-            <div className="mt-5 grid grid-cols-3 gap-px bg-border sm:grid-cols-4 lg:grid-cols-6">
+            <div className="mt-5 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
               {garments.map((garment) => (
                 <button
                   key={garment.id}
                   onClick={() => setSelectedGarment(garment.id)}
-                  className={`bg-background p-2 text-left transition-colors ${
+                  className={`-ml-px -mt-px border border-border bg-background p-2 text-left transition-colors ${
                     selectedGarment === garment.id ? "bg-secondary" : "hover:bg-secondary"
                   }`}
                 >
@@ -230,9 +230,9 @@ function TryOnPage() {
         {(jobs.data ?? []).length === 0 ? (
           <p className="py-10 text-sm text-muted-foreground">No fits rendered yet.</p>
         ) : (
-          <div className="mt-8 grid grid-cols-2 gap-px bg-border sm:grid-cols-3 lg:grid-cols-5">
+          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
             {(jobs.data ?? []).map((job) => (
-              <article key={job.id} className="bg-background p-3">
+              <article key={job.id} className="-ml-px -mt-px border border-border bg-background p-3">
                 <div className="flex aspect-[3/4] items-center justify-center overflow-hidden bg-secondary">
                   {job.status === "succeeded" && job.resultSrc ? (
                     <img src={job.resultSrc} alt="Try-on result" className="h-full w-full object-cover" />

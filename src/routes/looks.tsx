@@ -99,12 +99,12 @@ function LooksPage() {
         {garments.length === 0 ? (
           <p className="text-sm text-muted-foreground">Add pieces to your wardrobe first.</p>
         ) : (
-          <div className="grid grid-cols-3 gap-px self-start bg-border sm:grid-cols-5 lg:grid-cols-7">
+          <div className="grid grid-cols-3 self-start sm:grid-cols-5 lg:grid-cols-7">
             {garments.map((garment) => (
               <button
                 key={garment.id}
                 onClick={() => toggle(garment.id)}
-                className="bg-background p-2 text-left hover:bg-secondary"
+                className="-ml-px -mt-px border border-border bg-background p-2 text-left hover:bg-secondary"
               >
                 <div
                   className={`aspect-[3/4] overflow-hidden border-2 bg-secondary ${
@@ -131,7 +131,7 @@ function LooksPage() {
         {outfits.length === 0 ? (
           <p className="text-sm text-muted-foreground">No looks yet.</p>
         ) : (
-          <div className="space-y-px bg-border">
+          <div className="divide-y divide-border border-t border-border">
             {outfits.map((outfit) => (
               <article
                 key={outfit.id}

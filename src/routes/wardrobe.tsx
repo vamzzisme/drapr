@@ -99,9 +99,9 @@ function WardrobePage() {
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
           {Array.from({ length: 10 }).map((_, index) => (
-            <div key={index} className="aspect-[3/4] animate-pulse bg-secondary" />
+            <div key={index} className="-ml-px -mt-px aspect-[3/4] animate-pulse border border-border bg-secondary" />
           ))}
         </div>
       ) : visible.length === 0 ? (
@@ -112,9 +112,9 @@ function WardrobePage() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
           {visible.map((garment) => (
-            <article key={garment.id} className="group relative bg-background p-3">
+            <article key={garment.id} className="group relative -ml-px -mt-px border border-border bg-background p-3">
               <div className="aspect-[3/4] overflow-hidden bg-secondary">
                 {garment.imageSrc ? (
                   <img

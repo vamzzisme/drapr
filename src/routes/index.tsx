@@ -97,12 +97,12 @@ function StudioPage() {
             Nothing hanging yet. Add your first piece from the wardrobe.
           </p>
         ) : (
-          <div className="mt-8 grid grid-cols-2 gap-px bg-border sm:grid-cols-3 lg:grid-cols-5">
+          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
             {garments.slice(0, 10).map((garment) => (
               <Link
                 key={garment.id}
                 to="/try-on"
-                className="group bg-background p-3 transition-colors hover:bg-secondary"
+                className="group -ml-px -mt-px border border-border bg-background p-3 transition-colors hover:bg-secondary"
               >
                 <div className="aspect-[3/4] overflow-hidden bg-secondary">
                   {garment.imageSrc ? (
