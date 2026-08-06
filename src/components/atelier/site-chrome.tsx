@@ -21,7 +21,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
         <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-6 px-5 py-4 sm:px-8">
           <Link to="/" className="display text-2xl leading-none tracking-tight">
-            ATELIER<span className="text-accent">.</span>
+            DRAPR<span className="text-accent">.</span>
           </Link>
           <nav className="flex flex-wrap items-center gap-x-5 gap-y-1">
             {NAV.map((item) => {

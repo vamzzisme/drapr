@@ -12,13 +12,13 @@ import { addOutfit, removeOutfit } from "@/lib/wardrobe.functions";
 export const Route = createFileRoute("/looks")({
   head: () => ({
     meta: [
-      { title: "Looks — ATELIER" },
+      { title: "Looks — DRAPR" },
       {
         name: "description",
         content:
           "Compose outfits from the pieces in your digital wardrobe and keep every look saved for later.",
       },
-      { property: "og:title", content: "Looks — ATELIER" },
+      { property: "og:title", content: "Looks — DRAPR" },
       {
         property: "og:description",
         content: "Outfit composer for your digital wardrobe.",

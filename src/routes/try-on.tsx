@@ -21,13 +21,13 @@ import {
 export const Route = createFileRoute("/try-on")({
   head: () => ({
     meta: [
-      { title: "Fitting Room — ATELIER" },
+      { title: "Fitting Room — DRAPR" },
       {
         name: "description",
         content:
           "Drop any garment from your wardrobe onto your own photo and let the AI try-on engine render the fit.",
       },
-      { property: "og:title", content: "Fitting Room — ATELIER" },
+      { property: "og:title", content: "Fitting Room — DRAPR" },
       {
         property: "og:description",
         content: "Virtual try-on that runs on free-tier AI engines with your own photos.",

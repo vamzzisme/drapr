@@ -12,13 +12,13 @@ import type { Garment } from "@/lib/wardrobe.server";
 export const Route = createFileRoute("/wardrobe")({
   head: () => ({
     meta: [
-      { title: "Wardrobe — ATELIER" },
+      { title: "Wardrobe — DRAPR" },
       {
         name: "description",
         content:
           "Catalogue every garment you own with brand, colour, season and occasion, and keep the photos in one private closet.",
       },
-      { property: "og:title", content: "Wardrobe — ATELIER" },
+      { property: "og:title", content: "Wardrobe — DRAPR" },
       {
         property: "og:description",
         content: "Your full digital closet: photograph, tag and organise everything you own.",

@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * ATELIER — editorial fashion design system.
+ * DRAPR — editorial fashion design system.
  * Paper & ink palette, extreme-contrast display serif, acid accent.
  * All colours are oklch tokens. Never hardcode colours in components.
  */
