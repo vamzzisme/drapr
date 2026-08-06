@@ -1,10 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
-import { Link, useRouterState } from "@tanstack/react-router";
-import { Menu, X } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { ChevronDown, LogOut, Menu, UserRound, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
 import { RollText } from "@/components/atelier/roll-text";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { supabase } from "@/integrations/supabase/client";
 import { accountQuery } from "@/lib/queries";
 
 const NAV = [
@@ -18,7 +28,10 @@ const NAV = [
 export function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { data: account } = useQuery(accountQuery);
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   // Close the mobile menu whenever the route changes.
   useEffect(() => {
@@ -68,6 +81,20 @@ export function SiteChrome({ children }: { children: ReactNode }) {
     ? account.profile?.displayName || account.email || "Account"
     : "Sign in";
   const accountTo = account?.signedIn ? "/account" : "/auth";
+  const accountInitial = (accountLabel.trim().charAt(0) || "D").toUpperCase();
+
+  async function signOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      setSigningOut(false);
+      return;
+    }
+    void navigate({ to: "/auth", replace: true });
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -97,31 +124,74 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 </Link>
               );
             })}
-            <Link
-              to={accountTo}
-              className={`micro ink-fill max-w-[220px] shrink-0 truncate border px-3 py-1.5 ${
-                pathname.startsWith("/account")
-                  ? "border-foreground bg-foreground text-background"
-                  : account?.signedIn
-                    ? "border-border hover:border-foreground"
-                    : "border-foreground"
-              }`}
-            >
-              {accountLabel}
-            </Link>
+            {account?.signedIn ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="h-10 max-w-[230px] rounded-none border-border bg-background px-2 shadow-none hover:border-foreground hover:bg-background hover:text-foreground"
+                    aria-label={`Open user menu for ${accountLabel}`}
+                  >
+                    <Avatar className="h-7 w-7 rounded-none border border-border">
+                      {account.profile?.avatarUrl ? (
+                        <AvatarImage src={account.profile.avatarUrl} alt="" className="object-cover" />
+                      ) : null}
+                      <AvatarFallback className="micro rounded-none text-micro-sm">
+                        {accountInitial}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="micro min-w-0 truncate">{accountLabel}</span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  sideOffset={8}
+                  className="w-72 rounded-none border-border bg-popover p-0 shadow-none"
+                >
+                  <div className="px-4 py-4">
+                    <p className="micro truncate">{accountLabel}</p>
+                    <p className="copy-sm mt-1 truncate text-muted-foreground">{account.email}</p>
+                  </div>
+                  <DropdownMenuSeparator className="m-0 bg-border" />
+                  <DropdownMenuItem asChild className="rounded-none px-4 py-3 focus:bg-secondary">
+                    <Link to="/account" className="ui-label cursor-pointer">
+                      <UserRound aria-hidden="true" />
+                      Profile & measurements
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="m-0 bg-border" />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={signingOut}
+                    onClick={() => void signOut()}
+                    className="micro h-auto w-full justify-start rounded-none px-4 py-3 text-destructive hover:bg-secondary hover:text-destructive"
+                  >
+                    <LogOut aria-hidden="true" />
+                    {signingOut ? "Logging out…" : "Log out"}
+                  </Button>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button asChild variant="outline" className="micro h-10 rounded-none border-foreground shadow-none">
+                <Link to={accountTo}>Sign in</Link>
+              </Button>
+            )}
           </nav>
 
           {/* Mobile trigger */}
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => setMenuOpen((open) => !open)}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
-            className="micro inline-flex shrink-0 items-center gap-2 border border-foreground px-3 py-2 md:hidden"
+            className="micro h-auto shrink-0 rounded-none border-foreground px-3 py-2 shadow-none md:hidden"
           >
             {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             Menu
-          </button>
+          </Button>
         </div>
 
         {/* Mobile panel */}
@@ -144,12 +214,38 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                   </Link>
                 );
               })}
-              <Link
-                to={accountTo}
-                className="micro mt-4 block truncate border border-foreground px-4 py-3 text-center"
-              >
-                {accountLabel}
-              </Link>
+              {account?.signedIn ? (
+                <div className="mt-4 border border-border">
+                  <Link to="/account" className="flex min-w-0 items-center gap-3 p-4">
+                    <Avatar className="h-10 w-10 rounded-none border border-border">
+                      {account.profile?.avatarUrl ? (
+                        <AvatarImage src={account.profile.avatarUrl} alt="" className="object-cover" />
+                      ) : null}
+                      <AvatarFallback className="micro rounded-none">{accountInitial}</AvatarFallback>
+                    </Avatar>
+                    <span className="min-w-0">
+                      <span className="micro block truncate">{accountLabel}</span>
+                      <span className="copy-sm mt-1 block truncate text-muted-foreground">
+                        {account.email}
+                      </span>
+                    </span>
+                  </Link>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={signingOut}
+                    onClick={() => void signOut()}
+                    className="micro h-auto w-full justify-start rounded-none border-t border-border px-4 py-3 text-destructive hover:bg-secondary hover:text-destructive"
+                  >
+                    <LogOut aria-hidden="true" />
+                    {signingOut ? "Logging out…" : "Log out"}
+                  </Button>
+                </div>
+              ) : (
+                <Button asChild variant="outline" className="micro mt-4 h-auto w-full rounded-none border-foreground py-3 shadow-none">
+                  <Link to={accountTo}>Sign in</Link>
+                </Button>
+              )}
             </nav>
           </div>
         ) : null}

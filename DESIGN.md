@@ -101,6 +101,9 @@ Helper utilities (all in `src/styles.css`):
 1. **Nav collapses below `md`.** The desktop link row is `hidden md:flex`; phones get a
    `Menu` button that opens a full-width panel of Bodoni links plus the account/sign-in
    action. It closes on route change and on `Escape`, and locks body scroll while open.
+   Signed-in users see their portrait/initial, display name and email, with profile and
+   log-out actions. Desktop uses an aligned dropdown; mobile keeps the same information
+   inline in the expanded panel so no account action is hidden behind a second overlay.
 2. **Header rows use `grid-cols-[minmax(0,1fr)_auto]`** on mobile and promote to `flex` at
    `md`, so a long email or garment name truncates instead of pushing the layout sideways.
 3. **Primary buttons are `w-full` on mobile, `sm:w-auto`.** Never a stranded 40%-wide button.
@@ -150,6 +153,9 @@ Shown while a try-on job is `queued` or `running`, and under the run button:
 - **Buttons** are bordered rectangles with `.micro` labels. Primary =
   `border-foreground bg-foreground text-background`. Secondary = `border-border`, hover
   `hover:border-foreground`. Icon buttons are `border border-border p-1.5`.
+- **User menu** is a zero-radius, shadowless dropdown aligned to the header trigger. Its
+  identity block uses `.micro` for the name and `.copy-sm` for the email; destructive
+  log-out remains visibly separate below a hairline.
 - **Segmented pickers** (feedback kind, filters) are adjoining `-ml-px` bordered cells;
   the selected cell inverts to `bg-foreground text-background`.
 - **Dialogs** are shadcn primitives with a `.display text-4xl` title.

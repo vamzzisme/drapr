@@ -40,7 +40,7 @@ src/
 │   ├── account.tsx         profile + measurements
 │   └── auth.tsx            sign in / sign up / Google
 ├── components/atelier/
-│   ├── site-chrome.tsx     header (nav + roll animation), footer, feedback entry
+│   ├── site-chrome.tsx     header (nav + signed-in user menu), footer, feedback entry
 │   │                        also owns the mobile menu (open state, Escape, scroll lock)
 │   │                        and the pointer listener that positions the ink-fill origin
 │   ├── garment-dialog.tsx  add/edit garment + "Auto-tag with AI"
@@ -96,6 +96,11 @@ The browser Supabase client holds the session. `src/start.ts` registers a client
 `functionMiddleware` that attaches `Authorization: Bearer <token>` to every server-function
 call. `getViewer()` verifies it with `auth.getClaims`. **No header → treated as signed out,
 never an error.**
+
+The header reads `accountQuery`. Signed-in users get a profile menu containing avatar or
+initial, display name, email, a link to profile/measurements, and a log-out action. Log-out
+cancels queries, clears protected cache data, signs out, then replaces history with `/auth`.
+The mobile drawer renders the same identity and action set inline.
 
 ---
 
