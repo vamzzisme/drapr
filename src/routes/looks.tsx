@@ -66,13 +66,13 @@ function LooksPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-5 py-12 sm:px-8">
+    <div className="mx-auto w-full max-w-[1600px] px-4 py-10 sm:px-8 sm:py-12">
       <div className="border-b border-border pb-6">
         <p className="micro text-muted-foreground">{outfits.length} looks composed</p>
-        <h1 className="display mt-3 text-[clamp(3rem,9vw,7rem)]">Looks</h1>
+        <h1 className="display mt-3 text-display-lg">Looks</h1>
       </div>
 
-      <section className="grid gap-10 border-b border-border py-10 lg:grid-cols-[340px_1fr]">
+      <section className="grid gap-8 border-b border-border py-8 sm:gap-10 sm:py-10 lg:grid-cols-[340px_1fr]">
         <div className="space-y-4">
           <h2 className="micro">Compose a new look</h2>
           <Input
@@ -97,9 +97,9 @@ function LooksPage() {
         </div>
 
         {garments.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Add pieces to your wardrobe first.</p>
+          <p className="copy text-muted-foreground">Add pieces to your wardrobe first.</p>
         ) : (
-          <div className="grid grid-cols-3 self-start sm:grid-cols-5 lg:grid-cols-7">
+          <div className="grid grid-cols-3 self-start sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7">
             {garments.map((garment) => (
               <button
                 key={garment.id}
@@ -120,7 +120,7 @@ function LooksPage() {
                     />
                   ) : null}
                 </div>
-                <p className="mt-2 truncate text-xs">{garment.name}</p>
+                <p className="copy-sm mt-2 truncate">{garment.name}</p>
               </button>
             ))}
           </div>
@@ -129,31 +129,31 @@ function LooksPage() {
 
       <section className="py-10">
         {outfits.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No looks yet.</p>
+          <p className="copy text-muted-foreground">No looks yet.</p>
         ) : (
           <div className="divide-y divide-border border-t border-border">
             {outfits.map((outfit) => (
               <article
                 key={outfit.id}
-                className="flex flex-wrap items-center justify-between gap-6 bg-background py-6"
+                className="flex flex-col gap-5 bg-background py-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-6"
               >
-                <div className="min-w-[200px]">
-                  <h3 className="display text-4xl">{outfit.name}</h3>
+                <div className="min-w-0 sm:min-w-[200px]">
+                  <h3 className="display text-display-sm">{outfit.name}</h3>
                   <p className="micro mt-2 text-muted-foreground">
                     {outfit.pieces.length} pieces ·{" "}
                     {outfit.pieces.map((piece) => pretty(piece.category)).join(", ") || "empty"}
                   </p>
                   {outfit.notes ? (
-                    <p className="mt-2 max-w-md text-sm text-muted-foreground">{outfit.notes}</p>
+                    <p className="copy mt-2 max-w-md text-muted-foreground">{outfit.notes}</p>
                   ) : null}
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <div className="flex -space-x-4">
+                  <div className="flex min-w-0 flex-1 -space-x-4 overflow-hidden">
                     {outfit.pieces.slice(0, 6).map((piece) => (
                       <div
                         key={piece.id}
-                        className="h-20 w-16 overflow-hidden border border-background bg-secondary"
+                        className="h-16 w-12 shrink-0 overflow-hidden border border-background bg-secondary sm:h-20 sm:w-16"
                       >
                         {piece.imageSrc ? (
                           <img
@@ -169,7 +169,7 @@ function LooksPage() {
                   <button
                     onClick={() => destroy.mutate(outfit.id)}
                     aria-label="Delete look"
-                    className="border border-border p-3 text-muted-foreground hover:border-destructive hover:text-destructive"
+                    className="shrink-0 border border-border p-3 text-muted-foreground hover:border-destructive hover:text-destructive"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
