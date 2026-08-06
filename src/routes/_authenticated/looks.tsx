@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { pretty, wardrobeQuery } from "@/lib/queries";
 import { addOutfit, removeOutfit } from "@/lib/wardrobe.functions";
 
-export const Route = createFileRoute("/looks")({
+export const Route = createFileRoute("/_authenticated/looks")({
   head: () => ({
     meta: [
       { title: "Looks — Drapr" },

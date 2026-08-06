@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { settingsQuery } from "@/lib/queries";
 import { updateSettings } from "@/lib/wardrobe.functions";
 
-export const Route = createFileRoute("/settings")({
+export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
     meta: [
       { title: "Settings — Drapr" },

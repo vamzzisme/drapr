@@ -9,7 +9,7 @@ import { CATEGORIES, pretty, wardrobeQuery } from "@/lib/queries";
 import { favouriteGarment, removeGarment } from "@/lib/wardrobe.functions";
 import type { Garment } from "@/lib/wardrobe.server";
 
-export const Route = createFileRoute("/wardrobe")({
+export const Route = createFileRoute("/_authenticated/wardrobe")({
   head: () => ({
     meta: [
       { title: "Wardrobe — Drapr" },
