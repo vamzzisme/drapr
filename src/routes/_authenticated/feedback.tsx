@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { Input } from "@/components/ui/input";
-import { FEEDBACK_KINDS, adminStatusQuery, pretty } from "@/lib/queries";
+import { FEEDBACK_KINDS, adminStatusQuery, adminUsageQuery, pretty } from "@/lib/queries";
 import { getFeedbackList } from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/_authenticated/feedback")({
@@ -49,6 +49,8 @@ function FeedbackAdminPage() {
     enabled: isAdmin,
   });
 
+  const usage = useQuery({ ...adminUsageQuery, enabled: isAdmin });
+
   if (checking) {
     return (
       <div className="mx-auto w-full max-w-[1200px] px-4 py-16 sm:px-6 md:px-8">
@@ -81,6 +83,53 @@ function FeedbackAdminPage() {
           Everything submitted through the in-app feedback form, newest first.
         </p>
       </header>
+
+      <section className="mt-8">
+        <h2 className="micro border-b border-border pb-3">Usage dashboard</h2>
+        {usage.isPending ? (
+          <p className="copy-sm mt-4 text-muted-foreground">Loading usage…</p>
+        ) : usage.error ? (
+          <p className="copy-sm mt-4 text-destructive">{(usage.error as Error).message}</p>
+        ) : usage.data ? (
+          <>
+            <div className="mt-5 grid grid-cols-2 md:grid-cols-4">
+              {[
+                { label: "Renders (all time)", value: usage.data.totalRenders },
+                { label: "Renders (30 days)", value: usage.data.rendersLast30Days },
+                { label: "Succeeded", value: usage.data.succeeded },
+                { label: "Failed", value: usage.data.failed },
+                { label: "Garments", value: usage.data.taggedGarments },
+                { label: "Closets", value: usage.data.closets },
+                { label: "Feedback", value: usage.data.feedbackCount },
+                {
+                  label: "Success rate",
+                  value: usage.data.totalRenders
+                    ? `${Math.round((usage.data.succeeded / usage.data.totalRenders) * 100)}%`
+                    : "—",
+                },
+              ].map((stat) => (
+                <div key={stat.label} className="-ml-px -mt-px border border-border p-4">
+                  <p className="micro text-muted-foreground">{stat.label}</p>
+                  <p className="display mt-2 text-display-sm leading-none">{stat.value}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-6 flex flex-wrap gap-2">
+              {usage.data.byEngine.map((row) => (
+                <span key={row.engine} className="micro border border-border px-3 py-2">
+                  {pretty(row.engine)} · {row.count}
+                </span>
+              ))}
+            </div>
+            <p className="micro mt-4 text-muted-foreground">
+              Provider credit balances (OpenAI, Google AI, Lovable) are not exposed to apps — check
+              them in each provider console. These counters track every render Drapr has spent.
+            </p>
+          </>
+        ) : null}
+      </section>
+
+      <h2 className="micro mt-12 border-b border-border pb-3">Feedback</h2>
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         <Input
