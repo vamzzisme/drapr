@@ -1,0 +1,233 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+
+import { ImageField } from "@/components/atelier/image-field";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { CATEGORIES, OCCASIONS, SEASONS, pretty } from "@/lib/queries";
+import { addGarment, editGarment } from "@/lib/wardrobe.functions";
+import type { Garment } from "@/lib/wardrobe.server";
+
+type Draft = {
+  name: string;
+  brand: string;
+  colour: string;
+  category: (typeof CATEGORIES)[number];
+  season: (typeof SEASONS)[number];
+  occasion: (typeof OCCASIONS)[number];
+  notes: string;
+  imageDataUrl: string | null;
+};
+
+const EMPTY: Draft = {
+  name: "",
+  brand: "",
+  colour: "",
+  category: "tops",
+  season: "all_season",
+  occasion: "casual",
+  notes: "",
+  imageDataUrl: null,
+};
+
+function selectClass() {
+  return "h-10 w-full border border-input bg-background px-3 text-sm capitalize outline-none focus-visible:border-foreground";
+}
+
+export function GarmentDialog({
+  open,
+  onOpenChange,
+  garment,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  garment?: Garment | null;
+}) {
+  const [draft, setDraft] = useState<Draft>(EMPTY);
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!open) return;
+    setDraft(
+      garment
+        ? {
+            name: garment.name,
+            brand: garment.brand ?? "",
+            colour: garment.colour ?? "",
+            category: garment.category,
+            season: garment.season,
+            occasion: garment.occasion,
+            notes: garment.notes ?? "",
+            imageDataUrl: null,
+          }
+        : EMPTY,
+    );
+  }, [open, garment]);
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const payload = {
+        name: draft.name,
+        brand: draft.brand || null,
+        colour: draft.colour || null,
+        category: draft.category,
+        season: draft.season,
+        occasion: draft.occasion,
+        notes: draft.notes || null,
+        imageDataUrl: draft.imageDataUrl,
+      };
+      return garment
+        ? editGarment({ data: { ...payload, id: garment.id } })
+        : addGarment({ data: payload });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
+      toast.success(garment ? "Piece updated" : "Piece added to the wardrobe");
+      onOpenChange(false);
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const preview = draft.imageDataUrl ?? garment?.imageSrc ?? null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle className="display text-4xl">
+            {garment ? "Edit piece" : "New piece"}
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="grid gap-6 sm:grid-cols-[240px_1fr]">
+          <ImageField
+            value={preview}
+            onChange={(value) => setDraft((prev) => ({ ...prev, imageDataUrl: value }))}
+            label="Garment photo"
+          />
+
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label className="micro">Name</Label>
+              <Input
+                value={draft.name}
+                onChange={(event) => setDraft((prev) => ({ ...prev, name: event.target.value }))}
+                placeholder="Oversized wool blazer"
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="micro">Brand</Label>
+                <Input
+                  value={draft.brand}
+                  onChange={(event) => setDraft((prev) => ({ ...prev, brand: event.target.value }))}
+                  placeholder="Optional"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="micro">Colour</Label>
+                <Input
+                  value={draft.colour}
+                  onChange={(event) => setDraft((prev) => ({ ...prev, colour: event.target.value }))}
+                  placeholder="Charcoal"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label className="micro">Category</Label>
+                <select
+                  className={selectClass()}
+                  value={draft.category}
+                  onChange={(event) =>
+                    setDraft((prev) => ({ ...prev, category: event.target.value as Draft["category"] }))
+                  }
+                >
+                  {CATEGORIES.map((value) => (
+                    <option key={value} value={value}>
+                      {pretty(value)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="micro">Season</Label>
+                <select
+                  className={selectClass()}
+                  value={draft.season}
+                  onChange={(event) =>
+                    setDraft((prev) => ({ ...prev, season: event.target.value as Draft["season"] }))
+                  }
+                >
+                  {SEASONS.map((value) => (
+                    <option key={value} value={value}>
+                      {pretty(value)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="micro">Occasion</Label>
+                <select
+                  className={selectClass()}
+                  value={draft.occasion}
+                  onChange={(event) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      occasion: event.target.value as Draft["occasion"],
+                    }))
+                  }
+                >
+                  {OCCASIONS.map((value) => (
+                    <option key={value} value={value}>
+                      {pretty(value)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="micro">Notes</Label>
+              <Textarea
+                rows={3}
+                value={draft.notes}
+                onChange={(event) => setDraft((prev) => ({ ...prev, notes: event.target.value }))}
+                placeholder="Fits big, wear with the tapered trousers"
+              />
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="micro border border-border px-6 py-3 transition-colors hover:border-foreground"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={!draft.name.trim() || save.isPending}
+            onClick={() => save.mutate()}
+            className="micro bg-foreground px-6 py-3 text-background transition-opacity hover:opacity-85 disabled:opacity-40"
+          >
+            {save.isPending ? "Saving…" : garment ? "Save changes" : "Add piece"}
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
