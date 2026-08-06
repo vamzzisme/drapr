@@ -1,173 +1,64 @@
-# Style Weaver
+# Drapr
 
-Give the coding agent a clear product scope, phased delivery, and a rule to stop for approval between major phases. You can paste this:
+**Your wardrobe, digitised. Your fits, rendered.**
 
-You are the lead engineer building an AI virtual try-on and digital wardrobe web app.
+Drapr is an AI virtual try-on and digital wardrobe. Photograph your clothes, let AI tag
+them for you, upload a photo of yourself, and see any garment draped onto your body —
+photorealistically, not pasted on top.
 
-Your role is to work step by step, explain the plan before making major changes, implement each approved phase, test it, and keep the codebase clean and production-minded.
+![Drapr](public/og.png)
 
-Project goal:
-Build a web application where users can upload full-body photos and photos of their wardrobe items, organise those items digitally, combine outfits, receive AI outfit suggestions based only on their wardrobe, and later try external shopping items before purchase.
+---
 
-Important product principles:
+## What you can do
 
-Start with a practical MVP, not full 3D body simulation.
+| Area | What it does |
+| --- | --- |
+| **Studio** (`/`) | Landing view: what Drapr is, quick entry into the wardrobe and fitting room. |
+| **Wardrobe** (`/wardrobe`) | Add garments with a photo, name, brand, colour, category, season, occasion and notes. Favourite, edit and delete. **Auto-tag with AI** fills the whole form from the photo. |
+| **Fitting Room** (`/try-on`) | Upload body photos, pick a garment, render a try-on. Results can be **saved**, **turned into a look**, **downloaded** and **deleted**. |
+| **Looks** (`/looks`) | Outfits — named combinations of garments from your wardrobe. |
+| **Settings** (`/settings`) | Choose the try-on engine and, optionally, paste your own OpenAI key. |
+| **Account** (`/account`) | Display name, portrait and measurements (height, weight, chest, waist, hips, shoe size, preferred size). |
+| **Feedback** | A feedback button in the footer for bugs, feature ideas and design notes. |
 
-Treat try-on results as visual styling previews, not guaranteed physical fit.
+## Sign-in is optional
 
-Keep user photos and body information private by default.
+Without an account your closet lives in a secure cookie on this device and everything
+works. When you sign in (email + password, or Google), the closet you already built is
+**claimed** by your account — nothing is lost — and it follows you to every device.
 
-Build the architecture so virtual-try-on providers can be replaced later.
+## Privacy
 
-Do not use a general image model as the primary try-on engine; design a provider abstraction for a specialist virtual try-on API.
+- Body photos and garment images live in a **private** storage bucket; images are served
+  through short-lived signed URLs.
+- Every row is scoped to a closet, and closets are scoped to you.
+- Feedback is server-only: it can never be read from the browser.
+- If you use the "bring your own key" try-on engine, that key is stored against your
+  closet and used server-side only.
 
-Do not implement a feature beyond the current phase unless explicitly requested.
+## Try-on engines
 
-Technical direction:
+1. **Lovable AI (default)** — generative image model that actually drapes the garment.
+2. **Hugging Face Spaces** — free public inference queue (can be slow or busy).
+3. **OpenAI (your key)** — uses the key you paste in Settings.
+4. **Studio Mock** — deterministic composite; last-resort fallback so you always get a result.
 
-Next.js + TypeScript
+If the selected engine fails, Drapr falls down the chain automatically.
 
-Tailwind CSS + accessible component system
+## Running it
 
-PostgreSQL with Supabase or Neon
-
-Supabase Auth or Clerk
-
-Object storage for images
-
-Prisma ORM if appropriate
-
-Background-job system for image processing and try-on generation
-
-OpenAI API for conversational stylist and structured recommendation explanations
-
-A fashion-specific virtual try-on API behind an internal provider interface
-
-Deployable to Vercel or equivalent
-
-Working process:
-
-First inspect the existing repository and report:
-
-Current stack and file structure
-
-Existing features
-
-Risks, missing configuration, and suggested architecture
-
-Create a concise implementation plan with phases and acceptance criteria.
-
-Implement only Phase 1 after presenting the exact files/features you intend to add.
-
-After each phase:
-
-Run relevant tests, linting, type checks, and build checks.
-
-Report what was completed.
-
-List changed files.
-
-List manual setup required from me, such as API keys.
-
-Identify the next phase, but do not start it until instructed.
-
-Use environment variables for all secrets. Never place API keys in source code.
-
-Use database migrations and seed data where useful.
-
-Keep the UI polished, responsive, accessible, and mobile-friendly.
-
-Write clear README setup instructions as the project evolves.
-
-Phase 1: Foundation and digital wardrobe MVP
-
-Build:
-
-Authentication
-
-User profile/settings
-
-Privacy/consent acknowledgement for photos
-
-Database schema for users, body profiles, wardrobe items, garment images, tags, outfits, outfit items, and try-on jobs
-
-Image upload flow with storage
-
-Wardrobe item creation/edit/delete
-
-Categories: tops, bottoms, dresses, outerwear, footwear, caps, eyewear, bags, jewellery, watches, accessories
-
-Metadata: colour, pattern, brand, size, style, season, occasion, status
-
-Wardrobe grid with filters and search
-
-Outfit composer where users select existing items into an outfit
-
-Saved outfits and favourites
-
-Seed/demo wardrobe so the app is usable without uploads
-
-Responsive dashboard UI
-
-Do not build yet:
-
-Real virtual try-on API integration
-
-OpenAI stylist
-
-Retail product import
-
-Payments
-
-3D avatar
-
-Social features
-
-Phase 1 acceptance criteria:
-
-A new user can sign in.
-
-They can add wardrobe items with images and metadata.
-
-They can browse/filter wardrobe items.
-
-They can create, save, edit, and delete an outfit.
-
-The app works on mobile and desktop.
-
-The project builds successfully with documented local setup.
-
-After Phase 1, propose Phase 2:
-
-AI garment tagging/classification
-
-Try-on provider abstraction
-
-Asynchronous try-on jobs with status UI
-
-Mock provider for local development
-
-First real virtual try-on API integration
-
-Begin now by inspecting the repository and giving me the Phase 1 implementation plan. Do not start coding until you have reported the plan and any blockers.
-
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/be7a923c-e68b-401c-a927-815f2d077d5b).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+```bash
+bun install
+bun run dev     # http://localhost:8080
 ```
+
+The backend (database, auth, storage, AI gateway) is provisioned by Lovable Cloud — no
+local database setup is needed.
+
+## Developer docs
+
+- [`INFORMATION.md`](./INFORMATION.md) — full feature-by-feature technical reference.
+- [`DESIGN.md`](./DESIGN.md) — the design system: tokens, type, motion, layout rules.
+- [`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md) — symptom → cause → fix for known failure modes.
+- [`ROADMAP.md`](./ROADMAP.md) — what is shipped and what is next.
