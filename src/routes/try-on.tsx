@@ -171,11 +171,13 @@ function TryOnPage() {
           <h2 className="micro border-b border-border pb-3">01 — Your body shot</h2>
 
           <div className="mt-5 space-y-4">
-            <ImageField
-              value={photoDraft}
-              onChange={setPhotoDraft}
-              label="Upload a full-body photo"
-            />
+            <div className="mx-auto w-full max-w-[260px] lg:mx-0 lg:max-w-none">
+              <ImageField
+                value={photoDraft}
+                onChange={setPhotoDraft}
+                label="Upload a full-body photo"
+              />
+            </div>
             {photoDraft ? (
               <button
                 onClick={() => uploadPhoto.mutate(photoDraft)}

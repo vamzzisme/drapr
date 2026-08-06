@@ -42,7 +42,7 @@ function StudioPage() {
           <p className="micro reveal text-muted-foreground">
             Digital wardrobe / Fitting room / Free tier
           </p>
-          <h1 className="display reveal mt-5 text-display-xl sm:mt-6">
+          <h1 className="display reveal mt-5 pb-[0.08em] text-display-xl sm:mt-6">
             Wear it
             <br />
             <span className="italic">before</span> you
