@@ -11,13 +11,13 @@ import { updateSettings } from "@/lib/wardrobe.functions";
 export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
-      { title: "Settings — DRAPR" },
+      { title: "Settings — Drapr" },
       {
         name: "description",
         content:
           "Choose which AI try-on engine renders your fits and store your own OpenAI key for higher quality results.",
       },
-      { property: "og:title", content: "Settings — DRAPR" },
+      { property: "og:title", content: "Settings — Drapr" },
       {
         property: "og:description",
         content: "Pick your try-on engine and storage backend.",
@@ -105,7 +105,7 @@ function SettingsPage() {
           ))}
         </div>
         <p className="micro mt-4 text-muted-foreground">
-          If your chosen engine fails, DRAPR automatically falls back down the list so you always
+          If your chosen engine fails, Drapr automatically falls back down the list so you always
           get a render.
         </p>
       </section>

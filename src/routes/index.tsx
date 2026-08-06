@@ -7,13 +7,13 @@ import { pretty, wardrobeQuery } from "@/lib/queries";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "DRAPR — AI Virtual Try-On & Digital Wardrobe" },
+      { title: "Drapr — AI Virtual Try-On & Digital Wardrobe" },
       {
         name: "description",
         content:
           "Catalogue every piece you own, compose looks, and see clothes on your own photo with free AI try-on. No account required.",
       },
-      { property: "og:title", content: "DRAPR — AI Virtual Try-On & Digital Wardrobe" },
+      { property: "og:title", content: "Drapr — AI Virtual Try-On & Digital Wardrobe" },
       {
         property: "og:description",
         content: "A digital wardrobe and AI fitting room for everything you own.",
