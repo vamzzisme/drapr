@@ -4,6 +4,7 @@ import { Menu, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
+import { RollText } from "@/components/atelier/roll-text";
 import { accountQuery } from "@/lib/queries";
 
 const NAV = [
@@ -47,6 +48,13 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       const rect = el.getBoundingClientRect();
       el.style.setProperty("--mx", `${event.clientX - rect.left}px`);
       el.style.setProperty("--my", `${event.clientY - rect.top}px`);
+      // Furthest corner from the entry point — the fill travels exactly this
+      // far, so a small chip and a wide CTA flood at the same perceived speed
+      // and the colour flip (timed as a fraction of the same transition)
+      // always lands as the wave crosses the label.
+      const dx = Math.max(event.clientX - rect.left, rect.right - event.clientX);
+      const dy = Math.max(event.clientY - rect.top, rect.bottom - event.clientY);
+      el.style.setProperty("--ink-max", `${Math.hypot(dx, dy)}px`);
     };
     document.addEventListener("pointerover", mark);
     document.addEventListener("pointerout", mark);
@@ -85,12 +93,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                     active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <span className="roll relative block overflow-hidden">
-                    <span className="roll-line block">{item.label}</span>
-                    <span aria-hidden className="roll-line roll-line-ghost block">
-                      {item.label}
-                    </span>
-                  </span>
+                  <RollText text={item.label} />
                 </Link>
               );
             })}
