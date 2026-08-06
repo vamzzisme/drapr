@@ -1,0 +1,20 @@
+export type TryOnEngine = "mock" | "hf_spaces" | "openai_byok";
+
+export type TryOnInput = {
+  personUrl: string;
+  garmentUrl: string;
+  garmentDescription: string;
+  openaiKey?: string | null;
+};
+
+export type TryOnOutput = {
+  bytes: Uint8Array;
+  contentType: string;
+};
+
+export type TryOnProvider = {
+  id: TryOnEngine;
+  label: string;
+  isAvailable: (input: TryOnInput) => boolean;
+  run: (input: TryOnInput) => Promise<TryOnOutput>;
+};
