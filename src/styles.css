@@ -283,7 +283,9 @@
 
 .roll-line-ghost {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  top: 100%;
 }
 
 .roll:hover .roll-line,
