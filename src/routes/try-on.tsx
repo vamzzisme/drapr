@@ -111,6 +111,37 @@ function TryOnPage() {
     },
   });
 
+  const dropJob = useMutation({
+    mutationFn: (id: string) => removeTryOn({ data: { id } }),
+    onSuccess: () => {
+      void invalidateJobs();
+      toast.success("Result deleted");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const toggleSaved = useMutation({
+    mutationFn: (vars: { id: string; isSaved: boolean }) =>
+      saveTryOn({ data: { id: vars.id, isSaved: vars.isSaved } }),
+    onSuccess: (result) => {
+      void invalidateJobs();
+      toast.success(result.is_saved ? "Saved to your fits" : "Removed from saved");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const saveAsLook = useMutation({
+    mutationFn: (vars: { garmentId: string; name: string }) =>
+      addOutfit({
+        data: { name: vars.name, notes: "Saved from the fitting room", garmentIds: [vars.garmentId] },
+      }),
+    onSuccess: () => {
+      void invalidateWardrobe();
+      toast.success("Saved as a look");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
   return (
     <div className="mx-auto w-full max-w-[1600px] px-5 py-12 sm:px-8">
       <div className="border-b border-border pb-6">
