@@ -274,6 +274,7 @@
   --roll-duration: 260ms;
   line-height: 1.1;
   height: 1.1em;
+  padding-bottom: 0 !important;
 }
 
 .roll-line {
@@ -285,7 +286,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: 100%;
+  top: 1.1em;
 }
 
 .roll:hover .roll-line,
