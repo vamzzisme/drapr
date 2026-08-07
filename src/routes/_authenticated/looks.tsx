@@ -276,25 +276,23 @@ function LooksPage() {
                       ) : null}
                     </div>
                     <div className="flex shrink-0 gap-2">
-                      <IconAction
-                        tip={outfit.share_slug ? "Copy link · click again to stop sharing" : "Share a public link"}
-                        disabled={share.isPending}
-                        onClick={() =>
-                          outfit.share_slug
-                            ? share.mutate({ id: outfit.id, shared: false })
-                            : share.mutate({ id: outfit.id, shared: true })
-                        }
-                        className={
-                          outfit.share_slug
-                            ? "text-foreground"
-                            : "text-muted-foreground hover:border-foreground hover:text-foreground"
-                        }
-                      >
-                        {outfit.share_slug ? (
+                      {outfit.share_slug ? (
+                        <IconAction
+                          tip="Stop sharing this look"
+                          disabled={share.isPending}
+                          onClick={() => share.mutate({ id: outfit.id, shared: false })}
+                          className="text-foreground hover:border-destructive hover:text-destructive"
+                        >
                           <Link2Off className="h-4 w-4" />
-                        ) : (
-                          <Link2 className="h-4 w-4" />
-                        )}
+                        </IconAction>
+                      ) : null}
+                      <IconAction
+                        tip={outfit.share_slug ? "Copy public link" : "Share a public link"}
+                        disabled={share.isPending}
+                        onClick={() => share.mutate({ id: outfit.id, shared: true })}
+                        className="text-muted-foreground hover:border-foreground hover:text-foreground"
+                      >
+                        <Link2 className="h-4 w-4" />
                       </IconAction>
                       <IconAction
                         tip={exact ? "Render this look again" : "Render this whole look"}
