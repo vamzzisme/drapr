@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type Stage = { key: string; label: string; weight: number };
 
@@ -17,7 +17,9 @@ const MIN_VISIBLE_MS = 900;
  * so the counter reflects work actually happening behind it.
  */
 export function BootCurtain() {
-  const [mounted, setMounted] = useState(false);
+  // Rendered during SSR so the curtain is up on the very first paint —
+  // no flash of un-styled, half-loaded page behind it.
+  const [mounted, setMounted] = useState(true);
   const [done, setDone] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -25,10 +27,12 @@ export function BootCurtain() {
   const targetRef = useRef(0);
   const shownRef = useRef(0);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (window.sessionStorage.getItem("drapr:booted") === "1") return;
-    setMounted(true);
+  const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
+  useIso(() => {
+    if (window.sessionStorage.getItem("drapr:booted") === "1") {
+      setMounted(false);
+      setDone(true);
+    }
   }, []);
 
   useEffect(() => {
