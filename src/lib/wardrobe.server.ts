@@ -349,3 +349,53 @@ export async function deleteOutfit(id: string) {
   if (error) fail(error.message, "Could not remove this look");
   return { id };
 }
+
+/* ------------------------- fitting room state ------------------------- */
+
+export type FittingRoomState = {
+  photoId: string | null;
+  topId: string | null;
+  bottomId: string | null;
+  accessoryIds: string[];
+};
+
+const EMPTY_FITTING_ROOM: FittingRoomState = {
+  photoId: null,
+  topId: null,
+  bottomId: null,
+  accessoryIds: [],
+};
+
+/** The staged look for the current closet, so it follows the account. */
+export async function loadFittingRoom(): Promise<FittingRoomState> {
+  const closetId = await requireClosetId();
+  const { data } = await getAdmin()
+    .from("fitting_room_state")
+    .select("photo_id, top_id, bottom_id, accessory_ids")
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  if (!data) return EMPTY_FITTING_ROOM;
+  return {
+    photoId: data.photo_id ?? null,
+    topId: data.top_id ?? null,
+    bottomId: data.bottom_id ?? null,
+    accessoryIds: data.accessory_ids ?? [],
+  };
+}
+
+export async function saveFittingRoom(input: FittingRoomState): Promise<FittingRoomState> {
+  const closetId = await requireClosetId();
+  const { error } = await getAdmin().from("fitting_room_state").upsert(
+    {
+      closet_id: closetId,
+      photo_id: input.photoId,
+      top_id: input.topId,
+      bottom_id: input.bottomId,
+      accessory_ids: input.accessoryIds,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "closet_id" },
+  );
+  if (error) fail(error.message, "Could not save your fitting room");
+  return input;
+}

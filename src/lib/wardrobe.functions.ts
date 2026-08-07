@@ -275,3 +275,22 @@ export const getSavedStylistAdvice = createServerFn({ method: "GET" }).handler(a
   const { loadSavedAdvice } = await import("./stylist.server");
   return loadSavedAdvice();
 });
+
+const fittingRoomSchema = z.object({
+  photoId: z.string().uuid().nullable(),
+  topId: z.string().uuid().nullable(),
+  bottomId: z.string().uuid().nullable(),
+  accessoryIds: z.array(z.string().uuid()).max(20),
+});
+
+export const getFittingRoom = createServerFn({ method: "GET" }).handler(async () => {
+  const { loadFittingRoom } = await import("./wardrobe.server");
+  return loadFittingRoom();
+});
+
+export const putFittingRoom = createServerFn({ method: "POST" })
+  .inputValidator((input) => fittingRoomSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { saveFittingRoom } = await import("./wardrobe.server");
+    return saveFittingRoom(data);
+  });
