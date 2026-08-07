@@ -81,3 +81,10 @@
   or back to the Menu button when dismissed in place.
 - Boot curtain progress is gated on real work — router resolution, in-flight queries and
   images that mount after first paint — with timeout ceilings so it can never stall.
+
+## Phase 4 — item 1: Outfit-level try-on (shipped)
+
+- Each saved look has a render action that sends every piece in the look (top, bottom and
+  accessories, layered top-down) plus your primary body photo into one generative pass.
+- The look card anchors on a render of that exact garment set when one exists, and shows a
+  live "draping" state while the job runs.
