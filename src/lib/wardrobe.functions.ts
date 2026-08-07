@@ -294,3 +294,17 @@ export const putFittingRoom = createServerFn({ method: "POST" })
     const { saveFittingRoom } = await import("./wardrobe.server");
     return saveFittingRoom(data);
   });
+
+export const shareLook = createServerFn({ method: "POST" })
+  .inputValidator((input) => idSchema.extend({ shared: z.boolean() }).parse(input))
+  .handler(async ({ data }) => {
+    const { setLookShared } = await import("./share.server");
+    return setLookShared(data.id, data.shared);
+  });
+
+export const getSharedLook = createServerFn({ method: "GET" })
+  .inputValidator((input) => z.object({ slug: z.string().min(4).max(40) }).parse(input))
+  .handler(async ({ data }) => {
+    const { loadSharedLook } = await import("./share.server");
+    return loadSharedLook(data.slug);
+  });
