@@ -244,8 +244,8 @@ function StudioPage() {
                     <p className="micro text-muted-foreground">{guide.platform}</p>
                     <ol className="mt-4 space-y-3">
                       {guide.steps.map((step, index) => (
-                        <li key={step} className="copy flex gap-4">
-                          <span className="micro shrink-0 text-muted-foreground">
+                        <li key={step} className="copy grid grid-cols-[1.75rem_1fr] items-baseline gap-4">
+                          <span className="micro text-muted-foreground">
                             {String(index + 1).padStart(2, "0")}
                           </span>
                           <span>{step}</span>
