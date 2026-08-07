@@ -10,6 +10,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteChrome } from "@/components/atelier/site-chrome";
 import appCss from "../styles.css?url";
@@ -130,11 +131,13 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <SiteChrome>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
-      </SiteChrome>
-      <Toaster position="bottom-right" />
+      <TooltipProvider delayDuration={150}>
+        <SiteChrome>
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+        </SiteChrome>
+        <Toaster position="top-center" />
+      </TooltipProvider>
     </QueryClientProvider>
   );
 }
