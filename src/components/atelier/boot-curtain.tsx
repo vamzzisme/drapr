@@ -1,12 +1,15 @@
+import { useIsFetching } from "@tanstack/react-query";
+import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type Stage = { key: string; label: string; weight: number };
 
 const STAGES: Stage[] = [
-  { key: "shell", label: "Hanging the rail", weight: 0.18 },
-  { key: "fonts", label: "Setting the type", weight: 0.3 },
-  { key: "media", label: "Pressing the imagery", weight: 0.32 },
-  { key: "load", label: "Final fitting", weight: 0.2 },
+  { key: "shell", label: "Hanging the rail", weight: 0.15 },
+  { key: "fonts", label: "Setting the type", weight: 0.22 },
+  { key: "data", label: "Reading your closet", weight: 0.2 },
+  { key: "media", label: "Pressing the imagery", weight: 0.28 },
+  { key: "load", label: "Final fitting", weight: 0.15 },
 ];
 
 const MIN_VISIBLE_MS = 900;
@@ -26,6 +29,14 @@ export function BootCurtain() {
   const [stageIndex, setStageIndex] = useState(0);
   const targetRef = useRef(0);
   const shownRef = useRef(0);
+
+  // Real work happening behind the curtain: route resolution + query traffic.
+  const fetching = useIsFetching();
+  const routeLoading = useRouterState({
+    select: (state) => state.status === "pending" || state.isLoading,
+  });
+  const dataBusyRef = useRef(true);
+  dataBusyRef.current = fetching > 0 || routeLoading;
 
   const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
   useIso(() => {
@@ -78,29 +89,51 @@ export function BootCurtain() {
       mark("fonts");
     }
 
-    // Imagery currently in the document
-    const watchMedia = () => {
-      const images = Array.from(document.images).filter((img) => img.src);
-      mediaState.total = images.length;
-      mediaState.loaded = images.filter((img) => img.complete).length;
-      if (images.length === 0) {
-        mark("media");
+    // Route data: hold until the router has resolved and every in-flight query
+    // has settled, so the page behind the curtain is genuinely ready.
+    let dataIdleTicks = 0;
+    const dataPoll = window.setInterval(() => {
+      if (complete["data"]) return;
+      if (dataBusyRef.current) {
+        dataIdleTicks = 0;
         return;
       }
+      // Require a couple of consecutive idle samples so a gap between two
+      // dependent queries doesn't read as "done".
+      dataIdleTicks += 1;
+      if (dataIdleTicks >= 3) mark("data");
+    }, 120);
+    const dataCeiling = window.setTimeout(() => mark("data"), 7000);
+
+    // Imagery: rescanned continuously because route content mounts images
+    // after the first frame, and each one is awaited until it decodes.
+    const tracked = new WeakSet<HTMLImageElement>();
+    const scanMedia = () => {
+      if (complete["media"]) return;
+      const images = Array.from(document.images).filter(
+        (img) => img.src && !img.closest("#boot-curtain"),
+      );
       for (const img of images) {
-        if (img.complete) continue;
+        if (tracked.has(img)) continue;
+        tracked.add(img);
+        mediaState.total += 1;
+        if (img.complete) {
+          mediaState.loaded += 1;
+          continue;
+        }
         const settle = () => {
           mediaState.loaded += 1;
-          if (mediaState.loaded >= mediaState.total) mark("media");
-          else recompute();
+          recompute();
         };
         img.addEventListener("load", settle, { once: true });
         img.addEventListener("error", settle, { once: true });
       }
-      if (mediaState.loaded >= mediaState.total) mark("media");
+      // Only close the stage once the data stage settled — otherwise an empty
+      // first frame would report "all images loaded" before any exist.
+      if (complete["data"] && mediaState.loaded >= mediaState.total) mark("media");
       else recompute();
     };
-    const mediaTimer = window.setTimeout(watchMedia, 60);
+    const mediaTimer = window.setInterval(scanMedia, 120);
     // Never hold the curtain hostage to a slow remote image.
     const mediaCeiling = window.setTimeout(() => mark("media"), 6000);
 
@@ -136,7 +169,9 @@ export function BootCurtain() {
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
-      window.clearTimeout(mediaTimer);
+      window.clearInterval(mediaTimer);
+      window.clearInterval(dataPoll);
+      window.clearTimeout(dataCeiling);
       window.clearTimeout(mediaCeiling);
       window.clearTimeout(loadCeiling);
     };
