@@ -13,6 +13,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteChrome } from "@/components/atelier/site-chrome";
+import { BootCurtain } from "@/components/atelier/boot-curtain";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { startContrastGuard } from "../lib/contrast-guard";
@@ -141,6 +142,7 @@ function RootComponent() {
           <Outlet />
         </SiteChrome>
         <Toaster position="top-center" />
+        <BootCurtain />
       </TooltipProvider>
     </QueryClientProvider>
   );
