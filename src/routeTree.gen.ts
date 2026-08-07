@@ -16,6 +16,7 @@ import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedFeedbackRouteImport } from './routes/_authenticated/feedback'
 import { Route as AuthenticatedLooksRouteImport } from './routes/_authenticated/looks'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedStylistRouteImport } from './routes/_authenticated/stylist'
 import { Route as AuthenticatedTryOnRouteImport } from './routes/_authenticated/try-on'
 import { Route as AuthenticatedWardrobeRouteImport } from './routes/_authenticated/wardrobe'
 
@@ -53,6 +54,11 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedStylistRoute = AuthenticatedStylistRouteImport.update({
+  id: '/stylist',
+  path: '/stylist',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedTryOnRoute = AuthenticatedTryOnRouteImport.update({
   id: '/try-on',
   path: '/try-on',
@@ -71,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/feedback': typeof AuthenticatedFeedbackRoute
   '/looks': typeof AuthenticatedLooksRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/stylist': typeof AuthenticatedStylistRoute
   '/try-on': typeof AuthenticatedTryOnRoute
   '/wardrobe': typeof AuthenticatedWardrobeRoute
 }
@@ -81,6 +88,7 @@ export interface FileRoutesByTo {
   '/feedback': typeof AuthenticatedFeedbackRoute
   '/looks': typeof AuthenticatedLooksRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/stylist': typeof AuthenticatedStylistRoute
   '/try-on': typeof AuthenticatedTryOnRoute
   '/wardrobe': typeof AuthenticatedWardrobeRoute
 }
@@ -93,6 +101,7 @@ export interface FileRoutesById {
   '/_authenticated/feedback': typeof AuthenticatedFeedbackRoute
   '/_authenticated/looks': typeof AuthenticatedLooksRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/stylist': typeof AuthenticatedStylistRoute
   '/_authenticated/try-on': typeof AuthenticatedTryOnRoute
   '/_authenticated/wardrobe': typeof AuthenticatedWardrobeRoute
 }
@@ -105,6 +114,7 @@ export interface FileRouteTypes {
     | '/feedback'
     | '/looks'
     | '/settings'
+    | '/stylist'
     | '/try-on'
     | '/wardrobe'
   fileRoutesByTo: FileRoutesByTo
@@ -115,6 +125,7 @@ export interface FileRouteTypes {
     | '/feedback'
     | '/looks'
     | '/settings'
+    | '/stylist'
     | '/try-on'
     | '/wardrobe'
   id:
@@ -126,6 +137,7 @@ export interface FileRouteTypes {
     | '/_authenticated/feedback'
     | '/_authenticated/looks'
     | '/_authenticated/settings'
+    | '/_authenticated/stylist'
     | '/_authenticated/try-on'
     | '/_authenticated/wardrobe'
   fileRoutesById: FileRoutesById
@@ -187,6 +199,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/stylist': {
+      id: '/_authenticated/stylist'
+      path: '/stylist'
+      fullPath: '/stylist'
+      preLoaderRoute: typeof AuthenticatedStylistRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/try-on': {
       id: '/_authenticated/try-on'
       path: '/try-on'
@@ -209,6 +228,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFeedbackRoute: typeof AuthenticatedFeedbackRoute
   AuthenticatedLooksRoute: typeof AuthenticatedLooksRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedStylistRoute: typeof AuthenticatedStylistRoute
   AuthenticatedTryOnRoute: typeof AuthenticatedTryOnRoute
   AuthenticatedWardrobeRoute: typeof AuthenticatedWardrobeRoute
 }
@@ -218,6 +238,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFeedbackRoute: AuthenticatedFeedbackRoute,
   AuthenticatedLooksRoute: AuthenticatedLooksRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedStylistRoute: AuthenticatedStylistRoute,
   AuthenticatedTryOnRoute: AuthenticatedTryOnRoute,
   AuthenticatedWardrobeRoute: AuthenticatedWardrobeRoute,
 }
