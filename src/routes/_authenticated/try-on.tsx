@@ -180,7 +180,6 @@ function TryOnPage() {
       }),
     onSuccess: () => {
       void invalidateWardrobe();
-      toast.success("Saved as a look");
     },
     onError: (error: Error) => toast.error(error.message),
   });
