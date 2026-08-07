@@ -246,9 +246,78 @@ export function GarmentDialog({
           >
             {autoTag.isPending ? "Reading the piece…" : "Tag it for me"}
           </button>
+
+          {garment ? null : (
+            <button
+              type="button"
+              disabled={!draft.imageDataUrl || tagLook.isPending}
+              onClick={() => tagLook.mutate()}
+              className="micro -mt-2 w-full border border-border px-4 py-2.5 transition-colors hover:border-foreground disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:border-border"
+            >
+              {tagLook.isPending ? "Reading the look…" : "Whole outfit in this photo"}
+            </button>
+          )}
           </div>
 
           <div className="space-y-4">
+            {look.length ? (
+              <div className="border border-foreground p-4">
+                <p className="micro">Pieces read from this photo</p>
+                <ul className="mt-3 divide-y divide-border">
+                  {look.map((piece, index) => (
+                    <li key={`${piece.name}-${index}`} className="flex items-start gap-3 py-2.5">
+                      <input
+                        type="checkbox"
+                        checked={piece.picked}
+                        onChange={(event) =>
+                          setLook((prev) =>
+                            prev.map((row, i) =>
+                              i === index ? { ...row, picked: event.target.checked } : row,
+                            ),
+                          )
+                        }
+                        className="mt-1 h-4 w-4 shrink-0 accent-[currentColor]"
+                        aria-label={`Keep ${piece.name}`}
+                      />
+                      <Input
+                        value={piece.name}
+                        onChange={(event) =>
+                          setLook((prev) =>
+                            prev.map((row, i) =>
+                              i === index ? { ...row, name: event.target.value } : row,
+                            ),
+                          )
+                        }
+                        className="h-8"
+                      />
+                      <span className="micro mt-2 w-20 shrink-0 text-right capitalize text-muted-foreground">
+                        {pretty(piece.category)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={saveLook.isPending}
+                    onClick={() => saveLook.mutate()}
+                    className="micro bg-foreground px-4 py-2.5 text-background ink-fill ink-fill-invert disabled:opacity-40"
+                  >
+                    {saveLook.isPending
+                      ? "Filing the look…"
+                      : `Add ${look.filter((piece) => piece.picked).length} pieces`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLook([])}
+                    className="micro border border-border px-4 py-2.5 transition-colors hover:border-foreground"
+                  >
+                    Discard
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
             <div className="space-y-1.5">
               <Label className="micro">Name</Label>
               <Input
