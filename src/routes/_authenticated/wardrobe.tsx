@@ -54,8 +54,26 @@ function WardrobePage() {
 
   const favourite = useMutation({
     mutationFn: (id: string) => favouriteGarment({ data: { id } }),
-    onSuccess: () => void invalidate(),
-    onError: (error: Error) => toast.error(error.message),
+    onMutate: async (id: string) => {
+      await queryClient.cancelQueries({ queryKey: ["wardrobe"] });
+      const previous = queryClient.getQueryData(wardrobeQuery.queryKey);
+      queryClient.setQueryData(wardrobeQuery.queryKey, (old) =>
+        old
+          ? {
+              ...old,
+              garments: old.garments.map((item) =>
+                item.id === id ? { ...item, is_favourite: !item.is_favourite } : item,
+              ),
+            }
+          : old,
+      );
+      return { previous };
+    },
+    onError: (error: Error, _id, context) => {
+      if (context?.previous) queryClient.setQueryData(wardrobeQuery.queryKey, context.previous);
+      toast.error(error.message);
+    },
+    onSettled: () => void invalidate(),
   });
 
   const destroy = useMutation({
