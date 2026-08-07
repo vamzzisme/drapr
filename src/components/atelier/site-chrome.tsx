@@ -280,15 +280,56 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             ))}
           </div>
         </div>
-        <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-8 px-4 py-10 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:px-8">
-          <p className="display text-display-sm">
-            Dress the pixel<span className="text-accent">.</span>
-          </p>
-          <div className="flex w-full max-w-xs flex-col items-start gap-3">
-            <p className="micro text-muted-foreground leading-relaxed">
-              Signed out, your closet lives on this device. Sign in and it follows you everywhere.
+        <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
+          <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr_1fr]">
+            <div>
+              <p className="display text-display-sm leading-[0.95]">
+                Dress the pixel<span className="text-accent">.</span>
+                <br />
+                Spare the closet<span className="text-accent">.</span>
+              </p>
+              <p className="copy mt-5 max-w-sm text-muted-foreground">
+                {account?.session
+                  ? "Your rail is synced. Everything you upload follows you to any screen you sign in from."
+                  : "Right now this closet is stitched to this browser alone — no account, no trace. Sign in and it travels with you."}
+              </p>
+              <div className="mt-5">
+                <FeedbackDialog />
+              </div>
+            </div>
+
+            <div>
+              <p className="micro text-muted-foreground">Index</p>
+              <ul className="mt-4 space-y-2">
+                {NAV.map((item) => (
+                  <li key={item.to}>
+                    <Link to={item.to} className="micro nav-underline relative inline-block">
+                      <RollText label={item.label} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <p className="micro text-muted-foreground">Status</p>
+              <p className="micro mt-4 flex items-center gap-2">
+                <span className="inline-block size-1.5 animate-pulse rounded-full bg-accent" />
+                Ateliers open · renders warm
+              </p>
+              <p className="copy mt-3 text-muted-foreground">
+                Fitting room runs on your own AI keys. Nothing leaves your closet uninvited.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-12 flex flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
+            <p className="micro text-muted-foreground">
+              © {new Date().getFullYear()} Drapr — cut, stitched and rendered in-house.
             </p>
-            <FeedbackDialog />
+            <p className="micro text-muted-foreground">
+              No fast fashion regrets · All garments belong to their owners
+            </p>
           </div>
         </div>
       </footer>

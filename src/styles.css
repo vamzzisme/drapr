@@ -294,6 +294,9 @@
 .ink-fill:disabled {
   --ink-r: 0px;
   transition: none;
+  /* No fill can travel behind the label when the control is dead, so the
+   * hover colour flip must never fire — kill the hover state outright. */
+  pointer-events: none;
 }
 
 .ink-fill-invert {
