@@ -12,8 +12,8 @@ const MIN_RATIO = 3;
 function parseColor(value: string): [number, number, number, number] | null {
   const m = value.match(/-?[\d.]+/g);
   if (!m || m.length < 3) return null;
-  const [r, g, b, a] = m.map(Number);
-  return [r, g, b, a === undefined ? 1 : a];
+  const nums = m.map(Number);
+  return [nums[0] ?? 0, nums[1] ?? 0, nums[2] ?? 0, nums[3] ?? 1];
 }
 
 function luminance([r, g, b]: [number, number, number, number]) {
