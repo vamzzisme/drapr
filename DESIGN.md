@@ -180,3 +180,11 @@ Shown while a try-on job is `queued` or `running`, and under the run button:
    the existing ones and gate it behind reduced-motion.
 3. Need a new page? Match the pattern: `.display text-5xl` heading, hairline section
    rules, `.micro` metadata, wide container.
+
+
+## Interaction rules
+
+- Text selection is disabled app-wide for an app-like feel; inputs, textareas
+  and anything marked `.selectable` stay selectable.
+- Image parallax is currently removed; `ParallaxMedia` is a static wrapper kept
+  in place so the motion can be rebuilt later.
