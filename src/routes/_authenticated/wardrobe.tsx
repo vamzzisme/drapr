@@ -126,18 +126,11 @@ function WardrobePage() {
               className="group relative -ml-px -mt-px border border-border bg-background p-2 sm:p-3"
             >
               <div className="aspect-[3/4] overflow-hidden bg-secondary">
-                {garment.imageSrc ? (
-                  <img
-                    src={garment.imageSrc}
-                    alt={garment.name}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="flex h-full items-center justify-center">
-                    <span className="micro text-muted-foreground">No image</span>
-                  </div>
-                )}
+                <SmartImage
+                  src={garment.imageSrc}
+                  alt={garment.name}
+                  imgClassName="transition-transform duration-700 group-hover:scale-105"
+                />
               </div>
 
               <div className="mt-3 flex items-start justify-between gap-2">
