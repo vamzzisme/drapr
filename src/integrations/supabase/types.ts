@@ -342,6 +342,35 @@ export type Database = {
         }
         Relationships: []
       }
+      stylist_reports: {
+        Row: {
+          closet_id: string
+          created_at: string
+          id: string
+          payload: Json
+        }
+        Insert: {
+          closet_id: string
+          created_at?: string
+          id?: string
+          payload: Json
+        }
+        Update: {
+          closet_id?: string
+          created_at?: string
+          id?: string
+          payload?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stylist_reports_closet_id_fkey"
+            columns: ["closet_id"]
+            isOneToOne: false
+            referencedRelation: "closets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tryon_jobs: {
         Row: {
           attempted_engines: string[]
@@ -352,6 +381,7 @@ export type Database = {
           error_message: string | null
           finished_at: string | null
           garment_id: string | null
+          garment_ids: string[]
           id: string
           is_saved: boolean
           result_key: string | null
@@ -369,6 +399,7 @@ export type Database = {
           error_message?: string | null
           finished_at?: string | null
           garment_id?: string | null
+          garment_ids?: string[]
           id?: string
           is_saved?: boolean
           result_key?: string | null
@@ -386,6 +417,7 @@ export type Database = {
           error_message?: string | null
           finished_at?: string | null
           garment_id?: string | null
+          garment_ids?: string[]
           id?: string
           is_saved?: boolean
           result_key?: string | null
