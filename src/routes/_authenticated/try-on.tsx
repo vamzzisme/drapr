@@ -6,6 +6,9 @@ import { toast } from "sonner";
 
 import { ImageField } from "@/components/atelier/image-field";
 import { GeneratingCanvas } from "@/components/atelier/generating-canvas";
+import { IconAction } from "@/components/atelier/icon-action";
+import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { pretty, settingsQuery, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import {
@@ -83,6 +86,7 @@ function TryOnPage() {
   const bodyPhotos = wardrobe.data?.bodyPhotos ?? [];
   const garments = wardrobe.data?.garments ?? [];
   const activePhoto = selectedPhoto ?? bodyPhotos.find((p) => p.is_primary)?.id ?? bodyPhotos[0]?.id ?? null;
+  const activePhotoSrc = bodyPhotos.find((photo) => photo.id === activePhoto)?.imageSrc ?? null;
 
   const pairKey = activePhoto && selectedGarment ? `${activePhoto}::${selectedGarment}` : null;
   const existingRender = (jobs.data ?? []).find(
