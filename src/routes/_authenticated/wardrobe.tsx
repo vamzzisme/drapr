@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
 import { IconAction } from "@/components/atelier/icon-action";
+import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CATEGORIES, pretty, wardrobeQuery } from "@/lib/queries";
