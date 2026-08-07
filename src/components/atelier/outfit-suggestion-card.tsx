@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { SmartImage } from "@/components/atelier/smart-image";
 import { matchPieces } from "@/lib/match-garments";
 import type { Garment } from "@/lib/wardrobe.server";
 import type { StylistOutfit } from "@/lib/stylist.server";
@@ -17,13 +18,7 @@ type Props = {
 function PieceThumb({ src, label }: { src: string | null; label: string }) {
   return (
     <div className="aspect-[3/4] overflow-hidden bg-secondary">
-      {src ? (
-        <img src={src} alt={label} loading="lazy" className="h-full w-full object-cover" />
-      ) : (
-        <div className="flex h-full items-center justify-center p-2 text-center">
-          <span className="micro text-muted-foreground line-clamp-3">{label}</span>
-        </div>
-      )}
+      <SmartImage src={src} alt={label} fallback={label} />
     </div>
   );
 }
