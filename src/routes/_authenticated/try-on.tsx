@@ -154,7 +154,7 @@ export const Route = createFileRoute("/_authenticated/try-on")({
       { property: "og:title", content: "Fitting Room — Drapr" },
       {
         property: "og:description",
-        content: "Virtual try-on that runs on free-tier AI engines with your own photos.",
+        content: "Drape any piece from your rail onto your own photo and see the fit before you wear it.",
       },
     ],
   }),
