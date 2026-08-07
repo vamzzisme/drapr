@@ -5,6 +5,9 @@ import { toast } from "sonner";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useBgRemoval } from "@/lib/preferences";
 import { settingsQuery } from "@/lib/queries";
 import { updateSettings } from "@/lib/wardrobe.functions";
 import type { TryOnEngine } from "@/lib/tryon/types";
@@ -31,46 +34,37 @@ export const Route = createFileRoute("/_authenticated/settings")({
 const ENGINES = [
   {
     id: "lovable_ai" as const,
-    name: "Lovable AI",
-    cost: "Included",
-    blurb:
-      "Generative try-on that re-renders your photo with the garment draped on your body. Only available when the app runs on Lovable hosting.",
+    name: "Lovable AI — included",
+    blurb: "Renders the garment onto your photo. Only available on Lovable hosting.",
   },
   {
     id: "gemini_byok" as const,
-    name: "Gemini — your key",
-    cost: "Free tier",
-    blurb:
-      "The same generative image model, billed to your own Google AI Studio key. Get a free key at aistudio.google.com and paste it below — this is the one to use on your own hosting.",
+    name: "Gemini — your key (free tier)",
+    blurb: "Same image model, billed to your own Google AI Studio key. Best pick on your own hosting.",
   },
   {
     id: "hf_spaces" as const,
-    name: "Hugging Face Spaces",
-    cost: "Free",
-    blurb:
-      "A public try-on Space renders the fit. Costs nothing, but the queue is shared so renders can be slow or busy.",
+    name: "Hugging Face Spaces — free",
+    blurb: "A public Space renders the fit. Free, but the shared queue can be slow.",
   },
   {
     id: "openai_byok" as const,
     name: "OpenAI — your key",
-    cost: "Your account",
-    blurb:
-      "Highest quality. Your key is stored server-side for this closet only and billed to your own OpenAI account.",
+    blurb: "Highest quality, billed to your own OpenAI account.",
   },
   {
     id: "mock" as const,
-    name: "Studio Mock",
-    cost: "Free, instant",
-    blurb:
-      "No AI at all — composites the garment over your photo. Useful for testing the flow offline.",
+    name: "Studio Mock — instant",
+    blurb: "Composites the garment over your photo. Useful for testing the flow offline.",
   },
 ];
 
 function SettingsPage() {
-  const { data } = useQuery(settingsQuery);
+  const { data, isPending } = useQuery(settingsQuery);
   const queryClient = useQueryClient();
   const [key, setKey] = useState("");
   const [geminiKey, setGeminiKey] = useState("");
+  const [cutout, setCutout] = useBgRemoval();
 
   const save = useMutation({
     mutationFn: (input: {
@@ -88,9 +82,10 @@ function SettingsPage() {
   });
 
   const active = data?.preferredEngine ?? "hf_spaces";
+  const activeEngine = ENGINES.find((engine) => engine.id === active);
 
   return (
-    <div className="mx-auto w-full max-w-[1100px] px-4 py-10 sm:px-8 sm:py-12">
+    <div className="mx-auto w-full max-w-[820px] px-4 py-10 sm:px-8 sm:py-12">
       <div className="border-b border-border pb-6">
         <p className="micro text-muted-foreground">
           Images stored on {data?.backend === "r2" ? "Cloudflare R2" : "Lovable Cloud storage"}
@@ -100,27 +95,51 @@ function SettingsPage() {
 
       <section className="py-8 sm:py-10">
         <h2 className="micro border-b border-border pb-3">Try-on engine</h2>
-        <div className="mt-6 space-y-px bg-border">
-          {ENGINES.map((engine) => (
-            <button
-              key={engine.id}
-              onClick={() => save.mutate({ preferredEngine: engine.id })}
-              className={`flex w-full flex-col gap-3 p-5 text-left transition-colors sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-4 sm:p-6 ${
-                active === engine.id ? "bg-foreground text-background" : "bg-background hover:bg-secondary"
-              }`}
+        {isPending ? (
+          <Skeleton className="mt-5 h-10 w-full rounded-none" />
+        ) : (
+          <div className="mt-5 max-w-md space-y-2">
+            <Label className="micro" htmlFor="engine">
+              Engine
+            </Label>
+            <select
+              id="engine"
+              value={active}
+              onChange={(event) =>
+                save.mutate({ preferredEngine: event.target.value as TryOnEngine })
+              }
+              disabled={save.isPending}
+              className="h-10 w-full border border-input bg-background px-3 text-sm outline-none focus-visible:border-foreground disabled:opacity-50"
             >
-              <div className="min-w-0 max-w-xl">
-                <p className="display text-display-xs">{engine.name}</p>
-                <p className="copy mt-2 opacity-80">{engine.blurb}</p>
-              </div>
-              <span className="micro shrink-0">{active === engine.id ? "Active" : engine.cost}</span>
-            </button>
-          ))}
-        </div>
+              {ENGINES.map((engine) => (
+                <option key={engine.id} value={engine.id}>
+                  {engine.name}
+                </option>
+              ))}
+            </select>
+            <p className="copy-sm text-muted-foreground">{activeEngine?.blurb}</p>
+          </div>
+        )}
         <p className="micro mt-4 text-muted-foreground">
-          If your chosen engine fails, Drapr automatically falls back down the list so you always
-          get a render.
+          If your chosen engine fails, Drapr falls back down the list so you still get a render.
         </p>
+      </section>
+
+      <section className="border-t border-border py-8 sm:py-10">
+        <h2 className="micro border-b border-border pb-3">Garment cutouts</h2>
+        <div className="mt-5 flex max-w-2xl items-start justify-between gap-6">
+          <div className="min-w-0">
+            <Label className="micro" htmlFor="cutout">
+              Background removal
+            </Label>
+            <p className="copy-sm mt-2 text-muted-foreground">
+              Cuts the background out of garment photos in your browser, so pieces sit cleanly on
+              the rail. Nothing is uploaded for this step. The first cutout downloads a small model
+              once.
+            </p>
+          </div>
+          <Switch id="cutout" checked={cutout} onCheckedChange={setCutout} />
+        </div>
       </section>
 
       <section className="border-t border-border py-8 sm:py-10">

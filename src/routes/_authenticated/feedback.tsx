@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { FEEDBACK_KINDS, adminStatusQuery, adminUsageQuery, pretty } from "@/lib/queries";
 import { getFeedbackList } from "@/lib/wardrobe.functions";
 
@@ -54,7 +55,8 @@ function FeedbackAdminPage() {
   if (checking) {
     return (
       <div className="mx-auto w-full max-w-[1200px] px-4 py-16 sm:px-6 md:px-8">
-        <p className="copy-sm text-muted-foreground">Checking access…</p>
+        <Skeleton className="h-10 w-64 rounded-none" />
+        <Skeleton className="mt-4 h-4 w-80 rounded-none" />
       </div>
     );
   }
@@ -87,7 +89,14 @@ function FeedbackAdminPage() {
       <section className="mt-8">
         <h2 className="micro border-b border-border pb-3">Usage dashboard</h2>
         {usage.isPending ? (
-          <p className="copy-sm mt-4 text-muted-foreground">Loading usage…</p>
+          <div className="mt-5 grid grid-cols-2 md:grid-cols-4">
+            {Array.from({ length: 8 }).map((_, index) => (
+              <div key={index} className="-ml-px -mt-px border border-border p-4">
+                <Skeleton className="h-3 w-24 rounded-none" />
+                <Skeleton className="mt-3 h-7 w-16 rounded-none" />
+              </div>
+            ))}
+          </div>
         ) : usage.error ? (
           <p className="copy-sm mt-4 text-destructive">{(usage.error as Error).message}</p>
         ) : usage.data ? (
@@ -162,6 +171,14 @@ function FeedbackAdminPage() {
 
       {error ? (
         <p className="copy-sm mt-8 text-destructive">{(error as Error).message}</p>
+      ) : null}
+
+      {isPending ? (
+        <div className="mt-8 space-y-3">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <Skeleton key={index} className="h-28 w-full rounded-none" />
+          ))}
+        </div>
       ) : null}
 
       <ul className="mt-8 space-y-3">

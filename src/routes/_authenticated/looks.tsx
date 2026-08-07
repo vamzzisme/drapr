@@ -5,7 +5,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { IconAction } from "@/components/atelier/icon-action";
 import { pretty, wardrobeQuery } from "@/lib/queries";
 import { addOutfit, removeOutfit } from "@/lib/wardrobe.functions";
 
@@ -29,7 +31,7 @@ export const Route = createFileRoute("/_authenticated/looks")({
 });
 
 function LooksPage() {
-  const { data } = useQuery(wardrobeQuery);
+  const { data, isPending } = useQuery(wardrobeQuery);
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
@@ -37,6 +39,10 @@ function LooksPage() {
 
   const garments = data?.garments ?? [];
   const outfits = data?.outfits ?? [];
+  const bodyShot =
+    data?.bodyPhotos?.find((photo) => photo.is_primary)?.imageSrc ??
+    data?.bodyPhotos?.[0]?.imageSrc ??
+    null;
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
 
@@ -96,7 +102,13 @@ function LooksPage() {
           </button>
         </div>
 
-        {garments.length === 0 ? (
+        {isPending ? (
+          <div className="grid grid-cols-3 gap-px self-start sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7">
+            {Array.from({ length: 7 }).map((_, index) => (
+              <Skeleton key={index} className="aspect-[3/4] rounded-none" />
+            ))}
+          </div>
+        ) : garments.length === 0 ? (
           <p className="copy text-muted-foreground">Add pieces to your wardrobe first.</p>
         ) : (
           <div className="grid grid-cols-3 self-start sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7">
@@ -128,54 +140,79 @@ function LooksPage() {
       </section>
 
       <section className="py-10">
-        {outfits.length === 0 ? (
+        {isPending ? (
+          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <Skeleton key={index} className="h-[420px] rounded-none" />
+            ))}
+          </div>
+        ) : outfits.length === 0 ? (
           <p className="copy text-muted-foreground">No looks yet.</p>
         ) : (
-          <div className="divide-y divide-border border-t border-border">
-            {outfits.map((outfit) => (
-              <article
-                key={outfit.id}
-                className="flex flex-col gap-5 bg-background py-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-6"
-              >
-                <div className="min-w-0 sm:min-w-[200px]">
-                  <h3 className="display text-display-sm">{outfit.name}</h3>
-                  <p className="micro mt-2 text-muted-foreground">
-                    {outfit.pieces.length} pieces ·{" "}
-                    {outfit.pieces.map((piece) => pretty(piece.category)).join(", ") || "empty"}
-                  </p>
-                  {outfit.notes ? (
-                    <p className="copy mt-2 max-w-md text-muted-foreground">{outfit.notes}</p>
-                  ) : null}
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <div className="flex min-w-0 flex-1 -space-x-4 overflow-hidden">
-                    {outfit.pieces.slice(0, 6).map((piece) => (
-                      <div
-                        key={piece.id}
-                        className="h-16 w-12 shrink-0 overflow-hidden border border-background bg-secondary sm:h-20 sm:w-16"
-                      >
-                        {piece.imageSrc ? (
-                          <img
-                            src={piece.imageSrc}
-                            alt={piece.name}
-                            loading="lazy"
-                            className="h-full w-full object-cover"
-                          />
-                        ) : null}
-                      </div>
-                    ))}
+          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            {outfits.map((outfit) => {
+              const pieces = outfit.pieces.slice(0, 4);
+              return (
+                <article key={outfit.id} className="border border-border bg-background">
+                  {/* Bento: the body shot anchors the centre, garments drape around it. */}
+                  <div className="grid grid-cols-3 grid-rows-2 gap-px bg-border">
+                    <div className="col-span-2 row-span-2 aspect-[3/4] overflow-hidden bg-secondary">
+                      {bodyShot ? (
+                        <img
+                          src={bodyShot}
+                          alt=""
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center">
+                          <span className="micro text-muted-foreground">No body shot</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="row-span-2 grid grid-rows-4 gap-px bg-border">
+                      {Array.from({ length: 4 }).map((_, index) => {
+                        const piece = pieces[index];
+                        return (
+                          <div key={piece?.id ?? index} className="overflow-hidden bg-secondary">
+                            {piece?.imageSrc ? (
+                              <img
+                                src={piece.imageSrc}
+                                alt={piece.name}
+                                loading="lazy"
+                                className="h-full w-full object-cover"
+                              />
+                            ) : null}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <button
-                    onClick={() => destroy.mutate(outfit.id)}
-                    aria-label="Delete look"
-                    className="shrink-0 border border-border p-3 text-muted-foreground hover:border-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </article>
-            ))}
+
+                  <div className="flex items-start justify-between gap-4 p-4">
+                    <div className="min-w-0">
+                      <h3 className="display truncate text-display-xs">{outfit.name}</h3>
+                      <p className="micro mt-2 text-muted-foreground">
+                        {outfit.pieces.length} pieces ·{" "}
+                        {outfit.pieces.map((piece) => pretty(piece.category)).join(", ") || "empty"}
+                      </p>
+                      {outfit.notes ? (
+                        <p className="copy-sm mt-2 line-clamp-2 text-muted-foreground">
+                          {outfit.notes}
+                        </p>
+                      ) : null}
+                    </div>
+                    <IconAction
+                      tip="Delete look"
+                      onClick={() => destroy.mutate(outfit.id)}
+                      className="shrink-0 text-muted-foreground hover:border-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </IconAction>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </section>

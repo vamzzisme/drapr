@@ -265,7 +265,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
               <span key={i} className="flex shrink-0">
                 {Array.from({ length: 6 }).map((__, j) => (
                   <span key={j} className="px-4 sm:px-6">
-                    Digital wardrobe · Virtual try-on · AI auto-tagging ·
+                    Digital wardrobe · Virtual try-on · Auto-tagged pieces ·
                   </span>
                 ))}
               </span>
@@ -273,7 +273,9 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-8 px-4 py-10 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:px-8">
-          <p className="display text-display-sm">Dress the pixel.</p>
+          <p className="display text-display-sm">
+            Dress the pixel<span className="text-accent">.</span>
+          </p>
           <div className="flex w-full max-w-xs flex-col items-start gap-3">
             <p className="micro text-muted-foreground leading-relaxed">
               Signed out, your closet lives on this device. Sign in and it follows you everywhere.

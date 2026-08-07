@@ -3,23 +3,44 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { fileToCompressedDataUrl } from "@/lib/image-compress";
+import { getBgRemovalEnabled } from "@/lib/preferences";
 
 type Props = {
   value: string | null;
   onChange: (value: string | null) => void;
   label?: string;
   aspect?: string;
+  /** Run client-side background removal on the uploaded image when enabled in settings. */
+  enableCutout?: boolean;
 };
 
-export function ImageField({ value, onChange, label = "Add image", aspect = "aspect-[3/4]" }: Props) {
+export function ImageField({
+  value,
+  onChange,
+  label = "Add image",
+  aspect = "aspect-[3/4]",
+  enableCutout = false,
+}: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [stage, setStage] = useState("Compressing");
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
     setBusy(true);
+    setStage("Compressing");
     try {
-      onChange(await fileToCompressedDataUrl(file));
+      const compressed = await fileToCompressedDataUrl(file);
+      onChange(compressed);
+      if (enableCutout && getBgRemovalEnabled()) {
+        setStage("Cutting out");
+        try {
+          const { removeBackground } = await import("@/lib/background-removal");
+          onChange(await removeBackground(compressed));
+        } catch {
+          toast.info("Kept the original photo — the cutout couldn't run on this device");
+        }
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not read that image");
     } finally {
@@ -32,6 +53,14 @@ export function ImageField({ value, onChange, label = "Add image", aspect = "asp
       {value ? (
         <>
           <img src={value} alt="Selected" className="h-full w-full object-cover" />
+          {busy ? (
+            <div className="absolute inset-0 flex items-end bg-background/70 p-3">
+              <p className="micro flex items-center gap-2">
+                <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
+                {stage}…
+              </p>
+            </div>
+          ) : null}
           <button
             type="button"
             onClick={() => onChange(null)}
@@ -53,7 +82,7 @@ export function ImageField({ value, onChange, label = "Add image", aspect = "asp
           className="flex h-full w-full flex-col items-center justify-center gap-3 text-muted-foreground transition-colors hover:text-foreground"
         >
           <ImagePlus className="h-6 w-6" />
-          <span className="micro">{busy ? "Compressing…" : label}</span>
+          <span className="micro">{busy ? `${stage}…` : label}</span>
         </button>
       )}
       <input

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ImageField } from "@/components/atelier/image-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { accountQuery } from "@/lib/queries";
 import { saveAccountProfile } from "@/lib/wardrobe.functions";
@@ -126,6 +127,29 @@ function AccountPage() {
         >
           Sign in or create an account
         </Link>
+      </div>
+    );
+  }
+
+  if (isPending) {
+    return (
+      <div className="mx-auto w-full max-w-[1100px] px-4 py-10 sm:px-8 sm:py-12">
+        <div className="border-b border-border pb-6">
+          <Skeleton className="h-3 w-40 rounded-none" />
+          <Skeleton className="mt-4 h-10 w-64 rounded-none" />
+        </div>
+        <div className="mt-8 grid gap-8 sm:mt-10 sm:gap-10 md:grid-cols-[240px_1fr]">
+          <Skeleton className="aspect-[3/4] w-full rounded-none" />
+          <div className="space-y-6">
+            <Skeleton className="h-10 w-full rounded-none" />
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              {Array.from({ length: 7 }).map((_, index) => (
+                <Skeleton key={index} className="h-10 w-full rounded-none" />
+              ))}
+            </div>
+            <Skeleton className="h-10 w-40 rounded-none" />
+          </div>
+        </div>
       </div>
     );
   }

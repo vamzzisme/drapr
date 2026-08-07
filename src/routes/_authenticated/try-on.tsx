@@ -5,7 +5,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { ImageField } from "@/components/atelier/image-field";
-import { GeneratingCanvas } from "@/components/atelier/generating-canvas";
+import { IconAction } from "@/components/atelier/icon-action";
+import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { pretty, settingsQuery, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import {
@@ -83,6 +85,7 @@ function TryOnPage() {
   const bodyPhotos = wardrobe.data?.bodyPhotos ?? [];
   const garments = wardrobe.data?.garments ?? [];
   const activePhoto = selectedPhoto ?? bodyPhotos.find((p) => p.is_primary)?.id ?? bodyPhotos[0]?.id ?? null;
+  const activePhotoSrc = bodyPhotos.find((photo) => photo.id === activePhoto)?.imageSrc ?? null;
 
   const pairKey = activePhoto && selectedGarment ? `${activePhoto}::${selectedGarment}` : null;
   const existingRender = (jobs.data ?? []).find(
@@ -177,7 +180,6 @@ function TryOnPage() {
       }),
     onSuccess: () => {
       void invalidateWardrobe();
-      toast.success("Saved as a look");
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -228,22 +230,22 @@ function TryOnPage() {
                       ) : null}
                     </button>
                     <div className="absolute right-1 top-1 flex gap-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
-                      <button
+                      <IconAction
+                        tip={photo.is_primary ? "Default body shot" : "Make default"}
                         onClick={() => primary.mutate(photo.id)}
-                        aria-label="Make default"
-                        className="border border-foreground bg-background p-1"
+                        className="border-foreground bg-background p-1"
                       >
                         <Star
                           className={`h-3 w-3 ${photo.is_primary ? "fill-accent text-accent" : ""}`}
                         />
-                      </button>
-                      <button
+                      </IconAction>
+                      <IconAction
+                        tip="Delete photo"
                         onClick={() => dropPhoto.mutate(photo.id)}
-                        aria-label="Delete photo"
-                        className="border border-foreground bg-background p-1"
+                        className="border-foreground bg-background p-1"
                       >
                         <Trash2 className="h-3 w-3" />
-                      </button>
+                      </IconAction>
                     </div>
                   </div>
                 ))}
@@ -255,7 +257,13 @@ function TryOnPage() {
         <section>
           <h2 className="micro border-b border-border pb-3">02 — Pick a garment</h2>
 
-          {garments.length === 0 ? (
+          {wardrobe.isPending ? (
+            <div className="mt-5 grid grid-cols-2 gap-px xs:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <Skeleton key={index} className="aspect-[3/4] rounded-none" />
+              ))}
+            </div>
+          ) : garments.length === 0 ? (
             <p className="copy py-10 text-muted-foreground">
               Your wardrobe is empty. Add a piece first.
             </p>
@@ -304,12 +312,12 @@ function TryOnPage() {
           <p className="micro mt-3 text-muted-foreground">
             {existingRender
               ? "This pairing already has a result below — re-running costs another render."
-              : "Free engines queue publicly, so a render can take a minute."}
+              : "Free engines share a public queue, so a render can take a minute."}
           </p>
 
           {run.isPending ? (
             <div className="mt-6 aspect-[3/4] w-full max-w-[280px] border border-border">
-              <GeneratingCanvas label="Draping the garment" />
+              <RestyleCanvas src={activePhotoSrc} label="Draping the garment" />
             </div>
           ) : null}
         </section>
@@ -321,8 +329,9 @@ function TryOnPage() {
           <div className="mt-8 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {Array.from({ length: 5 }).map((_, index) => (
               <div key={index} className="-ml-px -mt-px border border-border p-2 sm:p-3">
-                <div className="aspect-[3/4] animate-pulse bg-secondary" />
-                <div className="mt-3 h-3 w-2/3 animate-pulse bg-secondary" />
+                <Skeleton className="aspect-[3/4] rounded-none" />
+                <Skeleton className="mt-3 h-3 w-2/3 rounded-none" />
+                <Skeleton className="mt-2 h-3 w-1/3 rounded-none" />
               </div>
             ))}
           </div>
@@ -359,7 +368,7 @@ function TryOnPage() {
                   ) : job.status === "failed" ? (
                     <span className="micro px-3 text-center text-destructive">Failed</span>
                   ) : (
-                    <GeneratingCanvas label={pretty(job.status)} />
+                    <RestyleCanvas label={pretty(job.status)} />
                   )}
                 </div>
                 <p className="copy-sm mt-3 truncate">{job.garmentName ?? "Removed piece"}</p>
@@ -372,47 +381,46 @@ function TryOnPage() {
                   </p>
                 ) : null}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {/* One save action: saves the fit and, first time, files it as a look too. */}
                   <button
-                    onClick={() => toggleSaved.mutate({ id: job.id, isSaved: !job.is_saved })}
-                    aria-label={job.is_saved ? "Unsave result" : "Save result"}
-                    className="border border-border p-1.5 transition-colors hover:bg-secondary"
-                  >
-                    <Bookmark
-                      className={`h-3.5 w-3.5 ${job.is_saved ? "fill-accent text-accent" : ""}`}
-                    />
-                  </button>
-                  {job.garment_id ? (
-                    <button
-                      onClick={() =>
+                    type="button"
+                    onClick={() => {
+                      const next = !job.is_saved;
+                      toggleSaved.mutate({ id: job.id, isSaved: next });
+                      if (next && job.garment_id) {
                         saveAsLook.mutate({
-                          garmentId: job.garment_id!,
+                          garmentId: job.garment_id,
                           name: job.garmentName ?? "Fitting room look",
-                        })
+                        });
                       }
-                      aria-label="Save as look"
-                      className="border border-border p-1.5 transition-colors hover:bg-secondary"
-                    >
+                    }}
+                    disabled={toggleSaved.isPending}
+                    className={`micro inline-flex flex-1 items-center justify-center gap-1.5 border py-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                      job.is_saved
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border hover:bg-secondary"
+                    }`}
+                  >
+                    {job.is_saved ? (
+                      <Bookmark className="h-3.5 w-3.5 fill-current" />
+                    ) : (
                       <Layers className="h-3.5 w-3.5" />
-                    </button>
-                  ) : null}
+                    )}
+                    {job.is_saved ? "Saved" : "Save"}
+                  </button>
                   {job.status === "succeeded" && job.resultSrc ? (
-                    <button
+                    <IconAction
+                      tip="Download"
                       onClick={() =>
                         void downloadResult(job.resultSrc!, job.garmentName ?? "drapr-try-on")
                       }
-                      aria-label="Download result"
-                      className="border border-border p-1.5 transition-colors hover:bg-secondary"
                     >
                       <Download className="h-3.5 w-3.5" />
-                    </button>
+                    </IconAction>
                   ) : null}
-                  <button
-                    onClick={() => dropJob.mutate(job.id)}
-                    aria-label="Delete result"
-                    className="ml-auto border border-border p-1.5 transition-colors hover:bg-secondary"
-                  >
+                  <IconAction tip="Delete result" onClick={() => dropJob.mutate(job.id)}>
                     <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  </IconAction>
                 </div>
               </article>
             ))}

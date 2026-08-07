@@ -6,13 +6,19 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       className="toaster group"
+      position="top-center"
+      offset={20}
+      duration={4000}
       toastOptions={{
         classNames: {
           toast:
-            "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",
-          description: "group-[.toast]:text-muted-foreground",
-          actionButton: "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
-          cancelButton: "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
+            "group toast micro items-start gap-3 rounded-none border border-foreground bg-foreground px-4 py-3 text-background shadow-none",
+          title: "micro text-background",
+          description: "copy-sm mt-1 text-background/70",
+          icon: "text-accent",
+          actionButton: "micro rounded-none bg-background px-3 py-1.5 text-foreground",
+          cancelButton: "micro rounded-none bg-transparent px-3 py-1.5 text-background/70",
+          closeButton: "rounded-none border-background/30 bg-foreground text-background",
         },
       }}
       {...props}

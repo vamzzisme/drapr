@@ -34,6 +34,21 @@
   touch-visible card actions, phone-width dialogs
 - Every route verified at 390px with no horizontal overflow
 
+**Phase 3.1 — Craft pass**
+- `RestyleCanvas` sand-dissolve: particle field that scatters and re-forms while a
+  render is in flight; used on the try-on results and the upload field
+- Save and bookmark merged into a single save action across try-on results
+- Tooltips on every icon-only control via `IconAction`
+- Acid-green status dot on the hero and in the footer
+- Toasts moved to top-center with sharp charcoal styling
+- Editorial hero: grainy licence-safe model imagery beside the headline; arrivals moved
+  out of the hero
+- Looks rebuilt as a bento grid — the body shot anchors the block, garments tile around it
+- Client-side background removal for garments (`@huggingface/transformers`, lazy-loaded,
+  no tokens, image never leaves the browser) with a toggle in Settings
+- Settings engine picker simplified to a plain select
+- Skeleton loaders on wardrobe, looks, try-on results, account and the admin dashboard
+
 ## Next
 
 - **Cloudflare R2 storage.** The abstraction already exists in `storage.server.ts`;

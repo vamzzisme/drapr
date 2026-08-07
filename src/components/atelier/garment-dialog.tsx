@@ -135,6 +135,7 @@ export function GarmentDialog({
             value={preview}
             onChange={(value) => setDraft((prev) => ({ ...prev, imageDataUrl: value }))}
             label="Garment photo"
+            enableCutout
           />
 
           <button
@@ -143,7 +144,7 @@ export function GarmentDialog({
             onClick={() => autoTag.mutate()}
             className="micro -mt-2 w-full border border-foreground px-4 py-2.5 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
           >
-            {autoTag.isPending ? "Reading the piece…" : "Auto-tag with AI"}
+            {autoTag.isPending ? "Reading the piece…" : "Tag it for me"}
           </button>
           </div>
 
