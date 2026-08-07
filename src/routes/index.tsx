@@ -63,7 +63,7 @@ function StudioPage() {
                 className="micro group inline-flex items-center justify-center gap-2 bg-foreground px-7 py-4 text-background ink-fill ink-fill-invert"
               >
                 Build the wardrobe
-                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                <ArrowUpRight className="arrow-nudge h-4 w-4" />
               </Link>
               <Link
                 to="/try-on"
@@ -74,14 +74,16 @@ function StudioPage() {
             </div>
           </div>
 
-          <figure className="relative aspect-[3/4] w-full overflow-hidden bg-secondary">
-            <img
-              src={heroModelA}
-              alt="Editorial portrait of a model in an oversized draped wool coat"
-              width={768}
-              height={1024}
-              className="h-full w-full object-cover grayscale"
-            />
+          <figure className="relative aspect-[3/4] w-full bg-secondary">
+            <ParallaxMedia className="absolute inset-0">
+              <img
+                src={heroModelA}
+                alt="Editorial portrait of a model in an oversized draped wool coat"
+                width={768}
+                height={1024}
+                className="h-full w-full object-cover grayscale"
+              />
+            </ParallaxMedia>
             <span aria-hidden className="pointer-events-none absolute inset-0 hero-grain" />
           </figure>
         </div>
@@ -105,8 +107,12 @@ function StudioPage() {
       <section className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4 sm:gap-6">
           <h2 className="display text-display-sm">Your wardrobe</h2>
-          <Link to="/wardrobe" className="micro shrink-0 text-muted-foreground hover:text-foreground">
-            All pieces →
+          <Link
+            to="/wardrobe"
+            className="micro group inline-flex shrink-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+          >
+            All pieces
+            <span className="arrow-nudge-x inline-block">→</span>
           </Link>
         </div>
 
