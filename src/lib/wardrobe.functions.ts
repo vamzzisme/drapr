@@ -270,3 +270,8 @@ export const getStylistAdvice = createServerFn({ method: "POST" }).handler(async
   const { getStyleAdvice } = await import("./stylist.server");
   return getStyleAdvice();
 });
+
+export const getSavedStylistAdvice = createServerFn({ method: "GET" }).handler(async () => {
+  const { loadSavedAdvice } = await import("./stylist.server");
+  return loadSavedAdvice();
+});
