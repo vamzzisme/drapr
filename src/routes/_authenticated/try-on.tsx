@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Bookmark, Download, Layers, Sparkles, Star, Trash2 } from "lucide-react";
+import { Bookmark, Download, Layers, Plus, Sparkles, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { ImageField } from "@/components/atelier/image-field";
+import { GarmentDialog } from "@/components/atelier/garment-dialog";
 import { IconAction } from "@/components/atelier/icon-action";
 import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
 import { SmartImage } from "@/components/atelier/smart-image";
@@ -185,6 +186,7 @@ function TryOnPage() {
   const [preview, setPreview] = useState<{ src: string; name: string } | null>(null);
   /** Set when the user has been warned this pair was already rendered. */
   const [confirmedPair, setConfirmedPair] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
 
   const bodyPhotos = wardrobe.data?.bodyPhotos ?? [];
   const garments = wardrobe.data?.garments ?? [];
@@ -306,12 +308,23 @@ function TryOnPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 py-10 sm:px-8 sm:py-12">
-      <div className="border-b border-border pb-6">
-        <p className="micro text-muted-foreground">
-          Engine · {ENGINE_LABELS[settings.data?.preferredEngine ?? "hf_spaces"]}
-        </p>
-        <h1 className="display mt-3 text-display-lg">Fitting Room</h1>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 border-b border-border pb-6 sm:flex sm:flex-wrap sm:justify-between">
+        <div className="min-w-0">
+          <p className="micro text-muted-foreground">
+            Engine · {ENGINE_LABELS[settings.data?.preferredEngine ?? "hf_spaces"]}
+          </p>
+          <h1 className="display mt-3 text-display-lg">Fitting Room</h1>
+        </div>
+        <button
+          type="button"
+          onClick={() => setAddOpen(true)}
+          className="micro inline-flex shrink-0 items-center justify-center gap-2 bg-foreground px-5 py-3.5 text-background ink-fill ink-fill-invert sm:px-6 sm:py-4"
+        >
+          <Plus className="h-4 w-4" /> Add piece
+        </button>
       </div>
+
+      <GarmentDialog open={addOpen} onOpenChange={setAddOpen} />
 
       <div className="grid gap-10 py-8 sm:py-10 lg:grid-cols-[320px_1fr]">
         <section>
