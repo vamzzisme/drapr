@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Trash2 } from "lucide-react";
+import { Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -11,7 +11,7 @@ import { IconAction } from "@/components/atelier/icon-action";
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
-import { addOutfit, removeOutfit } from "@/lib/wardrobe.functions";
+import { addOutfit, processTryOn, queueTryOn, removeOutfit } from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/_authenticated/looks")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -49,10 +49,10 @@ function LooksPage() {
 
   const garments = data?.garments ?? [];
   const outfits = data?.outfits ?? [];
-  const bodyShot =
-    data?.bodyPhotos?.find((photo) => photo.is_primary)?.imageSrc ??
-    data?.bodyPhotos?.[0]?.imageSrc ??
-    null;
+  const primaryPhoto =
+    data?.bodyPhotos?.find((photo) => photo.is_primary) ?? data?.bodyPhotos?.[0] ?? null;
+  const bodyShot = primaryPhoto?.imageSrc ?? null;
+  const [renderingId, setRenderingId] = useState<string | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
 
@@ -74,6 +74,29 @@ function LooksPage() {
       void invalidate();
       toast.success("Look removed");
     },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  // Outfit-level try-on: every piece in the look goes into one render.
+  const renderLook = useMutation({
+    mutationFn: async (outfit: { id: string; pieces: { id: string }[] }) => {
+      if (!primaryPhoto) throw new Error("Add a body photo first");
+      if (outfit.pieces.length === 0) throw new Error("This look has no pieces yet");
+      const job = await queueTryOn({
+        data: {
+          bodyPhotoId: primaryPhoto.id,
+          garmentIds: outfit.pieces.slice(0, 8).map((piece) => piece.id),
+        },
+      });
+      await queryClient.invalidateQueries({ queryKey: ["tryon-jobs"] });
+      return processTryOn({ data: { jobId: job.id } });
+    },
+    onMutate: (outfit: { id: string; pieces: { id: string }[] }) => setRenderingId(outfit.id),
+    onSettled: () => {
+      setRenderingId(null);
+      void queryClient.invalidateQueries({ queryKey: ["tryon-jobs"] });
+    },
+    onSuccess: () => toast.success("Look rendered"),
     onError: (error: Error) => toast.error(error.message),
   });
 
@@ -155,23 +178,45 @@ function LooksPage() {
           <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
             {outfits.map((outfit) => {
               const pieces = outfit.pieces;
-              // Prefer a rendered try-on of one of this look's pieces as the anchor image.
+              const lookKey = pieces
+                .map((piece) => piece.id)
+                .slice()
+                .sort()
+                .join("+");
+              // Prefer a render of this exact look; fall back to any render
+              // that used one of its pieces.
+              const exact = jobs?.find(
+                (job) =>
+                  job.status === "succeeded" &&
+                  job.resultSrc &&
+                  (job.garment_ids ?? []).slice().sort().join("+") === lookKey,
+              );
               const rendered =
-                jobs?.find(
-                  (job) =>
-                    job.status === "succeeded" &&
-                    job.resultSrc &&
-                    pieces.some((piece) => piece.id === job.garment_id),
-                )?.resultSrc ?? null;
+                (exact ??
+                  jobs?.find(
+                    (job) =>
+                      job.status === "succeeded" &&
+                      job.resultSrc &&
+                      pieces.some((piece) => piece.id === job.garment_id),
+                  ))?.resultSrc ?? null;
               const anchor = rendered ?? bodyShot;
+              const busy = renderingId === outfit.id;
               return (
                 <article key={outfit.id} className="border border-border bg-background">
                   {/* Bento: the rendered fit anchors the centre, garments drape alongside. */}
                   <div className="flex gap-px bg-border">
-                    <div className="aspect-[3/4] w-2/3 shrink-0 overflow-hidden bg-secondary">
+                    <div className="relative aspect-[3/4] w-2/3 shrink-0 overflow-hidden bg-secondary">
                       <ParallaxMedia className="h-full w-full" strength={10}>
                         <SmartImage src={anchor} alt={outfit.name} fallback="No render yet" />
                       </ParallaxMedia>
+                      {busy ? (
+                        <div
+                          role="status"
+                          className="absolute inset-0 flex items-end bg-background/70 p-4 backdrop-blur-[2px]"
+                        >
+                          <p className="micro animate-pulse">Draping the full look…</p>
+                        </div>
+                      ) : null}
                     </div>
                     {/* Garment column grows with the number of pieces instead of
                         leaving dead grey space under a fixed 4-row stack. */}
@@ -205,13 +250,23 @@ function LooksPage() {
                         </p>
                       ) : null}
                     </div>
-                    <IconAction
-                      tip="Delete look"
-                      onClick={() => destroy.mutate(outfit.id)}
-                      className="shrink-0 text-muted-foreground hover:border-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </IconAction>
+                    <div className="flex shrink-0 gap-2">
+                      <IconAction
+                        tip={exact ? "Render this look again" : "Render this whole look"}
+                        disabled={busy || renderLook.isPending || !primaryPhoto}
+                        onClick={() => renderLook.mutate(outfit)}
+                        className="text-muted-foreground hover:border-foreground hover:text-foreground"
+                      >
+                        <Sparkles className={`h-4 w-4 ${busy ? "animate-pulse" : ""}`} />
+                      </IconAction>
+                      <IconAction
+                        tip="Delete look"
+                        onClick={() => destroy.mutate(outfit.id)}
+                        className="text-muted-foreground hover:border-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </IconAction>
+                    </div>
                   </div>
                 </article>
               );
