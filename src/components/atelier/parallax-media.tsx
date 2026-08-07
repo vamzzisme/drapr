@@ -70,7 +70,6 @@ function subscribe(cb: (x: number, y: number) => void) {
     window.addEventListener("scroll", updateVirtualCursor, { passive: true });
     window.addEventListener("deviceorientation", handleOrientation);
     listening = true;
-    hasRealPointer = window.matchMedia("(pointer: fine)").matches && false;
     updateVirtualCursor();
   }
   subscribers.add(cb);
