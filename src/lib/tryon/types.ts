@@ -1,9 +1,32 @@
 export type TryOnEngine = "lovable_ai" | "mock" | "hf_spaces" | "openai_byok" | "gemini_byok";
 
+/** One piece being draped, in layering order. */
+export type TryOnPiece = {
+  url: string;
+  /** Human description, e.g. "charcoal wool blazer". */
+  description: string;
+  /** Where it sits: top, bottom, full-body or accessory. */
+  slot: "top" | "bottom" | "full" | "accessory";
+};
+
+/** Body measurements used to size the drape correctly. */
+export type FitProfile = {
+  heightCm?: number | null;
+  weightKg?: number | null;
+  chestCm?: number | null;
+  waistCm?: number | null;
+  hipsCm?: number | null;
+  preferredSize?: string | null;
+  shoeSize?: string | null;
+};
+
 export type TryOnInput = {
   personUrl: string;
   garmentUrl: string;
   garmentDescription: string;
+  /** Full ordered set of pieces. When absent, the single garment above is used. */
+  pieces?: TryOnPiece[];
+  fit?: FitProfile | null;
   openaiKey?: string | null;
   geminiKey?: string | null;
 };
