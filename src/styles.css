@@ -378,7 +378,6 @@ button:hover > .arrow-nudge-x {
 .cut-circle {
   position: absolute;
   border-radius: 9999px;
-  border: 1px solid color-mix(in oklab, var(--color-foreground) 10%, transparent);
   background: radial-gradient(
     circle at 32% 28%,
     color-mix(in oklab, var(--color-foreground) 7%, transparent),
