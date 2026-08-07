@@ -2,10 +2,37 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
+const mouse = { x: 0, y: 0 };
+const subscribers = new Set<(x: number, y: number) => void>();
+let listening = false;
+
+function handleMove(event: PointerEvent) {
+  mouse.x = event.clientX;
+  mouse.y = event.clientY;
+  subscribers.forEach((cb) => cb(mouse.x, mouse.y));
+}
+
+function subscribe(cb: (x: number, y: number) => void) {
+  if (!listening) {
+    window.addEventListener("pointermove", handleMove, { passive: true });
+    listening = true;
+  }
+  subscribers.add(cb);
+  return () => {
+    subscribers.delete(cb);
+    if (!subscribers.size) {
+      window.removeEventListener("pointermove", handleMove);
+      listening = false;
+    }
+  };
+}
+
 /**
  * Image container with two layers of motion:
- * - pointer parallax (the media shifts against the cursor inside the frame)
- * - scroll drift (slow vertical offset as the frame crosses the viewport)
+ * - pointer parallax reacts to the cursor anywhere on the page, not just
+ *   inside the frame. Each frame shifts away from the cursor relative to its
+ *   own centre, so images feel loosely pinned to the viewport.
+ * - scroll drift adds a slow vertical offset as the frame crosses the viewport.
  * The child image is pre-scaled in CSS so neither offset exposes an edge.
  */
 export function ParallaxMedia({
@@ -37,30 +64,24 @@ export function ParallaxMedia({
       });
     };
 
-    const onMove = (event: PointerEvent) => {
+    const onMove = (mouseX: number, mouseY: number) => {
       const rect = el.getBoundingClientRect();
-      const x = (event.clientX - rect.left) / rect.width - 0.5;
-      const y = (event.clientY - rect.top) / rect.height - 0.5;
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const x = (mouseX - cx) / (window.innerWidth / 2);
+      const y = (mouseY - cy) / (window.innerHeight / 2);
       el.style.setProperty("--pl-x", `${(-x * strength).toFixed(2)}px`);
       el.style.setProperty("--pl-y", `${(-y * strength).toFixed(2)}px`);
       el.style.setProperty("--pl-scale", "1.1");
     };
 
-    const onLeave = () => {
-      el.style.setProperty("--pl-x", "0px");
-      el.style.setProperty("--pl-y", "0px");
-      el.style.setProperty("--pl-scale", "1.06");
-    };
-
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    el.addEventListener("pointermove", onMove);
-    el.addEventListener("pointerleave", onLeave);
+    const unsubscribe = subscribe(onMove);
     return () => {
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
-      el.removeEventListener("pointermove", onMove);
-      el.removeEventListener("pointerleave", onLeave);
+      unsubscribe();
     };
   }, [strength, scrollStrength]);
 
