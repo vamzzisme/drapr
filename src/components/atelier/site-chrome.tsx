@@ -289,24 +289,42 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div className="relative mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
-          <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr_1fr]">
-            <div>
+          <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:gap-12 lg:grid-cols-[1.5fr_1fr_1fr] lg:gap-16">
+            <div className="min-w-0 sm:col-span-2 lg:col-span-1">
               <p className="display text-display-sm leading-[0.95]">
                 Dress the pixel<span className="text-accent">.</span>
                 <br />
                 Spare the closet<span className="text-accent">.</span>
               </p>
-              <p className="copy mt-5 max-w-sm text-muted-foreground">
-                {account?.signedIn
-                  ? "Your rail is synced. Everything you upload follows you to any screen you sign in from."
-                  : "Right now this closet is stitched to this browser alone — no account, no trace. Sign in and it travels with you."}
-              </p>
-              <div className="mt-5">
+              {account?.signedIn ? (
+                <p className="copy mt-5 max-w-sm text-muted-foreground">
+                  Your rail is synced. Everything you upload follows you to any screen you
+                  sign in from.
+                </p>
+              ) : (
+                <div className="mt-5 max-w-sm">
+                  <p className="copy text-muted-foreground">
+                    This closet is currently hanging on one hook — this browser. Close the
+                    tab and it goes out with the laundry.
+                  </p>
+                  <p className="copy mt-2 text-foreground">
+                    Grab a hanger. Keep every fit.
+                  </p>
+                  <Link
+                    to="/auth"
+                    className="ink-fill micro mt-4 inline-flex items-center gap-2 border border-foreground px-4 py-2"
+                  >
+                    <RollText text="Claim your rail" />
+                    <ArrowUpRight className="arrow-nudge size-3.5" />
+                  </Link>
+                </div>
+              )}
+              <div className="mt-6">
                 <FeedbackDialog />
               </div>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <p className="micro text-muted-foreground">Index</p>
               <ul className="mt-4 space-y-2">
                 {NAV.map((item) => (
@@ -319,19 +337,19 @@ export function SiteChrome({ children }: { children: ReactNode }) {
               </ul>
             </div>
 
-            <div>
+            <div className="min-w-0">
               <p className="micro text-muted-foreground">Status</p>
               <p className="micro mt-4 flex items-center gap-2">
                 <span className="inline-block size-1.5 rounded-full bg-accent" />
                 Drapr is open · renders warm
               </p>
-              <p className="copy mt-3 text-muted-foreground">
+              <p className="copy mt-3 max-w-xs text-muted-foreground">
                 Fitting room runs on your own AI keys. Nothing leaves your closet uninvited.
               </p>
             </div>
           </div>
 
-          <div className="mt-12 flex flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-12 flex flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <p className="micro text-muted-foreground">
               © {new Date().getFullYear()} Drapr — cut, stitched and rendered in-house.
             </p>
