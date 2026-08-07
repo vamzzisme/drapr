@@ -5,6 +5,9 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
+import { IconAction } from "@/components/atelier/icon-action";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CATEGORIES, pretty, wardrobeQuery } from "@/lib/queries";
 import { favouriteGarment, removeGarment } from "@/lib/wardrobe.functions";
 import type { Garment } from "@/lib/wardrobe.server";
@@ -101,7 +104,11 @@ function WardrobePage() {
       {isLoading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {Array.from({ length: 10 }).map((_, index) => (
-            <div key={index} className="-ml-px -mt-px aspect-[3/4] animate-pulse border border-border bg-secondary" />
+            <div key={index} className="-ml-px -mt-px border border-border p-2 sm:p-3">
+              <Skeleton className="aspect-[3/4] rounded-none" />
+              <Skeleton className="mt-3 h-3 w-2/3 rounded-none" />
+              <Skeleton className="mt-2 h-3 w-1/2 rounded-none" />
+            </div>
           ))}
         </div>
       ) : visible.length === 0 ? (
@@ -142,15 +149,23 @@ function WardrobePage() {
                       .join(" · ")}
                   </p>
                 </div>
-                <button
-                  onClick={() => favourite.mutate(garment.id)}
-                  aria-label="Toggle favourite"
-                  className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <Heart
-                    className={`h-4 w-4 ${garment.is_favourite ? "fill-accent text-accent" : ""}`}
-                  />
-                </button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => favourite.mutate(garment.id)}
+                      aria-label={garment.is_favourite ? "Remove from favourites" : "Add to favourites"}
+                      className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      <Heart
+                        className={`h-4 w-4 ${garment.is_favourite ? "fill-accent text-accent" : ""}`}
+                      />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent className="micro rounded-none border border-border bg-foreground text-background">
+                    {garment.is_favourite ? "Remove from favourites" : "Add to favourites"}
+                  </TooltipContent>
+                </Tooltip>
               </div>
 
               <div className="mt-3 flex gap-2 opacity-100 transition-opacity focus-within:opacity-100 md:opacity-0 md:group-hover:opacity-100">
@@ -163,13 +178,13 @@ function WardrobePage() {
                 >
                   <Pencil className="h-3 w-3" /> Edit
                 </button>
-                <button
+                <IconAction
+                  tip="Delete piece"
                   onClick={() => destroy.mutate(garment.id)}
-                  className="micro inline-flex items-center justify-center border border-border px-3 py-2 text-muted-foreground hover:border-destructive hover:text-destructive"
-                  aria-label="Delete piece"
+                  className="px-3 py-2 text-muted-foreground hover:border-destructive hover:text-destructive"
                 >
                   <Trash2 className="h-3 w-3" />
-                </button>
+                </IconAction>
               </div>
             </article>
           ))}
