@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -13,7 +13,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CATEGORIES, OCCASIONS, SEASONS, pretty } from "@/lib/queries";
+import { CATEGORIES, OCCASIONS, SEASONS, pretty, wardrobeQuery } from "@/lib/queries";
+import { DUPLICATE_THRESHOLD, distance, fingerprint } from "@/lib/image-fingerprint";
 import {
   addGarment,
   addGarmentBatch,
@@ -61,14 +62,21 @@ export function GarmentDialog({
 }) {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [link, setLink] = useState("");
+  /** A wardrobe piece whose photo looks like the one being added. */
+  const [twin, setTwin] = useState<Garment | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [ignoreTwin, setIgnoreTwin] = useState(false);
   /** Pieces read out of a full-look reference photo, before they are filed. */
   const [look, setLook] = useState<Array<Draft & { picked: boolean }>>([]);
   const queryClient = useQueryClient();
+  const wardrobe = useQuery(wardrobeQuery);
 
   useEffect(() => {
     if (!open) return;
     setLink("");
     setLook([]);
+    setTwin(null);
+    setIgnoreTwin(false);
     setDraft(
       garment
         ? {
@@ -84,6 +92,50 @@ export function GarmentDialog({
         : EMPTY,
     );
   }, [open, garment]);
+
+  // Compare the staged photo against every garment already on the rail, so the
+  // same shot never gets filed twice by accident.
+  useEffect(() => {
+    const source = draft.imageDataUrl;
+    if (!open || !source) {
+      setTwin(null);
+      return;
+    }
+    let cancelled = false;
+    setChecking(true);
+    setIgnoreTwin(false);
+
+    void (async () => {
+      const hash = await fingerprint(source);
+      if (cancelled) return;
+      if (!hash) {
+        setTwin(null);
+        setChecking(false);
+        return;
+      }
+      let match: Garment | null = null;
+      for (const piece of wardrobe.data?.garments ?? []) {
+        if (garment && piece.id === garment.id) continue;
+        if (!piece.imageSrc) continue;
+        const other = await fingerprint(piece.imageSrc);
+        if (cancelled) return;
+        if (other && distance(hash, other) <= DUPLICATE_THRESHOLD) {
+          match = piece;
+          break;
+        }
+      }
+      if (cancelled) return;
+      setTwin(match);
+      setChecking(false);
+    })();
+
+    return () => {
+      cancelled = true;
+      setChecking(false);
+    };
+  }, [open, draft.imageDataUrl, wardrobe.data, garment]);
+
+  const blockedByTwin = Boolean(twin) && !ignoreTwin;
 
   const save = useMutation({
     mutationFn: async () => {
