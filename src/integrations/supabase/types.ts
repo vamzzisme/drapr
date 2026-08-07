@@ -299,6 +299,8 @@ export type Database = {
           is_favourite: boolean
           name: string
           notes: string | null
+          share_slug: string | null
+          shared_at: string | null
           updated_at: string
         }
         Insert: {
@@ -308,6 +310,8 @@ export type Database = {
           is_favourite?: boolean
           name: string
           notes?: string | null
+          share_slug?: string | null
+          shared_at?: string | null
           updated_at?: string
         }
         Update: {
@@ -317,6 +321,8 @@ export type Database = {
           is_favourite?: boolean
           name?: string
           notes?: string | null
+          share_slug?: string | null
+          shared_at?: string | null
           updated_at?: string
         }
         Relationships: [

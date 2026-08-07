@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Sparkles, Trash2 } from "lucide-react";
+import { Link2, Link2Off, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -11,7 +11,13 @@ import { IconAction } from "@/components/atelier/icon-action";
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
-import { addOutfit, processTryOn, queueTryOn, removeOutfit } from "@/lib/wardrobe.functions";
+import {
+  addOutfit,
+  processTryOn,
+  queueTryOn,
+  removeOutfit,
+  shareLook,
+} from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/_authenticated/looks")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -97,6 +103,25 @@ function LooksPage() {
       void queryClient.invalidateQueries({ queryKey: ["tryon-jobs"] });
     },
     onSuccess: () => toast.success("Look rendered"),
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const share = useMutation({
+    mutationFn: (input: { id: string; shared: boolean }) => shareLook({ data: input }),
+    onSuccess: async (result) => {
+      await invalidate();
+      if (!result.shared || !result.slug) {
+        toast.success("Link switched off");
+        return;
+      }
+      const url = `${window.location.origin}/look/${result.slug}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        toast.success("Public link copied");
+      } catch {
+        toast.success(`Public link: ${url}`);
+      }
+    },
     onError: (error: Error) => toast.error(error.message),
   });
 
@@ -251,6 +276,24 @@ function LooksPage() {
                       ) : null}
                     </div>
                     <div className="flex shrink-0 gap-2">
+                      {outfit.share_slug ? (
+                        <IconAction
+                          tip="Stop sharing this look"
+                          disabled={share.isPending}
+                          onClick={() => share.mutate({ id: outfit.id, shared: false })}
+                          className="text-foreground hover:border-destructive hover:text-destructive"
+                        >
+                          <Link2Off className="h-4 w-4" />
+                        </IconAction>
+                      ) : null}
+                      <IconAction
+                        tip={outfit.share_slug ? "Copy public link" : "Share a public link"}
+                        disabled={share.isPending}
+                        onClick={() => share.mutate({ id: outfit.id, shared: true })}
+                        className="text-muted-foreground hover:border-foreground hover:text-foreground"
+                      >
+                        <Link2 className="h-4 w-4" />
+                      </IconAction>
                       <IconAction
                         tip={exact ? "Render this look again" : "Render this whole look"}
                         disabled={busy || renderLook.isPending || !primaryPhoto}

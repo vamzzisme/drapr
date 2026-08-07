@@ -4,6 +4,7 @@ const TABS = [
   { to: "/wardrobe", label: "Wardrobe" },
   { to: "/try-on", label: "Fitting Room" },
   { to: "/looks", label: "Looks" },
+  { to: "/stats", label: "Stats" },
 ] as const;
 
 /** Sticky switcher so the wardrobe and fitting room are always one tap apart. */
