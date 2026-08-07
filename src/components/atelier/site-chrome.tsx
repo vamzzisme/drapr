@@ -187,7 +187,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Button asChild variant="outline" className="micro h-10 rounded-none border-foreground shadow-none">
+              <Button asChild variant="outline" className="ink-fill micro h-10 rounded-none border-foreground shadow-none">
                 <Link to={accountTo}>Sign in</Link>
               </Button>
             )}
@@ -255,7 +255,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                   </Button>
                 </div>
               ) : (
-                <Button asChild variant="outline" className="micro mt-4 h-auto w-full rounded-none border-foreground py-3 shadow-none">
+                <Button asChild variant="outline" className="ink-fill micro mt-4 h-auto w-full rounded-none border-foreground py-3 shadow-none">
                   <Link to={accountTo}>Sign in</Link>
                 </Button>
               )}
@@ -314,7 +314,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                     to="/auth"
                     className="ink-fill micro mt-4 inline-flex items-center gap-2 border border-foreground px-4 py-2"
                   >
-                    <RollText text="Claim your rail" />
+                    Claim your rail
                     <ArrowUpRight className="arrow-nudge size-3.5" />
                   </Link>
                 </div>
