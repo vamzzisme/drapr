@@ -331,8 +331,9 @@ function TryOnPage() {
           <div className="mt-8 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {Array.from({ length: 5 }).map((_, index) => (
               <div key={index} className="-ml-px -mt-px border border-border p-2 sm:p-3">
-                <div className="aspect-[3/4] animate-pulse bg-secondary" />
-                <div className="mt-3 h-3 w-2/3 animate-pulse bg-secondary" />
+                <Skeleton className="aspect-[3/4] rounded-none" />
+                <Skeleton className="mt-3 h-3 w-2/3 rounded-none" />
+                <Skeleton className="mt-2 h-3 w-1/3 rounded-none" />
               </div>
             ))}
           </div>
@@ -369,7 +370,7 @@ function TryOnPage() {
                   ) : job.status === "failed" ? (
                     <span className="micro px-3 text-center text-destructive">Failed</span>
                   ) : (
-                    <GeneratingCanvas label={pretty(job.status)} />
+                    <RestyleCanvas label={pretty(job.status)} />
                   )}
                 </div>
                 <p className="copy-sm mt-3 truncate">{job.garmentName ?? "Removed piece"}</p>
@@ -382,47 +383,46 @@ function TryOnPage() {
                   </p>
                 ) : null}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {/* One save action: saves the fit and, first time, files it as a look too. */}
                   <button
-                    onClick={() => toggleSaved.mutate({ id: job.id, isSaved: !job.is_saved })}
-                    aria-label={job.is_saved ? "Unsave result" : "Save result"}
-                    className="border border-border p-1.5 transition-colors hover:bg-secondary"
-                  >
-                    <Bookmark
-                      className={`h-3.5 w-3.5 ${job.is_saved ? "fill-accent text-accent" : ""}`}
-                    />
-                  </button>
-                  {job.garment_id ? (
-                    <button
-                      onClick={() =>
+                    type="button"
+                    onClick={() => {
+                      const next = !job.is_saved;
+                      toggleSaved.mutate({ id: job.id, isSaved: next });
+                      if (next && job.garment_id) {
                         saveAsLook.mutate({
-                          garmentId: job.garment_id!,
+                          garmentId: job.garment_id,
                           name: job.garmentName ?? "Fitting room look",
-                        })
+                        });
                       }
-                      aria-label="Save as look"
-                      className="border border-border p-1.5 transition-colors hover:bg-secondary"
-                    >
+                    }}
+                    disabled={toggleSaved.isPending}
+                    className={`micro inline-flex flex-1 items-center justify-center gap-1.5 border py-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                      job.is_saved
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border hover:bg-secondary"
+                    }`}
+                  >
+                    {job.is_saved ? (
+                      <Bookmark className="h-3.5 w-3.5 fill-current" />
+                    ) : (
                       <Layers className="h-3.5 w-3.5" />
-                    </button>
-                  ) : null}
+                    )}
+                    {job.is_saved ? "Saved" : "Save"}
+                  </button>
                   {job.status === "succeeded" && job.resultSrc ? (
-                    <button
+                    <IconAction
+                      tip="Download"
                       onClick={() =>
                         void downloadResult(job.resultSrc!, job.garmentName ?? "drapr-try-on")
                       }
-                      aria-label="Download result"
-                      className="border border-border p-1.5 transition-colors hover:bg-secondary"
                     >
                       <Download className="h-3.5 w-3.5" />
-                    </button>
+                    </IconAction>
                   ) : null}
-                  <button
-                    onClick={() => dropJob.mutate(job.id)}
-                    aria-label="Delete result"
-                    className="ml-auto border border-border p-1.5 transition-colors hover:bg-secondary"
-                  >
+                  <IconAction tip="Delete result" onClick={() => dropJob.mutate(job.id)}>
                     <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  </IconAction>
                 </div>
               </article>
             ))}
