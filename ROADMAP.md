@@ -88,3 +88,19 @@
   accessories, layered top-down) plus your primary body photo into one generative pass.
 - The look card anchors on a render of that exact garment set when one exists, and shows a
   live "draping" state while the job runs.
+
+## Phase 4 — item 2: Share a look (shipped)
+
+- Any saved look can be given a public, unguessable link (`/look/<code>`). One tap copies it;
+  a second control takes the link down again.
+- The share page shows the rendered look, every piece with brand/colour, and needs no account.
+
+## Phase 4 — item 3: Wardrobe stats (shipped)
+
+- New Stats tab: pieces on the rail, looks composed, renders logged, and how much of the rail
+  has actually been used.
+- Category / season / occasion breakdowns, most-draped pieces, and a "still untouched" shelf.
+
+## Phase 4 — item 4: Cloudflare R2 (pending)
+
+Deferred to the end of the phase. Needs R2 account id, access key id, secret, bucket name.
