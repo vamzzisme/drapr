@@ -78,7 +78,10 @@ function TryOnPage() {
 
   const [photoDraft, setPhotoDraft] = useState<string | null>(null);
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
-  const [selectedGarment, setSelectedGarment] = useState<string | null>(null);
+  /** One top layer, one bottom layer, any number of accessories. */
+  const [topId, setTopId] = useState<string | null>(null);
+  const [bottomId, setBottomId] = useState<string | null>(null);
+  const [accessoryIds, setAccessoryIds] = useState<string[]>([]);
   const [preview, setPreview] = useState<{ src: string; name: string } | null>(null);
   /** Set when the user has been warned this pair was already rendered. */
   const [confirmedPair, setConfirmedPair] = useState<string | null>(null);
@@ -88,13 +91,29 @@ function TryOnPage() {
   const activePhoto = selectedPhoto ?? bodyPhotos.find((p) => p.is_primary)?.id ?? bodyPhotos[0]?.id ?? null;
   const activePhotoSrc = bodyPhotos.find((photo) => photo.id === activePhoto)?.imageSrc ?? null;
 
-  const pairKey = activePhoto && selectedGarment ? `${activePhoto}::${selectedGarment}` : null;
-  const existingRender = (jobs.data ?? []).find(
-    (job) =>
-      job.status === "succeeded" &&
-      job.body_photo_id === activePhoto &&
-      job.garment_id === selectedGarment,
+  const topRail = garments.filter((garment) =>
+    ["tops", "dresses", "outerwear"].includes(garment.category),
   );
+  const bottomRail = garments.filter((garment) => garment.category === "bottoms");
+  const accessoryRail = garments.filter(
+    (garment) =>
+      !["tops", "dresses", "outerwear", "bottoms"].includes(garment.category),
+  );
+
+  const selectedIds = [topId, bottomId, ...accessoryIds].filter((id): id is string => !!id);
+  const selectionKey = selectedIds.slice().sort().join("+");
+  const pairKey = activePhoto && selectionKey ? `${activePhoto}::${selectionKey}` : null;
+  const existingRender = (jobs.data ?? []).find((job) => {
+    if (job.status !== "succeeded" || job.body_photo_id !== activePhoto) return false;
+    const ids = job.garment_ids?.length ? job.garment_ids : job.garment_id ? [job.garment_id] : [];
+    return ids.slice().sort().join("+") === selectionKey;
+  });
+
+  function toggleAccessory(id: string) {
+    setAccessoryIds((prev) =>
+      prev.includes(id) ? prev.filter((value) => value !== id) : [...prev, id],
+    );
+  }
 
   const invalidateWardrobe = () => queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
   const invalidateJobs = () => queryClient.invalidateQueries({ queryKey: ["tryon-jobs"] });
@@ -125,9 +144,9 @@ function TryOnPage() {
   const run = useMutation({
     mutationFn: async () => {
       if (!activePhoto) throw new Error("Add a body photo first");
-      if (!selectedGarment) throw new Error("Pick a garment to try on");
+      if (selectedIds.length === 0) throw new Error("Pick at least one piece to try on");
       const job = await queueTryOn({
-        data: { bodyPhotoId: activePhoto, garmentId: selectedGarment },
+        data: { bodyPhotoId: activePhoto, garmentIds: selectedIds },
       });
       void invalidateJobs();
       return processTryOn({ data: { jobId: job.id } });
@@ -147,7 +166,7 @@ function TryOnPage() {
   function handleRun() {
     if (existingRender && confirmedPair !== pairKey) {
       setConfirmedPair(pairKey);
-      toast.info("You've already tried this piece on with this photo", {
+      toast.info("You've already rendered this combination", {
         description: "Scroll to results to view it, or press Run try-on again to re-render.",
       });
       return;
@@ -175,9 +194,9 @@ function TryOnPage() {
   });
 
   const saveAsLook = useMutation({
-    mutationFn: (vars: { garmentId: string; name: string }) =>
+    mutationFn: (vars: { garmentIds: string[]; name: string }) =>
       addOutfit({
-        data: { name: vars.name, notes: "Saved from the fitting room", garmentIds: [vars.garmentId] },
+        data: { name: vars.name, notes: "Saved from the fitting room", garmentIds: vars.garmentIds },
       }),
     onSuccess: () => {
       void invalidateWardrobe();
