@@ -19,6 +19,8 @@ import { accountQuery, adminStatusQuery } from "@/lib/queries";
 
 const NAV = [
   { to: "/", label: "Studio" },
+] as const;
+  { to: "/", label: "Studio" },
   { to: "/wardrobe", label: "Wardrobe" },
   { to: "/try-on", label: "Try-On" },
   { to: "/looks", label: "Looks" },
