@@ -232,22 +232,22 @@ function TryOnPage() {
                       ) : null}
                     </button>
                     <div className="absolute right-1 top-1 flex gap-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
-                      <button
+                      <IconAction
+                        tip={photo.is_primary ? "Default body shot" : "Make default"}
                         onClick={() => primary.mutate(photo.id)}
-                        aria-label="Make default"
-                        className="border border-foreground bg-background p-1"
+                        className="border-foreground bg-background p-1"
                       >
                         <Star
                           className={`h-3 w-3 ${photo.is_primary ? "fill-accent text-accent" : ""}`}
                         />
-                      </button>
-                      <button
+                      </IconAction>
+                      <IconAction
+                        tip="Delete photo"
                         onClick={() => dropPhoto.mutate(photo.id)}
-                        aria-label="Delete photo"
-                        className="border border-foreground bg-background p-1"
+                        className="border-foreground bg-background p-1"
                       >
                         <Trash2 className="h-3 w-3" />
-                      </button>
+                      </IconAction>
                     </div>
                   </div>
                 ))}
