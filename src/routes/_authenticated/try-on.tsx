@@ -278,7 +278,7 @@ function TryOnPage() {
         </section>
 
         <section>
-          <h2 className="micro border-b border-border pb-3">02 — Pick a garment</h2>
+          <h2 className="micro border-b border-border pb-3">02 — Build the outfit</h2>
 
           {wardrobe.isPending ? (
             <div className="mt-5 grid grid-cols-2 gap-px xs:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
@@ -291,35 +291,43 @@ function TryOnPage() {
               Your wardrobe is empty. Add a piece first.
             </p>
           ) : (
-            <div className="mt-5 grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
-              {garments.map((garment) => (
-                <button
-                  key={garment.id}
-                  onClick={() => setSelectedGarment(garment.id)}
-                  className={`-ml-px -mt-px border border-border bg-background p-2 text-left transition-colors ${
-                    selectedGarment === garment.id ? "bg-secondary" : "hover:bg-secondary"
-                  }`}
-                >
-                  <div
-                    className={`aspect-[3/4] overflow-hidden border-2 bg-secondary ${
-                      selectedGarment === garment.id ? "border-foreground" : "border-transparent"
-                    }`}
-                  >
-                    <SmartImage
-                      src={garment.imageSrc}
-                      alt={garment.name}
-                      fallback={garment.name}
-                    />
-                  </div>
-                  <p className="copy-sm mt-2 truncate">{garment.name}</p>
-                </button>
-              ))}
+            <div className="mt-5 space-y-8">
+              <GarmentRail
+                title="Top layer"
+                hint="One piece — a top, dress or coat"
+                garments={topRail}
+                empty="No tops on the rail yet."
+                isSelected={(id) => topId === id}
+                onPick={(id) => setTopId((prev) => (prev === id ? null : id))}
+              />
+              <GarmentRail
+                title="Bottom layer"
+                hint="One piece"
+                garments={bottomRail}
+                empty="No bottoms on the rail yet."
+                isSelected={(id) => bottomId === id}
+                onPick={(id) => setBottomId((prev) => (prev === id ? null : id))}
+              />
+              <GarmentBento
+                title="Accessories"
+                hint="Pick as many as you like"
+                garments={accessoryRail}
+                empty="No accessories catalogued yet."
+                isSelected={(id) => accessoryIds.includes(id)}
+                onPick={toggleAccessory}
+              />
             </div>
           )}
 
+          {selectedIds.length ? (
+            <p className="micro mt-6 text-muted-foreground">
+              Draping {selectedIds.length} {selectedIds.length === 1 ? "piece" : "pieces"} together
+            </p>
+          ) : null}
+
           <button
             onClick={handleRun}
-            disabled={run.isPending || !activePhoto || !selectedGarment}
+            disabled={run.isPending || !activePhoto || selectedIds.length === 0}
             className="micro mt-8 inline-flex w-full items-center justify-center gap-2 bg-foreground px-8 py-4 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:w-auto"
           >
             <Sparkles className="h-4 w-4" />
@@ -331,7 +339,7 @@ function TryOnPage() {
           </button>
           <p className="micro mt-3 text-muted-foreground">
             {existingRender
-              ? "This pairing already has a result below — re-running costs another render."
+              ? "This combination already has a result below — re-running costs another render."
               : "Free engines share a public queue, so a render can take a minute."}
           </p>
 
