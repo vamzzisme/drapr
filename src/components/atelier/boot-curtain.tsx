@@ -201,14 +201,16 @@ export function BootCurtain() {
       <div className="relative flex flex-1 items-center">
         <div className="w-full">
           <p className="micro text-muted-foreground">{stage.label}</p>
-          <div className="mt-3 flex items-end justify-between gap-6">
+          <div className="mt-3 flex items-end gap-3">
             <span
               className="display text-[22vw] leading-[0.78] tracking-tight tabular-nums sm:text-[16vw] lg:text-[13rem]"
               style={{ fontVariantNumeric: "tabular-nums" }}
             >
               {String(pct).padStart(2, "0")}
             </span>
-            <span className="display mb-[1.5vw] text-display-xs text-muted-foreground">%</span>
+            <span className="display mb-[2vw] text-display-xs text-muted-foreground sm:mb-[1.2vw]">
+              %
+            </span>
           </div>
         </div>
       </div>
