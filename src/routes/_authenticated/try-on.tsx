@@ -416,9 +416,14 @@ function TryOnPage() {
                     onClick={() => {
                       const next = !job.is_saved;
                       toggleSaved.mutate({ id: job.id, isSaved: next });
-                      if (next && job.garment_id) {
+                      const ids = job.garment_ids?.length
+                        ? job.garment_ids
+                        : job.garment_id
+                          ? [job.garment_id]
+                          : [];
+                      if (next && ids.length) {
                         saveAsLook.mutate({
-                          garmentId: job.garment_id,
+                          garmentIds: ids,
                           name: job.garmentName ?? "Fitting room look",
                         });
                       }
