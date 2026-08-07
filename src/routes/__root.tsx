@@ -14,6 +14,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteChrome } from "@/components/atelier/site-chrome";
 import { BootCurtain } from "@/components/atelier/boot-curtain";
+import { RouteLoader } from "@/components/atelier/route-loader";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { startContrastGuard } from "../lib/contrast-guard";
@@ -150,6 +151,7 @@ function RootComponent() {
         </SiteChrome>
         <Toaster position="top-center" />
         <BootCurtain />
+        <RouteLoader />
       </TooltipProvider>
     </QueryClientProvider>
   );
