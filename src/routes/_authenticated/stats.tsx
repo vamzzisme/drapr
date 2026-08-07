@@ -106,7 +106,7 @@ function StatsPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-10 sm:px-8 sm:py-12">
+    <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8 sm:py-8">
       <ClosetTabs />
 
       <div className="border-b border-border pb-6">
