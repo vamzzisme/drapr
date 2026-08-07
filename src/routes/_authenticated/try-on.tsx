@@ -37,6 +37,106 @@ async function downloadResult(src: string, name: string) {
   URL.revokeObjectURL(href);
 }
 
+type RailGarment = { id: string; name: string; imageSrc: string | null; category: string };
+
+type RailProps = {
+  title: string;
+  hint: string;
+  empty: string;
+  garments: RailGarment[];
+  isSelected: (id: string) => boolean;
+  onPick: (id: string) => void;
+};
+
+function GarmentTile({
+  garment,
+  selected,
+  onPick,
+  className = "",
+}: {
+  garment: RailGarment;
+  selected: boolean;
+  onPick: (id: string) => void;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onPick(garment.id)}
+      aria-pressed={selected}
+      className={`border border-border bg-background p-2 text-left transition-colors hover:bg-secondary ${
+        selected ? "bg-secondary" : ""
+      } ${className}`}
+    >
+      <div
+        className={`aspect-[3/4] overflow-hidden border-2 bg-secondary ${
+          selected ? "border-foreground" : "border-transparent"
+        }`}
+      >
+        <SmartImage src={garment.imageSrc} alt={garment.name} fallback={garment.name} />
+      </div>
+      <p className="copy-sm mt-2 truncate">{garment.name}</p>
+    </button>
+  );
+}
+
+function RailHeader({ title, hint }: { title: string; hint: string }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <h3 className="copy-sm uppercase tracking-[0.18em]">{title}</h3>
+      <p className="micro text-muted-foreground">{hint}</p>
+    </div>
+  );
+}
+
+/** Horizontally scrollable single-select rail for a garment layer. */
+function GarmentRail({ title, hint, empty, garments, isSelected, onPick }: RailProps) {
+  return (
+    <div>
+      <RailHeader title={title} hint={hint} />
+      {garments.length === 0 ? (
+        <p className="copy-sm mt-3 text-muted-foreground">{empty}</p>
+      ) : (
+        <div className="-mx-1 mt-3 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-2">
+          {garments.map((garment) => (
+            <GarmentTile
+              key={garment.id}
+              garment={garment}
+              selected={isSelected(garment.id)}
+              onPick={onPick}
+              className="w-[42vw] shrink-0 snap-start xs:w-40 sm:w-44"
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Multi-select bento grid, used for accessories. */
+function GarmentBento({ title, hint, empty, garments, isSelected, onPick }: RailProps) {
+  return (
+    <div>
+      <RailHeader title={title} hint={hint} />
+      {garments.length === 0 ? (
+        <p className="copy-sm mt-3 text-muted-foreground">{empty}</p>
+      ) : (
+        <div className="mt-3 grid grid-cols-2 gap-2 xs:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
+          {garments.map((garment, index) => (
+            <GarmentTile
+              key={garment.id}
+              garment={garment}
+              selected={isSelected(garment.id)}
+              onPick={onPick}
+              className={index % 7 === 0 ? "sm:col-span-2 sm:row-span-2" : ""}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export const Route = createFileRoute("/_authenticated/try-on")({
   head: () => ({
     meta: [
