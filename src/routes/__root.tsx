@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SiteChrome } from "@/components/atelier/site-chrome";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { startContrastGuard } from "../lib/contrast-guard";
 
 function NotFoundComponent() {
   return (
@@ -128,6 +129,8 @@ function RootComponent() {
     });
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);
+
+  useEffect(() => startContrastGuard(), []);
 
   return (
     <QueryClientProvider client={queryClient}>
