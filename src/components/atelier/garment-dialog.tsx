@@ -238,6 +238,11 @@ export function GarmentDialog({
   const importLink = useMutation({
     mutationFn: async () => importGarmentLink({ data: { url: link.trim() } }),
     onSuccess: ({ imageDataUrl, tags, sourceUrl }) => {
+      if (!imageDataUrl) {
+        toast.error("No garment image found on that link — add the photo manually");
+        setLink("");
+        return;
+      }
       setDraft((prev) => ({
         ...prev,
         imageDataUrl,
@@ -250,8 +255,12 @@ export function GarmentDialog({
         notes: tags.notes ? `${tags.notes}\n${sourceUrl}` : sourceUrl,
       }));
       toast.success("Pulled it in — edit anything that looks off");
+      setLink("");
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: (error: Error) => {
+      toast.error(error.message);
+      setLink("");
+    },
   });
 
   return (
