@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { ImageField } from "@/components/atelier/image-field";
+import { ClosetTabs } from "@/components/atelier/closet-tabs";
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
 import { IconAction } from "@/components/atelier/icon-action";
 import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
@@ -12,6 +13,7 @@ import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { pretty, settingsQuery, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
+import { useFittingRoomSelection } from "@/lib/preferences";
 import {
   addBodyShot,
   addOutfit,
@@ -98,16 +100,18 @@ function GarmentRail({ title, hint, empty, garments, isSelected, onPick }: RailP
       {garments.length === 0 ? (
         <p className="copy-sm mt-3 text-muted-foreground">{empty}</p>
       ) : (
-        <div className="-mx-1 mt-3 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-2">
+        <div className="mt-3 w-full max-w-full overflow-hidden">
+          <div className="flex w-full snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-2">
           {garments.map((garment) => (
             <GarmentTile
               key={garment.id}
               garment={garment}
               selected={isSelected(garment.id)}
               onPick={onPick}
-              className="w-[42vw] shrink-0 snap-start xs:w-40 sm:w-44"
+              className="w-36 shrink-0 snap-start xs:w-40 sm:w-44"
             />
           ))}
+          </div>
         </div>
       )}
     </div>
