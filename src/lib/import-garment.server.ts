@@ -25,6 +25,54 @@ function metaContent(html: string, key: string): string | null {
   return null;
 }
 
+/** Unescapes the `\u002F`-style JSON escapes shopping apps embed in inline scripts. */
+function unescapeJson(value: string): string {
+  return value
+    .replace(/\\u002[fF]/g, "/")
+    .replace(/\\u0026/g, "&")
+    .replace(/\\\//g, "/");
+}
+
+/** Product-image CDN hosts used by the big shopping apps. */
+const CDN_HINTS =
+  /(rukminim|flixcart|nykaa|myntassets|assets\.ajio|images\.meesho|m\.media-amazon|images-\w+\.ssl-images-amazon|shopifycdn|cdn\.shopify|scene7|contentstack|zara|hmgoepprod|static\.westside|metrobrands|redcloudcdn)/i;
+
+/**
+ * Finds the product shot on pages that never set an og:image — the usual case
+ * on Flipkart, Nykaa, Myntra, Ajio and Meesho listings.
+ */
+function scavengeImage(html: string): string | null {
+  const candidates: string[] = [];
+
+  // JSON-LD and inline app state ("image": "…", "imageUrl": "…").
+  for (const match of html.matchAll(
+    /"(?:image|imageUrl|imageURL|src|url|large|zoom|hiRes)"\s*:\s*"((?:https?:)?\\?\/\\?\/[^"]{20,})"/gi,
+  )) {
+    candidates.push(unescapeJson(match[1]!));
+  }
+  // Arrays of bare image strings, e.g. "images":["…","…"].
+  for (const match of html.matchAll(/"(https?:[^"\s]{20,}?\.(?:jpe?g|png|webp)[^"\s]*)"/gi)) {
+    candidates.push(unescapeJson(match[1]!));
+  }
+  // Plain <img src> / srcset as a last resort.
+  for (const match of html.matchAll(/<img[^>]+(?:data-src|data-original|src)=["']([^"']{20,})["']/gi)) {
+    candidates.push(decodeEntities(match[1]!));
+  }
+
+  const cleaned = candidates
+    .map((value) => (value.startsWith("//") ? `https:${value}` : value))
+    .filter((value) => /^https?:\/\//.test(value))
+    .filter((value) => !/sprite|logo|icon|favicon|placeholder|banner|flag|rating|\.svg(\?|$)/i.test(value));
+
+  // Prefer known product CDNs, then the largest-looking asset.
+  return (
+    cleaned.find((value) => CDN_HINTS.test(value)) ??
+    cleaned.find((value) => /\/\d{3,4}\/\d{3,4}\//.test(value)) ??
+    cleaned[0] ??
+    null
+  );
+}
+
 async function toDataUrl(response: Response): Promise<string> {
   const contentType = (response.headers.get("content-type") ?? "image/jpeg").split(";")[0]!;
   if (!contentType.startsWith("image/")) throw new Error("That link did not point at an image");
@@ -59,21 +107,32 @@ export async function importGarmentFromUrl(rawUrl: string): Promise<{
 
   const page = await fetch(url.toString(), {
     headers: {
-      "User-Agent": "Mozilla/5.0 (compatible; DraprBot/1.0)",
-      Accept: "text/html,application/xhtml+xml",
+      // Shopping apps serve a stripped page (or a 403) to obvious bots, so
+      // present as a normal mobile browser.
+      "User-Agent":
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "Accept-Language": "en-US,en;q=0.9",
     },
     redirect: "follow",
   });
   if (!page.ok) throw new Error(`Could not open that page (${page.status})`);
-  const html = (await page.text()).slice(0, 600_000);
+  // Shopping pages are huge; the product data sits well inside this window.
+  const html = (await page.text()).slice(0, 2_000_000);
 
   const imageUrl =
     metaContent(html, "og:image:secure_url") ??
     metaContent(html, "og:image") ??
     metaContent(html, "twitter:image") ??
+    metaContent(html, "twitter:image:src") ??
     html.match(/"image"\s*:\s*"(https?:\/\/[^"]+)"/i)?.[1] ??
+    scavengeImage(html) ??
     null;
-  if (!imageUrl) throw new Error("No product image found on that page");
+  if (!imageUrl) {
+    throw new Error(
+      "No product image found on that page — try the 'Share' link from the app, or save the photo and upload it",
+    );
+  }
 
   const title =
     metaContent(html, "og:title") ??
@@ -85,7 +144,12 @@ export async function importGarmentFromUrl(rawUrl: string): Promise<{
     url.hostname.replace(/^www\./, "");
 
   const imageResponse = await fetch(new URL(imageUrl, url).toString(), {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; DraprBot/1.0)", Referer: url.origin },
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+      Accept: "image/avif,image/webp,image/*,*/*;q=0.8",
+      Referer: url.origin,
+    },
   });
   if (!imageResponse.ok) throw new Error("Could not download the product image");
   const imageDataUrl = await toDataUrl(imageResponse);
