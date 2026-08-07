@@ -6,10 +6,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       className="toaster group"
-      position="top-center"
-      // Clears the fixed header so toasts never sit over the navigation.
-      offset={88}
-      mobileOffset={72}
+      position="bottom-center"
+      // Sits clear of the fixed header and of mobile safe areas.
+      offset={32}
+      mobileOffset={20}
       duration={4000}
       gap={8}
       toastOptions={{
