@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
+import { ClosetTabs } from "@/components/atelier/closet-tabs";
 import { IconAction } from "@/components/atelier/icon-action";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -69,7 +70,8 @@ function WardrobePage() {
   const filters: Filter[] = ["all", "favourites", ...CATEGORIES];
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-10 sm:px-8 sm:py-12">
+    <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8 sm:py-8">
+      <ClosetTabs />
       <div className="flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-6">
         <div className="min-w-0">
           <p className="micro text-muted-foreground">{garments.length} pieces on the rail</p>

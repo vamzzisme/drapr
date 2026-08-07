@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -13,7 +13,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CATEGORIES, OCCASIONS, SEASONS, pretty } from "@/lib/queries";
+import { CATEGORIES, OCCASIONS, SEASONS, pretty, wardrobeQuery } from "@/lib/queries";
+import { DUPLICATE_THRESHOLD, distance, fingerprint } from "@/lib/image-fingerprint";
 import {
   addGarment,
   addGarmentBatch,
@@ -61,14 +62,21 @@ export function GarmentDialog({
 }) {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [link, setLink] = useState("");
+  /** A wardrobe piece whose photo looks like the one being added. */
+  const [twin, setTwin] = useState<Garment | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [ignoreTwin, setIgnoreTwin] = useState(false);
   /** Pieces read out of a full-look reference photo, before they are filed. */
   const [look, setLook] = useState<Array<Draft & { picked: boolean }>>([]);
   const queryClient = useQueryClient();
+  const wardrobe = useQuery(wardrobeQuery);
 
   useEffect(() => {
     if (!open) return;
     setLink("");
     setLook([]);
+    setTwin(null);
+    setIgnoreTwin(false);
     setDraft(
       garment
         ? {
@@ -84,6 +92,50 @@ export function GarmentDialog({
         : EMPTY,
     );
   }, [open, garment]);
+
+  // Compare the staged photo against every garment already on the rail, so the
+  // same shot never gets filed twice by accident.
+  useEffect(() => {
+    const source = draft.imageDataUrl;
+    if (!open || !source) {
+      setTwin(null);
+      return;
+    }
+    let cancelled = false;
+    setChecking(true);
+    setIgnoreTwin(false);
+
+    void (async () => {
+      const hash = await fingerprint(source);
+      if (cancelled) return;
+      if (!hash) {
+        setTwin(null);
+        setChecking(false);
+        return;
+      }
+      let match: Garment | null = null;
+      for (const piece of wardrobe.data?.garments ?? []) {
+        if (garment && piece.id === garment.id) continue;
+        if (!piece.imageSrc) continue;
+        const other = await fingerprint(piece.imageSrc);
+        if (cancelled) return;
+        if (other && distance(hash, other) <= DUPLICATE_THRESHOLD) {
+          match = piece;
+          break;
+        }
+      }
+      if (cancelled) return;
+      setTwin(match);
+      setChecking(false);
+    })();
+
+    return () => {
+      cancelled = true;
+      setChecking(false);
+    };
+  }, [open, draft.imageDataUrl, wardrobe.data, garment]);
+
+  const blockedByTwin = Boolean(twin) && !ignoreTwin;
 
   const save = useMutation({
     mutationFn: async () => {
@@ -260,6 +312,38 @@ export function GarmentDialog({
           </div>
 
           <div className="space-y-4">
+            {checking ? (
+              <p className="micro text-muted-foreground">Checking the rail for this photo…</p>
+            ) : null}
+            {twin ? (
+              <div className="border border-destructive p-4">
+                <p className="micro text-destructive">Already on your rail</p>
+                <p className="copy-sm mt-2 text-muted-foreground">
+                  This photo matches “{twin.name}”
+                  {twin.brand ? ` by ${twin.brand}` : ""}. Adding it again gives you two of
+                  the same piece.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onOpenChange(false)}
+                    className="micro border border-foreground px-4 py-2 ink-fill"
+                  >
+                    Keep the one I have
+                  </button>
+                  {ignoreTwin ? null : (
+                    <button
+                      type="button"
+                      onClick={() => setIgnoreTwin(true)}
+                      className="micro border border-border px-4 py-2 transition-colors hover:border-foreground"
+                    >
+                      It's a different piece
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : null}
+
             {look.length ? (
               <div className="border border-foreground p-4">
                 <p className="micro">Pieces read from this photo</p>
@@ -422,11 +506,17 @@ export function GarmentDialog({
           </button>
           <button
             type="button"
-            disabled={!draft.name.trim() || save.isPending}
+            disabled={!draft.name.trim() || save.isPending || blockedByTwin}
             onClick={() => save.mutate()}
             className="micro w-full bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:w-auto"
           >
-            {save.isPending ? "Saving…" : garment ? "Save changes" : "Add piece"}
+            {save.isPending
+              ? "Saving…"
+              : blockedByTwin
+                ? "Duplicate photo"
+                : garment
+                  ? "Save changes"
+                  : "Add piece"}
           </button>
         </DialogFooter>
       </DialogContent>

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { ImageField } from "@/components/atelier/image-field";
+import { ClosetTabs } from "@/components/atelier/closet-tabs";
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
 import { IconAction } from "@/components/atelier/icon-action";
 import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
@@ -12,6 +13,7 @@ import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { pretty, settingsQuery, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
+import { useFittingRoomSelection } from "@/lib/preferences";
 import {
   addBodyShot,
   addOutfit,
@@ -98,16 +100,18 @@ function GarmentRail({ title, hint, empty, garments, isSelected, onPick }: RailP
       {garments.length === 0 ? (
         <p className="copy-sm mt-3 text-muted-foreground">{empty}</p>
       ) : (
-        <div className="-mx-1 mt-3 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-2">
+        <div className="mt-3 w-full max-w-full overflow-hidden">
+          <div className="flex w-full snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-2">
           {garments.map((garment) => (
             <GarmentTile
               key={garment.id}
               garment={garment}
               selected={isSelected(garment.id)}
               onPick={onPick}
-              className="w-[42vw] shrink-0 snap-start xs:w-40 sm:w-44"
+              className="w-36 shrink-0 snap-start xs:w-40 sm:w-44"
             />
           ))}
+          </div>
         </div>
       )}
     </div>
@@ -150,7 +154,7 @@ export const Route = createFileRoute("/_authenticated/try-on")({
       { property: "og:title", content: "Fitting Room — Drapr" },
       {
         property: "og:description",
-        content: "Virtual try-on that runs on free-tier AI engines with your own photos.",
+        content: "Drape any piece from your rail onto your own photo and see the fit before you wear it.",
       },
     ],
   }),
@@ -178,11 +182,10 @@ function TryOnPage() {
   });
 
   const [photoDraft, setPhotoDraft] = useState<string | null>(null);
-  const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
-  /** One top layer, one bottom layer, any number of accessories. */
-  const [topId, setTopId] = useState<string | null>(null);
-  const [bottomId, setBottomId] = useState<string | null>(null);
-  const [accessoryIds, setAccessoryIds] = useState<string[]>([]);
+  /** One top layer, one bottom layer, any number of accessories — kept between visits. */
+  const [selection, setSelection] = useFittingRoomSelection();
+  const { photoId: selectedPhoto, topId, bottomId, accessoryIds } = selection;
+  const setSelectedPhoto = (photoId: string | null) => setSelection({ photoId });
   const [preview, setPreview] = useState<{ src: string; name: string } | null>(null);
   /** Set when the user has been warned this pair was already rendered. */
   const [confirmedPair, setConfirmedPair] = useState<string | null>(null);
@@ -212,9 +215,11 @@ function TryOnPage() {
   });
 
   function toggleAccessory(id: string) {
-    setAccessoryIds((prev) =>
-      prev.includes(id) ? prev.filter((value) => value !== id) : [...prev, id],
-    );
+    setSelection({
+      accessoryIds: accessoryIds.includes(id)
+        ? accessoryIds.filter((value) => value !== id)
+        : [...accessoryIds, id],
+    });
   }
 
   const invalidateWardrobe = () => queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
@@ -307,7 +312,8 @@ function TryOnPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-10 sm:px-8 sm:py-12">
+    <div className="mx-auto w-full max-w-[1600px] overflow-x-clip px-4 py-6 sm:px-8 sm:py-8">
+      <ClosetTabs />
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 border-b border-border pb-6 sm:flex sm:flex-wrap sm:justify-between">
         <div className="min-w-0">
           <p className="micro text-muted-foreground">
@@ -390,7 +396,7 @@ function TryOnPage() {
           </div>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className="micro border-b border-border pb-3">02 — Build the outfit</h2>
 
           {wardrobe.isPending ? (
@@ -411,7 +417,7 @@ function TryOnPage() {
                 garments={topRail}
                 empty="No tops on the rail yet."
                 isSelected={(id) => topId === id}
-                onPick={(id) => setTopId((prev) => (prev === id ? null : id))}
+                onPick={(id) => setSelection({ topId: topId === id ? null : id })}
               />
               <GarmentRail
                 title="Bottom layer"
@@ -419,7 +425,7 @@ function TryOnPage() {
                 garments={bottomRail}
                 empty="No bottoms on the rail yet."
                 isSelected={(id) => bottomId === id}
-                onPick={(id) => setBottomId((prev) => (prev === id ? null : id))}
+                onPick={(id) => setSelection({ bottomId: bottomId === id ? null : id })}
               />
               <GarmentBento
                 title="Accessories"
@@ -450,11 +456,11 @@ function TryOnPage() {
                 ? "Re-run try-on"
                 : "Run try-on"}
           </button>
-          <p className="micro mt-3 text-muted-foreground">
-            {existingRender
-              ? "This combination already has a result below — re-running costs another render."
-              : "Free engines share a public queue, so a render can take a minute."}
-          </p>
+          {existingRender ? (
+            <p className="micro mt-3 text-muted-foreground">
+              This combination already has a result below — re-running costs another render.
+            </p>
+          ) : null}
 
           {run.isPending ? (
             <div className="mt-6 aspect-[3/4] w-full max-w-[280px] border border-border">
