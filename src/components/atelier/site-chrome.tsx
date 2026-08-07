@@ -266,9 +266,17 @@ export function SiteChrome({ children }: { children: ReactNode }) {
 
       <main className="flex-1">{children}</main>
 
-      <footer className="mt-16 border-t border-border sm:mt-24">
+      <footer className="relative mt-16 overflow-hidden border-t border-border sm:mt-24">
+        <span
+          aria-hidden
+          className="cut-circle -left-40 top-24 size-[32rem] sm:-left-32 sm:size-[42rem]"
+        />
+        <span
+          aria-hidden
+          className="cut-circle -bottom-56 -right-32 size-[26rem] sm:size-[34rem]"
+        />
         <div className="overflow-hidden border-b border-border py-3">
-          <div className="marquee-track micro text-muted-foreground">
+          <div className="marquee-track micro relative text-muted-foreground">
             {Array.from({ length: 2 }).map((_, i) => (
               <span key={i} className="flex shrink-0">
                 {MARQUEE.map((line, j) => (
@@ -280,7 +288,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             ))}
           </div>
         </div>
-        <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
+        <div className="relative mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
           <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr_1fr]">
             <div>
               <p className="display text-display-sm leading-[0.95]">
@@ -314,8 +322,8 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             <div>
               <p className="micro text-muted-foreground">Status</p>
               <p className="micro mt-4 flex items-center gap-2">
-                <span className="inline-block size-1.5 animate-pulse rounded-full bg-accent" />
-                Ateliers open · renders warm
+                <span className="inline-block size-1.5 rounded-full bg-accent" />
+                Drapr is open · renders warm
               </p>
               <p className="copy mt-3 text-muted-foreground">
                 Fitting room runs on your own AI keys. Nothing leaves your closet uninvited.
