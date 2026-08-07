@@ -551,3 +551,27 @@ button:focus-visible .roll .roll-stack {
     transform: none;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* App-like feel: no accidental text selection, no tap highlight.      */
+/* Inputs and anything marked .selectable stay fully selectable.       */
+/* ------------------------------------------------------------------ */
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+select,
+[contenteditable="true"],
+.selectable,
+.selectable * {
+  -webkit-user-select: text;
+  user-select: text;
+}
