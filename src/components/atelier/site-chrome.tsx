@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ArrowUpRight, ChevronDown, LogOut, Menu, UserRound, X } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
 import { RollText } from "@/components/atelier/roll-text";
@@ -41,6 +41,8 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const drawerRef = useRef<HTMLElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   // Close the mobile menu whenever the route changes.
   useEffect(() => {
@@ -49,14 +51,57 @@ export function SiteChrome({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!menuOpen) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+
+    const focusables = () =>
+      Array.from(
+        drawerRef.current?.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        ) ?? [],
+      ).filter((el) => el.offsetParent !== null);
+
+    // Move focus into the drawer so screen readers and keyboards land inside it.
+    const raf = requestAnimationFrame(() => {
+      (focusables()[0] ?? drawerRef.current)?.focus();
+    });
+
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setMenuOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      // Focus trap: cycle within the drawer.
+      const items = focusables();
+      if (items.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      const current = document.activeElement as HTMLElement | null;
+      if (!drawerRef.current?.contains(current)) {
+        event.preventDefault();
+        first.focus();
+        return;
+      }
+      if (event.shiftKey && current === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && current === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
+      cancelAnimationFrame(raf);
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
+      // Return focus to the control that opened the drawer.
+      (triggerRef.current ?? previouslyFocused)?.focus?.();
     };
   }, [menuOpen]);
 
@@ -197,12 +242,19 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           <Button
             type="button"
             variant="outline"
+            ref={triggerRef}
             onClick={() => setMenuOpen((open) => !open)}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
+            aria-controls="mobile-nav-drawer"
+            aria-haspopup="dialog"
             className="micro h-auto shrink-0 rounded-none border-foreground px-3 py-2 shadow-none md:hidden"
           >
-            {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            {menuOpen ? (
+              <X className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            )}
             Menu
           </Button>
         </div>
@@ -210,24 +262,31 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         {/* Mobile panel */}
         {menuOpen ? (
           <div className="md:hidden">
-            <button
-              type="button"
-              aria-label="Close menu"
+            <div
+              aria-hidden="true"
               onClick={() => setMenuOpen(false)}
               className="fixed inset-0 z-40 bg-foreground/40 backdrop-blur-[2px] animate-in fade-in duration-200"
             />
-            <nav className="fixed right-0 top-0 z-50 flex h-dvh w-[min(20rem,84vw)] flex-col overflow-y-auto border-l border-border bg-background px-5 pb-6 pt-4 shadow-2xl animate-in slide-in-from-right duration-300 ease-out">
+            <nav
+              id="mobile-nav-drawer"
+              ref={drawerRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Site navigation"
+              tabIndex={-1}
+              className="fixed right-0 top-0 z-50 flex h-dvh w-[min(20rem,84vw)] flex-col overflow-y-auto border-l border-border bg-background px-5 pb-6 pt-4 shadow-2xl outline-none animate-in slide-in-from-right duration-300 ease-out"
+            >
               <div className="flex items-center justify-between pb-3">
                 <span className="display text-display-xs leading-none">
                   DRAPR<span className="text-accent">.</span>
                 </span>
                 <button
                   type="button"
-                  aria-label="Close menu"
+                  aria-label="Close navigation menu"
                   onClick={() => setMenuOpen(false)}
                   className="border border-border p-2 transition-colors hover:border-foreground"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
               {navItems.map((item) => {
@@ -237,18 +296,27 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                   <Link
                     key={item.to}
                     to={item.to}
+                    aria-current={active ? "page" : undefined}
                     className={`display flex items-center justify-between border-b border-border py-3 text-display-xs ${
                       active ? "text-foreground" : "text-muted-foreground"
                     }`}
                   >
                     {item.label}
-                    {active ? <span className="text-accent">•</span> : null}
+                    {active ? (
+                      <span className="text-accent" aria-hidden="true">
+                        •
+                      </span>
+                    ) : null}
                   </Link>
                 );
               })}
               {account?.signedIn ? (
                 <div className="mt-auto border border-border">
-                  <Link to="/account" className="flex min-w-0 items-center gap-3 p-4">
+                  <Link
+                    to="/account"
+                    aria-label={`Account: ${accountLabel}`}
+                    className="flex min-w-0 items-center gap-3 p-4"
+                  >
                     <Avatar className="h-10 w-10 rounded-none border border-border">
                       {account.profile?.avatarUrl ? (
                         <AvatarImage src={account.profile.avatarUrl} alt="" className="object-cover" />
