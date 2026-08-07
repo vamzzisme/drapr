@@ -416,7 +416,7 @@ function TryOnPage() {
                 garments={topRail}
                 empty="No tops on the rail yet."
                 isSelected={(id) => topId === id}
-                onPick={(id) => setTopId((prev) => (prev === id ? null : id))}
+                onPick={(id) => setSelection({ topId: topId === id ? null : id })}
               />
               <GarmentRail
                 title="Bottom layer"
@@ -424,7 +424,7 @@ function TryOnPage() {
                 garments={bottomRail}
                 empty="No bottoms on the rail yet."
                 isSelected={(id) => bottomId === id}
-                onPick={(id) => setBottomId((prev) => (prev === id ? null : id))}
+                onPick={(id) => setSelection({ bottomId: bottomId === id ? null : id })}
               />
               <GarmentBento
                 title="Accessories"
