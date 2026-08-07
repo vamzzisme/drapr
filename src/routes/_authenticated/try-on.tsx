@@ -312,7 +312,8 @@ function TryOnPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-10 sm:px-8 sm:py-12">
+    <div className="mx-auto w-full max-w-[1600px] overflow-x-clip px-4 py-6 sm:px-8 sm:py-8">
+      <ClosetTabs />
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 border-b border-border pb-6 sm:flex sm:flex-wrap sm:justify-between">
         <div className="min-w-0">
           <p className="micro text-muted-foreground">
@@ -395,7 +396,7 @@ function TryOnPage() {
           </div>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className="micro border-b border-border pb-3">02 — Build the outfit</h2>
 
           {wardrobe.isPending ? (
@@ -455,11 +456,11 @@ function TryOnPage() {
                 ? "Re-run try-on"
                 : "Run try-on"}
           </button>
-          <p className="micro mt-3 text-muted-foreground">
-            {existingRender
-              ? "This combination already has a result below — re-running costs another render."
-              : "Free engines share a public queue, so a render can take a minute."}
-          </p>
+          {existingRender ? (
+            <p className="micro mt-3 text-muted-foreground">
+              This combination already has a result below — re-running costs another render.
+            </p>
+          ) : null}
 
           {run.isPending ? (
             <div className="mt-6 aspect-[3/4] w-full max-w-[280px] border border-border">
