@@ -259,7 +259,13 @@ function TryOnPage() {
         <section>
           <h2 className="micro border-b border-border pb-3">02 — Pick a garment</h2>
 
-          {garments.length === 0 ? (
+          {wardrobe.isPending ? (
+            <div className="mt-5 grid grid-cols-2 gap-px xs:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <Skeleton key={index} className="aspect-[3/4] rounded-none" />
+              ))}
+            </div>
+          ) : garments.length === 0 ? (
             <p className="copy py-10 text-muted-foreground">
               Your wardrobe is empty. Add a piece first.
             </p>
@@ -308,12 +314,12 @@ function TryOnPage() {
           <p className="micro mt-3 text-muted-foreground">
             {existingRender
               ? "This pairing already has a result below — re-running costs another render."
-              : "Free engines queue publicly, so a render can take a minute."}
+              : "Free engines share a public queue, so a render can take a minute."}
           </p>
 
           {run.isPending ? (
             <div className="mt-6 aspect-[3/4] w-full max-w-[280px] border border-border">
-              <GeneratingCanvas label="Draping the garment" />
+              <RestyleCanvas src={activePhotoSrc} label="Draping the garment" />
             </div>
           ) : null}
         </section>
