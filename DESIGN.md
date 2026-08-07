@@ -168,6 +168,7 @@ Shown while a try-on job is `queued` or `running`, and under the run button:
 - **Icon actions** use `IconAction`, which pairs the icon with a required tooltip label so
   no icon-only control ships unexplained.
 - **Skeletons** stand in for every async region — square corners, never spinners.
+- **Images** always render through `SmartImage` (`src/components/atelier/smart-image.tsx`): the parent owns the aspect ratio, a shimmering paper block holds the box while the file decodes, the picture cross-fades in, and missing or broken sources degrade to a quiet caption. No layout shift, ever.
 - **Empty states** are a single muted sentence — no illustrations, no cards.
 
 ---

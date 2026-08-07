@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { ImageField } from "@/components/atelier/image-field";
 import { IconAction } from "@/components/atelier/icon-action";
 import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
+import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { pretty, settingsQuery, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
@@ -225,9 +226,12 @@ function TryOnPage() {
                         activePhoto === photo.id ? "border-foreground" : "border-transparent"
                       }`}
                     >
-                      {photo.imageSrc ? (
-                        <img src={photo.imageSrc} alt="Body shot" className="h-full w-full object-cover" />
-                      ) : null}
+                      <SmartImage
+                        src={photo.imageSrc}
+                        alt="Body shot"
+                        fallback="No photo"
+                        loading="eager"
+                      />
                     </button>
                     <div className="absolute right-1 top-1 flex gap-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
                       <IconAction
@@ -282,14 +286,11 @@ function TryOnPage() {
                       selectedGarment === garment.id ? "border-foreground" : "border-transparent"
                     }`}
                   >
-                    {garment.imageSrc ? (
-                      <img
-                        src={garment.imageSrc}
-                        alt={garment.name}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                      />
-                    ) : null}
+                    <SmartImage
+                      src={garment.imageSrc}
+                      alt={garment.name}
+                      fallback={garment.name}
+                    />
                   </div>
                   <p className="copy-sm mt-2 truncate">{garment.name}</p>
                 </button>
@@ -359,10 +360,11 @@ function TryOnPage() {
                       aria-label="Open result"
                       className="h-full w-full"
                     >
-                      <img
+                      <SmartImage
                         src={job.resultSrc}
                         alt="Try-on result"
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        fallback="Result unavailable"
+                        imgClassName="transition-transform duration-500 group-hover:scale-[1.03]"
                       />
                     </button>
                   ) : job.status === "failed" ? (

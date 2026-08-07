@@ -575,3 +575,31 @@ select,
   -webkit-user-select: text;
   user-select: text;
 }
+
+/* Image placeholder: paper-toned block with a slow sweeping sheen. */
+.img-shimmer {
+  background-color: var(--secondary);
+  background-image: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in oklab, var(--background) 70%, transparent) 45%,
+    transparent 70%
+  );
+  background-size: 220% 100%;
+  animation: img-sheen 1.6s ease-in-out infinite;
+}
+
+@keyframes img-sheen {
+  from {
+    background-position: 140% 0;
+  }
+  to {
+    background-position: -40% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .img-shimmer {
+    animation: none;
+  }
+}

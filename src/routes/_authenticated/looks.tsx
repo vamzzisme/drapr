@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { IconAction } from "@/components/atelier/icon-action";
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
+import { SmartImage } from "@/components/atelier/smart-image";
 import { pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import { addOutfit, removeOutfit } from "@/lib/wardrobe.functions";
 
@@ -132,14 +133,7 @@ function LooksPage() {
                     picked.includes(garment.id) ? "border-accent" : "border-transparent"
                   }`}
                 >
-                  {garment.imageSrc ? (
-                    <img
-                      src={garment.imageSrc}
-                      alt={garment.name}
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : null}
+                  <SmartImage src={garment.imageSrc} alt={garment.name} fallback={garment.name} />
                 </div>
                 <p className="copy-sm mt-2 truncate">{garment.name}</p>
               </button>
@@ -175,20 +169,9 @@ function LooksPage() {
                   {/* Bento: the rendered fit anchors the centre, garments drape alongside. */}
                   <div className="flex gap-px bg-border">
                     <div className="aspect-[3/4] w-2/3 shrink-0 overflow-hidden bg-secondary">
-                      {anchor ? (
-                        <ParallaxMedia className="h-full w-full" strength={10}>
-                          <img
-                            src={anchor}
-                            alt=""
-                            loading="lazy"
-                            className="h-full w-full object-cover"
-                          />
-                        </ParallaxMedia>
-                      ) : (
-                        <div className="flex h-full items-center justify-center">
-                          <span className="micro text-muted-foreground">No render yet</span>
-                        </div>
-                      )}
+                      <ParallaxMedia className="h-full w-full" strength={10}>
+                        <SmartImage src={anchor} alt={outfit.name} fallback="No render yet" />
+                      </ParallaxMedia>
                     </div>
                     {/* Garment column grows with the number of pieces instead of
                         leaving dead grey space under a fixed 4-row stack. */}
@@ -198,20 +181,11 @@ function LooksPage() {
                       ) : (
                         pieces.map((piece) => (
                           <div key={piece.id} className="overflow-hidden bg-secondary">
-                            {piece.imageSrc ? (
-                              <img
-                                src={piece.imageSrc}
-                                alt={piece.name}
-                                loading="lazy"
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-full items-center justify-center p-2">
-                                <span className="micro truncate text-muted-foreground">
-                                  {piece.name}
-                                </span>
-                              </div>
-                            )}
+                            <SmartImage
+                              src={piece.imageSrc}
+                              alt={piece.name}
+                              fallback={piece.name}
+                            />
                           </div>
                         ))
                       )}

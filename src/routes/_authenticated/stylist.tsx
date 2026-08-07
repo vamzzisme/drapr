@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import { OutfitSuggestionCard } from "@/components/atelier/outfit-suggestion-card";
+import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { accountQuery, wardrobeQuery } from "@/lib/queries";
 import { getStylistAdvice } from "@/lib/wardrobe.functions";
@@ -91,10 +92,10 @@ function StylistPage() {
             <Skeleton className="aspect-[3/4] w-full" />
           ) : heroSrc ? (
             <ParallaxMedia className="aspect-[3/4] w-full bg-muted" strength={10}>
-              <img
+              <SmartImage
                 src={heroSrc}
                 alt={`${name} in the fitting room`}
-                className="h-full w-full object-cover"
+                loading="eager"
               />
             </ParallaxMedia>
           ) : (
