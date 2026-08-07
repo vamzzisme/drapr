@@ -2,7 +2,7 @@ import { requireClosetId } from "./closet.server";
 import { getAdmin } from "./db.server";
 import { putObject, removeObject, resolveImage } from "./storage.server";
 import { runChain } from "./tryon/providers.server";
-import type { TryOnEngine } from "./tryon/types";
+import type { TryOnEngine, TryOnPiece } from "./tryon/types";
 import type { TryOnJob } from "./wardrobe.server";
 
 async function absoluteSource(key: string | null, url: string | null): Promise<string> {
@@ -11,11 +11,29 @@ async function absoluteSource(key: string | null, url: string | null): Promise<s
   return src;
 }
 
-export async function createTryOnJob(input: { bodyPhotoId: string; garmentId: string }) {
+/** Where a garment category sits on the body, for layering in the prompt. */
+function slotFor(category: string): TryOnPiece["slot"] {
+  if (category === "dresses") return "full";
+  if (category === "tops" || category === "outerwear") return "top";
+  if (category === "bottoms") return "bottom";
+  return "accessory";
+}
+
+const SLOT_ORDER: Record<TryOnPiece["slot"], number> = {
+  full: 0,
+  top: 1,
+  bottom: 2,
+  accessory: 3,
+};
+
+export async function createTryOnJob(input: { bodyPhotoId: string; garmentIds: string[] }) {
   const closetId = await requireClosetId();
   const admin = getAdmin();
 
-  const [{ data: ownedPhoto }, { data: ownedGarment }] = await Promise.all([
+  const ids = Array.from(new Set(input.garmentIds));
+  if (ids.length === 0) throw new Error("Pick at least one piece to try on");
+
+  const [{ data: ownedPhoto }, { data: ownedGarments }] = await Promise.all([
     admin
       .from("body_photos")
       .select("id")
@@ -24,20 +42,28 @@ export async function createTryOnJob(input: { bodyPhotoId: string; garmentId: st
       .maybeSingle(),
     admin
       .from("garments")
-      .select("id")
-      .eq("id", input.garmentId)
-      .eq("closet_id", closetId)
-      .maybeSingle(),
+      .select("id, category")
+      .in("id", ids)
+      .eq("closet_id", closetId),
   ]);
   if (!ownedPhoto) throw new Error("That body photo is not in your closet");
-  if (!ownedGarment) throw new Error("That piece is not in your closet");
+  if ((ownedGarments ?? []).length !== ids.length) {
+    throw new Error("One of those pieces is not in your closet");
+  }
+
+  // Keep the layering order stable so the render prompt reads top-down.
+  const ordered = [...(ownedGarments ?? [])].sort(
+    (a, b) => SLOT_ORDER[slotFor(a.category)] - SLOT_ORDER[slotFor(b.category)],
+  );
+  const orderedIds = ordered.map((row) => row.id);
 
   const { data, error } = await admin
     .from("tryon_jobs")
     .insert({
       closet_id: closetId,
       body_photo_id: input.bodyPhotoId,
-      garment_id: input.garmentId,
+      garment_id: orderedIds[0]!,
+      garment_ids: orderedIds,
       status: "queued",
     })
     .select("id")
@@ -52,7 +78,7 @@ export async function runTryOnJob(jobId: string) {
 
   const { data: job } = await admin
     .from("tryon_jobs")
-    .select("id, status, body_photo_id, garment_id")
+    .select("id, status, body_photo_id, garment_id, garment_ids")
     .eq("id", jobId)
     .eq("closet_id", closetId)
     .maybeSingle();
@@ -65,7 +91,13 @@ export async function runTryOnJob(jobId: string) {
     .eq("id", job.id);
 
   try {
-    const [{ data: photo }, { data: garment }, { data: settings }] = await Promise.all([
+    const garmentIds = job.garment_ids?.length
+      ? job.garment_ids
+      : job.garment_id
+        ? [job.garment_id]
+        : [];
+
+    const [{ data: photo }, { data: garmentRows }, { data: settings }, account] = await Promise.all([
       admin
         .from("body_photos")
         .select("image_key, image_url")
@@ -74,33 +106,51 @@ export async function runTryOnJob(jobId: string) {
         .maybeSingle(),
       admin
         .from("garments")
-        .select("name, brand, colour, category, image_key, image_url")
-        .eq("id", job.garment_id ?? "")
-        .eq("closet_id", closetId)
-        .maybeSingle(),
+        .select("id, name, brand, colour, category, image_key, image_url")
+        .in("id", garmentIds.length ? garmentIds : ["00000000-0000-0000-0000-000000000000"])
+        .eq("closet_id", closetId),
       admin
         .from("closet_ai_keys")
         .select("preferred_engine, openai_key, gemini_key")
         .eq("closet_id", closetId)
         .maybeSingle(),
+      import("./account.server").then((module) => module.loadAccount()),
     ]);
 
     if (!photo) throw new Error("Pick a body photo first");
-    if (!garment) throw new Error("That piece is no longer in your closet");
+    if (!garmentRows?.length) throw new Error("Those pieces are no longer in your closet");
 
-    const [personUrl, garmentUrl] = await Promise.all([
-      absoluteSource(photo.image_key, photo.image_url),
-      absoluteSource(garment.image_key, garment.image_url),
-    ]);
+    // Preserve the layering order chosen when the job was queued.
+    const byId = new Map(garmentRows.map((row) => [row.id, row]));
+    const rows = garmentIds.map((id) => byId.get(id)).filter((row): row is NonNullable<typeof row> => !!row);
 
-    const description = [garment.colour, garment.brand, garment.name, garment.category]
-      .filter(Boolean)
-      .join(" ");
+    const personUrl = await absoluteSource(photo.image_key, photo.image_url);
+    const pieces: TryOnPiece[] = await Promise.all(
+      rows.map(async (row) => ({
+        url: await absoluteSource(row.image_key, row.image_url),
+        description: [row.colour, row.brand, row.name, row.category].filter(Boolean).join(" "),
+        slot: slotFor(row.category),
+      })),
+    );
+
+    const profile = account.profile;
 
     const result = await runChain((settings?.preferred_engine ?? "lovable_ai") as TryOnEngine, {
       personUrl,
-      garmentUrl,
-      garmentDescription: description,
+      garmentUrl: pieces[0]!.url,
+      garmentDescription: pieces[0]!.description,
+      pieces,
+      fit: profile
+        ? {
+            heightCm: profile.heightCm,
+            weightKg: profile.weightKg,
+            chestCm: profile.chestCm,
+            waistCm: profile.waistCm,
+            hipsCm: profile.hipsCm,
+            preferredSize: profile.preferredSize,
+            shoeSize: profile.shoeSize,
+          }
+        : null,
       openaiKey: settings?.openai_key ?? null,
       geminiKey: settings?.gemini_key ?? null,
     });
