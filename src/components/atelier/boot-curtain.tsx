@@ -187,6 +187,8 @@ export function BootCurtain() {
         leaving ? "pointer-events-none -translate-y-2 opacity-0" : "opacity-100"
       }`}
     >
+      {/* Locks scrolling even before hydration finishes. */}
+      <style>{"html,body{overflow:hidden!important}"}</style>
       <div aria-hidden className="cut-circle absolute -left-40 -top-40 h-[38rem] w-[38rem]" />
       <div aria-hidden className="cut-circle absolute -bottom-52 -right-40 h-[42rem] w-[42rem]" />
       <div aria-hidden className="hero-grain pointer-events-none absolute inset-0" />
