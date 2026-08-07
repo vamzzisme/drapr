@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { IconAction } from "@/components/atelier/icon-action";
+import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import { pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import { addOutfit, removeOutfit } from "@/lib/wardrobe.functions";
 
