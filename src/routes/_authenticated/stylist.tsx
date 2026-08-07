@@ -1,8 +1,10 @@
-import { useMutation } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 
+import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import { Skeleton } from "@/components/ui/skeleton";
+import { accountQuery, wardrobeQuery } from "@/lib/queries";
 import { getStylistAdvice } from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/_authenticated/stylist")({
@@ -24,33 +26,148 @@ export const Route = createFileRoute("/_authenticated/stylist")({
   component: StylistPage,
 });
 
+function initialsOf(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 function StylistPage() {
+  const account = useQuery(accountQuery);
+  const wardrobe = useQuery(wardrobeQuery);
   const advice = useMutation({
     mutationFn: () => getStylistAdvice({ data: undefined }),
     onError: (error: Error) => toast.error(error.message),
   });
 
   const data = advice.data;
+  const profile = account.data?.profile ?? null;
+  const name = profile?.displayName?.trim() || account.data?.email?.split("@")[0] || "You";
+  const garments = wardrobe.data?.garments ?? [];
+  const bodyPhotos = wardrobe.data?.bodyPhotos ?? [];
+  const heroSrc =
+    bodyPhotos.find((photo) => photo.is_primary)?.imageSrc ??
+    bodyPhotos[0]?.imageSrc ??
+    profile?.avatarUrl ??
+    null;
+
+  const measurements = [
+    { label: "Height", value: profile?.heightCm ? `${profile.heightCm} cm` : null },
+    { label: "Weight", value: profile?.weightKg ? `${profile.weightKg} kg` : null },
+    { label: "Chest", value: profile?.chestCm ? `${profile.chestCm} cm` : null },
+    { label: "Waist", value: profile?.waistCm ? `${profile.waistCm} cm` : null },
+    { label: "Hips", value: profile?.hipsCm ? `${profile.hipsCm} cm` : null },
+    { label: "Size", value: profile?.preferredSize ?? null },
+    { label: "Shoe", value: profile?.shoeSize ?? null },
+  ].filter((row) => row.value);
+
+  const topCategories = Object.entries(
+    garments.reduce<Record<string, number>>((acc, garment) => {
+      const key = garment.category ?? "unfiled";
+      acc[key] = (acc[key] ?? 0) + 1;
+      return acc;
+    }, {}),
+  )
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4);
+
+  const colours = Array.from(
+    new Set(garments.map((garment) => garment.colour).filter((c): c is string => !!c)),
+  ).slice(0, 8);
+
+  const loadingProfile = account.isPending || wardrobe.isPending;
 
   return (
-    <section className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-8">
-      <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="micro text-muted-foreground">Personal styling</p>
-          <h1 className="display text-display-md mt-2">Stylist</h1>
-          <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-            Pairings drawn from your own pieces, plus a short list of what is worth adding next.
-          </p>
+    <section className="mx-auto w-full max-w-6xl px-5 py-12 sm:px-8">
+      <p className="micro text-muted-foreground">Styled for {name}</p>
+
+      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
+        <div className="relative">
+          {loadingProfile ? (
+            <Skeleton className="aspect-[3/4] w-full" />
+          ) : heroSrc ? (
+            <ParallaxMedia className="aspect-[3/4] w-full bg-muted" strength={10}>
+              <img
+                src={heroSrc}
+                alt={`${name} in the fitting room`}
+                className="h-full w-full object-cover"
+              />
+            </ParallaxMedia>
+          ) : (
+            <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-4 border border-dashed border-border bg-muted/40 text-center">
+              <span className="display text-display-lg text-muted-foreground">
+                {initialsOf(name) || "D"}
+              </span>
+              <Link to="/try-on" className="micro underline-offset-4 hover:underline">
+                Add a photo of yourself
+              </Link>
+            </div>
+          )}
         </div>
-        <button
-          type="button"
-          onClick={() => advice.mutate()}
-          disabled={advice.isPending}
-          className="micro w-full border border-foreground px-6 py-3 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent sm:w-auto"
-        >
-          {advice.isPending ? "Reading your wardrobe…" : data ? "Refresh notes" : "Style me"}
-        </button>
-      </header>
+
+        <div>
+          <h1 className="display text-display-lg leading-[0.9]">{name}</h1>
+          <p className="mt-4 max-w-md text-sm text-muted-foreground">
+            {garments.length
+              ? `${garments.length} pieces on your rail. Everything below is written against your own measurements and the colours you already wear.`
+              : "Your rail is empty for now. Hang a few pieces and this page starts writing for you."}
+          </p>
+
+          {measurements.length ? (
+            <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+              {measurements.map((row) => (
+                <div key={row.label}>
+                  <dt className="micro text-muted-foreground">{row.label}</dt>
+                  <dd className="ui-label mt-1">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="mt-8 text-sm text-muted-foreground">
+              <Link to="/account" className="underline underline-offset-4">
+                Add your measurements
+              </Link>{" "}
+              and the fit notes get a lot sharper.
+            </p>
+          )}
+
+          {topCategories.length ? (
+            <ul className="mt-8 flex flex-wrap gap-2">
+              {topCategories.map(([category, count]) => (
+                <li key={category} className="micro border border-border px-3 py-1.5 capitalize">
+                  {category.replace(/_/g, " ")} · {count}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          {colours.length ? (
+            <p className="mt-4 text-sm text-muted-foreground">
+              Colours you already own: <span className="text-foreground">{colours.join(", ")}</span>
+            </p>
+          ) : null}
+
+          <button
+            type="button"
+            onClick={() => advice.mutate()}
+            disabled={advice.isPending}
+            className="micro mt-8 w-full border border-foreground px-6 py-3 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground sm:w-auto"
+          >
+            {advice.isPending
+              ? "Reading your wardrobe…"
+              : data
+                ? "Refresh my notes"
+                : `Style ${name.split(" ")[0]}`}
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-14 border-t border-border pt-8">
+        <h2 className="display text-display-sm">Notes for you</h2>
+      </div>
 
       {advice.isPending ? (
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
@@ -61,8 +178,9 @@ function StylistPage() {
       ) : null}
 
       {!advice.isPending && !data ? (
-        <p className="mt-10 max-w-md text-sm text-muted-foreground">
-          Fill in your measurements on the account page for sharper advice, then press style me.
+        <p className="mt-6 max-w-md text-sm text-muted-foreground">
+          Nothing written yet. Press the button above and your stylist reads the rail, your colours
+          and your measurements before answering.
         </p>
       ) : null}
 
