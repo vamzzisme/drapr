@@ -13,6 +13,10 @@ import { pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import { addOutfit, removeOutfit } from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/_authenticated/looks")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    pieces: typeof search['pieces'] === "string" ? search['pieces'] : undefined,
+    name: typeof search['name'] === "string" ? search['name'] : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Looks — Drapr" },
@@ -32,12 +36,15 @@ export const Route = createFileRoute("/_authenticated/looks")({
 });
 
 function LooksPage() {
+  const search = Route.useSearch();
   const { data, isPending } = useQuery(wardrobeQuery);
   const { data: jobs } = useQuery(tryOnJobsQuery);
   const queryClient = useQueryClient();
-  const [name, setName] = useState("");
+  const [name, setName] = useState(search.name ?? "");
   const [notes, setNotes] = useState("");
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[]>(
+    search.pieces ? search.pieces.split(",").filter(Boolean) : [],
+  );
 
   const garments = data?.garments ?? [];
   const outfits = data?.outfits ?? [];
