@@ -14,7 +14,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CATEGORIES, OCCASIONS, SEASONS, pretty } from "@/lib/queries";
-import { addGarment, editGarment, importGarmentLink, tagGarmentPhoto } from "@/lib/wardrobe.functions";
+import {
+  addGarment,
+  addGarmentBatch,
+  editGarment,
+  importGarmentLink,
+  tagGarmentPhoto,
+  tagOutfitPhoto,
+} from "@/lib/wardrobe.functions";
 import type { Garment } from "@/lib/wardrobe.server";
 
 type Draft = {
@@ -54,11 +61,14 @@ export function GarmentDialog({
 }) {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [link, setLink] = useState("");
+  /** Pieces read out of a full-look reference photo, before they are filed. */
+  const [look, setLook] = useState<Array<Draft & { picked: boolean }>>([]);
   const queryClient = useQueryClient();
 
   useEffect(() => {
     if (!open) return;
     setLink("");
+    setLook([]);
     setDraft(
       garment
         ? {
@@ -121,6 +131,57 @@ export function GarmentDialog({
   });
 
   const preview = draft.imageDataUrl ?? garment?.imageSrc ?? null;
+
+  const tagLook = useMutation({
+    mutationFn: async () => {
+      if (!draft.imageDataUrl) throw new Error("Add the reference photo first");
+      return tagOutfitPhoto({ data: { imageDataUrl: draft.imageDataUrl } });
+    },
+    onSuccess: (pieces) => {
+      setLook(
+        pieces.map((tags) => ({
+          name: tags.name,
+          brand: tags.brand ?? "",
+          colour: tags.colour ?? "",
+          category: tags.category,
+          season: tags.season,
+          occasion: tags.occasion,
+          notes: tags.notes ?? "",
+          imageDataUrl: draft.imageDataUrl,
+          picked: true,
+        })),
+      );
+      toast.success(`Read ${pieces.length} pieces — untick anything you don't own`);
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const saveLook = useMutation({
+    mutationFn: async () => {
+      const picked = look.filter((piece) => piece.picked);
+      if (picked.length === 0) throw new Error("Pick at least one piece");
+      return addGarmentBatch({
+        data: {
+          pieces: picked.map(({ picked: _picked, ...piece }) => ({
+            name: piece.name,
+            brand: piece.brand || null,
+            colour: piece.colour || null,
+            category: piece.category,
+            season: piece.season,
+            occasion: piece.occasion,
+            notes: piece.notes || null,
+            imageDataUrl: piece.imageDataUrl,
+          })),
+        },
+      });
+    },
+    onSuccess: (pieces) => {
+      void queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
+      toast.success(`${pieces.length} pieces added to the wardrobe`);
+      onOpenChange(false);
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
 
   const importLink = useMutation({
     mutationFn: async () => importGarmentLink({ data: { url: link.trim() } }),
