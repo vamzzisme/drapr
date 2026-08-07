@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { IconAction } from "@/components/atelier/icon-action";
+import { ClosetTabs } from "@/components/atelier/closet-tabs";
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
@@ -130,7 +131,8 @@ function LooksPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-10 sm:px-8 sm:py-12">
+    <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8 sm:py-8">
+      <ClosetTabs />
       <div className="border-b border-border pb-6">
         <p className="micro text-muted-foreground">{outfits.length} looks composed</p>
         <h1 className="display mt-3 text-display-lg">Looks</h1>
