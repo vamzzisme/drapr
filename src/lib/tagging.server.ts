@@ -14,6 +14,8 @@ export type GarmentTags = {
   notes: string | null;
 };
 
+type Endpoint = { endpoint: string; apiKey: string; model: string };
+
 const SYSTEM = `You are a fashion archivist cataloguing a single garment photograph.
 Reply with a single JSON object and nothing else — no prose, no code fences.
 Shape: {"name":string,"brand":string|null,"colour":string|null,"category":string,"season":string,"occasion":string,"notes":string|null}
