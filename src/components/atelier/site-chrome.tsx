@@ -289,7 +289,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 Spare the closet<span className="text-accent">.</span>
               </p>
               <p className="copy mt-5 max-w-sm text-muted-foreground">
-                {account?.session
+                {account?.signedIn
                   ? "Your rail is synced. Everything you upload follows you to any screen you sign in from."
                   : "Right now this closet is stitched to this browser alone — no account, no trace. Sign in and it travels with you."}
               </p>
@@ -304,7 +304,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 {NAV.map((item) => (
                   <li key={item.to}>
                     <Link to={item.to} className="micro nav-underline relative inline-block">
-                      <RollText label={item.label} />
+                      <RollText text={item.label} />
                     </Link>
                   </li>
                 ))}
