@@ -1,0 +1,35 @@
+import { Link, useRouterState } from "@tanstack/react-router";
+
+const TABS = [
+  { to: "/wardrobe", label: "Wardrobe" },
+  { to: "/try-on", label: "Fitting Room" },
+  { to: "/looks", label: "Looks" },
+] as const;
+
+/** Sticky switcher so the wardrobe and fitting room are always one tap apart. */
+export function ClosetTabs() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+
+  return (
+    <div className="sticky top-[57px] z-30 -mx-4 mb-2 border-b border-border bg-background/90 backdrop-blur sm:-mx-8 md:top-[73px]">
+      <div className="mx-auto flex w-full max-w-[1600px] gap-1 overflow-x-auto px-4 py-2 sm:px-8">
+        {TABS.map((tab) => {
+          const active = pathname.startsWith(tab.to);
+          return (
+            <Link
+              key={tab.to}
+              to={tab.to}
+              className={`micro shrink-0 whitespace-nowrap border px-4 py-2 transition-colors ${
+                active
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-transparent text-muted-foreground hover:border-border hover:text-foreground"
+              }`}
+            >
+              {tab.label}
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
