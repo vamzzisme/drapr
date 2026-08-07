@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { ChevronDown, LogOut, Menu, UserRound, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, LogOut, Menu, UserRound, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
