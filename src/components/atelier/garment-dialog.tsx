@@ -312,6 +312,38 @@ export function GarmentDialog({
           </div>
 
           <div className="space-y-4">
+            {checking ? (
+              <p className="micro text-muted-foreground">Checking the rail for this photo…</p>
+            ) : null}
+            {twin ? (
+              <div className="border border-destructive p-4">
+                <p className="micro text-destructive">Already on your rail</p>
+                <p className="copy-sm mt-2 text-muted-foreground">
+                  This photo matches “{twin.name}”
+                  {twin.brand ? ` by ${twin.brand}` : ""}. Adding it again gives you two of
+                  the same piece.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onOpenChange(false)}
+                    className="micro border border-foreground px-4 py-2 ink-fill"
+                  >
+                    Keep the one I have
+                  </button>
+                  {ignoreTwin ? null : (
+                    <button
+                      type="button"
+                      onClick={() => setIgnoreTwin(true)}
+                      className="micro border border-border px-4 py-2 transition-colors hover:border-foreground"
+                    >
+                      It's a different piece
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : null}
+
             {look.length ? (
               <div className="border border-foreground p-4">
                 <p className="micro">Pieces read from this photo</p>
@@ -474,11 +506,17 @@ export function GarmentDialog({
           </button>
           <button
             type="button"
-            disabled={!draft.name.trim() || save.isPending}
+            disabled={!draft.name.trim() || save.isPending || blockedByTwin}
             onClick={() => save.mutate()}
             className="micro w-full bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:w-auto"
           >
-            {save.isPending ? "Saving…" : garment ? "Save changes" : "Add piece"}
+            {save.isPending
+              ? "Saving…"
+              : blockedByTwin
+                ? "Duplicate photo"
+                : garment
+                  ? "Save changes"
+                  : "Add piece"}
           </button>
         </DialogFooter>
       </DialogContent>
