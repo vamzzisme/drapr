@@ -205,10 +205,18 @@ function LooksPage() {
                 <article key={outfit.id} className="border border-border bg-background">
                   {/* Bento: the rendered fit anchors the centre, garments drape alongside. */}
                   <div className="flex gap-px bg-border">
-                    <div className="aspect-[3/4] w-2/3 shrink-0 overflow-hidden bg-secondary">
+                    <div className="relative aspect-[3/4] w-2/3 shrink-0 overflow-hidden bg-secondary">
                       <ParallaxMedia className="h-full w-full" strength={10}>
                         <SmartImage src={anchor} alt={outfit.name} fallback="No render yet" />
                       </ParallaxMedia>
+                      {busy ? (
+                        <div
+                          role="status"
+                          className="absolute inset-0 flex items-end bg-background/70 p-4 backdrop-blur-[2px]"
+                        >
+                          <p className="micro animate-pulse">Draping the full look…</p>
+                        </div>
+                      ) : null}
                     </div>
                     {/* Garment column grows with the number of pieces instead of
                         leaving dead grey space under a fixed 4-row stack. */}
