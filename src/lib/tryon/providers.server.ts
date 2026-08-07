@@ -3,6 +3,7 @@ import type { TryOnEngine, TryOnInput, TryOnOutput, TryOnProvider } from "./type
 const MAX_FETCH_BYTES = 12 * 1024 * 1024;
 
 async function fetchAsDataUrl(url: string): Promise<string> {
+  if (url.startsWith("data:")) return url;
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Could not read source image (${res.status})`);
   const buffer = await res.arrayBuffer();
@@ -12,6 +13,11 @@ async function fetchAsDataUrl(url: string): Promise<string> {
 }
 
 async function fetchAsBlob(url: string): Promise<Blob> {
+  if (url.startsWith("data:")) {
+    const [header, payload] = url.split(",", 2);
+    const contentType = header?.slice(5).split(";")[0] || "image/jpeg";
+    return new Blob([fromBase64(payload ?? "") as unknown as BlobPart], { type: contentType });
+  }
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Could not read source image (${res.status})`);
   return res.blob();
