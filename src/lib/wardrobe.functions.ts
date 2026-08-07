@@ -131,7 +131,12 @@ export const removeOutfit = createServerFn({ method: "POST" })
 
 export const queueTryOn = createServerFn({ method: "POST" })
   .inputValidator((input) =>
-    z.object({ bodyPhotoId: z.string().uuid(), garmentId: z.string().uuid() }).parse(input),
+    z
+      .object({
+        bodyPhotoId: z.string().uuid(),
+        garmentIds: z.array(z.string().uuid()).min(1).max(8),
+      })
+      .parse(input),
   )
   .handler(async ({ data }) => {
     const { createTryOnJob } = await import("./tryon.server");
@@ -183,6 +188,20 @@ export const tagGarmentPhoto = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { autoTagGarment } = await import("./tagging.server");
     return autoTagGarment(data.imageDataUrl);
+  });
+
+export const tagOutfitPhoto = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ imageDataUrl: z.string().min(1) }).parse(input))
+  .handler(async ({ data }) => {
+    const { autoTagOutfit } = await import("./tagging.server");
+    return autoTagOutfit(data.imageDataUrl);
+  });
+
+export const addGarmentBatch = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ pieces: z.array(garmentSchema).min(1).max(8) }).parse(input))
+  .handler(async ({ data }) => {
+    const { createGarments } = await import("./wardrobe.server");
+    return createGarments(data.pieces);
   });
 
 export const removeTryOn = createServerFn({ method: "POST" })
