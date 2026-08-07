@@ -270,8 +270,12 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           </Button>
         </div>
 
-        {/* Mobile panel */}
-        {menuOpen ? (
+      </header>
+
+      {/* Mobile panel — kept OUTSIDE <header>: the header's backdrop-blur
+          creates a containing block, which would size these fixed layers to
+          the header and blow up page height on phones. */}
+      {menuOpen ? (
           <div className="md:hidden">
             <div
               aria-hidden="true"
@@ -285,7 +289,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
               aria-modal="true"
               aria-label="Site navigation"
               tabIndex={-1}
-              className="fixed right-0 top-0 z-50 flex h-dvh w-[min(20rem,84vw)] flex-col overflow-y-auto border-l border-border bg-background px-5 pb-6 pt-4 shadow-2xl outline-none animate-in slide-in-from-right duration-300 ease-out"
+              className="fixed right-0 top-0 z-50 flex h-dvh max-h-dvh w-[min(20rem,84vw)] max-w-[84vw] flex-col overflow-y-auto overscroll-contain border-l border-border bg-background px-5 pb-6 pt-4 shadow-2xl outline-none animate-in slide-in-from-right duration-300 ease-out"
             >
               <div className="flex items-center justify-between pb-3">
                 <span className="display text-display-xs leading-none">
@@ -359,8 +363,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
               )}
             </nav>
           </div>
-        ) : null}
-      </header>
+      ) : null}
 
       <main ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
         {children}
