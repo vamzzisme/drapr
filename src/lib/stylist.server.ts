@@ -30,6 +30,44 @@ export type StylistAdvice = {
   note: string | null;
 };
 
+export type SavedStylistAdvice = {
+  advice: StylistAdvice;
+  createdAt: string;
+};
+
+/** Returns the most recent styling write-up saved for this closet. */
+export async function loadSavedAdvice(): Promise<SavedStylistAdvice | null> {
+  const [{ requireClosetId }, { getAdmin }] = await Promise.all([
+    import("./closet.server"),
+    import("./db.server"),
+  ]);
+  const closetId = await requireClosetId();
+  const { data } = await getAdmin()
+    .from("stylist_reports")
+    .select("payload, created_at")
+    .eq("closet_id", closetId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (!data) return null;
+  return { advice: data.payload as unknown as StylistAdvice, createdAt: data.created_at };
+}
+
+async function saveAdvice(advice: StylistAdvice): Promise<SavedStylistAdvice> {
+  const [{ requireClosetId }, { getAdmin }] = await Promise.all([
+    import("./closet.server"),
+    import("./db.server"),
+  ]);
+  const closetId = await requireClosetId();
+  const { data } = await getAdmin()
+    .from("stylist_reports")
+    .insert({ closet_id: closetId, payload: advice as unknown as never })
+    .select("created_at")
+    .single();
+  return { advice, createdAt: data?.created_at ?? new Date().toISOString() };
+}
+
 const SYSTEM = `You are a personal stylist writing for one client.
 Reply with a single JSON object and nothing else.
 Shape: {"complexion":{"read":string,"undertone":string|null,"depth":string|null,"contrast":string|null,"flatter":string[],"avoid":string[]}|null,"palette":string[],"outfits":[{"title":string,"pieces":string[],"why":string}],"shopping":[{"item":string,"colour":string|null,"why":string}],"note":string|null}
@@ -42,7 +80,7 @@ Shape: {"complexion":{"read":string,"undertone":string|null,"depth":string|null,
 Keep every line under 160 characters. No markdown.`;
 
 /** Builds outfit and shopping advice from the wardrobe plus the client's profile. */
-export async function getStyleAdvice(): Promise<StylistAdvice> {
+export async function getStyleAdvice(): Promise<SavedStylistAdvice> {
   const [{ loadWardrobe }, { loadAccount }] = await Promise.all([
     import("./wardrobe.server"),
     import("./account.server"),
