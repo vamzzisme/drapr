@@ -143,7 +143,7 @@ Give the JSON object only.`;
   const text = (value: unknown, max = 200) =>
     typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
 
-  return {
+  const advice: StylistAdvice = {
     complexion: (() => {
       const value = parsed.complexion;
       const read = text(value?.read, 600);
@@ -186,4 +186,6 @@ Give the JSON object only.`;
       : [],
     note: text(parsed.note, 300),
   };
+
+  return saveAdvice(advice);
 }
