@@ -63,3 +63,10 @@
 - Wardrobe analytics (cost per wear, neglected pieces)
 - Calendar of worn outfits
 - Feedback triage view inside the app
+
+## Phase 3.2 — Link import & stylist (shipped)
+
+- **Import from link** — paste a product URL in the piece dialog; Drapr reads the
+  page image and title, then auto-tags it into the wardrobe.
+- **Stylist** — a new `/stylist` page that reads your wardrobe plus measurements and
+  returns a palette, pairings from pieces you already own, and a short shopping list.
