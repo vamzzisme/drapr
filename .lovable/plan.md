@@ -57,12 +57,20 @@ Replace the current grainy dot-field with a reusable **Instagram AI Restyle**-st
 - Audit all user-facing copy for AI-heavy phrasing ("AI-generated", "rendered by AI", etc.).
 - Rewrite labels to be simpler and more fashion-focused: "Render the fit", "Styled result", "Generated preview", etc.
 
-## 5. Hero page redesign
+## 5. Settings simplification
+
+- The current engine/model picker uses large cards and takes up too much space. Replace it with a simple, conventional control: a single labelled select listing the available engines.
+- Keep the BYO key inputs (OpenAI, Gemini) below the selector as plain, compact fields.
+- Add a **Background removal** toggle so the user can turn automatic garment cutouts on or off.
+- Tighten overall settings spacing so the page reads as a normal settings form rather than a marketing grid.
+
+## 6. Hero page redesign
 
 - Rethink the current "Arrivals" section or hero layout.
-- Add fashion/model imagery beside the main headline to make the landing feel editorial and fashion-focused rather than generic SaaS.
+- Add aesthetic, grainy, editorial fashion imagery beside the main headline — moody film-grain model shots in the Drapr paper/ink palette rather than glossy stock photography.
+- Generate these images so they are licence-safe and stylistically consistent (rather than pulling directly from Pinterest, which has licensing issues); match the grainy, high-contrast, editorial reference look.
 - Keep the existing typography and headline, but strengthen the visual hierarchy with imagery and less text.
-- Ensure the new hero is responsive and still fast-loading (lazy-load images, optimized assets).
+- Ensure the new hero is responsive and still fast-loading (lazy-load images, optimised assets).
 
 ## 6. Looks page: bento-style outfit blocks
 
