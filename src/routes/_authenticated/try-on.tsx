@@ -182,11 +182,10 @@ function TryOnPage() {
   });
 
   const [photoDraft, setPhotoDraft] = useState<string | null>(null);
-  const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
-  /** One top layer, one bottom layer, any number of accessories. */
-  const [topId, setTopId] = useState<string | null>(null);
-  const [bottomId, setBottomId] = useState<string | null>(null);
-  const [accessoryIds, setAccessoryIds] = useState<string[]>([]);
+  /** One top layer, one bottom layer, any number of accessories — kept between visits. */
+  const [selection, setSelection] = useFittingRoomSelection();
+  const { photoId: selectedPhoto, topId, bottomId, accessoryIds } = selection;
+  const setSelectedPhoto = (photoId: string | null) => setSelection({ photoId });
   const [preview, setPreview] = useState<{ src: string; name: string } | null>(null);
   /** Set when the user has been warned this pair was already rendered. */
   const [confirmedPair, setConfirmedPair] = useState<string | null>(null);
@@ -216,9 +215,11 @@ function TryOnPage() {
   });
 
   function toggleAccessory(id: string) {
-    setAccessoryIds((prev) =>
-      prev.includes(id) ? prev.filter((value) => value !== id) : [...prev, id],
-    );
+    setSelection({
+      accessoryIds: accessoryIds.includes(id)
+        ? accessoryIds.filter((value) => value !== id)
+        : [...accessoryIds, id],
+    });
   }
 
   const invalidateWardrobe = () => queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
