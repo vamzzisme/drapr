@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
+import { OutfitSuggestionCard } from "@/components/atelier/outfit-suggestion-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { accountQuery, wardrobeQuery } from "@/lib/queries";
 import { getStylistAdvice } from "@/lib/wardrobe.functions";
@@ -203,18 +204,13 @@ function StylistPage() {
             <div>
               <h2 className="micro text-muted-foreground">Pairings from your wardrobe</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                {data.outfits.map((outfit) => (
-                  <article key={outfit.title} className="border border-border p-5">
-                    <h3 className="display text-display-xs">{outfit.title}</h3>
-                    <ul className="mt-3 space-y-1">
-                      {outfit.pieces.map((piece) => (
-                        <li key={piece} className="text-sm">
-                          — {piece}
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="mt-3 text-sm text-muted-foreground">{outfit.why}</p>
-                  </article>
+                {data.outfits.map((outfit, index) => (
+                  <OutfitSuggestionCard
+                    key={`${outfit.title}-${index}`}
+                    outfit={outfit}
+                    garments={garments}
+                    bodyShot={heroSrc}
+                  />
                 ))}
               </div>
             </div>
