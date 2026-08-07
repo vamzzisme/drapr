@@ -209,8 +209,27 @@ export function SiteChrome({ children }: { children: ReactNode }) {
 
         {/* Mobile panel */}
         {menuOpen ? (
-          <div className="border-t border-border bg-background md:hidden">
-            <nav className="mx-auto flex w-full max-w-[1600px] flex-col px-4 pb-4 pt-2 sm:px-6">
+          <div className="md:hidden">
+            <button
+              type="button"
+              aria-label="Close menu"
+              onClick={() => setMenuOpen(false)}
+              className="fixed inset-0 z-40 bg-foreground/40 backdrop-blur-[2px] animate-in fade-in duration-200"
+            />
+            <nav className="fixed right-0 top-0 z-50 flex h-dvh w-[min(20rem,84vw)] flex-col overflow-y-auto border-l border-border bg-background px-5 pb-6 pt-4 shadow-2xl animate-in slide-in-from-right duration-300 ease-out">
+              <div className="flex items-center justify-between pb-3">
+                <span className="display text-display-xs leading-none">
+                  DRAPR<span className="text-accent">.</span>
+                </span>
+                <button
+                  type="button"
+                  aria-label="Close menu"
+                  onClick={() => setMenuOpen(false)}
+                  className="border border-border p-2 transition-colors hover:border-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
               {navItems.map((item) => {
                 const active =
                   item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
@@ -228,7 +247,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 );
               })}
               {account?.signedIn ? (
-                <div className="mt-4 border border-border">
+                <div className="mt-auto border border-border">
                   <Link to="/account" className="flex min-w-0 items-center gap-3 p-4">
                     <Avatar className="h-10 w-10 rounded-none border border-border">
                       {account.profile?.avatarUrl ? (
