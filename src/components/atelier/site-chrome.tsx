@@ -274,7 +274,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                   </Button>
                 </div>
               ) : (
-                <Button asChild variant="outline" className="ink-fill micro mt-4 h-auto w-full rounded-none border-foreground py-3 shadow-none">
+                <Button asChild variant="outline" className="ink-fill micro mt-auto h-auto w-full rounded-none border-foreground py-3 shadow-none">
                   <Link to={accountTo}>Sign in</Link>
                 </Button>
               )}
