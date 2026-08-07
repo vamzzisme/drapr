@@ -97,13 +97,7 @@ export function OutfitSuggestionCard({ outfit, garments, bodyShot = null }: Prop
           </DialogHeader>
           <div className="grid gap-px bg-border sm:grid-cols-[1.2fr_1fr]">
             <div className="aspect-[3/4] overflow-hidden bg-secondary">
-              {bodyShot ? (
-                <img src={bodyShot} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <div className="flex h-full items-center justify-center">
-                  <span className="micro text-muted-foreground">No portrait yet</span>
-                </div>
-              )}
+              <SmartImage src={bodyShot} alt="" fallback="No portrait yet" />
             </div>
             <div className="grid auto-rows-fr gap-px bg-border">
               {matched.map((piece, index) => (
