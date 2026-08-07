@@ -19,13 +19,18 @@ import { accountQuery, adminStatusQuery } from "@/lib/queries";
 
 const NAV = [
   { to: "/", label: "Studio" },
-] as const;
-  { to: "/", label: "Studio" },
   { to: "/wardrobe", label: "Wardrobe" },
   { to: "/try-on", label: "Try-On" },
   { to: "/looks", label: "Looks" },
   { to: "/stylist", label: "Stylist" },
   { to: "/settings", label: "Settings" },
+] as const;
+
+const MARQUEE = [
+  "Every piece you own, catalogued",
+  "Drape it on your own photo",
+  "Looks built from your rail",
+  "Tagged the moment you upload",
 ] as const;
 
 export function SiteChrome({ children }: { children: ReactNode }) {
