@@ -26,6 +26,13 @@ const NAV = [
   { to: "/settings", label: "Settings" },
 ] as const;
 
+const MARQUEE = [
+  "Every piece you own, catalogued",
+  "Drape it on your own photo",
+  "Looks built from your rail",
+  "Tagged the moment you upload",
+] as const;
+
 export function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { data: account } = useQuery(accountQuery);
@@ -264,9 +271,9 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           <div className="marquee-track micro text-muted-foreground">
             {Array.from({ length: 2 }).map((_, i) => (
               <span key={i} className="flex shrink-0">
-                {Array.from({ length: 6 }).map((__, j) => (
-                  <span key={j} className="px-4 sm:px-6">
-                    Digital wardrobe · Virtual try-on · Auto-tagged pieces ·
+                {MARQUEE.map((line, j) => (
+                  <span key={`${i}-${j}`} className="px-4 sm:px-6">
+                    {line} <span className="text-accent">·</span>
                   </span>
                 ))}
               </span>

@@ -3,9 +3,8 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 
 import heroModelA from "@/assets/hero-model-a.jpg";
-import heroModelB from "@/assets/hero-model-b.jpg";
 import { Skeleton } from "@/components/ui/skeleton";
-import { pretty, wardrobeQuery } from "@/lib/queries";
+import { accountQuery, pretty, wardrobeQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -28,9 +27,11 @@ export const Route = createFileRoute("/")({
 
 function StudioPage() {
   const { data, isPending } = useQuery(wardrobeQuery);
+  const { data: account } = useQuery(accountQuery);
   const garments = data?.garments ?? [];
   const looks = data?.outfits ?? [];
   const photos = data?.bodyPhotos ?? [];
+  const signedIn = Boolean(account?.signedIn);
 
   const stats = [
     { label: "Pieces catalogued", value: garments.length },
@@ -41,13 +42,9 @@ function StudioPage() {
   return (
     <div>
       <section className="border-b border-border">
-        <div className="mx-auto grid w-full max-w-[1600px] gap-10 px-4 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-16 lg:grid-cols-[1.05fr_0.95fr] lg:items-end lg:gap-14">
+        <div className="mx-auto grid w-full max-w-[1600px] items-center gap-8 px-4 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-10">
           <div>
-            <p className="micro reveal flex items-center gap-2 text-muted-foreground">
-              <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
-              Digital wardrobe / Fitting room
-            </p>
-            <h1 className="display reveal mt-5 pb-[0.08em] text-display-xl sm:mt-6">
+            <h1 className="display reveal pb-[0.08em] text-display-xl">
               Wear it
               <br />
               <span className="italic">before</span> you
@@ -77,32 +74,20 @@ function StudioPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            <figure className="relative overflow-hidden bg-secondary">
-              <img
-                src={heroModelA}
-                alt="Editorial portrait of a model in an oversized draped wool coat"
-                width={768}
-                height={1024}
-                className="h-full w-full object-cover grayscale"
-              />
-              <span aria-hidden className="pointer-events-none absolute inset-0 hero-grain" />
-            </figure>
-            <figure className="relative mt-8 overflow-hidden bg-secondary sm:mt-14">
-              <img
-                src={heroModelB}
-                alt="Editorial photograph of a model in a flowing shirt and tailored trousers"
-                width={768}
-                height={1024}
-                loading="lazy"
-                className="h-full w-full object-cover"
-              />
-              <span aria-hidden className="pointer-events-none absolute inset-0 hero-grain" />
-            </figure>
-          </div>
+          <figure className="relative aspect-[3/4] w-full overflow-hidden bg-secondary">
+            <img
+              src={heroModelA}
+              alt="Editorial portrait of a model in an oversized draped wool coat"
+              width={768}
+              height={1024}
+              className="h-full w-full object-cover grayscale"
+            />
+            <span aria-hidden className="pointer-events-none absolute inset-0 hero-grain" />
+          </figure>
         </div>
       </section>
 
+      {signedIn ? (
       <section className="grid grid-cols-1 border-b border-border sm:grid-cols-3">
         {stats.map((stat) => (
           <div
@@ -114,10 +99,12 @@ function StudioPage() {
           </div>
         ))}
       </section>
+      ) : null}
 
+      {signedIn ? (
       <section className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4 sm:gap-6">
-          <h2 className="display text-display-sm">On the rail</h2>
+          <h2 className="display text-display-sm">Your wardrobe</h2>
           <Link to="/wardrobe" className="micro shrink-0 text-muted-foreground hover:text-foreground">
             All pieces →
           </Link>
@@ -166,6 +153,7 @@ function StudioPage() {
           </div>
         )}
       </section>
+      ) : null}
     </div>
   );
 }
