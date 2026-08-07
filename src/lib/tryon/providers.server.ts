@@ -469,20 +469,18 @@ const openaiProvider: TryOnProvider = {
     const key = input.openaiKey;
     if (!key) throw new Error("No OpenAI key saved");
 
-    const [personBlob, garmentBlob] = await Promise.all([
+    const pieces = pieceList(input);
+    const [personBlob, ...garmentBlobs] = await Promise.all([
       fetchAsBlob(input.personUrl),
-      fetchAsBlob(input.garmentUrl),
+      ...pieces.map((piece) => fetchAsBlob(piece.url)),
     ]);
 
     const form = new FormData();
     form.append("model", "gpt-image-1");
-    form.append("image[]", personBlob, "person.png");
-    form.append("image[]", garmentBlob, "garment.png");
+    form.append("image[]", personBlob!, "person.png");
+    garmentBlobs.forEach((blob, index) => form.append("image[]", blob, `garment-${index + 1}.png`));
     form.append("size", "1024x1536");
-    form.append(
-      "prompt",
-      `Photorealistic virtual try-on. Dress the person in the first image in the garment from the second image (${input.garmentDescription}). Keep the person's face, body proportions, pose, skin tone, hair and background exactly as they are. Match the garment's colour, print, texture and cut faithfully. Studio editorial lighting, full body, no text or watermarks.`,
-    );
+    form.append("prompt", buildTryOnPrompt(input));
 
     const res = await fetch("https://api.openai.com/v1/images/edits", {
       method: "POST",
