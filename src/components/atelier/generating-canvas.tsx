@@ -40,7 +40,7 @@ export function GeneratingCanvas({ label = "Rendering" }: { label?: string }) {
 
       <div className="absolute inset-x-0 bottom-0 p-3">
         <p className="micro flex items-center gap-2 text-foreground">
-          <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
           {label}…
         </p>
       </div>

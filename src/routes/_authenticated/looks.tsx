@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { IconAction } from "@/components/atelier/icon-action";
+import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import { pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import { addOutfit, removeOutfit } from "@/lib/wardrobe.functions";
 
@@ -168,12 +169,14 @@ function LooksPage() {
                   <div className="flex gap-px bg-border">
                     <div className="aspect-[3/4] w-2/3 shrink-0 overflow-hidden bg-secondary">
                       {anchor ? (
-                        <img
-                          src={anchor}
-                          alt=""
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                        />
+                        <ParallaxMedia className="h-full w-full" strength={10}>
+                          <img
+                            src={anchor}
+                            alt=""
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                        </ParallaxMedia>
                       ) : (
                         <div className="flex h-full items-center justify-center">
                           <span className="micro text-muted-foreground">No render yet</span>

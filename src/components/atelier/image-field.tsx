@@ -56,7 +56,7 @@ export function ImageField({
           {busy ? (
             <div className="absolute inset-0 flex items-end bg-background/70 p-3">
               <p className="micro flex items-center gap-2">
-                <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
+                <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
                 {stage}…
               </p>
             </div>

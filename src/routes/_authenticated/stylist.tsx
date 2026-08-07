@@ -36,10 +36,7 @@ function StylistPage() {
     <section className="mx-auto w-full max-w-5xl px-5 py-12 sm:px-8">
       <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="micro flex items-center gap-2 text-muted-foreground">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
-            Personal styling
-          </p>
+          <p className="micro text-muted-foreground">Personal styling</p>
           <h1 className="display text-display-md mt-2">Stylist</h1>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">
             Pairings drawn from your own pieces, plus a short list of what is worth adding next.
