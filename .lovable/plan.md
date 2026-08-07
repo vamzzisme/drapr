@@ -1,80 +1,117 @@
-# Drapr — Phase 4 Plan
+# Drapr — Phase 3.1 Plan
 
-## Shipped (already working)
+## Goal
 
-- Anonymous + Google/Email auth, closet claiming on first sign-in.
-- Garment CRUD, body photos, outfits (Looks), try-on job pipeline.
-- Generative try-on with provider fallback chain (Lovable AI, Gemini BYOK, OpenAI BYOK, mock).
-- Deletable/saveable/downloadable results, grainy generation animation, duplicate-pair guard.
-- Editorial design system, mobile drawer, character-level roll-text hover, admin feedback inbox.
-- Admin usage dashboard.
+A polish pass focused on the fitting-room experience, visual consistency, and small but high-impact UX fixes. The big infrastructure work (R2, outfit-level try-on, AI stylist) is deferred to Phase 4.
 
-## What is left out
+## 1. Sand-dissolve rendering animation
 
-1. Cloudflare R2 storage migration.
-2. Outfit-level try-on (render a full Look, not one garment).
-3. AI stylist suggestions (recommend outfits from wardrobe + measurements + occasion).
+Replace the current grainy dot-field with a reusable **Instagram AI Restyle**-style particle animation that dissolves the source image while a try-on is rendering.
 
-## Phase 4 — Storage scale + multi-garment try-on + AI stylist
+- Create a new `src/components/atelier/restyle-canvas.tsx` component:
+  - 9:16 vertical card container with a drop/upload zone.
+  - Reads source image pixels via an offscreen `<canvas>`.
+  - Splits pixels into 1.5–2 px particle objects that keep their original RGB.
+  - Animates particles with a slow upward float + horizontal drift, fading alpha to 0 over a 3-second cycle that loops while processing.
+  - Keeps a heavily blurred, low-opacity copy of the original image as an ambient background layer.
+  - Ends with a clean fade-out when the result is ready.
+- Adapt the aesthetic for Drapr:
+  - Use the Drapr dark palette (`#121212` charcoal background in dark mode, or the existing paper/ink palette for light mode) instead of the generic neon theme.
+  - Wire it into `src/routes/_authenticated/try-on.tsx` so it appears during the rendering state (single-garment and, later, outfit-level try-on).
+  - Replace the existing `GeneratingCanvas` usage in the fitting room, but keep `GeneratingCanvas` as a fallback for non-image loading states.
+- Add a simulated "Complete" transition for the dev/test state that fades the particle field and reveals a placeholder restyled image (or the real result) with a subtle neon accent filter.
 
-### Step 1 — Cloudflare R2 storage migration
+## 2. Merge save/bookmark actions
 
-The storage abstraction in `src/lib/storage.server.ts` already supports R2 as soon as the credentials are present. This step finishes the migration and adds a public bucket URL.
+- In the fitting-room results, remove the separate bookmark and "Save as look" icon buttons.
+- Replace with a single primary action: **Save**.
+  - If the result is a try-on job, "Save" toggles `is_saved` (saved to fits).
+  - If the result is a single garment, offer a dropdown or secondary action to "Save as look" (creates a one-piece outfit).
+- Update the results grid to show a single, consistent saved state indicator.
 
-- Add `R2_PUBLIC_URL` to the environment + `storage.server.ts` so R2 objects can be served directly without a signed request when the bucket is public.
-- Preserve the existing Supabase Storage fallback: if R2 env vars are missing, the app keeps using the `wardrobe` bucket.
-- Backfill existing stored objects: copy current Supabase Storage keys (`garments/*`, `body/*`, `tryon/*`) into the R2 bucket keyed the same way, then update `image_url` references where needed. No schema changes are required.
-- Add delete-object safety in `removeObject` for R2 (already present in the abstraction but needs public URL handling).
-- Verify on preview that uploads, reads, and deletes still work with both backends.
+## 3. Tooltips on hover
 
-Required secrets from you: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`.
+- Add hover tooltips to all icon-only buttons in:
+  - Wardrobe cards (favourite, edit, delete).
+  - Body-photo actions (make primary, delete).
+  - Fitting-room result actions (save, save as look, download, delete).
+  - Navigation icon buttons (mobile drawer, account menu).
+- Use the existing shadcn tooltip primitive if available, or a lightweight custom tooltip component.
 
-### Step 2 — Outfit-level try-on
+## 4. Design consistency pass
 
-Currently the fitting room renders one garment at a time. This step adds the option to render a saved Look as a whole outfit onto the selected body photo.
+### Green dot / accent marker
+- Audit the hero page, footer, and any headings that use a decorative dot.
+- Make the dot consistently use the Drapr accent color (the existing `--accent` token) so it reads as a brand signature.
 
-- Add a new `tryon_jobs` input shape: `outfit_id` (nullable, mutually exclusive with `garment_id`).
-- Add a server function `queueOutfitTryOn` and reuse `processTryOn` with a new provider path.
-- Add a composite garment prompt builder in `src/lib/tryon/providers.server.ts`: gather all garments in the outfit, build a structured description, and send it to the image model.
-- Update the Fitting Room UI with an "Outfit" selector alongside the single-garment picker.
-- Show the outfit's name and pieces in the result card; support save/download/delete like single-garment results.
-- Duplicate-guard extends to outfit + body photo pairs.
+### Greyed-out buttons
+- Investigate why buttons across all pages appear randomly greyed out.
+  - Likely causes: disabled states on form fields that stay disabled after errors, stale loading states, or incorrect `disabled` logic in mutations.
+  - Fix the root cause and add a consistent disabled style that is visually intentional, not accidental.
 
-### Step 3 — AI stylist suggestions
+### Reduce AI wording
+- Audit all user-facing copy for AI-heavy phrasing ("AI-generated", "rendered by AI", etc.).
+- Rewrite labels to be simpler and more fashion-focused: "Render the fit", "Styled result", "Generated preview", etc.
 
-Add an AI stylist that recommends outfits from the user's current wardrobe based on their body measurements and a chosen occasion.
+## 5. Hero page redesign
 
-- Add a new `/stylist` route in the authenticated group.
-- Server function `suggestOutfits`: read the user's wardrobe, measurements, and chosen occasion; call Gemini Flash (or OpenAI if the user has supplied a key) to return a ranked list of outfits as JSON.
-- Each suggestion links to a generated outfit so the user can save it directly as a Look, or run an outfit-level try-on.
-- UI: occasion selector, generated reasoning text, and a preview grid of suggested garments.
-- Fallback: if the AI call fails, return a simple rule-based suggestion (e.g. favourite pieces + matching category rules).
+- Rethink the current "Arrivals" section or hero layout.
+- Add fashion/model imagery beside the main headline to make the landing feel editorial and fashion-focused rather than generic SaaS.
+- Keep the existing typography and headline, but strengthen the visual hierarchy with imagery and less text.
+- Ensure the new hero is responsive and still fast-loading (lazy-load images, optimized assets).
 
-### Step 4 — Documentation & polish
+## 6. Looks page: bento-style outfit blocks
 
-- Update `ROADMAP.md`, `README.md`, and `TROUBLESHOOTING.md` with the new features and R2 setup steps.
-- Add route head metadata for `/stylist` and any new pages.
-- Mobile responsiveness pass for the new screens.
+- When a user saves an outfit, render it on the Looks page as a **bento-style composition** of garment images arranged around the model/body shot.
+- Each outfit card shows:
+  - The primary body shot or a placeholder silhouette as the central anchor.
+  - The outfit's garments as small blocks draped around the model.
+- Support multiple outfit blocks on the page (grid of bento compositions).
+- Keep the existing list/detail views if needed, but make the bento block the default view.
 
-## Out of scope (considered, not scheduled)
+## 7. Skeleton loaders everywhere
 
-- Public sharing of Looks by link.
-- Wardrobe analytics (cost per wear, neglected pieces).
-- Calendar of worn outfits.
-- In-app feedback triage view.
+- Replace static loading text/spinners with skeleton placeholders on:
+  - Wardrobe grid and filters.
+  - Looks list.
+  - Fitting-room results and body-photo list.
+  - Feedback inbox.
+  - Account and settings forms.
+- Use the same skeleton style (pulsing `--secondary` blocks) everywhere for consistency.
+
+## 8. Background removal for garments (research / optional)
+
+- Investigate adding automatic background removal for uploaded garment photos so they sit cleanly on the bento blocks and canvas renders.
+- Options:
+  - Browser-based `transformers.js` / `background-removal` (free, runs client-side, but large model).
+  - Server-side AI call (Gemini / OpenAI) to return a cutout — costs tokens per image.
+- If the model size or token cost is too high, this becomes a separate Phase 3.2 task. Otherwise, implement it as a post-upload step.
+
+## 9. Documentation & QA
+
+- Update `ROADMAP.md` and `DESIGN.md` with the new hero direction and bento layout.
+- Verify every page at 390px width again after the hero and Looks changes.
+- Run lint, typecheck, and build before finishing.
+
+## Out of scope (Phase 4)
+
+- Cloudflare R2 migration.
+- Outfit-level try-on (rendering an entire look at once).
+- AI stylist suggestions.
 
 ## Acceptance criteria
 
-- R2 credentials active → all uploads/reads/deletes use Cloudflare R2; missing credentials → app continues on Supabase Storage without code changes.
-- A saved Look can be rendered as a full outfit onto a body photo and saved/downloaded.
-- The AI stylist returns at least one outfit suggestion for a non-empty wardrobe and an occasion.
-- Lint, typecheck, and build pass; every new route has unique head metadata.
+- The fitting room shows the sand-dissolve particle animation while a try-on is rendering.
+- Results have one clear save action instead of two.
+- Every icon-only button has a tooltip.
+- The dot accent is consistent across hero, footer, and headings.
+- No buttons remain randomly disabled.
+- Hero page uses fashion imagery next to the headline.
+- Looks page shows bento-style garment blocks around the model.
+- Skeleton loaders appear on every async list/form.
+- Lint, typecheck, and build pass.
 
 ## Blockers — need from you
 
-Cloudflare R2 credentials so Step 1 can be wired and tested:
-- R2_ACCOUNT_ID
-- R2_ACCESS_KEY_ID
-- R2_SECRET_ACCESS_KEY
-- R2_BUCKET_NAME
-- R2_PUBLIC_URL (optional but recommended for direct public URLs; otherwise we keep signed URLs)
+- For background removal: do you want client-side (larger initial download, no ongoing cost) or server-side (smaller app, costs per image)?
+- For the hero images: do you want to upload your own model images, or should I generate placeholder fashion images for the plan?
