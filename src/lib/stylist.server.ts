@@ -12,7 +12,18 @@ export type StylistBuy = {
   why: string;
 };
 
+export type StylistComplexion = {
+  /** Short written read on skin tone, hair and overall colour contrast. */
+  read: string;
+  undertone: string | null;
+  depth: string | null;
+  contrast: string | null;
+  flatter: string[];
+  avoid: string[];
+};
+
 export type StylistAdvice = {
+  complexion: StylistComplexion | null;
   palette: string[];
   outfits: StylistOutfit[];
   shopping: StylistBuy[];
@@ -21,7 +32,8 @@ export type StylistAdvice = {
 
 const SYSTEM = `You are a personal stylist writing for one client.
 Reply with a single JSON object and nothing else.
-Shape: {"palette":string[],"outfits":[{"title":string,"pieces":string[],"why":string}],"shopping":[{"item":string,"colour":string|null,"why":string}],"note":string|null}
+Shape: {"complexion":{"read":string,"undertone":string|null,"depth":string|null,"contrast":string|null,"flatter":string[],"avoid":string[]}|null,"palette":string[],"outfits":[{"title":string,"pieces":string[],"why":string}],"shopping":[{"item":string,"colour":string|null,"why":string}],"note":string|null}
+- complexion: only when a photo of the client is provided. Read their skin tone, undertone (warm/cool/neutral/olive), depth (fair to deep), hair and eye colour, and the contrast between them. "read" is 2-3 warm, specific, respectful sentences written to the client in second person. "flatter" and "avoid" are 3-5 colour names each. Never guess age, weight, ethnicity or health. If no photo is given, return null.
 - palette: 4-6 colour names that flatter the client's colouring and existing wardrobe.
 - outfits: 3-4 combinations built ONLY from the pieces listed. Use the exact piece names.
 - shopping: 3-5 pieces worth buying next, described generically (type, cut, colour). No shop names or links.
@@ -63,15 +75,29 @@ export async function getStyleAdvice(): Promise<StylistAdvice> {
     .join("\n");
 
   const target = await resolveChatTarget();
+  const portrait =
+    wardrobe.bodyPhotos.find((photo) => photo.is_primary)?.imageSrc ??
+    wardrobe.bodyPhotos[0]?.imageSrc ??
+    account.profile?.avatarUrl ??
+    null;
+
+  const prompt = `Client: ${brief || "no measurements on file"}.
+Wardrobe:
+${pieces}
+
+${portrait ? "A photo of the client is attached — read their colouring from it." : "No photo of the client is available, so set complexion to null."}
+Give the JSON object only.`;
+
   const raw = await chatJson(target, [
     { role: "system", content: SYSTEM },
     {
       role: "user",
-      content: `Client: ${brief || "no measurements on file"}.
-Wardrobe:
-${pieces}
-
-Give the JSON object only.`,
+      content: portrait
+        ? [
+            { type: "text", text: prompt },
+            { type: "image_url", image_url: { url: portrait } },
+          ]
+        : prompt,
     },
   ]);
 
@@ -80,6 +106,23 @@ Give the JSON object only.`,
     typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
 
   return {
+    complexion: (() => {
+      const value = parsed.complexion;
+      const read = text(value?.read, 600);
+      if (!value || !read) return null;
+      const list = (input: unknown) =>
+        Array.isArray(input)
+          ? input.map((item) => text(item, 40)).filter((item): item is string => !!item).slice(0, 6)
+          : [];
+      return {
+        read,
+        undertone: text(value.undertone, 40),
+        depth: text(value.depth, 40),
+        contrast: text(value.contrast, 40),
+        flatter: list(value.flatter),
+        avoid: list(value.avoid),
+      };
+    })(),
     palette: Array.isArray(parsed.palette)
       ? parsed.palette.map((item) => text(item, 40)).filter((item): item is string => !!item).slice(0, 8)
       : [],
