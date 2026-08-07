@@ -37,6 +37,106 @@ async function downloadResult(src: string, name: string) {
   URL.revokeObjectURL(href);
 }
 
+type RailGarment = { id: string; name: string; imageSrc: string | null; category: string };
+
+type RailProps = {
+  title: string;
+  hint: string;
+  empty: string;
+  garments: RailGarment[];
+  isSelected: (id: string) => boolean;
+  onPick: (id: string) => void;
+};
+
+function GarmentTile({
+  garment,
+  selected,
+  onPick,
+  className = "",
+}: {
+  garment: RailGarment;
+  selected: boolean;
+  onPick: (id: string) => void;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onPick(garment.id)}
+      aria-pressed={selected}
+      className={`border border-border bg-background p-2 text-left transition-colors hover:bg-secondary ${
+        selected ? "bg-secondary" : ""
+      } ${className}`}
+    >
+      <div
+        className={`aspect-[3/4] overflow-hidden border-2 bg-secondary ${
+          selected ? "border-foreground" : "border-transparent"
+        }`}
+      >
+        <SmartImage src={garment.imageSrc} alt={garment.name} fallback={garment.name} />
+      </div>
+      <p className="copy-sm mt-2 truncate">{garment.name}</p>
+    </button>
+  );
+}
+
+function RailHeader({ title, hint }: { title: string; hint: string }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <h3 className="copy-sm uppercase tracking-[0.18em]">{title}</h3>
+      <p className="micro text-muted-foreground">{hint}</p>
+    </div>
+  );
+}
+
+/** Horizontally scrollable single-select rail for a garment layer. */
+function GarmentRail({ title, hint, empty, garments, isSelected, onPick }: RailProps) {
+  return (
+    <div>
+      <RailHeader title={title} hint={hint} />
+      {garments.length === 0 ? (
+        <p className="copy-sm mt-3 text-muted-foreground">{empty}</p>
+      ) : (
+        <div className="-mx-1 mt-3 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-2">
+          {garments.map((garment) => (
+            <GarmentTile
+              key={garment.id}
+              garment={garment}
+              selected={isSelected(garment.id)}
+              onPick={onPick}
+              className="w-[42vw] shrink-0 snap-start xs:w-40 sm:w-44"
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Multi-select bento grid, used for accessories. */
+function GarmentBento({ title, hint, empty, garments, isSelected, onPick }: RailProps) {
+  return (
+    <div>
+      <RailHeader title={title} hint={hint} />
+      {garments.length === 0 ? (
+        <p className="copy-sm mt-3 text-muted-foreground">{empty}</p>
+      ) : (
+        <div className="mt-3 grid grid-cols-2 gap-2 xs:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
+          {garments.map((garment, index) => (
+            <GarmentTile
+              key={garment.id}
+              garment={garment}
+              selected={isSelected(garment.id)}
+              onPick={onPick}
+              className={index % 7 === 0 ? "sm:col-span-2 sm:row-span-2" : ""}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export const Route = createFileRoute("/_authenticated/try-on")({
   head: () => ({
     meta: [
@@ -78,7 +178,10 @@ function TryOnPage() {
 
   const [photoDraft, setPhotoDraft] = useState<string | null>(null);
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
-  const [selectedGarment, setSelectedGarment] = useState<string | null>(null);
+  /** One top layer, one bottom layer, any number of accessories. */
+  const [topId, setTopId] = useState<string | null>(null);
+  const [bottomId, setBottomId] = useState<string | null>(null);
+  const [accessoryIds, setAccessoryIds] = useState<string[]>([]);
   const [preview, setPreview] = useState<{ src: string; name: string } | null>(null);
   /** Set when the user has been warned this pair was already rendered. */
   const [confirmedPair, setConfirmedPair] = useState<string | null>(null);
@@ -88,13 +191,29 @@ function TryOnPage() {
   const activePhoto = selectedPhoto ?? bodyPhotos.find((p) => p.is_primary)?.id ?? bodyPhotos[0]?.id ?? null;
   const activePhotoSrc = bodyPhotos.find((photo) => photo.id === activePhoto)?.imageSrc ?? null;
 
-  const pairKey = activePhoto && selectedGarment ? `${activePhoto}::${selectedGarment}` : null;
-  const existingRender = (jobs.data ?? []).find(
-    (job) =>
-      job.status === "succeeded" &&
-      job.body_photo_id === activePhoto &&
-      job.garment_id === selectedGarment,
+  const topRail = garments.filter((garment) =>
+    ["tops", "dresses", "outerwear"].includes(garment.category),
   );
+  const bottomRail = garments.filter((garment) => garment.category === "bottoms");
+  const accessoryRail = garments.filter(
+    (garment) =>
+      !["tops", "dresses", "outerwear", "bottoms"].includes(garment.category),
+  );
+
+  const selectedIds = [topId, bottomId, ...accessoryIds].filter((id): id is string => !!id);
+  const selectionKey = selectedIds.slice().sort().join("+");
+  const pairKey = activePhoto && selectionKey ? `${activePhoto}::${selectionKey}` : null;
+  const existingRender = (jobs.data ?? []).find((job) => {
+    if (job.status !== "succeeded" || job.body_photo_id !== activePhoto) return false;
+    const ids = job.garment_ids?.length ? job.garment_ids : job.garment_id ? [job.garment_id] : [];
+    return ids.slice().sort().join("+") === selectionKey;
+  });
+
+  function toggleAccessory(id: string) {
+    setAccessoryIds((prev) =>
+      prev.includes(id) ? prev.filter((value) => value !== id) : [...prev, id],
+    );
+  }
 
   const invalidateWardrobe = () => queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
   const invalidateJobs = () => queryClient.invalidateQueries({ queryKey: ["tryon-jobs"] });
@@ -125,9 +244,9 @@ function TryOnPage() {
   const run = useMutation({
     mutationFn: async () => {
       if (!activePhoto) throw new Error("Add a body photo first");
-      if (!selectedGarment) throw new Error("Pick a garment to try on");
+      if (selectedIds.length === 0) throw new Error("Pick at least one piece to try on");
       const job = await queueTryOn({
-        data: { bodyPhotoId: activePhoto, garmentId: selectedGarment },
+        data: { bodyPhotoId: activePhoto, garmentIds: selectedIds },
       });
       void invalidateJobs();
       return processTryOn({ data: { jobId: job.id } });
@@ -147,7 +266,7 @@ function TryOnPage() {
   function handleRun() {
     if (existingRender && confirmedPair !== pairKey) {
       setConfirmedPair(pairKey);
-      toast.info("You've already tried this piece on with this photo", {
+      toast.info("You've already rendered this combination", {
         description: "Scroll to results to view it, or press Run try-on again to re-render.",
       });
       return;
@@ -175,9 +294,9 @@ function TryOnPage() {
   });
 
   const saveAsLook = useMutation({
-    mutationFn: (vars: { garmentId: string; name: string }) =>
+    mutationFn: (vars: { garmentIds: string[]; name: string }) =>
       addOutfit({
-        data: { name: vars.name, notes: "Saved from the fitting room", garmentIds: [vars.garmentId] },
+        data: { name: vars.name, notes: "Saved from the fitting room", garmentIds: vars.garmentIds },
       }),
     onSuccess: () => {
       void invalidateWardrobe();
@@ -259,7 +378,7 @@ function TryOnPage() {
         </section>
 
         <section>
-          <h2 className="micro border-b border-border pb-3">02 — Pick a garment</h2>
+          <h2 className="micro border-b border-border pb-3">02 — Build the outfit</h2>
 
           {wardrobe.isPending ? (
             <div className="mt-5 grid grid-cols-2 gap-px xs:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
@@ -272,35 +391,43 @@ function TryOnPage() {
               Your wardrobe is empty. Add a piece first.
             </p>
           ) : (
-            <div className="mt-5 grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
-              {garments.map((garment) => (
-                <button
-                  key={garment.id}
-                  onClick={() => setSelectedGarment(garment.id)}
-                  className={`-ml-px -mt-px border border-border bg-background p-2 text-left transition-colors ${
-                    selectedGarment === garment.id ? "bg-secondary" : "hover:bg-secondary"
-                  }`}
-                >
-                  <div
-                    className={`aspect-[3/4] overflow-hidden border-2 bg-secondary ${
-                      selectedGarment === garment.id ? "border-foreground" : "border-transparent"
-                    }`}
-                  >
-                    <SmartImage
-                      src={garment.imageSrc}
-                      alt={garment.name}
-                      fallback={garment.name}
-                    />
-                  </div>
-                  <p className="copy-sm mt-2 truncate">{garment.name}</p>
-                </button>
-              ))}
+            <div className="mt-5 space-y-8">
+              <GarmentRail
+                title="Top layer"
+                hint="One piece — a top, dress or coat"
+                garments={topRail}
+                empty="No tops on the rail yet."
+                isSelected={(id) => topId === id}
+                onPick={(id) => setTopId((prev) => (prev === id ? null : id))}
+              />
+              <GarmentRail
+                title="Bottom layer"
+                hint="One piece"
+                garments={bottomRail}
+                empty="No bottoms on the rail yet."
+                isSelected={(id) => bottomId === id}
+                onPick={(id) => setBottomId((prev) => (prev === id ? null : id))}
+              />
+              <GarmentBento
+                title="Accessories"
+                hint="Pick as many as you like"
+                garments={accessoryRail}
+                empty="No accessories catalogued yet."
+                isSelected={(id) => accessoryIds.includes(id)}
+                onPick={toggleAccessory}
+              />
             </div>
           )}
 
+          {selectedIds.length ? (
+            <p className="micro mt-6 text-muted-foreground">
+              Draping {selectedIds.length} {selectedIds.length === 1 ? "piece" : "pieces"} together
+            </p>
+          ) : null}
+
           <button
             onClick={handleRun}
-            disabled={run.isPending || !activePhoto || !selectedGarment}
+            disabled={run.isPending || !activePhoto || selectedIds.length === 0}
             className="micro mt-8 inline-flex w-full items-center justify-center gap-2 bg-foreground px-8 py-4 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:w-auto"
           >
             <Sparkles className="h-4 w-4" />
@@ -312,7 +439,7 @@ function TryOnPage() {
           </button>
           <p className="micro mt-3 text-muted-foreground">
             {existingRender
-              ? "This pairing already has a result below — re-running costs another render."
+              ? "This combination already has a result below — re-running costs another render."
               : "Free engines share a public queue, so a render can take a minute."}
           </p>
 
@@ -389,9 +516,14 @@ function TryOnPage() {
                     onClick={() => {
                       const next = !job.is_saved;
                       toggleSaved.mutate({ id: job.id, isSaved: next });
-                      if (next && job.garment_id) {
+                      const ids = job.garment_ids?.length
+                        ? job.garment_ids
+                        : job.garment_id
+                          ? [job.garment_id]
+                          : [];
+                      if (next && ids.length) {
                         saveAsLook.mutate({
-                          garmentId: job.garment_id,
+                          garmentIds: ids,
                           name: job.garmentName ?? "Fitting room look",
                         });
                       }

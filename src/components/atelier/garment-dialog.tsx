@@ -14,7 +14,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CATEGORIES, OCCASIONS, SEASONS, pretty } from "@/lib/queries";
-import { addGarment, editGarment, importGarmentLink, tagGarmentPhoto } from "@/lib/wardrobe.functions";
+import {
+  addGarment,
+  addGarmentBatch,
+  editGarment,
+  importGarmentLink,
+  tagGarmentPhoto,
+  tagOutfitPhoto,
+} from "@/lib/wardrobe.functions";
 import type { Garment } from "@/lib/wardrobe.server";
 
 type Draft = {
@@ -54,11 +61,14 @@ export function GarmentDialog({
 }) {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [link, setLink] = useState("");
+  /** Pieces read out of a full-look reference photo, before they are filed. */
+  const [look, setLook] = useState<Array<Draft & { picked: boolean }>>([]);
   const queryClient = useQueryClient();
 
   useEffect(() => {
     if (!open) return;
     setLink("");
+    setLook([]);
     setDraft(
       garment
         ? {
@@ -121,6 +131,57 @@ export function GarmentDialog({
   });
 
   const preview = draft.imageDataUrl ?? garment?.imageSrc ?? null;
+
+  const tagLook = useMutation({
+    mutationFn: async () => {
+      if (!draft.imageDataUrl) throw new Error("Add the reference photo first");
+      return tagOutfitPhoto({ data: { imageDataUrl: draft.imageDataUrl } });
+    },
+    onSuccess: (pieces) => {
+      setLook(
+        pieces.map((tags) => ({
+          name: tags.name,
+          brand: tags.brand ?? "",
+          colour: tags.colour ?? "",
+          category: tags.category,
+          season: tags.season,
+          occasion: tags.occasion,
+          notes: tags.notes ?? "",
+          imageDataUrl: draft.imageDataUrl,
+          picked: true,
+        })),
+      );
+      toast.success(`Read ${pieces.length} pieces — untick anything you don't own`);
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const saveLook = useMutation({
+    mutationFn: async () => {
+      const picked = look.filter((piece) => piece.picked);
+      if (picked.length === 0) throw new Error("Pick at least one piece");
+      return addGarmentBatch({
+        data: {
+          pieces: picked.map(({ picked: _picked, ...piece }) => ({
+            name: piece.name,
+            brand: piece.brand || null,
+            colour: piece.colour || null,
+            category: piece.category,
+            season: piece.season,
+            occasion: piece.occasion,
+            notes: piece.notes || null,
+            imageDataUrl: piece.imageDataUrl,
+          })),
+        },
+      });
+    },
+    onSuccess: (pieces) => {
+      void queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
+      toast.success(`${pieces.length} pieces added to the wardrobe`);
+      onOpenChange(false);
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
 
   const importLink = useMutation({
     mutationFn: async () => importGarmentLink({ data: { url: link.trim() } }),
@@ -185,9 +246,78 @@ export function GarmentDialog({
           >
             {autoTag.isPending ? "Reading the piece…" : "Tag it for me"}
           </button>
+
+          {garment ? null : (
+            <button
+              type="button"
+              disabled={!draft.imageDataUrl || tagLook.isPending}
+              onClick={() => tagLook.mutate()}
+              className="micro -mt-2 w-full border border-border px-4 py-2.5 transition-colors hover:border-foreground disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:border-border"
+            >
+              {tagLook.isPending ? "Reading the look…" : "Whole outfit in this photo"}
+            </button>
+          )}
           </div>
 
           <div className="space-y-4">
+            {look.length ? (
+              <div className="border border-foreground p-4">
+                <p className="micro">Pieces read from this photo</p>
+                <ul className="mt-3 divide-y divide-border">
+                  {look.map((piece, index) => (
+                    <li key={`${piece.name}-${index}`} className="flex items-start gap-3 py-2.5">
+                      <input
+                        type="checkbox"
+                        checked={piece.picked}
+                        onChange={(event) =>
+                          setLook((prev) =>
+                            prev.map((row, i) =>
+                              i === index ? { ...row, picked: event.target.checked } : row,
+                            ),
+                          )
+                        }
+                        className="mt-1 h-4 w-4 shrink-0 accent-[currentColor]"
+                        aria-label={`Keep ${piece.name}`}
+                      />
+                      <Input
+                        value={piece.name}
+                        onChange={(event) =>
+                          setLook((prev) =>
+                            prev.map((row, i) =>
+                              i === index ? { ...row, name: event.target.value } : row,
+                            ),
+                          )
+                        }
+                        className="h-8"
+                      />
+                      <span className="micro mt-2 w-20 shrink-0 text-right capitalize text-muted-foreground">
+                        {pretty(piece.category)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={saveLook.isPending}
+                    onClick={() => saveLook.mutate()}
+                    className="micro bg-foreground px-4 py-2.5 text-background ink-fill ink-fill-invert disabled:opacity-40"
+                  >
+                    {saveLook.isPending
+                      ? "Filing the look…"
+                      : `Add ${look.filter((piece) => piece.picked).length} pieces`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLook([])}
+                    className="micro border border-border px-4 py-2.5 transition-colors hover:border-foreground"
+                  >
+                    Discard
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
             <div className="space-y-1.5">
               <Label className="micro">Name</Label>
               <Input

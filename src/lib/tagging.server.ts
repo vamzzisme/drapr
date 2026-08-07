@@ -14,6 +14,64 @@ export type GarmentTags = {
   notes: string | null;
 };
 
+const OUTFIT_SYSTEM = `You are a fashion archivist cataloguing every separate item worn in one photograph.
+Reply with a single JSON object and nothing else — no prose, no code fences.
+Shape: {"pieces":[{"name":string,"brand":string|null,"colour":string|null,"category":string,"season":string,"occasion":string,"notes":string|null}]}
+List EVERY distinct garment and accessory you can see, not just the top: tops, bottoms, dresses, outerwear, footwear, caps, eyewear, bags, jewellery and watches. Two to six items is typical for a full look.
+If the person wears a one-piece dress or jumpsuit, record it as a dress and do not invent a separate top and bottom.
+- category must be one of: ${CATEGORIES.join(", ")}
+- season must be one of: ${SEASONS.join(", ")}
+- occasion must be one of: ${OCCASIONS.join(", ")}
+- name: 2-5 words each, e.g. "High-waisted straight jeans".
+- colour: one or two plain colour words.
+- notes: one short styling line, under 100 characters, or null.
+Order the list top to bottom: outerwear, tops, dresses, bottoms, footwear, then accessories.`;
+
+function normalise(parsed: Partial<GarmentTags>): GarmentTags {
+  const pick = <T extends readonly string[]>(list: T, value: unknown, fallback: T[number]) =>
+    (typeof value === "string" && (list as readonly string[]).includes(value)
+      ? value
+      : fallback) as T[number];
+  const text = (value: unknown) =>
+    typeof value === "string" && value.trim() ? value.trim() : null;
+
+  return {
+    name: text(parsed.name) ?? "Untitled piece",
+    brand: text(parsed.brand),
+    colour: text(parsed.colour),
+    category: pick(CATEGORIES, parsed.category, "tops"),
+    season: pick(SEASONS, parsed.season, "all_season"),
+    occasion: pick(OCCASIONS, parsed.occasion, "casual"),
+    notes: text(parsed.notes),
+  };
+}
+
+/**
+ * Reads a full-look reference photo and returns every separate piece in it,
+ * so a single upload can become a top, a bottom and a few accessories.
+ */
+export async function autoTagOutfit(imageDataUrl: string): Promise<GarmentTags[]> {
+  if (!imageDataUrl.startsWith("data:image/")) throw new Error("Add a photo first");
+
+  const { chatJson, resolveChatTarget } = await import("./ai-chat.server");
+  const target = await resolveChatTarget();
+  const raw = await chatJson(target, [
+    { role: "system", content: OUTFIT_SYSTEM },
+    {
+      role: "user",
+      content: [
+        { type: "text", text: "Catalogue every piece worn here. Reply with the JSON object only." },
+        { type: "image_url", image_url: { url: imageDataUrl } },
+      ],
+    },
+  ]);
+
+  const parsed = JSON.parse(raw) as { pieces?: Array<Partial<GarmentTags>> };
+  const pieces = Array.isArray(parsed.pieces) ? parsed.pieces.slice(0, 8) : [];
+  if (pieces.length === 0) throw new Error("No pieces could be read from that photo");
+  return pieces.map(normalise);
+}
+
 const SYSTEM = `You are a fashion archivist cataloguing a single garment photograph.
 Reply with a single JSON object and nothing else — no prose, no code fences.
 Shape: {"name":string,"brand":string|null,"colour":string|null,"category":string,"season":string,"occasion":string,"notes":string|null}

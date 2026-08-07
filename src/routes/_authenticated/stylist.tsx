@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 
@@ -6,7 +6,7 @@ import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import { OutfitSuggestionCard } from "@/components/atelier/outfit-suggestion-card";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
-import { accountQuery, wardrobeQuery } from "@/lib/queries";
+import { accountQuery, stylistAdviceQuery, wardrobeQuery } from "@/lib/queries";
 import { getStylistAdvice } from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/_authenticated/stylist")({
@@ -38,14 +38,20 @@ function initialsOf(name: string): string {
 }
 
 function StylistPage() {
+  const queryClient = useQueryClient();
   const account = useQuery(accountQuery);
   const wardrobe = useQuery(wardrobeQuery);
+  const saved = useQuery(stylistAdviceQuery);
   const advice = useMutation({
     mutationFn: () => getStylistAdvice({ data: undefined }),
+    onSuccess: (report) => {
+      queryClient.setQueryData(stylistAdviceQuery.queryKey, report);
+    },
     onError: (error: Error) => toast.error(error.message),
   });
 
-  const data = advice.data;
+  const report = advice.data ?? saved.data ?? null;
+  const data = report?.advice ?? null;
   const profile = account.data?.profile ?? null;
   const name = profile?.displayName?.trim() || account.data?.email?.split("@")[0] || "You";
   const garments = wardrobe.data?.garments ?? [];
@@ -167,11 +173,16 @@ function StylistPage() {
         </div>
       </div>
 
-      <div className="mt-14 border-t border-border pt-8">
+      <div className="mt-14 flex flex-wrap items-baseline justify-between gap-3 border-t border-border pt-8">
         <h2 className="display text-display-sm">Notes for you</h2>
+        {report ? (
+          <p className="micro text-muted-foreground">
+            Saved {new Date(report.createdAt).toLocaleDateString()}
+          </p>
+        ) : null}
       </div>
 
-      {advice.isPending ? (
+      {advice.isPending || (saved.isPending && !data) ? (
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {Array.from({ length: 4 }).map((_, index) => (
             <Skeleton key={index} className="h-40 w-full" />
@@ -179,7 +190,7 @@ function StylistPage() {
         </div>
       ) : null}
 
-      {!advice.isPending && !data ? (
+      {!advice.isPending && !saved.isPending && !data ? (
         <p className="mt-6 max-w-md text-sm text-muted-foreground">
           Nothing written yet. Press the button above and your stylist reads the rail, your colours
           and your measurements before answering.

@@ -1,4 +1,72 @@
-import type { TryOnEngine, TryOnInput, TryOnOutput, TryOnProvider } from "./types";
+import type {
+  FitProfile,
+  TryOnEngine,
+  TryOnInput,
+  TryOnOutput,
+  TryOnPiece,
+  TryOnProvider,
+} from "./types";
+
+/* ------------------------------------------------------------------ */
+/* Shared prompt: multi-piece drape, sized against real measurements.  */
+/* ------------------------------------------------------------------ */
+
+/** Falls back to the single-garment fields when no piece list was given. */
+export function pieceList(input: TryOnInput): TryOnPiece[] {
+  if (input.pieces?.length) return input.pieces;
+  return [
+    {
+      url: input.garmentUrl,
+      description: input.garmentDescription || "clothing item",
+      slot: "top",
+    },
+  ];
+}
+
+const SLOT_WORDS: Record<TryOnPiece["slot"], string> = {
+  top: "upper body (replace the existing top layer)",
+  bottom: "lower body (replace the existing trousers, skirt or shorts)",
+  full: "whole body as a single full-length garment",
+  accessory: "as an accessory, placed where that kind of item is normally worn",
+};
+
+/** Turns saved measurements into fit guidance the image model can act on. */
+function fitBrief(fit?: FitProfile | null): string {
+  if (!fit) return "";
+  const rows = [
+    fit.heightCm ? `height ${fit.heightCm}cm` : null,
+    fit.weightKg ? `weight ${fit.weightKg}kg` : null,
+    fit.chestCm ? `chest/bust ${fit.chestCm}cm` : null,
+    fit.waistCm ? `waist ${fit.waistCm}cm` : null,
+    fit.hipsCm ? `hips ${fit.hipsCm}cm` : null,
+    fit.preferredSize ? `usual clothing size ${fit.preferredSize}` : null,
+    fit.shoeSize ? `shoe size ${fit.shoeSize}` : null,
+  ].filter(Boolean);
+  if (rows.length === 0) return "";
+  return `
+The person's real measurements are: ${rows.join(", ")}.
+Size every garment to those measurements exactly. Hemlines, waistbands, sleeve length, shoulder seams, bust darts and the break of trousers must land where they would on a body of these proportions — never on a generic or slimmed-down figure.
+Do not reshape, slim, lengthen or otherwise alter the person's body to suit the clothes; alter the clothes to suit the body.`;
+}
+
+/** Builds one prompt covering every selected piece plus fit guidance. */
+export function buildTryOnPrompt(input: TryOnInput): string {
+  const pieces = pieceList(input);
+  const manifest = pieces
+    .map(
+      (piece, index) =>
+        `Image ${index + 2}: ${piece.description || "clothing item"} — wear it on the ${SLOT_WORDS[piece.slot]}.`,
+    )
+    .join("\n");
+
+  return `Virtual try-on. Image 1 is a photo of a person. The images after it are separate garments to put on that same person.
+${manifest}
+Generate a single photorealistic image of the SAME person from image 1 now wearing ALL of the pieces above together as one complete outfit.
+Keep the person's face, hair, skin tone, body shape, pose, camera angle, lighting and background exactly as in image 1.
+Every piece must be genuinely worn: drape it with realistic folds, wrinkles, shadows, seams and contact with the body, replacing whatever occupied that layer before.
+Match each piece's exact colour, pattern, print, texture, collar, buttons, hardware and cut.${fitBrief(input.fit)}
+Do NOT paste, overlay or collage the flat garment images on top of the photo. No text, labels, borders or watermarks. Output only the final image.`;
+}
 
 const MAX_FETCH_BYTES = 12 * 1024 * 1024;
 
@@ -127,17 +195,13 @@ const lovableProvider: TryOnProvider = {
     const key = process.env["LOVABLE_API_KEY"];
     if (!key) throw new Error("Lovable AI is not configured");
 
-    const [person, garment] = await Promise.all([
+    const pieces = pieceList(input);
+    const [person, ...garments] = await Promise.all([
       fetchAsDataUrl(input.personUrl),
-      fetchAsDataUrl(input.garmentUrl),
+      ...pieces.map((piece) => fetchAsDataUrl(piece.url)),
     ]);
 
-    const prompt = `Virtual try-on. The FIRST image is a photo of a person. The SECOND image is a garment (${input.garmentDescription || "clothing item"}).
-Generate a single photorealistic image of the SAME person from the first image now wearing that garment.
-Keep the person's face, hair, skin tone, body proportions, pose, camera angle, lighting and background exactly as in the first photo.
-The garment must be worn on the body: drape it naturally with realistic folds, wrinkles, shadows and fit around the shoulders, chest, sleeves and torso, replacing whatever they were wearing on that layer.
-Match the garment's exact colour, pattern, print, texture, collar, buttons and cut.
-Do NOT paste, overlay or collage the flat garment image on top of the photo. No text, labels, borders or watermarks. Output only the final image.`;
+    const prompt = buildTryOnPrompt(input);
 
     const res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
       method: "POST",
@@ -151,8 +215,11 @@ Do NOT paste, overlay or collage the flat garment image on top of the photo. No 
             role: "user",
             content: [
               { type: "text", text: prompt },
-              { type: "image_url", image_url: { url: person } },
-              { type: "image_url", image_url: { url: garment } },
+              { type: "image_url", image_url: { url: person! } },
+              ...garments.map((url) => ({
+                type: "image_url" as const,
+                image_url: { url },
+              })),
             ],
           },
         ],
@@ -317,15 +384,6 @@ const GEMINI_IMAGE_MODELS = [
   "gemini-2.0-flash-preview-image-generation",
 ];
 
-function tryOnPrompt(description: string): string {
-  return `Virtual try-on. The FIRST image is a photo of a person. The SECOND image is a garment (${description || "clothing item"}).
-Generate a single photorealistic image of the SAME person from the first image now wearing that garment.
-Keep the person's face, hair, skin tone, body proportions, pose, camera angle, lighting and background exactly as in the first photo.
-The garment must be worn on the body: drape it naturally with realistic folds, wrinkles, shadows and fit around the shoulders, chest, sleeves and torso, replacing whatever they were wearing on that layer.
-Match the garment's exact colour, pattern, print, texture, collar, buttons and cut.
-Do NOT paste, overlay or collage the flat garment image on top of the photo. No text, labels, borders or watermarks. Output only the final image.`;
-}
-
 function splitDataUrl(dataUrl: string): { mimeType: string; data: string } {
   const [header, payload] = dataUrl.split(",", 2);
   return {
@@ -342,9 +400,10 @@ const geminiProvider: TryOnProvider = {
     const key = input.geminiKey;
     if (!key) throw new Error("No Gemini key saved");
 
-    const [person, garment] = await Promise.all([
+    const pieces = pieceList(input);
+    const [person, ...garments] = await Promise.all([
       fetchAsDataUrl(input.personUrl),
-      fetchAsDataUrl(input.garmentUrl),
+      ...pieces.map((piece) => fetchAsDataUrl(piece.url)),
     ]);
 
     const body = JSON.stringify({
@@ -352,9 +411,9 @@ const geminiProvider: TryOnProvider = {
         {
           role: "user",
           parts: [
-            { text: tryOnPrompt(input.garmentDescription) },
-            { inlineData: splitDataUrl(person) },
-            { inlineData: splitDataUrl(garment) },
+            { text: buildTryOnPrompt(input) },
+            { inlineData: splitDataUrl(person!) },
+            ...garments.map((url) => ({ inlineData: splitDataUrl(url) })),
           ],
         },
       ],
@@ -410,20 +469,18 @@ const openaiProvider: TryOnProvider = {
     const key = input.openaiKey;
     if (!key) throw new Error("No OpenAI key saved");
 
-    const [personBlob, garmentBlob] = await Promise.all([
+    const pieces = pieceList(input);
+    const [personBlob, ...garmentBlobs] = await Promise.all([
       fetchAsBlob(input.personUrl),
-      fetchAsBlob(input.garmentUrl),
+      ...pieces.map((piece) => fetchAsBlob(piece.url)),
     ]);
 
     const form = new FormData();
     form.append("model", "gpt-image-1");
-    form.append("image[]", personBlob, "person.png");
-    form.append("image[]", garmentBlob, "garment.png");
+    form.append("image[]", personBlob!, "person.png");
+    garmentBlobs.forEach((blob, index) => form.append("image[]", blob, `garment-${index + 1}.png`));
     form.append("size", "1024x1536");
-    form.append(
-      "prompt",
-      `Photorealistic virtual try-on. Dress the person in the first image in the garment from the second image (${input.garmentDescription}). Keep the person's face, body proportions, pose, skin tone, hair and background exactly as they are. Match the garment's colour, print, texture and cut faithfully. Studio editorial lighting, full body, no text or watermarks.`,
-    );
+    form.append("prompt", buildTryOnPrompt(input));
 
     const res = await fetch("https://api.openai.com/v1/images/edits", {
       method: "POST",
