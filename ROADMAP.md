@@ -70,3 +70,14 @@
   page image and title, then auto-tags it into the wardrobe.
 - **Stylist** — a new `/stylist` page that reads your wardrobe plus measurements and
   returns a palette, pairings from pieces you already own, and a short shopping list.
+
+## Phase 3.3 — Continuity & accessibility (shipped)
+
+- Fitting room selections are stored on the closet (`fitting_room_state`), so the staged
+  body shot, top, bottom and accessories follow the account across devices; localStorage
+  stays as the instant-paint cache.
+- Mobile drawer is a proper modal dialog: focus trap, Esc to close, labelled controls,
+  `aria-current` on the active link, and focus handed to the page content after a link tap
+  or back to the Menu button when dismissed in place.
+- Boot curtain progress is gated on real work — router resolution, in-flight queries and
+  images that mount after first paint — with timeout ceilings so it can never stall.
