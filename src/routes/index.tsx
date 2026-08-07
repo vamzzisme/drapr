@@ -3,9 +3,64 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 
 import heroModelA from "@/assets/hero-model-a.jpg";
+import { InstantTryOn } from "@/components/atelier/instant-tryon";
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { accountQuery, pretty, wardrobeQuery } from "@/lib/queries";
+
+const INSTALL_STEPS = [
+  {
+    platform: "iPhone / iPad",
+    steps: [
+      "Open drapr in Safari.",
+      "Tap the Share button in the bottom bar.",
+      "Scroll down and tap “Add to Home Screen”.",
+      "Tap Add — Drapr now opens full screen, like an app.",
+    ],
+  },
+  {
+    platform: "Android",
+    steps: [
+      "Open drapr in Chrome.",
+      "Tap the ⋮ menu, top right.",
+      "Tap “Install app” or “Add to Home screen”.",
+      "Confirm — the D. icon lands on your home screen.",
+    ],
+  },
+];
+
+const FAQS = [
+  {
+    q: "What exactly does the free render do?",
+    a: "You give it a photo of yourself and a photo of a garment. The model redraws your photo with that piece actually draped on your body — fabric fall, shadows and fit included. It is not a sticker pasted on top.",
+  },
+  {
+    q: "Do I need an account?",
+    a: "Not for the first render. Sign in when you want to keep results, catalogue what you own, compose looks and get styling reads on your colouring.",
+  },
+  {
+    q: "What photo works best?",
+    a: "Stand front on, full body, plain background, even light, arms slightly away from your sides. For the garment, a flat lay or clean product shot beats a crowded photo.",
+  },
+  {
+    q: "Where do my photos go?",
+    a: "They are sent to the render engine and returned to your screen. The free demo keeps nothing on your device beyond the current page, and signed-in wardrobes are locked to your account only.",
+  },
+  {
+    q: "Does it cost anything?",
+    a: "No. Drapr runs on free tiers. If you push heavy volume you can plug in your own AI key from Settings.",
+  },
+  {
+    q: "Can I use it on my phone?",
+    a: "Yes — and you can install it to your home screen so it opens full screen without the browser bars. Steps are just above.",
+  },
+];
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -160,6 +215,67 @@ function StudioPage() {
           </div>
         )}
       </section>
+      ) : null}
+
+      {!signedIn ? (
+        <>
+          <section
+            id="instant-try-on"
+            className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16"
+          >
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
+              <h2 className="display text-display-sm">One free render. No account.</h2>
+              <p className="micro text-muted-foreground">Two photos in, one fit out</p>
+            </div>
+            <div className="mt-8">
+              <InstantTryOn />
+            </div>
+          </section>
+
+          <section className="border-y border-border bg-secondary">
+            <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
+              <h2 className="display text-display-sm">Keep it in your pocket</h2>
+              <p className="copy mt-3 max-w-xl text-muted-foreground">
+                Drapr installs straight to your home screen — no store, no download queue.
+              </p>
+              <div className="mt-8 grid gap-px bg-border sm:grid-cols-2">
+                {INSTALL_STEPS.map((guide) => (
+                  <div key={guide.platform} className="bg-background p-6 sm:p-8">
+                    <p className="micro text-muted-foreground">{guide.platform}</p>
+                    <ol className="mt-4 space-y-3">
+                      {guide.steps.map((step, index) => (
+                        <li key={step} className="copy flex gap-4">
+                          <span className="micro shrink-0 text-muted-foreground">
+                            {String(index + 1).padStart(2, "0")}
+                          </span>
+                          <span>{step}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
+            <h2 className="display text-display-sm border-b border-border pb-4">
+              Questions, answered
+            </h2>
+            <Accordion type="single" collapsible className="mt-2">
+              {FAQS.map((faq) => (
+                <AccordionItem key={faq.q} value={faq.q} className="border-border">
+                  <AccordionTrigger className="copy-lg text-left hover:no-underline">
+                    {faq.q}
+                  </AccordionTrigger>
+                  <AccordionContent className="copy max-w-3xl text-muted-foreground">
+                    {faq.a}
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </section>
+        </>
       ) : null}
     </div>
   );

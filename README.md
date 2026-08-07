@@ -20,6 +20,18 @@ photorealistically, not pasted on top.
 | **Account** (`/account`) | Display name, portrait and measurements (height, weight, chest, waist, hips, shoe size, preferred size). |
 | **Feedback** | A feedback button in the footer for bugs, feature ideas and design notes. |
 
+## Install it on your phone
+
+Drapr is a progressive web app. On iPhone open it in Safari, tap Share, then
+"Add to Home Screen". On Android open it in Chrome, tap the menu, then
+"Install app". It launches full screen with its own icon — no store required.
+
+## One free render, no account
+
+The landing page carries an instant try-on: drop in a body shot and a garment
+photo and the render engine drapes it. One render per browser, then sign in to
+keep going. The landing page also carries install directions and an FAQ.
+
 ## Sign-in is optional
 
 Without an account your closet lives in a secure cookie on this device and everything
