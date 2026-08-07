@@ -143,6 +143,10 @@ Shown while a try-on job is `queued` or `running`, and under the run button:
 
 ### Other
 - `marquee-track` — the footer ticker.
+- `hero-grain` — static `feTurbulence` wash multiplied over hero photography.
+- `RestyleCanvas` — canvas particle "sand dissolve": each pixel of the source image is
+  scattered on a noise vector and settles back as the render completes. Falls back to a
+  static frame under `prefers-reduced-motion`.
 - `animate-fade-in`, `hover-scale` for entrances and card lift.
 - Every animation respects `prefers-reduced-motion: reduce`.
 
@@ -159,7 +163,11 @@ Shown while a try-on job is `queued` or `running`, and under the run button:
 - **Segmented pickers** (feedback kind, filters) are adjoining `-ml-px` bordered cells;
   the selected cell inverts to `bg-foreground text-background`.
 - **Dialogs** are shadcn primitives with a `.display text-4xl` title.
-- **Toasts** are sonner, mounted once in `__root.tsx`.
+- **Toasts** are sonner, mounted once in `__root.tsx`, anchored **top-center** with a
+  charcoal (`bg-foreground`) body, square corners, no shadow and an accent-coloured icon.
+- **Icon actions** use `IconAction`, which pairs the icon with a required tooltip label so
+  no icon-only control ships unexplained.
+- **Skeletons** stand in for every async region — square corners, never spinners.
 - **Empty states** are a single muted sentence — no illustrations, no cards.
 
 ---
