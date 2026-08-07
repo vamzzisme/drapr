@@ -154,6 +154,32 @@ export async function createGarment(input: GarmentInput) {
   return toGarment(data);
 }
 
+/**
+ * Files several pieces read from one reference photo. The photo is stored
+ * once and shared, so a full look costs a single upload.
+ */
+export async function createGarments(pieces: GarmentInput[]) {
+  const closetId = await requireClosetId();
+  const shared = pieces.find((piece) => piece.imageDataUrl)?.imageDataUrl ?? null;
+  const sharedKey = shared ? await storeImage("garments", shared) : null;
+
+  const rows = pieces.map((piece) => ({
+    closet_id: closetId,
+    name: piece.name.trim(),
+    brand: piece.brand?.trim() || null,
+    category: piece.category,
+    colour: piece.colour?.trim() || null,
+    season: piece.season,
+    occasion: piece.occasion,
+    notes: piece.notes?.trim() || null,
+    image_key: sharedKey,
+  }));
+
+  const { data, error } = await getAdmin().from("garments").insert(rows).select("*");
+  if (error || !data) fail(error?.message, "Could not save those pieces");
+  return Promise.all(data.map(toGarment));
+}
+
 export async function updateGarment(input: GarmentInput & { id: string }) {
   const closetId = await requireClosetId();
   const admin = getAdmin();
