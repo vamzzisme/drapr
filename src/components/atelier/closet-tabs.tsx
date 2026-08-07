@@ -12,7 +12,10 @@ export function ClosetTabs() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
 
   return (
-    <div className="sticky top-[57px] z-30 -mx-4 -mt-6 mb-8 border-b border-border bg-background/90 backdrop-blur sm:-mx-8 sm:-mt-8 sm:mb-10 md:top-[73px]">
+    <div
+      data-testid="closet-tabs"
+      className="sticky top-[57px] z-30 -mx-4 -mt-6 mb-8 border-b border-border bg-background/90 backdrop-blur sm:-mx-8 sm:-mt-8 sm:mb-10 md:top-[73px]"
+    >
       <div className="mx-auto flex w-full max-w-[1600px] gap-1 overflow-x-auto px-4 py-3 sm:px-8">
         {TABS.map((tab) => {
           const active = pathname.startsWith(tab.to);
