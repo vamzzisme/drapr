@@ -72,7 +72,7 @@ Replace the current grainy dot-field with a reusable **Instagram AI Restyle**-st
 - Keep the existing typography and headline, but strengthen the visual hierarchy with imagery and less text.
 - Ensure the new hero is responsive and still fast-loading (lazy-load images, optimised assets).
 
-## 6. Looks page: bento-style outfit blocks
+## 7. Looks page: bento-style outfit blocks
 
 - When a user saves an outfit, render it on the Looks page as a **bento-style composition** of garment images arranged around the model/body shot.
 - Each outfit card shows:
@@ -81,7 +81,7 @@ Replace the current grainy dot-field with a reusable **Instagram AI Restyle**-st
 - Support multiple outfit blocks on the page (grid of bento compositions).
 - Keep the existing list/detail views if needed, but make the bento block the default view.
 
-## 7. Skeleton loaders everywhere
+## 8. Skeleton loaders everywhere
 
 - Replace static loading text/spinners with skeleton placeholders on:
   - Wardrobe grid and filters.
@@ -91,15 +91,15 @@ Replace the current grainy dot-field with a reusable **Instagram AI Restyle**-st
   - Account and settings forms.
 - Use the same skeleton style (pulsing `--secondary` blocks) everywhere for consistency.
 
-## 8. Background removal for garments (research / optional)
+## 9. Background removal for garments (client-side)
 
-- Investigate adding automatic background removal for uploaded garment photos so they sit cleanly on the bento blocks and canvas renders.
-- Options:
-  - Browser-based `transformers.js` / `background-removal` (free, runs client-side, but large model).
-  - Server-side AI call (Gemini / OpenAI) to return a cutout — costs tokens per image.
-- If the model size or token cost is too high, this becomes a separate Phase 3.2 task. Otherwise, implement it as a post-upload step.
+- Add automatic background removal for uploaded garment photos so they sit cleanly on the bento blocks and canvas renders.
+- Runs **entirely in the browser** via `@huggingface/transformers` (segmentation model), so there is no per-image token cost and no image leaves the device for this step.
+- The model is lazy-loaded only when the user uploads a garment with the feature enabled, so it never affects initial page load.
+- Controlled by the Settings toggle from section 5; defaults to on, with a clear note that the first cutout downloads the model once.
+- Shows progress during processing and falls back to the original image if segmentation fails.
 
-## 9. Documentation & QA
+## 10. Documentation & QA
 
 - Update `ROADMAP.md` and `DESIGN.md` with the new hero direction and bento layout.
 - Verify every page at 390px width again after the hero and Looks changes.
