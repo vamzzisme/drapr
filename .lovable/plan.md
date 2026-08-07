@@ -44,8 +44,12 @@ Replace the current grainy dot-field with a reusable **Instagram AI Restyle**-st
 - Audit the hero page, footer, and any headings that use a decorative dot.
 - Make the dot consistently use the Drapr accent color (the existing `--accent` token) so it reads as a brand signature.
 
+### Toast / notification position
+- Move toast/breadcrumb notifications from the default bottom-center position to **top-center** of the viewport.
+- Restyle the toast container to match the editorial fashion direction: sharp corners, dark charcoal (or paper, depending on the theme) background, thin monospaced labels, and minimal motion.
+- Ensure the toast does not overlap the navbar or hero headline on the home page.
+
 ### Greyed-out buttons
-- Investigate why buttons across all pages appear randomly greyed out.
   - Likely causes: disabled states on form fields that stay disabled after errors, stale loading states, or incorrect `disabled` logic in mutations.
   - Fix the root cause and add a consistent disabled style that is visually intentional, not accidental.
 
