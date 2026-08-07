@@ -384,15 +384,6 @@ const GEMINI_IMAGE_MODELS = [
   "gemini-2.0-flash-preview-image-generation",
 ];
 
-function tryOnPrompt(description: string): string {
-  return `Virtual try-on. The FIRST image is a photo of a person. The SECOND image is a garment (${description || "clothing item"}).
-Generate a single photorealistic image of the SAME person from the first image now wearing that garment.
-Keep the person's face, hair, skin tone, body proportions, pose, camera angle, lighting and background exactly as in the first photo.
-The garment must be worn on the body: drape it naturally with realistic folds, wrinkles, shadows and fit around the shoulders, chest, sleeves and torso, replacing whatever they were wearing on that layer.
-Match the garment's exact colour, pattern, print, texture, collar, buttons and cut.
-Do NOT paste, overlay or collage the flat garment image on top of the photo. No text, labels, borders or watermarks. Output only the final image.`;
-}
-
 function splitDataUrl(dataUrl: string): { mimeType: string; data: string } {
   const [header, payload] = dataUrl.split(",", 2);
   return {
@@ -409,9 +400,10 @@ const geminiProvider: TryOnProvider = {
     const key = input.geminiKey;
     if (!key) throw new Error("No Gemini key saved");
 
-    const [person, garment] = await Promise.all([
+    const pieces = pieceList(input);
+    const [person, ...garments] = await Promise.all([
       fetchAsDataUrl(input.personUrl),
-      fetchAsDataUrl(input.garmentUrl),
+      ...pieces.map((piece) => fetchAsDataUrl(piece.url)),
     ]);
 
     const body = JSON.stringify({
@@ -419,9 +411,9 @@ const geminiProvider: TryOnProvider = {
         {
           role: "user",
           parts: [
-            { text: tryOnPrompt(input.garmentDescription) },
-            { inlineData: splitDataUrl(person) },
-            { inlineData: splitDataUrl(garment) },
+            { text: buildTryOnPrompt(input) },
+            { inlineData: splitDataUrl(person!) },
+            ...garments.map((url) => ({ inlineData: splitDataUrl(url) })),
           ],
         },
       ],
