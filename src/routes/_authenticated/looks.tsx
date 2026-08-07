@@ -168,12 +168,14 @@ function LooksPage() {
                   <div className="flex gap-px bg-border">
                     <div className="aspect-[3/4] w-2/3 shrink-0 overflow-hidden bg-secondary">
                       {anchor ? (
-                        <img
-                          src={anchor}
-                          alt=""
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                        />
+                        <ParallaxMedia className="h-full w-full" strength={10}>
+                          <img
+                            src={anchor}
+                            alt=""
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                        </ParallaxMedia>
                       ) : (
                         <div className="flex h-full items-center justify-center">
                           <span className="micro text-muted-foreground">No render yet</span>
