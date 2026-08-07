@@ -44,9 +44,14 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   const drawerRef = useRef<HTMLElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
-  // Close the mobile menu whenever the route changes.
+  // Close the mobile menu whenever the route changes. The cleanup in the
+  // drawer effect below hands focus back to the trigger, so a link tap never
+  // strands keyboard or screen-reader focus on a removed element.
   useEffect(() => {
-    setMenuOpen(false);
+    setMenuOpen((open) => {
+      if (open) navigatedAwayRef.current = true;
+      return false;
+    });
   }, [pathname]);
 
   useEffect(() => {
