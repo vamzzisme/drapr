@@ -387,19 +387,9 @@ button:hover > .arrow-nudge-x {
   pointer-events: none;
 }
 
-/* Image containers: pointer parallax + scroll drift. */
-.parallax-media img,
-.parallax-media > [data-parallax-layer] {
-  will-change: transform;
-  transition: transform 120ms linear;
-  transform: scale(var(--pl-scale, 1.06))
-    translate3d(var(--pl-x, 0px), calc(var(--pl-y, 0px) + var(--pl-scroll, 0px)), 0);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .arrow-nudge,
-  .arrow-nudge-x,
-  .parallax-media img {
+  .arrow-nudge-x {
     transition: none;
     transform: none;
   }
