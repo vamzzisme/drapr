@@ -57,14 +57,22 @@ Replace the current grainy dot-field with a reusable **Instagram AI Restyle**-st
 - Audit all user-facing copy for AI-heavy phrasing ("AI-generated", "rendered by AI", etc.).
 - Rewrite labels to be simpler and more fashion-focused: "Render the fit", "Styled result", "Generated preview", etc.
 
-## 5. Hero page redesign
+## 5. Settings simplification
+
+- The current engine/model picker uses large cards and takes up too much space. Replace it with a simple, conventional control: a single labelled select listing the available engines.
+- Keep the BYO key inputs (OpenAI, Gemini) below the selector as plain, compact fields.
+- Add a **Background removal** toggle so the user can turn automatic garment cutouts on or off.
+- Tighten overall settings spacing so the page reads as a normal settings form rather than a marketing grid.
+
+## 6. Hero page redesign
 
 - Rethink the current "Arrivals" section or hero layout.
-- Add fashion/model imagery beside the main headline to make the landing feel editorial and fashion-focused rather than generic SaaS.
+- Add aesthetic, grainy, editorial fashion imagery beside the main headline — moody film-grain model shots in the Drapr paper/ink palette rather than glossy stock photography.
+- Generate these images so they are licence-safe and stylistically consistent (rather than pulling directly from Pinterest, which has licensing issues); match the grainy, high-contrast, editorial reference look.
 - Keep the existing typography and headline, but strengthen the visual hierarchy with imagery and less text.
-- Ensure the new hero is responsive and still fast-loading (lazy-load images, optimized assets).
+- Ensure the new hero is responsive and still fast-loading (lazy-load images, optimised assets).
 
-## 6. Looks page: bento-style outfit blocks
+## 7. Looks page: bento-style outfit blocks
 
 - When a user saves an outfit, render it on the Looks page as a **bento-style composition** of garment images arranged around the model/body shot.
 - Each outfit card shows:
@@ -73,7 +81,7 @@ Replace the current grainy dot-field with a reusable **Instagram AI Restyle**-st
 - Support multiple outfit blocks on the page (grid of bento compositions).
 - Keep the existing list/detail views if needed, but make the bento block the default view.
 
-## 7. Skeleton loaders everywhere
+## 8. Skeleton loaders everywhere
 
 - Replace static loading text/spinners with skeleton placeholders on:
   - Wardrobe grid and filters.
@@ -83,15 +91,15 @@ Replace the current grainy dot-field with a reusable **Instagram AI Restyle**-st
   - Account and settings forms.
 - Use the same skeleton style (pulsing `--secondary` blocks) everywhere for consistency.
 
-## 8. Background removal for garments (research / optional)
+## 9. Background removal for garments (client-side)
 
-- Investigate adding automatic background removal for uploaded garment photos so they sit cleanly on the bento blocks and canvas renders.
-- Options:
-  - Browser-based `transformers.js` / `background-removal` (free, runs client-side, but large model).
-  - Server-side AI call (Gemini / OpenAI) to return a cutout — costs tokens per image.
-- If the model size or token cost is too high, this becomes a separate Phase 3.2 task. Otherwise, implement it as a post-upload step.
+- Add automatic background removal for uploaded garment photos so they sit cleanly on the bento blocks and canvas renders.
+- Runs **entirely in the browser** via `@huggingface/transformers` (segmentation model), so there is no per-image token cost and no image leaves the device for this step.
+- The model is lazy-loaded only when the user uploads a garment with the feature enabled, so it never affects initial page load.
+- Controlled by the Settings toggle from section 5; defaults to on, with a clear note that the first cutout downloads the model once.
+- Shows progress during processing and falls back to the original image if segmentation fails.
 
-## 9. Documentation & QA
+## 10. Documentation & QA
 
 - Update `ROADMAP.md` and `DESIGN.md` with the new hero direction and bento layout.
 - Verify every page at 390px width again after the hero and Looks changes.
@@ -110,12 +118,14 @@ Replace the current grainy dot-field with a reusable **Instagram AI Restyle**-st
 - Every icon-only button has a tooltip.
 - The dot accent is consistent across hero, footer, and headings.
 - No buttons remain randomly disabled.
-- Hero page uses fashion imagery next to the headline.
+- Settings uses a simple engine selector plus a background-removal toggle.
+- Hero page uses grainy editorial fashion imagery next to the headline.
+- Uploaded garments get client-side background removal when the toggle is on.
+- Toasts appear top-center in the Drapr style.
 - Looks page shows bento-style garment blocks around the model.
 - Skeleton loaders appear on every async list/form.
 - Lint, typecheck, and build pass.
 
-## Blockers — need from you
+## Notes
 
-- For background removal: do you want client-side (larger initial download, no ongoing cost) or server-side (smaller app, costs per image)?
-- For the hero images: do you want to upload your own model images, or should I generate placeholder fashion images for the plan?
+- Hero imagery will be generated in a grainy editorial style to stay licence-safe; if you'd rather supply your own model shots, upload them and I'll swap them in.
