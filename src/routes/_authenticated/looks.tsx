@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { IconAction } from "@/components/atelier/icon-action";
-import { pretty, wardrobeQuery } from "@/lib/queries";
+import { pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import { addOutfit, removeOutfit } from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/_authenticated/looks")({
@@ -32,6 +32,7 @@ export const Route = createFileRoute("/_authenticated/looks")({
 
 function LooksPage() {
   const { data, isPending } = useQuery(wardrobeQuery);
+  const { data: jobs } = useQuery(tryOnJobsQuery);
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
@@ -151,41 +152,59 @@ function LooksPage() {
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
             {outfits.map((outfit) => {
-              const pieces = outfit.pieces.slice(0, 4);
+              const pieces = outfit.pieces;
+              // Prefer a rendered try-on of one of this look's pieces as the anchor image.
+              const rendered =
+                jobs?.find(
+                  (job) =>
+                    job.status === "succeeded" &&
+                    job.resultSrc &&
+                    pieces.some((piece) => piece.id === job.garment_id),
+                )?.resultSrc ?? null;
+              const anchor = rendered ?? bodyShot;
               return (
                 <article key={outfit.id} className="border border-border bg-background">
-                  {/* Bento: the body shot anchors the centre, garments drape around it. */}
-                  <div className="grid grid-cols-3 grid-rows-2 gap-px bg-border">
-                    <div className="col-span-2 row-span-2 aspect-[3/4] overflow-hidden bg-secondary">
-                      {bodyShot ? (
+                  {/* Bento: the rendered fit anchors the centre, garments drape alongside. */}
+                  <div className="flex gap-px bg-border">
+                    <div className="aspect-[3/4] w-2/3 shrink-0 overflow-hidden bg-secondary">
+                      {anchor ? (
                         <img
-                          src={bodyShot}
+                          src={anchor}
                           alt=""
                           loading="lazy"
                           className="h-full w-full object-cover"
                         />
                       ) : (
                         <div className="flex h-full items-center justify-center">
-                          <span className="micro text-muted-foreground">No body shot</span>
+                          <span className="micro text-muted-foreground">No render yet</span>
                         </div>
                       )}
                     </div>
-                    <div className="row-span-2 grid grid-rows-4 gap-px bg-border">
-                      {Array.from({ length: 4 }).map((_, index) => {
-                        const piece = pieces[index];
-                        return (
-                          <div key={piece?.id ?? index} className="overflow-hidden bg-secondary">
-                            {piece?.imageSrc ? (
+                    {/* Garment column grows with the number of pieces instead of
+                        leaving dead grey space under a fixed 4-row stack. */}
+                    <div className="grid w-1/3 auto-rows-fr gap-px overflow-hidden bg-border">
+                      {pieces.length === 0 ? (
+                        <div className="bg-secondary" />
+                      ) : (
+                        pieces.map((piece) => (
+                          <div key={piece.id} className="overflow-hidden bg-secondary">
+                            {piece.imageSrc ? (
                               <img
                                 src={piece.imageSrc}
                                 alt={piece.name}
                                 loading="lazy"
                                 className="h-full w-full object-cover"
                               />
-                            ) : null}
+                            ) : (
+                              <div className="flex h-full items-center justify-center p-2">
+                                <span className="micro truncate text-muted-foreground">
+                                  {piece.name}
+                                </span>
+                              </div>
+                            )}
                           </div>
-                        );
-                      })}
+                        ))
+                      )}
                     </div>
                   </div>
 

@@ -293,7 +293,6 @@
 
 .ink-fill:disabled {
   --ink-r: 0px;
-  color: inherit;
   transition: none;
 }
 
