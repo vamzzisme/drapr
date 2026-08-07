@@ -3,6 +3,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 
 import heroModelA from "@/assets/hero-model-a.jpg";
+import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import { Skeleton } from "@/components/ui/skeleton";
 import { accountQuery, pretty, wardrobeQuery } from "@/lib/queries";
 
