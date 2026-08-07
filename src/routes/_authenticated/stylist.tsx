@@ -187,6 +187,62 @@ function StylistPage() {
 
       {data ? (
         <div className="mt-10 space-y-12">
+          {data.complexion ? (
+            <div className="border border-border p-6 sm:p-8">
+              <h2 className="micro text-muted-foreground">Your colouring</h2>
+              <p className="copy mt-4 max-w-2xl text-base leading-relaxed">
+                {data.complexion.read}
+              </p>
+              <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+                {[
+                  { label: "Undertone", value: data.complexion.undertone },
+                  { label: "Depth", value: data.complexion.depth },
+                  { label: "Contrast", value: data.complexion.contrast },
+                ]
+                  .filter((row) => row.value)
+                  .map((row) => (
+                    <div key={row.label}>
+                      <dt className="micro text-muted-foreground">{row.label}</dt>
+                      <dd className="ui-label mt-1 capitalize">{row.value}</dd>
+                    </div>
+                  ))}
+              </dl>
+              <div className="mt-6 grid gap-6 sm:grid-cols-2">
+                {data.complexion.flatter.length ? (
+                  <div>
+                    <p className="micro text-muted-foreground">Colours that lift you</p>
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                      {data.complexion.flatter.map((colour) => (
+                        <li key={colour} className="micro border border-foreground px-3 py-1.5 capitalize">
+                          {colour}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                {data.complexion.avoid.length ? (
+                  <div>
+                    <p className="micro text-muted-foreground">Colours that flatten you</p>
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                      {data.complexion.avoid.map((colour) => (
+                        <li
+                          key={colour}
+                          className="micro border border-dashed border-border px-3 py-1.5 capitalize text-muted-foreground"
+                        >
+                          {colour}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          ) : heroSrc ? null : (
+            <p className="border-l-2 border-accent pl-4 text-sm text-muted-foreground">
+              Add a photo of yourself in the fitting room and the stylist reads your colouring too.
+            </p>
+          )}
+
           {data.palette.length ? (
             <div>
               <h2 className="micro text-muted-foreground">Your palette</h2>
