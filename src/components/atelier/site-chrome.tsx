@@ -43,10 +43,17 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   const [signingOut, setSigningOut] = useState(false);
   const drawerRef = useRef<HTMLElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const navigatedAwayRef = useRef(false);
 
-  // Close the mobile menu whenever the route changes.
+  // Close the mobile menu whenever the route changes. The cleanup in the
+  // drawer effect below hands focus back to the trigger, so a link tap never
+  // strands keyboard or screen-reader focus on a removed element.
   useEffect(() => {
-    setMenuOpen(false);
+    setMenuOpen((open) => {
+      if (open) navigatedAwayRef.current = true;
+      return false;
+    });
   }, [pathname]);
 
   useEffect(() => {
@@ -100,8 +107,14 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       cancelAnimationFrame(raf);
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
-      // Return focus to the control that opened the drawer.
-      (triggerRef.current ?? previouslyFocused)?.focus?.();
+      // Closed by a link tap: move focus to the new page's content.
+      // Closed in place (Esc, backdrop, X): hand focus back to the trigger.
+      if (navigatedAwayRef.current) {
+        navigatedAwayRef.current = false;
+        mainRef.current?.focus();
+      } else {
+        (triggerRef.current ?? previouslyFocused)?.focus?.();
+      }
     };
   }, [menuOpen]);
 
@@ -351,7 +364,9 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         ) : null}
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
+        {children}
+      </main>
 
       <footer className="relative mt-16 overflow-hidden border-t border-border sm:mt-24">
         <span

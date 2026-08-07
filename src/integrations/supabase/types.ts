@@ -158,6 +158,41 @@ export type Database = {
           },
         ]
       }
+      fitting_room_state: {
+        Row: {
+          accessory_ids: string[]
+          bottom_id: string | null
+          closet_id: string
+          photo_id: string | null
+          top_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          accessory_ids?: string[]
+          bottom_id?: string | null
+          closet_id: string
+          photo_id?: string | null
+          top_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          accessory_ids?: string[]
+          bottom_id?: string | null
+          closet_id?: string
+          photo_id?: string | null
+          top_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fitting_room_state_closet_id_fkey"
+            columns: ["closet_id"]
+            isOneToOne: true
+            referencedRelation: "closets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       garments: {
         Row: {
           brand: string | null
