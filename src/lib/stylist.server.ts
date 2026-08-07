@@ -1,0 +1,108 @@
+import { chatJson, resolveChatTarget } from "./ai-chat.server";
+
+export type StylistOutfit = {
+  title: string;
+  pieces: string[];
+  why: string;
+};
+
+export type StylistBuy = {
+  item: string;
+  colour: string | null;
+  why: string;
+};
+
+export type StylistAdvice = {
+  palette: string[];
+  outfits: StylistOutfit[];
+  shopping: StylistBuy[];
+  note: string | null;
+};
+
+const SYSTEM = `You are a personal stylist writing for one client.
+Reply with a single JSON object and nothing else.
+Shape: {"palette":string[],"outfits":[{"title":string,"pieces":string[],"why":string}],"shopping":[{"item":string,"colour":string|null,"why":string}],"note":string|null}
+- palette: 4-6 colour names that flatter the client's colouring and existing wardrobe.
+- outfits: 3-4 combinations built ONLY from the pieces listed. Use the exact piece names.
+- shopping: 3-5 pieces worth buying next, described generically (type, cut, colour). No shop names or links.
+- why: one sentence each, referencing proportion, colour or occasion.
+- note: one short line of fit advice for the client's measurements, or null.
+Keep every line under 160 characters. No markdown.`;
+
+/** Builds outfit and shopping advice from the wardrobe plus the client's profile. */
+export async function getStyleAdvice(): Promise<StylistAdvice> {
+  const [{ loadWardrobe }, { loadAccount }] = await Promise.all([
+    import("./wardrobe.server"),
+    import("./account.server"),
+  ]);
+  const [wardrobe, account] = await Promise.all([loadWardrobe(), loadAccount()]);
+
+  if (wardrobe.garments.length === 0) {
+    throw new Error("Add a few pieces to your wardrobe first");
+  }
+
+  const profile = account.profile;
+  const brief = [
+    profile?.heightCm ? `height ${profile.heightCm}cm` : null,
+    profile?.weightKg ? `weight ${profile.weightKg}kg` : null,
+    profile?.chestCm ? `chest ${profile.chestCm}cm` : null,
+    profile?.waistCm ? `waist ${profile.waistCm}cm` : null,
+    profile?.hipsCm ? `hips ${profile.hipsCm}cm` : null,
+    profile?.preferredSize ? `usual size ${profile.preferredSize}` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  const pieces = wardrobe.garments
+    .slice(0, 60)
+    .map((garment) =>
+      [garment.name, garment.colour, garment.category, garment.season, garment.occasion]
+        .filter(Boolean)
+        .join(" · "),
+    )
+    .join("\n");
+
+  const target = await resolveChatTarget();
+  const raw = await chatJson(target, [
+    { role: "system", content: SYSTEM },
+    {
+      role: "user",
+      content: `Client: ${brief || "no measurements on file"}.
+Wardrobe:
+${pieces}
+
+Give the JSON object only.`,
+    },
+  ]);
+
+  const parsed = JSON.parse(raw) as Partial<StylistAdvice>;
+  const text = (value: unknown, max = 200) =>
+    typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
+
+  return {
+    palette: Array.isArray(parsed.palette)
+      ? parsed.palette.map((item) => text(item, 40)).filter((item): item is string => !!item).slice(0, 8)
+      : [],
+    outfits: Array.isArray(parsed.outfits)
+      ? parsed.outfits
+          .map((outfit) => ({
+            title: text(outfit?.title, 80) ?? "Look",
+            pieces: Array.isArray(outfit?.pieces)
+              ? outfit.pieces.map((p) => text(p, 80)).filter((p): p is string => !!p)
+              : [],
+            why: text(outfit?.why) ?? "",
+          }))
+          .slice(0, 6)
+      : [],
+    shopping: Array.isArray(parsed.shopping)
+      ? parsed.shopping
+          .map((buy) => ({
+            item: text(buy?.item, 80) ?? "Piece",
+            colour: text(buy?.colour, 40),
+            why: text(buy?.why) ?? "",
+          }))
+          .slice(0, 8)
+      : [],
+    note: text(parsed.note, 300),
+  };
+}

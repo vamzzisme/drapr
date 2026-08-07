@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CATEGORIES, OCCASIONS, SEASONS, pretty } from "@/lib/queries";
-import { addGarment, editGarment, tagGarmentPhoto } from "@/lib/wardrobe.functions";
+import { addGarment, editGarment, importGarmentLink, tagGarmentPhoto } from "@/lib/wardrobe.functions";
 import type { Garment } from "@/lib/wardrobe.server";
 
 type Draft = {
@@ -53,10 +53,12 @@ export function GarmentDialog({
   garment?: Garment | null;
 }) {
   const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [link, setLink] = useState("");
   const queryClient = useQueryClient();
 
   useEffect(() => {
     if (!open) return;
+    setLink("");
     setDraft(
       garment
         ? {
@@ -120,6 +122,25 @@ export function GarmentDialog({
 
   const preview = draft.imageDataUrl ?? garment?.imageSrc ?? null;
 
+  const importLink = useMutation({
+    mutationFn: async () => importGarmentLink({ data: { url: link.trim() } }),
+    onSuccess: ({ imageDataUrl, tags, sourceUrl }) => {
+      setDraft((prev) => ({
+        ...prev,
+        imageDataUrl,
+        name: tags.name,
+        brand: tags.brand ?? prev.brand,
+        colour: tags.colour ?? prev.colour,
+        category: tags.category,
+        season: tags.season,
+        occasion: tags.occasion,
+        notes: tags.notes ? `${tags.notes}\n${sourceUrl}` : sourceUrl,
+      }));
+      toast.success("Pulled it in — edit anything that looks off");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] w-[calc(100vw-1.5rem)] overflow-y-auto p-5 sm:w-full sm:max-w-3xl sm:p-6">
@@ -131,6 +152,24 @@ export function GarmentDialog({
 
         <div className="grid gap-6 sm:grid-cols-[240px_1fr]">
           <div className="mx-auto w-full max-w-[240px] space-y-4 sm:mx-0 sm:max-w-none">
+          <div className="space-y-1.5">
+            <Label className="micro">Product link</Label>
+            <Input
+              value={link}
+              onChange={(event) => setLink(event.target.value)}
+              placeholder="https://shop.com/item"
+              inputMode="url"
+            />
+            <button
+              type="button"
+              disabled={!link.trim() || importLink.isPending}
+              onClick={() => importLink.mutate()}
+              className="micro w-full border border-foreground px-4 py-2.5 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
+            >
+              {importLink.isPending ? "Fetching the piece…" : "Import from link"}
+            </button>
+          </div>
+
           <ImageField
             value={preview}
             onChange={(value) => setDraft((prev) => ({ ...prev, imageDataUrl: value }))}

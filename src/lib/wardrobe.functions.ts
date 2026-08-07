@@ -239,3 +239,15 @@ export const getFeedbackList = createServerFn({ method: "POST" })
     const { listFeedback } = await import("./admin.server");
     return listFeedback({ search: data.search ?? null, kind: data.kind ?? null });
   });
+
+export const importGarmentLink = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ url: z.string().trim().min(8).max(2000) }).parse(input))
+  .handler(async ({ data }) => {
+    const { importGarmentFromUrl } = await import("./import-garment.server");
+    return importGarmentFromUrl(data.url);
+  });
+
+export const getStylistAdvice = createServerFn({ method: "POST" }).handler(async () => {
+  const { getStyleAdvice } = await import("./stylist.server");
+  return getStyleAdvice();
+});
