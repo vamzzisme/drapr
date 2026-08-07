@@ -5,7 +5,6 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { ImageField } from "@/components/atelier/image-field";
-import { GeneratingCanvas } from "@/components/atelier/generating-canvas";
 import { IconAction } from "@/components/atelier/icon-action";
 import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
 import { Skeleton } from "@/components/ui/skeleton";
