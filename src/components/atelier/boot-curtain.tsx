@@ -44,7 +44,7 @@ export function BootCurtain() {
       let value = 0;
       for (const stage of STAGES) {
         if (stage.key === "media") {
-          const ratio = complete.media
+          const ratio = complete["media"]
             ? 1
             : mediaState.total === 0
               ? 0
@@ -169,7 +169,7 @@ export function BootCurtain() {
   if (!active) return null;
 
   const pct = Math.round(progress * 100);
-  const stage = STAGES[stageIndex] ?? STAGES[STAGES.length - 1];
+  const stage = STAGES[stageIndex] ?? STAGES[STAGES.length - 1]!;
 
   return (
     <div
