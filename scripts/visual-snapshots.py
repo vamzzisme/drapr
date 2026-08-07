@@ -55,6 +55,15 @@ async def main() -> int:
             context = await browser.new_context(viewport=viewport)
             page = await context.new_page()
             await page.goto(BASE_URL + path, wait_until="networkidle")
+            # Wait for the boot curtain to lift so snapshots capture real chrome.
+            try:
+                await page.wait_for_function(
+                    "!document.body.style.overflow || document.body.style.overflow !== 'hidden'",
+                    timeout=15000,
+                )
+            except Exception:
+                pass
+            await page.wait_for_timeout(900)
             locator = page.locator(selector).first
             try:
                 await locator.wait_for(state="visible", timeout=5000)
