@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 
@@ -6,7 +6,7 @@ import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import { OutfitSuggestionCard } from "@/components/atelier/outfit-suggestion-card";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
-import { accountQuery, wardrobeQuery } from "@/lib/queries";
+import { accountQuery, stylistAdviceQuery, wardrobeQuery } from "@/lib/queries";
 import { getStylistAdvice } from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/_authenticated/stylist")({
@@ -38,14 +38,20 @@ function initialsOf(name: string): string {
 }
 
 function StylistPage() {
+  const queryClient = useQueryClient();
   const account = useQuery(accountQuery);
   const wardrobe = useQuery(wardrobeQuery);
+  const saved = useQuery(stylistAdviceQuery);
   const advice = useMutation({
     mutationFn: () => getStylistAdvice({ data: undefined }),
+    onSuccess: (report) => {
+      queryClient.setQueryData(stylistAdviceQuery.queryKey, report);
+    },
     onError: (error: Error) => toast.error(error.message),
   });
 
-  const data = advice.data;
+  const report = advice.data ?? saved.data ?? null;
+  const data = report?.advice ?? null;
   const profile = account.data?.profile ?? null;
   const name = profile?.displayName?.trim() || account.data?.email?.split("@")[0] || "You";
   const garments = wardrobe.data?.garments ?? [];
