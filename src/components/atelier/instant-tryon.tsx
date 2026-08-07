@@ -1,4 +1,3 @@
-import { useServerFn } from "@tanstack/react-start";
 import { Download, ImagePlus, Loader2, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -68,7 +67,6 @@ function Slot({
  * this browser; the server also throttles by client id.
  */
 export function InstantTryOn() {
-  const run = useServerFn(guestTryOn);
   const [person, setPerson] = useState<string | null>(null);
   const [garment, setGarment] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -95,7 +93,7 @@ export function InstantTryOn() {
     }
     setPending(true);
     try {
-      const output = await run({
+      const output = await guestTryOn({
         data: {
           personDataUrl: person,
           garmentDataUrl: garment,
