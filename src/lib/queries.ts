@@ -4,6 +4,7 @@ import {
   checkIsAdmin,
   getAccount,
   getAdminUsage,
+  getFittingRoom,
   getSavedStylistAdvice,
   getSettings,
   getTryOnJobs,
@@ -38,6 +39,12 @@ export const stylistAdviceQuery = queryOptions({
   queryKey: ["stylist-advice"],
   queryFn: () => getSavedStylistAdvice(),
   staleTime: 60_000,
+});
+
+export const fittingRoomQuery = queryOptions({
+  queryKey: ["fitting-room"],
+  queryFn: () => getFittingRoom(),
+  staleTime: 30_000,
 });
 
 export const CATEGORIES = [
