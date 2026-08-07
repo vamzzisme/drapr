@@ -25,9 +25,15 @@ export function storageBackend(): "r2" | "cloud" {
 export function decodeDataUrl(dataUrl: string): { bytes: Uint8Array; contentType: string } {
   const match = /^data:([^;]+);base64,(.+)$/.exec(dataUrl);
   if (!match) throw new Error("Unsupported image payload");
-  const contentType = match[1]!;
-  if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(contentType)) {
-    throw new Error("Only PNG, JPEG or WebP images are allowed");
+  let contentType = match[1]!.toLowerCase();
+  // Shopping sites serve product shots as avif/gif/heic or a generic binary
+  // type — accept anything image-ish and normalise the rest to JPEG.
+  if (!contentType.startsWith("image/")) {
+    if (/^(application\/octet-stream|binary\/octet-stream)$/.test(contentType)) {
+      contentType = "image/jpeg";
+    } else {
+      throw new Error("That file isn't an image");
+    }
   }
   const binary = atob(match[2]!);
   const bytes = new Uint8Array(binary.length);

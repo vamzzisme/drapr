@@ -73,11 +73,28 @@ function scavengeImage(html: string): string | null {
   );
 }
 
+/** Reads the file signature so CDNs that mislabel content-type still work. */
+function sniffImageType(bytes: Uint8Array): string | null {
+  const b = bytes;
+  if (b[0] === 0xff && b[1] === 0xd8) return "image/jpeg";
+  if (b[0] === 0x89 && b[1] === 0x50) return "image/png";
+  if (b[0] === 0x47 && b[1] === 0x49) return "image/gif";
+  if (b[0] === 0x42 && b[1] === 0x4d) return "image/bmp";
+  const ascii = String.fromCharCode(...b.subarray(0, 16));
+  if (ascii.startsWith("RIFF") && ascii.includes("WEBP")) return "image/webp";
+  if (ascii.includes("ftypavif")) return "image/avif";
+  if (ascii.includes("ftypheic") || ascii.includes("ftypmif1")) return "image/heic";
+  if (ascii.trimStart().startsWith("<svg") || ascii.includes("<?xml")) return "image/svg+xml";
+  return null;
+}
+
 async function toDataUrl(response: Response): Promise<string> {
-  const contentType = (response.headers.get("content-type") ?? "image/jpeg").split(";")[0]!;
-  if (!contentType.startsWith("image/")) throw new Error("That link did not point at an image");
+  const header = (response.headers.get("content-type") ?? "").split(";")[0]!.toLowerCase();
   const buffer = new Uint8Array(await response.arrayBuffer());
   if (buffer.byteLength > MAX_IMAGE_BYTES) throw new Error("That product image is too large");
+  const sniffed = sniffImageType(buffer);
+  const contentType = sniffed ?? (header.startsWith("image/") ? header : null);
+  if (!contentType) throw new Error("That link did not point at an image");
   let binary = "";
   for (let i = 0; i < buffer.length; i += 8192) {
     binary += String.fromCharCode(...buffer.subarray(i, i + 8192));
