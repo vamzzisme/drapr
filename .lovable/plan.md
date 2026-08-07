@@ -118,12 +118,14 @@ Replace the current grainy dot-field with a reusable **Instagram AI Restyle**-st
 - Every icon-only button has a tooltip.
 - The dot accent is consistent across hero, footer, and headings.
 - No buttons remain randomly disabled.
-- Hero page uses fashion imagery next to the headline.
+- Settings uses a simple engine selector plus a background-removal toggle.
+- Hero page uses grainy editorial fashion imagery next to the headline.
+- Uploaded garments get client-side background removal when the toggle is on.
+- Toasts appear top-center in the Drapr style.
 - Looks page shows bento-style garment blocks around the model.
 - Skeleton loaders appear on every async list/form.
 - Lint, typecheck, and build pass.
 
-## Blockers — need from you
+## Notes
 
-- For background removal: do you want client-side (larger initial download, no ongoing cost) or server-side (smaller app, costs per image)?
-- For the hero images: do you want to upload your own model images, or should I generate placeholder fashion images for the plan?
+- Hero imagery will be generated in a grainy editorial style to stay licence-safe; if you'd rather supply your own model shots, upload them and I'll swap them in.
