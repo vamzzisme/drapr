@@ -3,7 +3,7 @@ import { getAdmin } from "./db.server";
 import { putObject, removeObject, resolveImage } from "./storage.server";
 import { runChain } from "./tryon/providers.server";
 import type { TryOnEngine, TryOnPiece } from "./tryon/types";
-import type { TryOnJob } from "./wardrobe.server";
+import type { TryOnJob, TryOnPieceDetail } from "./wardrobe.server";
 
 async function absoluteSource(key: string | null, url: string | null): Promise<string> {
   const src = await resolveImage(key, url);
@@ -106,7 +106,7 @@ export async function runTryOnJob(jobId: string) {
         .maybeSingle(),
       admin
         .from("garments")
-        .select("id, name, brand, colour, category, image_key, image_url")
+        .select("id, name, brand, colour, category, image_key, image_url, acquisition, price, currency")
         .in("id", garmentIds.length ? garmentIds : ["00000000-0000-0000-0000-000000000000"])
         .eq("closet_id", closetId),
       admin
@@ -161,6 +161,32 @@ export async function runTryOnJob(jobId: string) {
     const key = `tryon/${job.id}.${ext}`;
     await putObject(key, result.output.bytes, result.output.contentType);
 
+    // One styling note per result, written once and stored with the job.
+    const { writeFitNote } = await import("./tryon-note.server");
+    const brief = [
+      profile?.heightCm ? `height ${profile.heightCm}cm` : null,
+      profile?.weightKg ? `weight ${profile.weightKg}kg` : null,
+      profile?.chestCm ? `chest ${profile.chestCm}cm` : null,
+      profile?.waistCm ? `waist ${profile.waistCm}cm` : null,
+      profile?.hipsCm ? `hips ${profile.hipsCm}cm` : null,
+      profile?.preferredSize ? `usual size ${profile.preferredSize}` : null,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    const note = await writeFitNote({
+      brief,
+      pieces: rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        brand: row.brand,
+        colour: row.colour,
+        category: row.category,
+        acquisition: row.acquisition ?? "owned",
+        price: row.price,
+        currency: row.currency,
+      })),
+    });
+
     await admin
       .from("tryon_jobs")
       .update({
@@ -168,6 +194,7 @@ export async function runTryOnJob(jobId: string) {
         engine: result.engine,
         attempted_engines: result.attempted,
         result_key: key,
+        ai_note: note ? JSON.stringify(note) : null,
         // When a better engine failed and we fell back, keep the reason so it
         // can be shown instead of silently returning the mock composite.
         error_message: result.failures.length
@@ -202,11 +229,57 @@ export async function listTryOnJobs(): Promise<TryOnJob[]> {
     .limit(24);
   if (error) throw new Error(error.message);
 
+  // Every piece used across the visible jobs, fetched once.
+  const allIds = Array.from(
+    new Set(
+      (data ?? []).flatMap((row) =>
+        row.garment_ids?.length ? row.garment_ids : row.garment_id ? [row.garment_id] : [],
+      ),
+    ),
+  );
+  const { data: garmentRows } = allIds.length
+    ? await getAdmin()
+        .from("garments")
+        .select(
+          "id, name, brand, colour, category, image_key, image_url, source_url, retailer, price, currency, size, acquisition",
+        )
+        .eq("closet_id", closetId)
+        .in("id", allIds)
+    : { data: [] as never[] };
+
+  const pieceById = new Map<string, TryOnPieceDetail>();
+  for (const row of garmentRows ?? []) {
+    pieceById.set(row.id, {
+      id: row.id,
+      name: row.name,
+      brand: row.brand,
+      colour: row.colour,
+      category: row.category,
+      imageSrc: await resolveImage(row.image_key, row.image_url),
+      sourceUrl: row.source_url,
+      retailer: row.retailer,
+      price: row.price,
+      currency: row.currency,
+      size: row.size,
+      acquisition: row.acquisition ?? "owned",
+      note: null,
+    });
+  }
+
+  const { parseFitNote } = await import("./tryon-note.server");
+
   const jobs: TryOnJob[] = [];
   for (const row of data ?? []) {
     const { result_key: resultKey, garments, ...rest } = row as (typeof data)[number] & {
       garments: { name: string; image_key: string | null; image_url: string | null } | null;
     };
+    const ids = rest.garment_ids?.length ? rest.garment_ids : rest.garment_id ? [rest.garment_id] : [];
+    const note = parseFitNote(rest.ai_note);
+    const pieces = ids
+      .map((id) => pieceById.get(id))
+      .filter((piece): piece is TryOnPieceDetail => Boolean(piece))
+      .map((piece) => ({ ...piece, note: note?.pieces[piece.id] ?? null }));
+
     jobs.push({
       ...rest,
       resultSrc: await resolveImage(resultKey, rest.result_url),
@@ -214,6 +287,8 @@ export async function listTryOnJobs(): Promise<TryOnJob[]> {
       garmentImage: garments
         ? await resolveImage(garments.image_key, garments.image_url)
         : null,
+      pieces,
+      noteOverall: note?.overall ?? null,
     });
   }
   return jobs;

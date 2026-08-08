@@ -13,10 +13,28 @@ export type TryOnJobRow = Tables["tryon_jobs"]["Row"];
 export type Garment = Omit<GarmentRow, "image_key"> & { imageSrc: string | null };
 export type BodyPhoto = Omit<BodyPhotoRow, "image_key"> & { imageSrc: string | null };
 export type Outfit = OutfitRow & { pieces: Garment[] };
+/** The pieces used in a render, with their optional shopping details. */
+export type TryOnPieceDetail = {
+  id: string;
+  name: string;
+  brand: string | null;
+  colour: string | null;
+  category: string;
+  imageSrc: string | null;
+  sourceUrl: string | null;
+  retailer: string | null;
+  price: number | null;
+  currency: string | null;
+  size: string | null;
+  acquisition: string;
+  note: string | null;
+};
 export type TryOnJob = Omit<TryOnJobRow, "result_key"> & {
   resultSrc: string | null;
   garmentName: string | null;
   garmentImage: string | null;
+  pieces: TryOnPieceDetail[];
+  noteOverall: string | null;
 };
 
 export type GarmentInput = {
@@ -28,10 +46,31 @@ export type GarmentInput = {
   occasion: Database["public"]["Enums"]["garment_occasion"];
   notes?: string | null | undefined;
   imageDataUrl?: string | null | undefined;
+  /** Optional shopping details — only link-imported pieces carry these. */
+  sourceUrl?: string | null | undefined;
+  retailer?: string | null | undefined;
+  price?: number | null | undefined;
+  currency?: string | null | undefined;
+  size?: string | null | undefined;
+  acquisition?: "owned" | "wishlist" | undefined;
 };
 
 function fail(message: string | undefined, fallback: string): never {
   throw new Error(message ?? fallback);
+}
+
+/** Normalises the optional commerce block shared by create and update. */
+function commerceFields(input: GarmentInput) {
+  const price = typeof input.price === "number" && input.price > 0 ? input.price : null;
+  return {
+    source_url: input.sourceUrl?.trim() || null,
+    retailer: input.retailer?.trim() || null,
+    price,
+    currency: price ? (input.currency?.trim().toUpperCase().slice(0, 3) || null) : null,
+    size: input.size?.trim() || null,
+    last_priced_at: price ? new Date().toISOString() : null,
+    acquisition: input.acquisition ?? "owned",
+  };
 }
 
 async function storeImage(prefix: string, dataUrl: string): Promise<string> {
@@ -147,6 +186,7 @@ export async function createGarment(input: GarmentInput) {
       occasion: input.occasion,
       notes: input.notes?.trim() || null,
       image_key: imageKey,
+      ...commerceFields(input),
     })
     .select("*")
     .single();
@@ -173,6 +213,7 @@ export async function createGarments(pieces: GarmentInput[]) {
     occasion: piece.occasion,
     notes: piece.notes?.trim() || null,
     image_key: sharedKey,
+    ...commerceFields(piece),
   }));
 
   const { data, error } = await getAdmin().from("garments").insert(rows).select("*");
@@ -192,6 +233,7 @@ export async function updateGarment(input: GarmentInput & { id: string }) {
     occasion: input.occasion,
     notes: input.notes?.trim() || null,
     updated_at: new Date().toISOString(),
+    ...commerceFields(input),
   };
   if (input.imageDataUrl) patch.image_key = await storeImage("garments", input.imageDataUrl);
 

@@ -34,6 +34,13 @@ type Draft = {
   occasion: (typeof OCCASIONS)[number];
   notes: string;
   imageDataUrl: string | null;
+  /** Optional shopping details — blank for pieces already owned. */
+  sourceUrl: string;
+  retailer: string;
+  price: string;
+  currency: string;
+  size: string;
+  acquisition: "owned" | "wishlist";
 };
 
 const EMPTY: Draft = {
@@ -45,6 +52,12 @@ const EMPTY: Draft = {
   occasion: "casual",
   notes: "",
   imageDataUrl: null,
+  sourceUrl: "",
+  retailer: "",
+  price: "",
+  currency: "",
+  size: "",
+  acquisition: "owned",
 };
 
 function selectClass() {
@@ -88,6 +101,12 @@ export function GarmentDialog({
             occasion: garment.occasion,
             notes: garment.notes ?? "",
             imageDataUrl: null,
+            sourceUrl: garment.source_url ?? "",
+            retailer: garment.retailer ?? "",
+            price: garment.price != null ? String(garment.price) : "",
+            currency: garment.currency ?? "",
+            size: garment.size ?? "",
+            acquisition: garment.acquisition === "wishlist" ? "wishlist" : "owned",
           }
         : EMPTY,
     );
@@ -148,6 +167,12 @@ export function GarmentDialog({
         occasion: draft.occasion,
         notes: draft.notes || null,
         imageDataUrl: draft.imageDataUrl,
+        sourceUrl: draft.sourceUrl || null,
+        retailer: draft.retailer || null,
+        price: draft.price ? Number(draft.price) : null,
+        currency: draft.currency || null,
+        size: draft.size || null,
+        acquisition: draft.acquisition,
       };
       return garment
         ? editGarment({ data: { ...payload, id: garment.id } })
@@ -192,6 +217,7 @@ export function GarmentDialog({
     onSuccess: (pieces) => {
       setLook(
         pieces.map((tags) => ({
+          ...EMPTY,
           name: tags.name,
           brand: tags.brand ?? "",
           colour: tags.colour ?? "",
@@ -237,7 +263,7 @@ export function GarmentDialog({
 
   const importLink = useMutation({
     mutationFn: async () => importGarmentLink({ data: { url: link.trim() } }),
-    onSuccess: ({ imageDataUrl, tags, sourceUrl }) => {
+    onSuccess: ({ imageDataUrl, tags, sourceUrl, commerce }) => {
       if (!imageDataUrl) {
         toast.error("No garment image found on that link — add the photo manually");
         setLink("");
@@ -252,7 +278,13 @@ export function GarmentDialog({
         category: tags.category,
         season: tags.season,
         occasion: tags.occasion,
-        notes: tags.notes ? `${tags.notes}\n${sourceUrl}` : sourceUrl,
+        notes: tags.notes ?? prev.notes,
+        sourceUrl,
+        retailer: commerce.retailer ?? prev.retailer,
+        price: commerce.price != null ? String(commerce.price) : prev.price,
+        currency: commerce.currency ?? prev.currency,
+        size: commerce.size ?? prev.size,
+        acquisition: "wishlist",
       }));
       toast.success("Pulled it in — edit anything that looks off");
       setLink("");
@@ -501,6 +533,91 @@ export function GarmentDialog({
                 onChange={(event) => setDraft((prev) => ({ ...prev, notes: event.target.value }))}
                 placeholder="Fits big, wear with the tapered trousers"
               />
+            </div>
+
+            {/* Shopping details — optional, and only meaningful for link imports. */}
+            <div className="border-t border-border pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="micro text-muted-foreground">Shopping details (optional)</p>
+                <div className="flex">
+                  {(["owned", "wishlist"] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setDraft((prev) => ({ ...prev, acquisition: value }))}
+                      aria-pressed={draft.acquisition === value}
+                      className={`micro border px-3 py-1.5 capitalize transition-colors ${
+                        draft.acquisition === value
+                          ? "border-foreground bg-foreground text-background"
+                          : "border-border hover:bg-secondary"
+                      }`}
+                    >
+                      {value === "owned" ? "I own it" : "Wishlist"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-3 space-y-4">
+                <div className="space-y-1.5">
+                  <Label className="micro">Product link</Label>
+                  <Input
+                    value={draft.sourceUrl}
+                    onChange={(event) =>
+                      setDraft((prev) => ({ ...prev, sourceUrl: event.target.value }))
+                    }
+                    placeholder="Where you found it"
+                    inputMode="url"
+                  />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-4">
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label className="micro">Retailer</Label>
+                    <Input
+                      value={draft.retailer}
+                      onChange={(event) =>
+                        setDraft((prev) => ({ ...prev, retailer: event.target.value }))
+                      }
+                      placeholder="Optional"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="micro">Price</Label>
+                    <Input
+                      value={draft.price}
+                      onChange={(event) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          price: event.target.value.replace(/[^\d.]/g, ""),
+                        }))
+                      }
+                      placeholder="—"
+                      inputMode="decimal"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="micro">Currency</Label>
+                    <Input
+                      value={draft.currency}
+                      onChange={(event) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          currency: event.target.value.toUpperCase().slice(0, 3),
+                        }))
+                      }
+                      placeholder="INR"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5 sm:w-1/3">
+                  <Label className="micro">Size</Label>
+                  <Input
+                    value={draft.size}
+                    onChange={(event) => setDraft((prev) => ({ ...prev, size: event.target.value }))}
+                    placeholder="M"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </div>
