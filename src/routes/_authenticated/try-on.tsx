@@ -287,11 +287,13 @@ function TryOnPage() {
   function handleRun() {
     if (existingRender && confirmedPair !== pairKey) {
       setConfirmedPair(pairKey);
+      setSheetOpen(true);
       toast.info("You've already rendered this combination", {
-        description: "Scroll to results to view it, or press Run try-on again to re-render.",
+        description: "It's showing on the stage — press Run try-on again to re-render.",
       });
       return;
     }
+    setSheetOpen(true);
     run.mutate();
   }
 
