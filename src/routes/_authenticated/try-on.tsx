@@ -342,12 +342,7 @@ function TryOnPage() {
         <div className="space-y-3">
           <button
             type="button"
-            onClick={() =>
-              setPreview({
-                src: existingRender.resultSrc!,
-                name: existingRender.garmentName ?? "Try-on result",
-              })
-            }
+            onClick={() => setPreviewId(existingRender.id)}
             aria-label="Open result full size"
             className="block aspect-[3/4] w-full overflow-hidden border border-border bg-secondary"
           >
@@ -544,12 +539,7 @@ function TryOnPage() {
                   {job.status === "succeeded" && job.resultSrc ? (
                     <button
                       type="button"
-                      onClick={() =>
-                        setPreview({
-                          src: job.resultSrc!,
-                          name: job.garmentName ?? "Try-on result",
-                        })
-                      }
+                      onClick={() => setPreviewId(job.id)}
                       aria-label="Open result"
                       className="h-full w-full"
                     >
