@@ -4,6 +4,7 @@ import {
   Bookmark,
   ChevronDown,
   Download,
+  ExternalLink,
   Layers,
   Plus,
   Sparkles,
@@ -50,6 +51,19 @@ async function downloadResult(src: string, name: string) {
 }
 
 type RailGarment = { id: string; name: string; imageSrc: string | null; category: string };
+
+/** Prices only exist on link-imported pieces, so this is always optional UI. */
+export function formatMoney(value: number, currency: string | null): string {
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: currency || "INR",
+      maximumFractionDigits: 0,
+    }).format(value);
+  } catch {
+    return `${currency ?? ""} ${Math.round(value)}`.trim();
+  }
+}
 
 type RailProps = {
   title: string;
