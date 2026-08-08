@@ -1,6 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Bookmark, Download, Layers, Plus, Sparkles, Star, Trash2 } from "lucide-react";
+import {
+  Bookmark,
+  ChevronDown,
+  Download,
+  Layers,
+  Plus,
+  Sparkles,
+  Star,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -190,6 +199,10 @@ function TryOnPage() {
   /** Set when the user has been warned this pair was already rendered. */
   const [confirmedPair, setConfirmedPair] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  /** Body-shot uploader lives in a dialog so it never eats the viewport. */
+  const [photoOpen, setPhotoOpen] = useState(false);
+  /** Mobile only: the result stage slides up over the picker. */
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const bodyPhotos = wardrobe.data?.bodyPhotos ?? [];
   const garments = wardrobe.data?.garments ?? [];
@@ -229,6 +242,7 @@ function TryOnPage() {
     mutationFn: (imageDataUrl: string) => addBodyShot({ data: { imageDataUrl, label: null } }),
     onSuccess: (photo) => {
       setPhotoDraft(null);
+      setPhotoOpen(false);
       setSelectedPhoto(photo.id);
       void invalidateWardrobe();
       toast.success("Body shot saved");
@@ -273,11 +287,13 @@ function TryOnPage() {
   function handleRun() {
     if (existingRender && confirmedPair !== pairKey) {
       setConfirmedPair(pairKey);
+      setSheetOpen(true);
       toast.info("You've already rendered this combination", {
-        description: "Scroll to results to view it, or press Run try-on again to re-render.",
+        description: "It's showing on the stage — press Run try-on again to re-render.",
       });
       return;
     }
+    setSheetOpen(true);
     run.mutate();
   }
 
@@ -311,8 +327,71 @@ function TryOnPage() {
     onError: (error: Error) => toast.error(error.message),
   });
 
+  /** The live stage: the render for the current picks, in progress, or a prompt. */
+  function stage() {
+    if (run.isPending) {
+      return (
+        <div className="aspect-[3/4] w-full border border-border">
+          <RestyleCanvas src={activePhotoSrc} label="Draping the garment" />
+        </div>
+      );
+    }
+    if (existingRender?.resultSrc) {
+      return (
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={() =>
+              setPreview({
+                src: existingRender.resultSrc!,
+                name: existingRender.garmentName ?? "Try-on result",
+              })
+            }
+            aria-label="Open result full size"
+            className="block aspect-[3/4] w-full overflow-hidden border border-border bg-secondary"
+          >
+            <SmartImage
+              src={existingRender.resultSrc}
+              alt="Try-on result"
+              fallback="Result unavailable"
+            />
+          </button>
+          <div className="flex items-center gap-2">
+            <IconAction
+              tip="Download"
+              onClick={() =>
+                void downloadResult(
+                  existingRender.resultSrc!,
+                  existingRender.garmentName ?? "drapr-try-on",
+                )
+              }
+            >
+              <Download className="h-3.5 w-3.5" />
+            </IconAction>
+            <IconAction tip="Delete result" onClick={() => dropJob.mutate(existingRender.id)}>
+              <Trash2 className="h-3.5 w-3.5" />
+            </IconAction>
+            <p className="micro ml-auto text-muted-foreground">Already rendered</p>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-3 border border-dashed border-border bg-secondary/40 px-6 text-center">
+        <Sparkles className="h-5 w-5 text-muted-foreground" />
+        <p className="copy-sm text-muted-foreground">
+          {activePhoto
+            ? selectedIds.length
+              ? "Run the try-on to see this fit here."
+              : "Pick a piece from your rail."
+            : "Add a body shot to start draping."}
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="mx-auto w-full max-w-[1600px] overflow-x-clip px-4 py-6 sm:px-8 sm:py-8">
+    <div className="mx-auto w-full max-w-[1600px] overflow-x-clip px-4 py-6 pb-32 sm:px-8 sm:py-8 lg:pb-8">
       <ClosetTabs />
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 border-b border-border pb-6 sm:flex sm:flex-wrap sm:justify-between">
         <div className="min-w-0">
@@ -332,72 +411,37 @@ function TryOnPage() {
 
       <GarmentDialog open={addOpen} onOpenChange={setAddOpen} />
 
-      <div className="grid gap-10 py-8 sm:py-10 lg:grid-cols-[320px_1fr]">
-        <section>
-          <h2 className="micro border-b border-border pb-3">01 — Your body shot</h2>
-
-          <div className="mt-5 space-y-4">
-            <div className="mx-auto w-full max-w-[260px] lg:mx-0 lg:max-w-none">
-              <ImageField
-                value={photoDraft}
-                onChange={setPhotoDraft}
-                label="Upload a full-body photo"
-              />
-            </div>
-            {photoDraft ? (
-              <button
-                onClick={() => uploadPhoto.mutate(photoDraft)}
-                disabled={uploadPhoto.isPending}
-                className="micro w-full bg-foreground py-3 text-background disabled:opacity-40"
-              >
-                {uploadPhoto.isPending ? "Saving…" : "Save body shot"}
-              </button>
-            ) : null}
-
-            {bodyPhotos.length > 0 ? (
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-3">
-                {bodyPhotos.map((photo) => (
-                  <div key={photo.id} className="group relative">
-                    <button
-                      onClick={() => setSelectedPhoto(photo.id)}
-                      className={`block aspect-[3/4] w-full overflow-hidden border-2 ${
-                        activePhoto === photo.id ? "border-foreground" : "border-transparent"
-                      }`}
-                    >
-                      <SmartImage
-                        src={photo.imageSrc}
-                        alt="Body shot"
-                        fallback="No photo"
-                        loading="eager"
-                      />
-                    </button>
-                    <div className="absolute right-1 top-1 flex gap-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
-                      <IconAction
-                        tip={photo.is_primary ? "Default body shot" : "Make default"}
-                        onClick={() => primary.mutate(photo.id)}
-                        className="border-foreground bg-background p-1"
-                      >
-                        <Star
-                          className={`h-3 w-3 ${photo.is_primary ? "fill-accent text-accent" : ""}`}
-                        />
-                      </IconAction>
-                      <IconAction
-                        tip="Delete photo"
-                        onClick={() => dropPhoto.mutate(photo.id)}
-                        className="border-foreground bg-background p-1"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </IconAction>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-          </div>
-        </section>
-
+      <div className="grid gap-10 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section className="min-w-0">
-          <h2 className="micro border-b border-border pb-3">02 — Build the outfit</h2>
+          {/* Body shot: a compact strip, so the uploader never eats the fold. */}
+          <div className="flex items-center gap-3 overflow-x-auto pb-1">
+            {bodyPhotos.map((photo) => (
+              <button
+                key={photo.id}
+                onClick={() => setSelectedPhoto(photo.id)}
+                aria-pressed={activePhoto === photo.id}
+                aria-label={photo.is_primary ? "Default body shot" : "Body shot"}
+                className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 transition-colors ${
+                  activePhoto === photo.id ? "border-foreground" : "border-transparent opacity-60"
+                }`}
+              >
+                <SmartImage src={photo.imageSrc} alt="" fallback="" loading="eager" />
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setPhotoOpen(true)}
+              aria-label="Add or manage body shots"
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-dashed border-border transition-colors hover:bg-secondary"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+            <p className="micro ml-1 hidden text-muted-foreground sm:block">
+              {bodyPhotos.length ? "Your body shots" : "Add a body shot to start"}
+            </p>
+          </div>
+
+          <h2 className="micro mt-8 border-b border-border pb-3">The outfit</h2>
 
           {wardrobe.isPending ? (
             <div className="mt-5 grid grid-cols-2 gap-px xs:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
@@ -458,16 +502,18 @@ function TryOnPage() {
           </button>
           {existingRender ? (
             <p className="micro mt-3 text-muted-foreground">
-              This combination already has a result below — re-running costs another render.
+              This combination is already rendered — re-running costs another render.
             </p>
           ) : null}
-
-          {run.isPending ? (
-            <div className="mt-6 aspect-[3/4] w-full max-w-[280px] border border-border">
-              <RestyleCanvas src={activePhotoSrc} label="Draping the garment" />
-            </div>
-          ) : null}
         </section>
+
+        {/* Desktop: the result stage tracks the page so results never need scrolling to. */}
+        <aside className="hidden lg:block">
+          <div className="sticky top-28">
+            <h2 className="micro border-b border-border pb-3">The stage</h2>
+            <div className="mt-5">{stage()}</div>
+          </div>
+        </aside>
       </div>
 
       <section className="border-t border-border pt-10">
@@ -580,6 +626,86 @@ function TryOnPage() {
           </div>
         )}
       </section>
+
+      {/* Mobile: the stage lives in a sticky sheet that peeks above the fold. */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background lg:hidden">
+        <button
+          type="button"
+          onClick={() => setSheetOpen((open) => !open)}
+          aria-expanded={sheetOpen}
+          className="flex w-full items-center gap-3 px-4 py-3 text-left"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden border border-border bg-secondary">
+            {existingRender?.resultSrc && !run.isPending ? (
+              <SmartImage src={existingRender.resultSrc} alt="" fallback="" />
+            ) : (
+              <Sparkles className="h-4 w-4 text-muted-foreground" />
+            )}
+          </span>
+          <span className="micro min-w-0 flex-1 truncate">
+            {run.isPending ? "Rendering the fit…" : existingRender ? "Your fit" : "The stage"}
+          </span>
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 transition-transform ${sheetOpen ? "" : "rotate-180"}`}
+          />
+        </button>
+        {sheetOpen ? (
+          <div className="max-h-[70vh] overflow-y-auto border-t border-border px-4 pb-6 pt-4">
+            {stage()}
+          </div>
+        ) : null}
+      </div>
+
+      {/* Body shots: upload and manage, kept out of the main flow. */}
+      <Dialog open={photoOpen} onOpenChange={setPhotoOpen}>
+        <DialogContent className="max-w-lg rounded-none border-border">
+          <DialogTitle className="micro">Your body shots</DialogTitle>
+          <ImageField value={photoDraft} onChange={setPhotoDraft} label="Upload a full-body photo" />
+          {photoDraft ? (
+            <button
+              onClick={() => uploadPhoto.mutate(photoDraft)}
+              disabled={uploadPhoto.isPending}
+              className="micro w-full bg-foreground py-3 text-background disabled:opacity-40"
+            >
+              {uploadPhoto.isPending ? "Saving…" : "Save body shot"}
+            </button>
+          ) : null}
+          {bodyPhotos.length ? (
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {bodyPhotos.map((photo) => (
+                <div key={photo.id} className="group relative">
+                  <button
+                    onClick={() => setSelectedPhoto(photo.id)}
+                    className={`block aspect-[3/4] w-full overflow-hidden border-2 ${
+                      activePhoto === photo.id ? "border-foreground" : "border-transparent"
+                    }`}
+                  >
+                    <SmartImage src={photo.imageSrc} alt="Body shot" fallback="No photo" />
+                  </button>
+                  <div className="absolute right-1 top-1 flex gap-1">
+                    <IconAction
+                      tip={photo.is_primary ? "Default body shot" : "Make default"}
+                      onClick={() => primary.mutate(photo.id)}
+                      className="border-foreground bg-background p-1"
+                    >
+                      <Star
+                        className={`h-3 w-3 ${photo.is_primary ? "fill-accent text-accent" : ""}`}
+                      />
+                    </IconAction>
+                    <IconAction
+                      tip="Delete photo"
+                      onClick={() => dropPhoto.mutate(photo.id)}
+                      className="border-foreground bg-background p-1"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </IconAction>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={Boolean(preview)} onOpenChange={(open) => !open && setPreview(null)}>
         <DialogContent className="max-w-3xl rounded-none border-border p-3 sm:p-4">

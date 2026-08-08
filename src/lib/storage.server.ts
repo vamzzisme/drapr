@@ -70,7 +70,29 @@ export async function putObject(
   if (error) throw new Error(error.message);
 }
 
+/**
+ * Signed URLs are cached per object key so repeat reads hand the browser the
+ * *same* string. Without this, every refetch minted a fresh signature, React
+ * saw a new `src`, and already-decoded images flashed back to their skeleton.
+ */
+const urlCache = new Map<string, { url: string; expiresAt: number }>();
+
 export async function signedUrl(key: string, seconds = 60 * 60 * 6): Promise<string> {
+  const cached = urlCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.url;
+
+  const url = await mintSignedUrl(key, seconds);
+  // Retire the cache entry well before the signature actually lapses.
+  urlCache.set(key, { url, expiresAt: Date.now() + seconds * 1000 * 0.8 });
+  if (urlCache.size > 500) {
+    for (const [k, value] of urlCache) {
+      if (value.expiresAt <= Date.now()) urlCache.delete(k);
+    }
+  }
+  return url;
+}
+
+async function mintSignedUrl(key: string, seconds: number): Promise<string> {
   const r2 = r2Config();
   if (r2) {
     const client = new AwsClient({
@@ -101,9 +123,11 @@ export async function removeObject(key: string): Promise<void> {
       region: "auto",
     });
     await client.fetch(`${r2.endpoint}/${key}`, { method: "DELETE" });
+    urlCache.delete(key);
     return;
   }
   await getAdmin().storage.from(BUCKET).remove([key]);
+  urlCache.delete(key);
 }
 
 /** Resolves a stored object key or an external URL into something the browser can render. */
