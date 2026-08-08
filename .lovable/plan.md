@@ -93,4 +93,5 @@ Looks already have public sharing (`share_slug` + the `/look/$slug` page). What 
 2. Provenance: garment fields, importer, product details + AI note in the result lightbox.
 3. Studio feed: recent drapes, untried pieces, suggested pairs.
 4. Accuracy + privacy: slot-aware prompts, background removal default off, privacy panel, purge/delete controls.
-5. Extras: compare view, verdicts, wishlist totals, share card.
+5. Share a fit as a public link (revocable, with rich previews).
+6. Extras: compare view, verdicts, wishlist totals.
