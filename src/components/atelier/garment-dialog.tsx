@@ -217,6 +217,7 @@ export function GarmentDialog({
     onSuccess: (pieces) => {
       setLook(
         pieces.map((tags) => ({
+          ...EMPTY,
           name: tags.name,
           brand: tags.brand ?? "",
           colour: tags.colour ?? "",
