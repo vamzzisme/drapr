@@ -104,3 +104,17 @@
 ## Phase 4 — item 4: Cloudflare R2 (pending)
 
 Deferred to the end of the phase. Needs R2 account id, access key id, secret, bucket name.
+
+## UX pass — item 2: Garment provenance and fit notes (shipped)
+
+- Pieces carry optional shopping details: product link, retailer, price, currency, size, plus
+  an owned / wishlist flag. Owned pieces leave them blank and never show an empty price slot.
+- The link importer now reads price, currency, retailer and size from the product page
+  (JSON-LD `offers` first, then product meta, then a visible price) and files the piece as
+  wishlist. The source link lives in its own field instead of being appended to notes.
+- Every rendered fit gets one AI note written once at render time and stored with the job:
+  a line on the whole fit plus a line per piece — styling for owned pieces, worth-buying for
+  wishlist pieces. Failure to write a note never fails the render.
+- The result lightbox now lists every piece used with thumbnail, brand, colour, category,
+  price / retailer / size when present, a "View product" link, and its note. Result cards
+  show the piece count and a total only when something is priced.
