@@ -2,15 +2,17 @@
 
 Focus: make the fitting room feel like a shopping tool, not a form. Seven asks below, plus additions that matter for fashion apps.
 
-## 1. Provenance + price on every drape
+## 1. Provenance + details on every drape
 
-Garments imported from a link currently keep only name, brand and image — no source URL, price or retailer is stored.
+Two kinds of garments live side by side: pieces the user already owns (photographed, no price, no link) and pieces imported from a shopping link. The UI must read well for both — commerce fields are optional extras, never a required shape.
 
-- Extend the garment record with `source_url`, `retailer`, `price`, `currency`, `size`, plus a `last_priced_at` stamp. The link importer fills these from the product page (JSON-LD `Product`/`offers`, then OG/meta fallbacks); manual entries can be edited.
+- Extend the garment record with optional `source_url`, `retailer`, `price`, `currency`, `size`, plus a `last_priced_at` stamp. The link importer fills these from the product page (JSON-LD `Product`/`offers`, then OG/meta fallbacks); owned pieces simply leave them empty, and any field can be edited by hand.
+- Mark each piece as **owned** or **wishlist** (link imports default to wishlist, manual adds to owned) so the app knows which story to tell.
 - Where it shows:
-  - **Result lightbox** (primary): under the rendered image, one row per piece used — thumbnail, name, brand, price, retailer, "View product" link, and a one-line AI note curated for the user ("cools your warm undertone; size up for the drape you like").
-  - **Result card** (compact): a single line "2 pieces · from ₹3,240" so the grid stays editorial.
-  - **Garment detail dialog**: price, retailer, source link.
+  - **Result lightbox** (primary): under the rendered image, one row per piece used — thumbnail, name, brand, colour, category, and where the user got it. Priced pieces add price, retailer and a "View product" link; owned pieces show "In your wardrobe" instead, with no empty price slot or dangling currency symbol.
+  - **Result card** (compact): "2 pieces · from ₹3,240" only when at least one piece is priced; otherwise just the piece count, so the grid stays editorial.
+  - **Garment detail dialog**: the commerce block renders only when there is something to show.
+- Every piece — owned or shopped — gets a one-line AI note curated for the user ("cools your warm undertone; size up for the drape you like"). For owned pieces the note leans styling and pairing; for wishlist pieces it can weigh in on whether it is worth buying.
 - The AI note is generated once per result, stored on the job, and reuses the stylist's existing profile/complexion context — no per-view model call.
 
 ## 2. Studio page: stop showing "On the rail"
@@ -66,7 +68,7 @@ Worth doing instead, as a privacy posture:
 
 - **Compare view** — pick two results side by side; core to buy/skip decisions.
 - **Verdict on each fit** — keep / maybe / pass, feeding the stylist and the "not tried yet" ranking.
-- **Wishlist vs owned** — imported-from-link pieces default to wishlist, so try-on doubles as a shopping shortlist with a total.
+- **Wishlist vs owned** — a filter and a wishlist total built on the owned/wishlist flag from section 1, so try-on doubles as a shopping shortlist without cluttering owned pieces.
 - **Photo quality hint** — flag dark, cropped or angled body shots before spending a render.
 
 ## Share a look as a link
@@ -74,7 +76,7 @@ Worth doing instead, as a privacy posture:
 Looks already have public sharing (`share_slug` + the `/look/$slug` page). What is missing is sharing a **rendered fit** — the draped image itself, which is the thing people actually want a second opinion on.
 
 - Add `share_slug` / `shared_at` to `tryon_jobs`, mirroring the outfits pattern, with a random unguessable slug.
-- New public page `/fit/$slug`: the rendered image large, the pieces used underneath (name, brand, price and "View product" where the garment came from a link), the engine badge, and a "Build your own rail" call to action. No owner identity, no other renders, nothing else from the closet.
+- New public page `/fit/$slug`: the rendered image large, the pieces used underneath (name, brand, colour — plus price and "View product" only for pieces that came from a shopping link), the engine badge, and a "Build your own rail" call to action. No owner identity, no other renders, nothing else from the closet.
 - Share affordances: a share icon on each result card and in the result lightbox — one tap creates the link, copies it, and uses the native share sheet on mobile. Tapping again while shared copies the same link; a "stop sharing" action revokes it and the page goes dead immediately.
 - A clear indicator on any shared result so the user always knows what is public, plus a list of active links in account settings with one-tap revoke.
 - Rich preview metadata on the public page (title, description, `og:image` pointing at the rendered fit) so the link unfurls properly in messaging apps.
@@ -82,7 +84,7 @@ Looks already have public sharing (`share_slug` + the `/look/$slug` page). What 
 
 ## Technical notes
 
-- Migration: new garment columns (`source_url`, `retailer`, `price`, `currency`, `size`), `tryon_jobs.ai_note`, optional `verdict` — with GRANTs and owner-scoped RLS matching the existing tables.
+- Migration: new nullable garment columns (`source_url`, `retailer`, `price`, `currency`, `size`, `last_priced_at`) plus an owned/wishlist flag defaulting to owned; `tryon_jobs.ai_note`, `share_slug`, `shared_at`, optional `verdict` — with GRANTs and owner-scoped RLS matching the existing tables.
 - Signed-URL caching lives in `src/lib/storage.server.ts`; the image component gains a stable-key guard.
 - Try-on prompt changes are contained in `src/lib/tryon/` (slot-aware prompt builder + providers).
 - Fitting room restructure is `src/routes/_authenticated/try-on.tsx` plus a new result-stage component; the studio feed is `src/routes/index.tsx` plus a feed builder in `src/lib/`.
