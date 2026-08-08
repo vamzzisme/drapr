@@ -698,23 +698,84 @@ function TryOnPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(preview)} onOpenChange={(open) => !open && setPreview(null)}>
-        <DialogContent className="max-w-3xl rounded-none border-border p-3 sm:p-4">
-          <DialogTitle className="micro">{preview?.name}</DialogTitle>
-          {preview ? (
-            <>
-              <img
-                src={preview.src}
-                alt={preview.name}
-                className="max-h-[70vh] w-full object-contain"
-              />
-              <button
-                onClick={() => void downloadResult(preview.src, preview.name)}
-                className="micro inline-flex items-center justify-center gap-2 border border-border px-4 py-2 transition-colors hover:bg-secondary"
-              >
-                <Download className="h-3.5 w-3.5" /> Download
-              </button>
-            </>
+      <Dialog open={Boolean(previewJob)} onOpenChange={(open) => !open && setPreviewId(null)}>
+        <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto rounded-none border-border p-3 sm:p-4">
+          <DialogTitle className="micro">
+            {previewJob?.garmentName ?? "Try-on result"}
+          </DialogTitle>
+          {previewJob?.resultSrc ? (
+            <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_260px]">
+              <div className="min-w-0 space-y-3">
+                <img
+                  src={previewJob.resultSrc}
+                  alt={previewJob.garmentName ?? "Try-on result"}
+                  className="max-h-[70vh] w-full object-contain"
+                />
+                <button
+                  onClick={() =>
+                    void downloadResult(
+                      previewJob.resultSrc!,
+                      previewJob.garmentName ?? "drapr-try-on",
+                    )
+                  }
+                  className="micro inline-flex items-center justify-center gap-2 border border-border px-4 py-2 transition-colors hover:bg-secondary"
+                >
+                  <Download className="h-3.5 w-3.5" /> Download
+                </button>
+              </div>
+              <div className="min-w-0 space-y-4">
+                {previewJob.noteOverall ? (
+                  <p className="copy-sm border-l-2 border-foreground pl-3">
+                    {previewJob.noteOverall}
+                  </p>
+                ) : null}
+                {previewJob.pieces.length ? (
+                  <ul className="divide-y divide-border border-y border-border">
+                    {previewJob.pieces.map((piece) => (
+                      <li key={piece.id} className="flex gap-3 py-3">
+                        <span className="h-16 w-12 shrink-0 overflow-hidden bg-secondary">
+                          <SmartImage src={piece.imageSrc} alt="" fallback="" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="copy-sm truncate">{piece.name}</p>
+                          <p className="micro mt-0.5 truncate text-muted-foreground">
+                            {[piece.brand, piece.colour, pretty(piece.category)]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
+                          {piece.price ? (
+                            <p className="micro mt-1">
+                              {formatMoney(piece.price, piece.currency)}
+                              {piece.retailer ? ` · ${piece.retailer}` : ""}
+                              {piece.size ? ` · size ${piece.size}` : ""}
+                            </p>
+                          ) : (
+                            <p className="micro mt-1 text-muted-foreground">In your wardrobe</p>
+                          )}
+                          {piece.sourceUrl ? (
+                            <a
+                              href={piece.sourceUrl}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                              className="micro mt-1 inline-flex items-center gap-1 underline underline-offset-4"
+                            >
+                              View product <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ) : null}
+                          {piece.note ? (
+                            <p className="copy-sm mt-2 text-muted-foreground">{piece.note}</p>
+                          ) : null}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="micro text-muted-foreground">
+                    The pieces used in this fit are no longer in your wardrobe.
+                  </p>
+                )}
+              </div>
+            </div>
           ) : null}
         </DialogContent>
       </Dialog>
