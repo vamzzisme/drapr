@@ -27,6 +27,12 @@ const garmentSchema = z.object({
   occasion,
   notes: z.string().max(600).nullish(),
   imageDataUrl: z.string().nullish(),
+  sourceUrl: z.string().max(2000).nullish(),
+  retailer: z.string().max(120).nullish(),
+  price: z.coerce.number().min(0).max(10_000_000).nullish(),
+  currency: z.string().max(3).nullish(),
+  size: z.string().max(12).nullish(),
+  acquisition: z.enum(["owned", "wishlist"]).optional(),
 });
 
 const idSchema = z.object({ id: z.string().uuid() });
