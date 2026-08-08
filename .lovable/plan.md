@@ -76,7 +76,7 @@ Worth doing instead, as a privacy posture:
 Looks already have public sharing (`share_slug` + the `/look/$slug` page). What is missing is sharing a **rendered fit** — the draped image itself, which is the thing people actually want a second opinion on.
 
 - Add `share_slug` / `shared_at` to `tryon_jobs`, mirroring the outfits pattern, with a random unguessable slug.
-- New public page `/fit/$slug`: the rendered image large, the pieces used underneath (name, brand, price and "View product" where the garment came from a link), the engine badge, and a "Build your own rail" call to action. No owner identity, no other renders, nothing else from the closet.
+- New public page `/fit/$slug`: the rendered image large, the pieces used underneath (name, brand, colour — plus price and "View product" only for pieces that came from a shopping link), the engine badge, and a "Build your own rail" call to action. No owner identity, no other renders, nothing else from the closet.
 - Share affordances: a share icon on each result card and in the result lightbox — one tap creates the link, copies it, and uses the native share sheet on mobile. Tapping again while shared copies the same link; a "stop sharing" action revokes it and the page goes dead immediately.
 - A clear indicator on any shared result so the user always knows what is public, plus a list of active links in account settings with one-tap revoke.
 - Rich preview metadata on the public page (title, description, `og:image` pointing at the rendered fit) so the link unfurls properly in messaging apps.
@@ -84,7 +84,7 @@ Looks already have public sharing (`share_slug` + the `/look/$slug` page). What 
 
 ## Technical notes
 
-- Migration: new garment columns (`source_url`, `retailer`, `price`, `currency`, `size`), `tryon_jobs.ai_note`, optional `verdict` — with GRANTs and owner-scoped RLS matching the existing tables.
+- Migration: new nullable garment columns (`source_url`, `retailer`, `price`, `currency`, `size`, `last_priced_at`) plus an owned/wishlist flag defaulting to owned; `tryon_jobs.ai_note`, `share_slug`, `shared_at`, optional `verdict` — with GRANTs and owner-scoped RLS matching the existing tables.
 - Signed-URL caching lives in `src/lib/storage.server.ts`; the image component gains a stable-key guard.
 - Try-on prompt changes are contained in `src/lib/tryon/` (slot-aware prompt builder + providers).
 - Fitting room restructure is `src/routes/_authenticated/try-on.tsx` plus a new result-stage component; the studio feed is `src/routes/index.tsx` plus a feed builder in `src/lib/`.
