@@ -102,6 +102,60 @@ async function toDataUrl(response: Response): Promise<string> {
   return `data:${contentType};base64,${btoa(binary)}`;
 }
 
+export type GarmentCommerce = {
+  sourceUrl: string;
+  retailer: string | null;
+  price: number | null;
+  currency: string | null;
+  size: string | null;
+};
+
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  "₹": "INR",
+  $: "USD",
+  "£": "GBP",
+  "€": "EUR",
+  "¥": "JPY",
+};
+
+function parseAmount(raw: string | null | undefined): number | null {
+  if (!raw) return null;
+  const cleaned = raw.replace(/[^\d.,]/g, "");
+  if (!cleaned) return null;
+  // Strip thousand separators, keep the last dot/comma as the decimal mark.
+  const normalised = cleaned.replace(/,(?=\d{3}\b)/g, "").replace(",", ".");
+  const value = Number.parseFloat(normalised);
+  return Number.isFinite(value) && value > 0 && value < 10_000_000 ? value : null;
+}
+
+/**
+ * Reads price, currency and retailer out of a product page: JSON-LD `offers`
+ * first, then the product meta tags, then a visible price as a last resort.
+ */
+function readCommerce(html: string, url: URL, siteName: string | null): Omit<GarmentCommerce, "sourceUrl"> {
+  const price =
+    parseAmount(html.match(/"price"\s*:\s*"?([\d.,]+)"?/i)?.[1]) ??
+    parseAmount(metaContent(html, "product:price:amount")) ??
+    parseAmount(metaContent(html, "og:price:amount")) ??
+    parseAmount(html.match(/[₹$£€]\s?([\d][\d.,]{1,10})/)?.[1]);
+
+  const symbol = html.match(/([₹$£€¥])\s?[\d]/)?.[1];
+  const currency =
+    html.match(/"priceCurrency"\s*:\s*"([A-Z]{3})"/)?.[1] ??
+    metaContent(html, "product:price:currency") ??
+    metaContent(html, "og:price:currency") ??
+    (symbol ? (CURRENCY_SYMBOLS[symbol] ?? null) : null);
+
+  const size = metaContent(html, "product:size");
+
+  return {
+    retailer: siteName ?? url.hostname.replace(/^www\./, ""),
+    price,
+    currency: currency ? currency.toUpperCase().slice(0, 3) : price ? "INR" : null,
+    size: size ? size.slice(0, 12) : null,
+  };
+}
+
 /**
  * Reads a product page, pulls its main image and title, then runs the same
  * auto-tagger used for uploads so the piece arrives fully catalogued.
@@ -110,6 +164,7 @@ export async function importGarmentFromUrl(rawUrl: string): Promise<{
   imageDataUrl: string;
   sourceUrl: string;
   tags: GarmentTags;
+  commerce: GarmentCommerce;
 }> {
   let url: URL;
   try {
@@ -191,6 +246,7 @@ export async function importGarmentFromUrl(rawUrl: string): Promise<{
   return {
     imageDataUrl,
     sourceUrl: url.toString(),
+    commerce: { sourceUrl: url.toString(), ...readCommerce(html, url, metaContent(html, "og:site_name")) },
     tags: {
       ...tags,
       name: tags.name || title.slice(0, 120) || "Imported piece",
