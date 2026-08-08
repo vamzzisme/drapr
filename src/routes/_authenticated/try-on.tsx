@@ -574,6 +574,17 @@ function TryOnPage() {
                 <p className="micro mt-1 truncate text-muted-foreground">
                   {job.engine ? ENGINE_LABELS[job.engine] : pretty(job.status)}
                 </p>
+                {job.pieces.length ? (
+                  <p className="micro mt-1 truncate text-muted-foreground">
+                    {job.pieces.length} {job.pieces.length === 1 ? "piece" : "pieces"}
+                    {(() => {
+                      const priced = job.pieces.filter((piece) => piece.price);
+                      if (!priced.length) return "";
+                      const total = priced.reduce((sum, piece) => sum + (piece.price ?? 0), 0);
+                      return ` · from ${formatMoney(total, priced[0]!.currency)}`;
+                    })()}
+                  </p>
+                ) : null}
                 {job.error_message ? (
                   <p className="copy-sm mt-1 line-clamp-2 text-muted-foreground">
                     {job.error_message}
