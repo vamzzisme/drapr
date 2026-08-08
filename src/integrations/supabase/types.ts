@@ -195,51 +195,72 @@ export type Database = {
       }
       garments: {
         Row: {
+          acquisition: string
           brand: string | null
           category: Database["public"]["Enums"]["garment_category"]
           closet_id: string
           colour: string | null
           created_at: string
+          currency: string | null
           id: string
           image_key: string | null
           image_url: string | null
           is_favourite: boolean
+          last_priced_at: string | null
           name: string
           notes: string | null
           occasion: Database["public"]["Enums"]["garment_occasion"]
+          price: number | null
+          retailer: string | null
           season: Database["public"]["Enums"]["garment_season"]
+          size: string | null
+          source_url: string | null
           updated_at: string
         }
         Insert: {
+          acquisition?: string
           brand?: string | null
           category?: Database["public"]["Enums"]["garment_category"]
           closet_id: string
           colour?: string | null
           created_at?: string
+          currency?: string | null
           id?: string
           image_key?: string | null
           image_url?: string | null
           is_favourite?: boolean
+          last_priced_at?: string | null
           name: string
           notes?: string | null
           occasion?: Database["public"]["Enums"]["garment_occasion"]
+          price?: number | null
+          retailer?: string | null
           season?: Database["public"]["Enums"]["garment_season"]
+          size?: string | null
+          source_url?: string | null
           updated_at?: string
         }
         Update: {
+          acquisition?: string
           brand?: string | null
           category?: Database["public"]["Enums"]["garment_category"]
           closet_id?: string
           colour?: string | null
           created_at?: string
+          currency?: string | null
           id?: string
           image_key?: string | null
           image_url?: string | null
           is_favourite?: boolean
+          last_priced_at?: string | null
           name?: string
           notes?: string | null
           occasion?: Database["public"]["Enums"]["garment_occasion"]
+          price?: number | null
+          retailer?: string | null
           season?: Database["public"]["Enums"]["garment_season"]
+          size?: string | null
+          source_url?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -414,6 +435,7 @@ export type Database = {
       }
       tryon_jobs: {
         Row: {
+          ai_note: string | null
           attempted_engines: string[]
           body_photo_id: string | null
           closet_id: string
@@ -432,6 +454,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          ai_note?: string | null
           attempted_engines?: string[]
           body_photo_id?: string | null
           closet_id: string
@@ -450,6 +473,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          ai_note?: string | null
           attempted_engines?: string[]
           body_photo_id?: string | null
           closet_id?: string
