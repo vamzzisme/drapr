@@ -13,10 +13,28 @@ export type TryOnJobRow = Tables["tryon_jobs"]["Row"];
 export type Garment = Omit<GarmentRow, "image_key"> & { imageSrc: string | null };
 export type BodyPhoto = Omit<BodyPhotoRow, "image_key"> & { imageSrc: string | null };
 export type Outfit = OutfitRow & { pieces: Garment[] };
+/** The pieces used in a render, with their optional shopping details. */
+export type TryOnPieceDetail = {
+  id: string;
+  name: string;
+  brand: string | null;
+  colour: string | null;
+  category: string;
+  imageSrc: string | null;
+  sourceUrl: string | null;
+  retailer: string | null;
+  price: number | null;
+  currency: string | null;
+  size: string | null;
+  acquisition: string;
+  note: string | null;
+};
 export type TryOnJob = Omit<TryOnJobRow, "result_key"> & {
   resultSrc: string | null;
   garmentName: string | null;
   garmentImage: string | null;
+  pieces: TryOnPieceDetail[];
+  noteOverall: string | null;
 };
 
 export type GarmentInput = {
