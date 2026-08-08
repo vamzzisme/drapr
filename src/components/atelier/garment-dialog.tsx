@@ -534,6 +534,91 @@ export function GarmentDialog({
                 placeholder="Fits big, wear with the tapered trousers"
               />
             </div>
+
+            {/* Shopping details — optional, and only meaningful for link imports. */}
+            <div className="border-t border-border pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="micro text-muted-foreground">Shopping details (optional)</p>
+                <div className="flex">
+                  {(["owned", "wishlist"] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setDraft((prev) => ({ ...prev, acquisition: value }))}
+                      aria-pressed={draft.acquisition === value}
+                      className={`micro border px-3 py-1.5 capitalize transition-colors ${
+                        draft.acquisition === value
+                          ? "border-foreground bg-foreground text-background"
+                          : "border-border hover:bg-secondary"
+                      }`}
+                    >
+                      {value === "owned" ? "I own it" : "Wishlist"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-3 space-y-4">
+                <div className="space-y-1.5">
+                  <Label className="micro">Product link</Label>
+                  <Input
+                    value={draft.sourceUrl}
+                    onChange={(event) =>
+                      setDraft((prev) => ({ ...prev, sourceUrl: event.target.value }))
+                    }
+                    placeholder="Where you found it"
+                    inputMode="url"
+                  />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-4">
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label className="micro">Retailer</Label>
+                    <Input
+                      value={draft.retailer}
+                      onChange={(event) =>
+                        setDraft((prev) => ({ ...prev, retailer: event.target.value }))
+                      }
+                      placeholder="Optional"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="micro">Price</Label>
+                    <Input
+                      value={draft.price}
+                      onChange={(event) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          price: event.target.value.replace(/[^\d.]/g, ""),
+                        }))
+                      }
+                      placeholder="—"
+                      inputMode="decimal"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="micro">Currency</Label>
+                    <Input
+                      value={draft.currency}
+                      onChange={(event) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          currency: event.target.value.toUpperCase().slice(0, 3),
+                        }))
+                      }
+                      placeholder="INR"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5 sm:w-1/3">
+                  <Label className="micro">Size</Label>
+                  <Input
+                    value={draft.size}
+                    onChange={(event) => setDraft((prev) => ({ ...prev, size: event.target.value }))}
+                    placeholder="M"
+                  />
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
