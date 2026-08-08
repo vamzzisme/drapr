@@ -34,7 +34,7 @@ src/
 │   ├── __root.tsx          shell, fonts, head defaults, auth state listener, <Toaster/>
 │   ├── index.tsx           Studio (landing)
 │   ├── wardrobe.tsx        garment grid + filters
-│   ├── try-on.tsx          fitting room: body shots, run, results grid
+│   ├── try-on.tsx          fitting room: body-shot strip, picker, sticky result stage, results grid
 │   ├── looks.tsx           outfits
 │   ├── settings.tsx        engine picker + BYO key
 │   ├── account.tsx         profile + measurements
