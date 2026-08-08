@@ -34,13 +34,16 @@ export function SmartImage({
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  // Reset when the source swaps, and catch images already in the browser cache
-  // (those can finish before React attaches the load handler).
+  // Signed URLs carry an expiring query string, so the same picture can arrive
+  // with a different `src`. Key the reset on the object path only — otherwise a
+  // re-signed URL would blink an already-decoded image back to its skeleton.
+  const identity = src ? src.split("?")[0] : null;
+
   useEffect(() => {
     setLoaded(false);
     setFailed(false);
     if (ref.current?.complete && ref.current.naturalWidth > 0) setLoaded(true);
-  }, [src]);
+  }, [identity]);
 
   if (!src || failed) {
     return (
