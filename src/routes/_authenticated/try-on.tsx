@@ -199,6 +199,10 @@ function TryOnPage() {
   /** Set when the user has been warned this pair was already rendered. */
   const [confirmedPair, setConfirmedPair] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  /** Body-shot uploader lives in a dialog so it never eats the viewport. */
+  const [photoOpen, setPhotoOpen] = useState(false);
+  /** Mobile only: the result stage slides up over the picker. */
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const bodyPhotos = wardrobe.data?.bodyPhotos ?? [];
   const garments = wardrobe.data?.garments ?? [];
