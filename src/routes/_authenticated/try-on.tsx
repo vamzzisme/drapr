@@ -627,6 +627,86 @@ function TryOnPage() {
         )}
       </section>
 
+      {/* Mobile: the stage lives in a sticky sheet that peeks above the fold. */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background lg:hidden">
+        <button
+          type="button"
+          onClick={() => setSheetOpen((open) => !open)}
+          aria-expanded={sheetOpen}
+          className="flex w-full items-center gap-3 px-4 py-3 text-left"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden border border-border bg-secondary">
+            {existingRender?.resultSrc && !run.isPending ? (
+              <SmartImage src={existingRender.resultSrc} alt="" fallback="" />
+            ) : (
+              <Sparkles className="h-4 w-4 text-muted-foreground" />
+            )}
+          </span>
+          <span className="micro min-w-0 flex-1 truncate">
+            {run.isPending ? "Rendering the fit…" : existingRender ? "Your fit" : "The stage"}
+          </span>
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 transition-transform ${sheetOpen ? "" : "rotate-180"}`}
+          />
+        </button>
+        {sheetOpen ? (
+          <div className="max-h-[70vh] overflow-y-auto border-t border-border px-4 pb-6 pt-4">
+            {stage()}
+          </div>
+        ) : null}
+      </div>
+
+      {/* Body shots: upload and manage, kept out of the main flow. */}
+      <Dialog open={photoOpen} onOpenChange={setPhotoOpen}>
+        <DialogContent className="max-w-lg rounded-none border-border">
+          <DialogTitle className="micro">Your body shots</DialogTitle>
+          <ImageField value={photoDraft} onChange={setPhotoDraft} label="Upload a full-body photo" />
+          {photoDraft ? (
+            <button
+              onClick={() => uploadPhoto.mutate(photoDraft)}
+              disabled={uploadPhoto.isPending}
+              className="micro w-full bg-foreground py-3 text-background disabled:opacity-40"
+            >
+              {uploadPhoto.isPending ? "Saving…" : "Save body shot"}
+            </button>
+          ) : null}
+          {bodyPhotos.length ? (
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {bodyPhotos.map((photo) => (
+                <div key={photo.id} className="group relative">
+                  <button
+                    onClick={() => setSelectedPhoto(photo.id)}
+                    className={`block aspect-[3/4] w-full overflow-hidden border-2 ${
+                      activePhoto === photo.id ? "border-foreground" : "border-transparent"
+                    }`}
+                  >
+                    <SmartImage src={photo.imageSrc} alt="Body shot" fallback="No photo" />
+                  </button>
+                  <div className="absolute right-1 top-1 flex gap-1">
+                    <IconAction
+                      tip={photo.is_primary ? "Default body shot" : "Make default"}
+                      onClick={() => primary.mutate(photo.id)}
+                      className="border-foreground bg-background p-1"
+                    >
+                      <Star
+                        className={`h-3 w-3 ${photo.is_primary ? "fill-accent text-accent" : ""}`}
+                      />
+                    </IconAction>
+                    <IconAction
+                      tip="Delete photo"
+                      onClick={() => dropPhoto.mutate(photo.id)}
+                      className="border-foreground bg-background p-1"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </IconAction>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={Boolean(preview)} onOpenChange={(open) => !open && setPreview(null)}>
         <DialogContent className="max-w-3xl rounded-none border-border p-3 sm:p-4">
           <DialogTitle className="micro">{preview?.name}</DialogTitle>
