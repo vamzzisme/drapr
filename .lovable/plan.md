@@ -68,7 +68,7 @@ Worth doing instead, as a privacy posture:
 
 - **Compare view** — pick two results side by side; core to buy/skip decisions.
 - **Verdict on each fit** — keep / maybe / pass, feeding the stylist and the "not tried yet" ranking.
-- **Wishlist vs owned** — imported-from-link pieces default to wishlist, so try-on doubles as a shopping shortlist with a total.
+- **Wishlist vs owned** — a filter and a wishlist total built on the owned/wishlist flag from section 1, so try-on doubles as a shopping shortlist without cluttering owned pieces.
 - **Photo quality hint** — flag dark, cropped or angled body shots before spending a render.
 
 ## Share a look as a link
