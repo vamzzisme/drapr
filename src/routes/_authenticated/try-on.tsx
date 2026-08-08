@@ -242,6 +242,7 @@ function TryOnPage() {
     mutationFn: (imageDataUrl: string) => addBodyShot({ data: { imageDataUrl, label: null } }),
     onSuccess: (photo) => {
       setPhotoDraft(null);
+      setPhotoOpen(false);
       setSelectedPhoto(photo.id);
       void invalidateWardrobe();
       toast.success("Body shot saved");
