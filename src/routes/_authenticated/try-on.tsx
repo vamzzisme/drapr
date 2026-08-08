@@ -195,7 +195,7 @@ function TryOnPage() {
   const [selection, setSelection] = useFittingRoomSelection();
   const { photoId: selectedPhoto, topId, bottomId, accessoryIds } = selection;
   const setSelectedPhoto = (photoId: string | null) => setSelection({ photoId });
-  const [preview, setPreview] = useState<{ src: string; name: string } | null>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
   /** Set when the user has been warned this pair was already rendered. */
   const [confirmedPair, setConfirmedPair] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -205,6 +205,7 @@ function TryOnPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const bodyPhotos = wardrobe.data?.bodyPhotos ?? [];
+  const previewJob = (jobs.data ?? []).find((job) => job.id === previewId) ?? null;
   const garments = wardrobe.data?.garments ?? [];
   const activePhoto = selectedPhoto ?? bodyPhotos.find((p) => p.is_primary)?.id ?? bodyPhotos[0]?.id ?? null;
   const activePhotoSrc = bodyPhotos.find((photo) => photo.id === activePhoto)?.imageSrc ?? null;
