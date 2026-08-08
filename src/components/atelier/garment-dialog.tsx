@@ -34,6 +34,13 @@ type Draft = {
   occasion: (typeof OCCASIONS)[number];
   notes: string;
   imageDataUrl: string | null;
+  /** Optional shopping details — blank for pieces already owned. */
+  sourceUrl: string;
+  retailer: string;
+  price: string;
+  currency: string;
+  size: string;
+  acquisition: "owned" | "wishlist";
 };
 
 const EMPTY: Draft = {
@@ -45,6 +52,12 @@ const EMPTY: Draft = {
   occasion: "casual",
   notes: "",
   imageDataUrl: null,
+  sourceUrl: "",
+  retailer: "",
+  price: "",
+  currency: "",
+  size: "",
+  acquisition: "owned",
 };
 
 function selectClass() {
@@ -88,6 +101,12 @@ export function GarmentDialog({
             occasion: garment.occasion,
             notes: garment.notes ?? "",
             imageDataUrl: null,
+            sourceUrl: garment.source_url ?? "",
+            retailer: garment.retailer ?? "",
+            price: garment.price != null ? String(garment.price) : "",
+            currency: garment.currency ?? "",
+            size: garment.size ?? "",
+            acquisition: garment.acquisition === "wishlist" ? "wishlist" : "owned",
           }
         : EMPTY,
     );
@@ -148,6 +167,12 @@ export function GarmentDialog({
         occasion: draft.occasion,
         notes: draft.notes || null,
         imageDataUrl: draft.imageDataUrl,
+        sourceUrl: draft.sourceUrl || null,
+        retailer: draft.retailer || null,
+        price: draft.price ? Number(draft.price) : null,
+        currency: draft.currency || null,
+        size: draft.size || null,
+        acquisition: draft.acquisition,
       };
       return garment
         ? editGarment({ data: { ...payload, id: garment.id } })
@@ -237,7 +262,7 @@ export function GarmentDialog({
 
   const importLink = useMutation({
     mutationFn: async () => importGarmentLink({ data: { url: link.trim() } }),
-    onSuccess: ({ imageDataUrl, tags, sourceUrl }) => {
+    onSuccess: ({ imageDataUrl, tags, sourceUrl, commerce }) => {
       if (!imageDataUrl) {
         toast.error("No garment image found on that link — add the photo manually");
         setLink("");
@@ -252,7 +277,13 @@ export function GarmentDialog({
         category: tags.category,
         season: tags.season,
         occasion: tags.occasion,
-        notes: tags.notes ? `${tags.notes}\n${sourceUrl}` : sourceUrl,
+        notes: tags.notes ?? prev.notes,
+        sourceUrl,
+        retailer: commerce.retailer ?? prev.retailer,
+        price: commerce.price != null ? String(commerce.price) : prev.price,
+        currency: commerce.currency ?? prev.currency,
+        size: commerce.size ?? prev.size,
+        acquisition: "wishlist",
       }));
       toast.success("Pulled it in — edit anything that looks off");
       setLink("");
