@@ -2,15 +2,17 @@
 
 Focus: make the fitting room feel like a shopping tool, not a form. Seven asks below, plus additions that matter for fashion apps.
 
-## 1. Provenance + price on every drape
+## 1. Provenance + details on every drape
 
-Garments imported from a link currently keep only name, brand and image — no source URL, price or retailer is stored.
+Two kinds of garments live side by side: pieces the user already owns (photographed, no price, no link) and pieces imported from a shopping link. The UI must read well for both — commerce fields are optional extras, never a required shape.
 
-- Extend the garment record with `source_url`, `retailer`, `price`, `currency`, `size`, plus a `last_priced_at` stamp. The link importer fills these from the product page (JSON-LD `Product`/`offers`, then OG/meta fallbacks); manual entries can be edited.
+- Extend the garment record with optional `source_url`, `retailer`, `price`, `currency`, `size`, plus a `last_priced_at` stamp. The link importer fills these from the product page (JSON-LD `Product`/`offers`, then OG/meta fallbacks); owned pieces simply leave them empty, and any field can be edited by hand.
+- Mark each piece as **owned** or **wishlist** (link imports default to wishlist, manual adds to owned) so the app knows which story to tell.
 - Where it shows:
-  - **Result lightbox** (primary): under the rendered image, one row per piece used — thumbnail, name, brand, price, retailer, "View product" link, and a one-line AI note curated for the user ("cools your warm undertone; size up for the drape you like").
-  - **Result card** (compact): a single line "2 pieces · from ₹3,240" so the grid stays editorial.
-  - **Garment detail dialog**: price, retailer, source link.
+  - **Result lightbox** (primary): under the rendered image, one row per piece used — thumbnail, name, brand, colour, category, and where the user got it. Priced pieces add price, retailer and a "View product" link; owned pieces show "In your wardrobe" instead, with no empty price slot or dangling currency symbol.
+  - **Result card** (compact): "2 pieces · from ₹3,240" only when at least one piece is priced; otherwise just the piece count, so the grid stays editorial.
+  - **Garment detail dialog**: the commerce block renders only when there is something to show.
+- Every piece — owned or shopped — gets a one-line AI note curated for the user ("cools your warm undertone; size up for the drape you like"). For owned pieces the note leans styling and pairing; for wishlist pieces it can weigh in on whether it is worth buying.
 - The AI note is generated once per result, stored on the job, and reuses the stylist's existing profile/complexion context — no per-view model call.
 
 ## 2. Studio page: stop showing "On the rail"
