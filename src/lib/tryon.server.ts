@@ -106,7 +106,7 @@ export async function runTryOnJob(jobId: string) {
         .maybeSingle(),
       admin
         .from("garments")
-        .select("id, name, brand, colour, category, image_key, image_url")
+        .select("id, name, brand, colour, category, image_key, image_url, acquisition, price, currency")
         .in("id", garmentIds.length ? garmentIds : ["00000000-0000-0000-0000-000000000000"])
         .eq("closet_id", closetId),
       admin
@@ -161,6 +161,32 @@ export async function runTryOnJob(jobId: string) {
     const key = `tryon/${job.id}.${ext}`;
     await putObject(key, result.output.bytes, result.output.contentType);
 
+    // One styling note per result, written once and stored with the job.
+    const { writeFitNote } = await import("./tryon-note.server");
+    const brief = [
+      profile?.heightCm ? `height ${profile.heightCm}cm` : null,
+      profile?.weightKg ? `weight ${profile.weightKg}kg` : null,
+      profile?.chestCm ? `chest ${profile.chestCm}cm` : null,
+      profile?.waistCm ? `waist ${profile.waistCm}cm` : null,
+      profile?.hipsCm ? `hips ${profile.hipsCm}cm` : null,
+      profile?.preferredSize ? `usual size ${profile.preferredSize}` : null,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    const note = await writeFitNote({
+      brief,
+      pieces: rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        brand: row.brand,
+        colour: row.colour,
+        category: row.category,
+        acquisition: row.acquisition ?? "owned",
+        price: row.price,
+        currency: row.currency,
+      })),
+    });
+
     await admin
       .from("tryon_jobs")
       .update({
@@ -168,6 +194,7 @@ export async function runTryOnJob(jobId: string) {
         engine: result.engine,
         attempted_engines: result.attempted,
         result_key: key,
+        ai_note: note ? JSON.stringify(note) : null,
         // When a better engine failed and we fell back, keep the reason so it
         // can be shown instead of silently returning the mock composite.
         error_message: result.failures.length
