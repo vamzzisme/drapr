@@ -1,7 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Bookmark, Download, Layers, Plus, Sparkles, Star, Trash2 } from "lucide-react";
-import { useState } from "react";
+import {
+  Bookmark,
+  ChevronDown,
+  Download,
+  Layers,
+  Plus,
+  Sparkles,
+  Star,
+  Trash2,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { ImageField } from "@/components/atelier/image-field";
