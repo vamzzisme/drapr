@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
 import { ClosetTabs } from "@/components/atelier/closet-tabs";
 import { IconAction } from "@/components/atelier/icon-action";
+import { PagedRail } from "@/components/atelier/paged-rail";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -140,8 +141,14 @@ function WardrobePage() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {visible.map((garment) => (
+        <PagedRail
+          items={visible}
+          rows={2}
+          mobileCols={2}
+          desktopCols={5}
+          keyFor={(garment) => garment.id}
+          gridClassName="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+          renderItem={(garment) => (
             <article
               key={garment.id}
               className="group relative -ml-px -mt-px border border-border bg-background p-2 sm:p-3"
@@ -201,8 +208,8 @@ function WardrobePage() {
                 </IconAction>
               </div>
             </article>
-          ))}
-        </div>
+          )}
+        />
       )}
 
       <GarmentDialog open={dialogOpen} onOpenChange={setDialogOpen} garment={editing} />
