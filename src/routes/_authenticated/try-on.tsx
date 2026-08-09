@@ -552,10 +552,28 @@ function TryOnPage() {
       </div>
 
       <section className="border-t border-border pt-10">
-        <h2 className="display text-display-sm">Results</h2>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 className="display text-display-sm">Outfits</h2>
+          {pageCount > 1 ? (
+            <div className="flex items-center gap-3">
+              <span className="micro text-muted-foreground">
+                {page + 1} / {pageCount}
+              </span>
+              <IconAction
+                tip="Previous"
+                onClick={() => setPage((p) => (p - 1 + pageCount) % pageCount)}
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </IconAction>
+              <IconAction tip="Next" onClick={() => setPage((p) => (p + 1) % pageCount)}>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </IconAction>
+            </div>
+          ) : null}
+        </div>
         {jobs.isPending ? (
-          <div className="mt-8 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {Array.from({ length: 5 }).map((_, index) => (
+          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {Array.from({ length: pageSize }).map((_, index) => (
               <div key={index} className="-ml-px -mt-px border border-border p-2 sm:p-3">
                 <Skeleton className="aspect-[3/4] rounded-none" />
                 <Skeleton className="mt-3 h-3 w-2/3 rounded-none" />
@@ -568,8 +586,8 @@ function TryOnPage() {
         ) : (jobs.data ?? []).length === 0 ? (
           <p className="copy py-10 text-muted-foreground">No fits rendered yet.</p>
         ) : (
-          <div className="mt-8 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {(jobs.data ?? []).map((job) => (
+          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {pagedJobs.map((job) => (
               <article
                 key={job.id}
                 className="group -ml-px -mt-px border border-border bg-background p-2 sm:p-3"
