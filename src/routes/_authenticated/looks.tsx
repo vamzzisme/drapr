@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { IconAction } from "@/components/atelier/icon-action";
 import { ClosetTabs } from "@/components/atelier/closet-tabs";
+import { PagedRail } from "@/components/atelier/paged-rail";
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
@@ -202,8 +203,14 @@ function LooksPage() {
         ) : outfits.length === 0 ? (
           <p className="copy text-muted-foreground">No looks yet.</p>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-            {outfits.map((outfit) => {
+          <PagedRail
+            items={outfits}
+            rows={1}
+            mobileCols={1}
+            desktopCols={3}
+            keyFor={(outfit) => outfit.id}
+            gridClassName="grid gap-6 sm:grid-cols-2 xl:grid-cols-3"
+            renderItem={(outfit) => {
               const pieces = outfit.pieces;
               const lookKey = pieces
                 .map((piece) => piece.id)
@@ -305,8 +312,8 @@ function LooksPage() {
                   </div>
                 </article>
               );
-            })}
-          </div>
+            }}
+          />
         )}
       </section>
     </div>
