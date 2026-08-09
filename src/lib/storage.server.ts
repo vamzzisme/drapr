@@ -4,7 +4,9 @@ import { getAdmin } from "./db.server";
 
 const BUCKET = "wardrobe";
 
-function r2Config() {
+type R2Config = { accessKeyId: string; secretAccessKey: string; endpoint: string };
+
+function r2Config(): R2Config | null {
   const accountId = process.env["R2_ACCOUNT_ID"];
   const accessKeyId = process.env["R2_ACCESS_KEY_ID"];
   const secretAccessKey = process.env["R2_SECRET_ACCESS_KEY"];
@@ -15,6 +17,37 @@ function r2Config() {
     secretAccessKey,
     endpoint: `https://${accountId}.r2.cloudflarestorage.com/${bucket}`,
   };
+}
+
+function r2Client(r2: R2Config) {
+  return new AwsClient({
+    accessKeyId: r2.accessKeyId,
+    secretAccessKey: r2.secretAccessKey,
+    service: "s3",
+    region: "auto",
+  });
+}
+
+/**
+ * Objects uploaded before the R2 switch still live in Cloud storage. Rather
+ * than a big-bang backfill, each key is copied across the first time it is
+ * read from R2 and missing there — so nothing 404s mid-migration.
+ */
+async function migrateLegacyObject(r2: R2Config, key: string): Promise<boolean> {
+  const { data, error } = await getAdmin().storage.from(BUCKET).download(key);
+  if (error || !data) return false;
+  const bytes = new Uint8Array(await data.arrayBuffer());
+  const res = await r2Client(r2).fetch(`${r2.endpoint}/${key}`, {
+    method: "PUT",
+    body: bytes as unknown as BodyInit,
+    headers: { "content-type": data.type || "image/jpeg" },
+  });
+  return res.ok;
+}
+
+async function r2Has(r2: R2Config, key: string): Promise<boolean> {
+  const res = await r2Client(r2).fetch(`${r2.endpoint}/${key}`, { method: "HEAD" });
+  return res.ok;
 }
 
 /** Which backing store is active. Cloudflare R2 wins as soon as its keys exist. */
@@ -49,13 +82,7 @@ export async function putObject(
 ): Promise<void> {
   const r2 = r2Config();
   if (r2) {
-    const client = new AwsClient({
-      accessKeyId: r2.accessKeyId,
-      secretAccessKey: r2.secretAccessKey,
-      service: "s3",
-      region: "auto",
-    });
-    const res = await client.fetch(`${r2.endpoint}/${key}`, {
+    const res = await r2Client(r2).fetch(`${r2.endpoint}/${key}`, {
       method: "PUT",
       body: bytes as unknown as BodyInit,
       headers: { "content-type": contentType },
@@ -95,13 +122,15 @@ export async function signedUrl(key: string, seconds = 60 * 60 * 6): Promise<str
 async function mintSignedUrl(key: string, seconds: number): Promise<string> {
   const r2 = r2Config();
   if (r2) {
-    const client = new AwsClient({
-      accessKeyId: r2.accessKeyId,
-      secretAccessKey: r2.secretAccessKey,
-      service: "s3",
-      region: "auto",
-    });
-    const signed = await client.sign(`${r2.endpoint}/${key}?X-Amz-Expires=${seconds}`, {
+    if (!(await r2Has(r2, key))) {
+      const moved = await migrateLegacyObject(r2, key);
+      if (!moved) {
+        // Still only in Cloud storage — serve it from there this time round.
+        const legacy = await getAdmin().storage.from(BUCKET).createSignedUrl(key, seconds);
+        if (legacy.data) return legacy.data.signedUrl;
+      }
+    }
+    const signed = await r2Client(r2).sign(`${r2.endpoint}/${key}?X-Amz-Expires=${seconds}`, {
       method: "GET",
       aws: { signQuery: true },
     });
@@ -116,13 +145,9 @@ async function mintSignedUrl(key: string, seconds: number): Promise<string> {
 export async function removeObject(key: string): Promise<void> {
   const r2 = r2Config();
   if (r2) {
-    const client = new AwsClient({
-      accessKeyId: r2.accessKeyId,
-      secretAccessKey: r2.secretAccessKey,
-      service: "s3",
-      region: "auto",
-    });
-    await client.fetch(`${r2.endpoint}/${key}`, { method: "DELETE" });
+    await r2Client(r2).fetch(`${r2.endpoint}/${key}`, { method: "DELETE" });
+    // Legacy copy may still exist from before the migration.
+    await getAdmin().storage.from(BUCKET).remove([key]);
     urlCache.delete(key);
     return;
   }
