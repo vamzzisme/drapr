@@ -163,61 +163,153 @@ function StudioPage() {
       ) : null}
 
       {signedIn ? (
-      <section className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4 sm:gap-6">
-          <h2 className="display text-display-sm">Your wardrobe</h2>
-          <Link
-            to="/wardrobe"
-            className="micro group inline-flex shrink-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
-          >
-            All pieces
-            <span className="arrow-nudge-x inline-block">→</span>
-          </Link>
-        </div>
-
-        {isPending ? (
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {Array.from({ length: 5 }).map((_, index) => (
-              <div key={index} className="-ml-px -mt-px border border-border p-2 sm:p-3">
-                <Skeleton className="aspect-[3/4] rounded-none" />
-                <Skeleton className="mt-3 h-3 w-2/3 rounded-none" />
-                <Skeleton className="mt-2 h-3 w-1/3 rounded-none" />
-              </div>
-            ))}
+        <section className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4 sm:gap-6">
+            <h2 className="display text-display-sm">Your recent drapes</h2>
+            <Link
+              to="/try-on"
+              className="micro group inline-flex shrink-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Fitting room
+              <span className="arrow-nudge-x inline-block">→</span>
+            </Link>
           </div>
-        ) : garments.length === 0 ? (
-          <p className="copy py-12 text-muted-foreground sm:py-16">
-            Nothing hanging yet. Add your first piece from the wardrobe.
-          </p>
-        ) : (
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {garments.slice(0, 10).map((garment) => (
-              <Link
-                key={garment.id}
-                to="/try-on"
-                className="group -ml-px -mt-px border border-border bg-background p-2 transition-colors hover:bg-secondary sm:p-3"
-              >
-                <div className="aspect-[3/4] overflow-hidden bg-secondary">
-                  {garment.imageSrc ? (
+
+          {isPending ? (
+            <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {Array.from({ length: 5 }).map((_, index) => (
+                <div key={index} className="-ml-px -mt-px border border-border p-2 sm:p-3">
+                  <Skeleton className="aspect-[3/4] rounded-none" />
+                  <Skeleton className="mt-3 h-3 w-2/3 rounded-none" />
+                </div>
+              ))}
+            </div>
+          ) : feed.recent.length === 0 ? (
+            <p className="copy py-12 text-muted-foreground sm:py-16">
+              No renders yet. Stage a piece in the fitting room and drape it.
+            </p>
+          ) : (
+            <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {feed.recent.map((job) => (
+                <Link
+                  key={job.id}
+                  to="/try-on"
+                  className="group -ml-px -mt-px border border-border bg-background p-2 transition-colors hover:bg-secondary sm:p-3"
+                >
+                  <div className="aspect-[3/4] overflow-hidden bg-secondary">
                     <img
-                      src={garment.imageSrc}
-                      alt={garment.name}
+                      src={job.resultSrc ?? ""}
+                      alt={job.pieces.map((piece) => piece.name).join(", ") || "Rendered fit"}
                       loading="lazy"
                       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
-                  ) : (
-                    <div className="flex h-full items-center justify-center">
-                      <span className="micro text-muted-foreground">No image</span>
-                    </div>
-                  )}
-                </div>
-                <p className="copy-sm mt-3 truncate font-medium">{garment.name}</p>
-                <p className="micro mt-1 text-muted-foreground">{pretty(garment.category)}</p>
+                  </div>
+                  <p className="copy-sm mt-3 truncate font-medium">
+                    {job.pieces.map((piece) => piece.name).join(" + ") || job.garmentName || "Fit"}
+                  </p>
+                  <p className="micro mt-1 text-muted-foreground">
+                    {job.pieces.length || 1} {job.pieces.length === 1 ? "piece" : "pieces"}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
+
+      {signedIn && feed.untried.length > 0 ? (
+        <section className="border-t border-border">
+          <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4 sm:gap-6">
+              <h2 className="display text-display-sm">Not tried yet</h2>
+              <Link
+                to="/wardrobe"
+                className="micro group inline-flex shrink-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+              >
+                All pieces
+                <span className="arrow-nudge-x inline-block">→</span>
               </Link>
-            ))}
+            </div>
+
+            <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {feed.untried.map((garment) => (
+                <Link
+                  key={garment.id}
+                  to="/try-on"
+                  search={{ pieces: garment.id }}
+                  className="group -ml-px -mt-px border border-border bg-background p-2 transition-colors hover:bg-secondary sm:p-3"
+                >
+                  <div className="aspect-[3/4] overflow-hidden bg-secondary">
+                    {garment.imageSrc ? (
+                      <img
+                        src={garment.imageSrc}
+                        alt={garment.name}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center">
+                        <span className="micro text-muted-foreground">No image</span>
+                      </div>
+                    )}
+                  </div>
+                  <p className="copy-sm mt-3 truncate font-medium">{garment.name}</p>
+                  <p className="micro mt-1 text-muted-foreground">{pretty(garment.category)}</p>
+                </Link>
+              ))}
+            </div>
           </div>
-        )}
-      </section>
+        </section>
+      ) : null}
+
+      {signedIn && feed.pairs.length > 0 ? (
+        <section className="border-t border-border bg-secondary">
+          <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
+            <h2 className="display text-display-sm border-b border-border pb-4">Suggested pairs</h2>
+            <div className="mt-8 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-4">
+              {feed.pairs.map((pair) => (
+                <div key={pair.key} className="bg-background p-4">
+                  <div className="grid grid-cols-2 gap-px bg-border">
+                    {[pair.top, pair.bottom].map((piece, index) =>
+                      piece ? (
+                        <div key={piece.id} className="aspect-[3/4] overflow-hidden bg-secondary">
+                          {piece.imageSrc ? (
+                            <img
+                              src={piece.imageSrc}
+                              alt={piece.name}
+                              loading="lazy"
+                              className="h-full w-full object-cover"
+                            />
+                          ) : null}
+                        </div>
+                      ) : (
+                        <div
+                          key={`empty-${index}`}
+                          className="flex aspect-[3/4] items-center justify-center bg-secondary"
+                        >
+                          <span className="micro text-muted-foreground">—</span>
+                        </div>
+                      ),
+                    )}
+                  </div>
+                  <p className="copy-sm mt-3 truncate font-medium">
+                    {pair.top.name}
+                    {pair.bottom ? ` + ${pair.bottom.name}` : ""}
+                  </p>
+                  <Link
+                    to="/try-on"
+                    search={{
+                      pieces: [pair.top.id, pair.bottom?.id].filter(Boolean).join(","),
+                    }}
+                    className="micro mt-3 inline-flex w-full items-center justify-center border border-foreground px-4 py-3 ink-fill"
+                  >
+                    Drape this
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
       ) : null}
 
       {!signedIn ? (
