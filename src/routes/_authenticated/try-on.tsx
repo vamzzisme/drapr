@@ -222,12 +222,20 @@ function TryOnPage() {
   const [photoOpen, setPhotoOpen] = useState(false);
   /** Mobile only: the result stage slides up over the picker. */
   const [sheetOpen, setSheetOpen] = useState(false);
+  /** Outfits are paged so the grid never runs past two rows on a phone. */
+  const [page, setPage] = useState(0);
+  const isMobile = useIsMobile();
+  const pageSize = isMobile ? 4 : 5;
 
   const bodyPhotos = wardrobe.data?.bodyPhotos ?? [];
   const previewJob = (jobs.data ?? []).find((job) => job.id === previewId) ?? null;
   const garments = wardrobe.data?.garments ?? [];
   const activePhoto = selectedPhoto ?? bodyPhotos.find((p) => p.is_primary)?.id ?? bodyPhotos[0]?.id ?? null;
   const activePhotoSrc = bodyPhotos.find((photo) => photo.id === activePhoto)?.imageSrc ?? null;
+  const allJobs = jobs.data ?? [];
+  const pageCount = Math.max(1, Math.ceil(allJobs.length / pageSize));
+  const safePage = Math.min(page, pageCount - 1);
+  const pagedJobs = allJobs.slice(safePage * pageSize, safePage * pageSize + pageSize);
 
   const topRail = garments.filter((garment) =>
     ["tops", "dresses", "outerwear"].includes(garment.category),
