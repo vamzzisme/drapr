@@ -33,6 +33,34 @@ export const Route = createFileRoute("/_authenticated/account")({
   component: AccountPage,
 });
 
+const ENGINES = [
+  {
+    id: "lovable_ai" as const,
+    name: "Drapr AI — included",
+    blurb: "Renders the garment onto your photo. Only available on Drapr's own hosting.",
+  },
+  {
+    id: "gemini_byok" as const,
+    name: "Gemini — your key (free tier)",
+    blurb: "Same image model, billed to your own Google AI Studio key.",
+  },
+  {
+    id: "hf_spaces" as const,
+    name: "Hugging Face Spaces",
+    blurb: "A public Space renders the fit. Free, but the shared queue can be slow.",
+  },
+  {
+    id: "openai_byok" as const,
+    name: "OpenAI — your key",
+    blurb: "Highest quality, billed to your own OpenAI account.",
+  },
+  {
+    id: "mock" as const,
+    name: "Studio Mock — instant",
+    blurb: "Composites the garment over your photo. Useful for testing the flow offline.",
+  },
+];
+
 const MEASUREMENTS = [
   { key: "heightCm", label: "Height (cm)" },
   { key: "weightKg", label: "Weight (kg)" },
