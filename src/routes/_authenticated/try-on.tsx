@@ -3,6 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   Bookmark,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Download,
   ExternalLink,
   Layers,
@@ -22,6 +24,7 @@ import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { pretty, settingsQuery, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import { useFittingRoomSelection } from "@/lib/preferences";
 import type { Garment } from "@/lib/wardrobe.server";
