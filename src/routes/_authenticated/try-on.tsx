@@ -596,9 +596,11 @@ function TryOnPage() {
                   )}
                 </div>
                 <p className="copy-sm mt-3 truncate">{job.garmentName ?? "Removed piece"}</p>
-                <p className="micro mt-1 truncate text-muted-foreground">
-                  {job.engine ? ENGINE_LABELS[job.engine] : pretty(job.status)}
-                </p>
+                {job.status !== "succeeded" ? (
+                  <p className="micro mt-1 truncate text-muted-foreground">
+                    {pretty(job.status)}
+                  </p>
+                ) : null}
                 {job.pieces.length ? (
                   <p className="micro mt-1 truncate text-muted-foreground">
                     {job.pieces.length} {job.pieces.length === 1 ? "piece" : "pieces"}
