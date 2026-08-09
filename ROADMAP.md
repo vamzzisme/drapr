@@ -118,3 +118,11 @@ Deferred to the end of the phase. Needs R2 account id, access key id, secret, bu
 - The result lightbox now lists every piece used with thumbnail, brand, colour, category,
   price / retailer / size when present, a "View product" link, and its note. Result cards
   show the piece count and a total only when something is priced.
+
+## UX pass — item 3: Studio feed (shipped)
+
+- The signed-in studio now opens on **Your recent drapes** instead of the raw rail.
+- **Not tried yet** surfaces pieces with zero renders, favourites and newest first.
+- **Suggested pairs** proposes top + bottom combinations never rendered, each with a
+  one-tap "Drape this" that stages the pieces in the fitting room (`/try-on?pieces=…`).
+- Sharing a look is a single action: one tap creates the link and copies it.
