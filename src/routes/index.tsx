@@ -22,7 +22,7 @@ const INSTALL_STEPS = [
       "Open drapr in Safari.",
       "Tap the Share button in the bottom bar.",
       "Scroll down and tap “Add to Home Screen”.",
-      "Tap Add — Drapr now opens full screen, like an app.",
+      "Tap Add. Drapr now opens full screen, like an app.",
     ],
   },
   {
@@ -31,7 +31,7 @@ const INSTALL_STEPS = [
       "Open drapr in Chrome.",
       "Tap the ⋮ menu, top right.",
       "Tap “Install app” or “Add to Home screen”.",
-      "Confirm — the D. icon lands on your home screen.",
+      "Confirm. The D. icon lands on your home screen.",
     ],
   },
 ];
@@ -39,7 +39,7 @@ const INSTALL_STEPS = [
 const FAQS = [
   {
     q: "What exactly does the free render do?",
-    a: "You give it a photo of yourself and a photo of a garment. The model redraws your photo with that piece actually draped on your body — fabric fall, shadows and fit included. It is not a sticker pasted on top.",
+    a: "You give it a photo of yourself and a photo of a garment. The model redraws your photo with that piece actually draped on your body, including fabric fall, shadows and fit. It is not a sticker pasted on top.",
   },
   {
     q: "Do I need an account?",
@@ -59,7 +59,7 @@ const FAQS = [
   },
   {
     q: "Can I use it on my phone?",
-    a: "Yes — and you can install it to your home screen so it opens full screen without the browser bars. Steps are just above.",
+    a: "Yes, and you can install it to your home screen so it opens full screen without the browser bars. Steps are just above.",
   },
 ];
 
@@ -331,7 +331,7 @@ function StudioPage() {
             <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
               <h2 className="display text-display-sm">Keep it in your pocket</h2>
               <p className="copy mt-3 max-w-xl text-muted-foreground">
-                Drapr installs straight to your home screen — no store, no download queue.
+                Drapr installs straight to your home screen. No store, no download queue.
               </p>
               <div className="mt-8 grid gap-px bg-border sm:grid-cols-2">
                 {INSTALL_STEPS.map((guide) => (
@@ -354,9 +354,7 @@ function StudioPage() {
           </section>
 
           <section className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
-            <h2 className="display text-display-sm border-b border-border pb-4">
-              Questions, answered
-            </h2>
+            <h2 className="display mt-4 text-display-md leading-[0.95] tracking-tight">FAQ</h2>
             <Accordion type="single" collapsible className="mt-2">
               {FAQS.map((faq) => (
                 <AccordionItem key={faq.q} value={faq.q} className="border-border">

@@ -150,7 +150,7 @@ function LooksPage() {
             rows={3}
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
-            placeholder="Notes — where you'd wear it"
+            placeholder="Notes (where you'd wear it)"
           />
           <p className="micro text-muted-foreground">{picked.length} pieces selected</p>
           <button

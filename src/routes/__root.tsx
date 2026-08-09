@@ -24,9 +24,9 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4 sm:px-6">
       <div className="max-w-lg">
         <p className="micro text-muted-foreground">Error 404</p>
-        <h1 className="display mt-4 text-display-md">Off the rail.</h1>
+        <h1 className="display mt-4 text-display-md">Page not found.</h1>
         <p className="copy mt-4 max-w-sm text-muted-foreground">
-          This page isn't hanging in the Drapr closet. Try the wardrobe instead.
+          This page doesn't exist in Drapr. Try the wardrobe instead.
         </p>
         <Link
           to="/"
@@ -49,7 +49,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 sm:px-6">
       <div className="max-w-lg">
-        <p className="micro text-muted-foreground">Something tore a seam</p>
+        <p className="micro text-muted-foreground">Something went wrong</p>
         <h1 className="display mt-4 text-display-sm">This page didn't load.</h1>
         <p className="copy mt-4 text-muted-foreground">{error.message}</p>
         <div className="mt-8 flex flex-wrap gap-3">

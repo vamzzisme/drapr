@@ -5,11 +5,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 type Stage = { key: string; label: string; weight: number };
 
 const STAGES: Stage[] = [
-  { key: "shell", label: "Hanging the rail", weight: 0.15 },
-  { key: "fonts", label: "Setting the type", weight: 0.22 },
-  { key: "data", label: "Reading your closet", weight: 0.2 },
-  { key: "media", label: "Pressing the imagery", weight: 0.28 },
-  { key: "load", label: "Final fitting", weight: 0.15 },
+  { key: "shell", label: "Loading app", weight: 0.15 },
+  { key: "fonts", label: "Loading fonts", weight: 0.22 },
+  { key: "data", label: "Loading your closet", weight: 0.2 },
+  { key: "media", label: "Loading images", weight: 0.28 },
+  { key: "load", label: "Almost ready", weight: 0.15 },
 ];
 
 const MIN_VISIBLE_MS = 900;
@@ -275,7 +275,7 @@ export function BootCurtain() {
               </li>
             ))}
           </ul>
-          <p className="micro text-muted-foreground">Dress the pixel. Spare the closet.</p>
+          <p className="micro text-muted-foreground">Your whole wardrobe, one tap away.</p>
         </div>
       </div>
     </div>

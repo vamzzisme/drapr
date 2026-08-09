@@ -34,27 +34,27 @@ export const Route = createFileRoute("/_authenticated/settings")({
 const ENGINES = [
   {
     id: "lovable_ai" as const,
-    name: "Lovable AI — included",
+    name: "Lovable AI (included)",
     blurb: "Renders the garment onto your photo. Only available on Lovable hosting.",
   },
   {
     id: "gemini_byok" as const,
-    name: "Gemini — your key (free tier)",
+    name: "Gemini (your key, free tier)",
     blurb: "Same image model, billed to your own Google AI Studio key. Best pick on your own hosting.",
   },
   {
     id: "hf_spaces" as const,
-    name: "Hugging Face Spaces — free",
+    name: "Hugging Face Spaces (free)",
     blurb: "A public Space renders the fit. Free, but the shared queue can be slow.",
   },
   {
     id: "openai_byok" as const,
-    name: "OpenAI — your key",
+    name: "OpenAI (your key)",
     blurb: "Highest quality, billed to your own OpenAI account.",
   },
   {
     id: "mock" as const,
-    name: "Studio Mock — instant",
+    name: "Studio Mock (instant)",
     blurb: "Composites the garment over your photo. Useful for testing the flow offline.",
   },
 ];

@@ -119,7 +119,7 @@ function AccountPage() {
         <h1 className="display mt-4 text-display-lg">Not signed in.</h1>
         <p className="copy mt-6 max-w-md text-muted-foreground">
           Your closet is currently tied to this device. Make an account and it follows you
-          everywhere — the pieces you have already added come with you.
+          everywhere. The pieces you have already added come with you.
         </p>
         <Link
           to="/auth"

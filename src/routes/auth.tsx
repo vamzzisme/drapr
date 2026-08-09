@@ -116,15 +116,13 @@ function AuthPage() {
   return (
     <div className="mx-auto grid w-full max-w-[1600px] gap-10 px-4 py-10 sm:px-8 sm:py-16 lg:gap-14 lg:grid-cols-[1.1fr_0.9fr]">
       <div className="hidden lg:block">
-        <p className="micro text-muted-foreground">Drapr — Accounts</p>
-        <h1 className="display mt-6 text-display-xl">
-          Your closet,
-          <br />
-          everywhere.
+        <p className="micro text-muted-foreground">Accounts</p>
+        <h1 className="display mt-2 text-display-md leading-[0.95] tracking-tight">
+          Claim your closet.
         </h1>
-        <p className="copy mt-8 max-w-md text-muted-foreground">
-          Everything you have already added on this device is carried into your account the moment
-          you sign in — nothing is left behind.
+        <p className="copy mt-4 text-muted-foreground">
+          Sign in to save your wardrobe across all your devices. The pieces you have already
+          added in this browser will be saved to your account.
         </p>
       </div>
 
@@ -211,8 +209,8 @@ function AuthPage() {
           Continue with Google
         </button>
 
-        <p className="micro mt-6 text-muted-foreground">
-          No account? Keep browsing — this device already has a private closet.
+        <p className="copy-sm text-center text-muted-foreground">
+          No account? Keep browsing. This device already has a private closet.
         </p>
       </div>
     </div>

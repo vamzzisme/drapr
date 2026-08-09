@@ -88,7 +88,7 @@ function SharedLookPage() {
           </div>
 
           <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border border-border p-6">
-            <p className="copy">Build your own rail — every piece you own, ready to drape.</p>
+            <p className="copy">Build your own closet. Every piece you own, ready to drape.</p>
             <Link to="/" className="micro border border-foreground px-6 py-3 ink-fill">
               Open Drapr
             </Link>

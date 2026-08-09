@@ -131,7 +131,7 @@ function FeedbackAdminPage() {
               ))}
             </div>
             <p className="micro mt-4 text-muted-foreground">
-              Provider credit balances (OpenAI, Google AI, Lovable) are not exposed to apps — check
+              Provider credit balances (OpenAI, Google AI, Lovable) are not exposed to apps. Check
               them in each provider console. These counters track every render Drapr has spent.
             </p>
           </>

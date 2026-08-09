@@ -328,7 +328,7 @@ function TryOnPage() {
       setConfirmedPair(pairKey);
       setSheetOpen(true);
       toast.info("You've already rendered this combination", {
-        description: "It's showing on the stage — press Run try-on again to re-render.",
+        description: "It's showing on the stage. Press Run try-on again to re-render.",
       });
       return;
     }
@@ -491,7 +491,7 @@ function TryOnPage() {
             <div className="mt-5 space-y-8">
               <GarmentRail
                 title="Top layer"
-                hint="One piece — a top, dress or coat"
+                hint="One piece (e.g. a top, dress or coat)"
                 garments={topRail}
                 empty="No tops on the rail yet."
                 isSelected={(id) => topId === id}
@@ -536,7 +536,7 @@ function TryOnPage() {
           </button>
           {existingRender ? (
             <p className="micro mt-3 text-muted-foreground">
-              This combination is already rendered — re-running costs another render.
+              This combination is already rendered. Re-running costs another render.
             </p>
           ) : null}
         </section>

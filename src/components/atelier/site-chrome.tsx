@@ -395,29 +395,29 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:gap-12 lg:grid-cols-[1.5fr_1fr_1fr] lg:gap-16">
             <div className="min-w-0 sm:col-span-2 lg:col-span-1">
               <p className="display text-display-sm leading-[0.95]">
-                Dress the pixel<span className="text-accent">.</span>
+                Your whole wardrobe<span className="text-accent">,</span>
                 <br />
-                Spare the closet<span className="text-accent">.</span>
+                one tap away<span className="text-accent">.</span>
               </p>
               {account?.signedIn ? (
                 <p className="copy mt-5 max-w-sm text-muted-foreground">
-                  Your rail is synced. Everything you upload follows you to any screen you
-                  sign in from.
+                  Your closet is synced. Everything you upload follows you to any device
+                  you sign in from.
                 </p>
               ) : (
                 <div className="mt-5 max-w-sm">
                   <p className="copy text-muted-foreground">
-                    This closet is currently hanging on one hook — this browser. Close the
-                    tab and it goes out with the laundry.
+                    Your closet lives in this browser only. Close the tab and
+                    everything here is gone.
                   </p>
                   <p className="copy mt-2 text-foreground">
-                    Grab a hanger. Keep every fit.
+                    Sign in to keep it.
                   </p>
                   <Link
                     to="/auth"
                     className="ink-fill micro mt-4 inline-flex items-center gap-2 border border-foreground px-4 py-2"
                   >
-                    Claim your rail
+                    Create an account
                     <ArrowUpRight className="arrow-nudge size-3.5" />
                   </Link>
                 </div>
@@ -444,20 +444,20 @@ export function SiteChrome({ children }: { children: ReactNode }) {
               <p className="micro text-muted-foreground">Status</p>
               <p className="micro mt-4 flex items-center gap-2">
                 <span className="inline-block size-1.5 rounded-full bg-accent" />
-                Drapr is open · renders warm
+                All systems online
               </p>
               <p className="copy mt-3 max-w-xs text-muted-foreground">
-                Fitting room runs on your own AI keys. Nothing leaves your closet uninvited.
+                The fitting room runs on your own AI keys. Your photos stay private.
               </p>
             </div>
           </div>
 
           <div className="mt-12 flex flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <p className="micro text-muted-foreground">
-              © {new Date().getFullYear()} Drapr — cut, stitched and rendered in-house.
+              © {new Date().getFullYear()} Drapr
             </p>
             <p className="micro text-muted-foreground">
-              No fast fashion regrets · All garments belong to their owners
+              All garments belong to their owners
             </p>
           </div>
         </div>
