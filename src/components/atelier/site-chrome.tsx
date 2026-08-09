@@ -21,7 +21,12 @@ const NAV = [
   { to: "/", label: "Studio" },
   { to: "/wardrobe", label: "Wardrobe" },
   { to: "/stylist", label: "Stylist" },
-  { to: "/settings", label: "Settings" },
+] as const;
+
+/** Footer-only links — deliberately kept out of the navbar. */
+const FOOTER_LINKS = [
+  { to: "/pricing", label: "Pricing" },
+  { to: "/privacy", label: "Privacy" },
 ] as const;
 
 const MARQUEE = [
@@ -437,6 +442,13 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                     </Link>
                   </li>
                 ))}
+                {FOOTER_LINKS.map((item) => (
+                  <li key={item.to}>
+                    <Link to={item.to} className="micro nav-underline relative inline-block">
+                      <RollText text={item.label} />
+                    </Link>
+                  </li>
+                ))}
               </ul>
             </div>
 
@@ -458,6 +470,9 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             </p>
             <p className="micro text-muted-foreground">
               No fast fashion regrets · All garments belong to their owners
+            </p>
+            <p className="micro text-muted-foreground">
+              Built by <span className="text-foreground">@vxmz</span>
             </p>
           </div>
         </div>
