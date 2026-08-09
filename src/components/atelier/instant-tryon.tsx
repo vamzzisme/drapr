@@ -20,12 +20,10 @@ function clientId() {
 
 function Slot({
   label,
-  hint,
   value,
   onPick,
 }: {
   label: string;
-  hint: string;
   value: string | null;
   onPick: (file: File) => void;
 }) {
@@ -116,13 +114,11 @@ export function InstantTryOn() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <Slot
           label="Your photo"
-          hint="Full body, front on"
           value={person}
           onPick={pick(setPerson)}
         />
         <Slot
           label="The garment"
-          hint="Flat lay or product shot"
           value={garment}
           onPick={pick(setGarment)}
         />
@@ -160,7 +156,7 @@ export function InstantTryOn() {
         </div>
       </div>
 
-      <figure className="relative aspect-[3/4] w-full border border-border bg-secondary">
+      <figure className="relative mx-auto aspect-[3/4] w-full max-w-[260px] border border-border bg-secondary lg:mx-0">
         {pending ? (
           <RestyleCanvas src={person} label="Draping" className="absolute inset-0" />
         ) : result ? (
