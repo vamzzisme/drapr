@@ -176,7 +176,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         <div className="mx-auto grid w-full max-w-[1600px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 sm:px-6 md:flex md:justify-between md:gap-6 md:px-8 md:py-4">
           <Link
             to="/"
-            className="display min-w-0 truncate text-display-xs leading-none tracking-tight"
+            className="wordmark min-w-0 truncate text-display-xs leading-none tracking-tight"
           >
             DRAPR<span className="text-accent">.</span>
           </Link>
@@ -297,7 +297,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
               className="fixed right-0 top-0 z-50 flex h-dvh max-h-dvh w-[min(20rem,84vw)] max-w-[84vw] flex-col overflow-y-auto overscroll-contain border-l border-border bg-background px-5 pb-6 pt-4 shadow-2xl outline-none animate-in slide-in-from-right duration-300 ease-out"
             >
               <div className="flex items-center justify-between pb-3">
-                <span className="display text-display-xs leading-none">
+                <span className="wordmark text-display-xs leading-none">
                   DRAPR<span className="text-accent">.</span>
                 </span>
                 <button
