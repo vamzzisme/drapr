@@ -246,7 +246,7 @@ function TryOnPage() {
     const ids = stagedParam.split(",").filter(Boolean);
     const picked = ids
       .map((id: string) => garments.find((garment: Garment) => garment.id === id))
-      .filter((garment): garment is Garment => Boolean(garment));
+      .filter((garment: Garment | undefined): garment is Garment => Boolean(garment));
     if (picked.length === 0) return;
     setSelection({
       topId: picked.find((g: Garment) => ["tops", "dresses", "outerwear"].includes(g.category))?.id ?? null,
