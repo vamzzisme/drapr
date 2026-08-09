@@ -12,7 +12,8 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Skeleton } from "@/components/ui/skeleton";
-import { accountQuery, pretty, wardrobeQuery } from "@/lib/queries";
+import { accountQuery, pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
+import { buildStudioFeed } from "@/lib/studio-feed";
 
 const INSTALL_STEPS = [
   {
