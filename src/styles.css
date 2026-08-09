@@ -213,6 +213,12 @@
   padding-bottom: 0.06em;
 }
 
+/* Brand wordmark keeps the original didone face. */
+@utility wordmark {
+  font-family: var(--font-wordmark);
+  padding-bottom: 0.06em;
+}
+
 @utility micro {
   font-family: var(--font-ui);
   font-size: var(--text-micro);
