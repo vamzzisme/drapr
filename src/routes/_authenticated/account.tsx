@@ -67,9 +67,14 @@ const EMPTY: Draft = {
 
 function AccountPage() {
   const { data, isPending } = useQuery(accountQuery);
+  const settings = useQuery(settingsQuery);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [draft, setDraft] = useState<Draft>(EMPTY);
+  const avatarInput = useRef<HTMLInputElement>(null);
+  const [openaiKey, setOpenaiKey] = useState("");
+  const [geminiKey, setGeminiKey] = useState("");
+  const [cutout, setCutout] = useBgRemoval();
 
   useEffect(() => {
     const profile = data?.profile;
@@ -108,6 +113,42 @@ function AccountPage() {
     },
     onError: (error: Error) => toast.error(error.message),
   });
+
+  const saveSettings = useMutation({
+    mutationFn: (input: {
+      preferredEngine: TryOnEngine;
+      openaiKey?: string | null;
+      geminiKey?: string | null;
+    }) => updateSettings({ data: input }),
+    onSuccess: () => {
+      setOpenaiKey("");
+      setGeminiKey("");
+      void queryClient.invalidateQueries({ queryKey: ["settings"] });
+      toast.success("Settings saved");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const engine = settings.data?.preferredEngine ?? "gemini_byok";
+  const savedAt = settings.data?.keysUpdatedAt
+    ? new Date(settings.data.keysUpdatedAt).toLocaleString(undefined, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null;
+
+  async function pickAvatar(file: File | undefined) {
+    if (!file) return;
+    try {
+      const compressed = await fileToCompressedDataUrl(file);
+      setDraft((prev) => ({ ...prev, avatarUrl: compressed }));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not read that image");
+    }
+  }
 
   async function signOut() {
     await queryClient.cancelQueries();
