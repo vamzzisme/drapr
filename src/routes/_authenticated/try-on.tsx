@@ -11,7 +11,7 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ImageField } from "@/components/atelier/image-field";
@@ -166,6 +166,9 @@ function GarmentBento({ title, hint, empty, garments, isSelected, onPick }: Rail
 }
 
 export const Route = createFileRoute("/_authenticated/try-on")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    pieces: typeof search["pieces"] === "string" ? (search["pieces"] as string) : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Fitting Room — Drapr" },
