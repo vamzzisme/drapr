@@ -24,6 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { pretty, settingsQuery, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import { useFittingRoomSelection } from "@/lib/preferences";
+import type { Garment } from "@/lib/wardrobe.server";
 import {
   addBodyShot,
   addOutfit,
@@ -244,15 +245,15 @@ function TryOnPage() {
     stagedRef.current = stagedParam;
     const ids = stagedParam.split(",").filter(Boolean);
     const picked = ids
-      .map((id) => garments.find((garment) => garment.id === id))
-      .filter((garment): garment is (typeof garments)[number] => Boolean(garment));
+      .map((id: string) => garments.find((garment: Garment) => garment.id === id))
+      .filter((garment): garment is Garment => Boolean(garment));
     if (picked.length === 0) return;
     setSelection({
-      topId: picked.find((g) => ["tops", "dresses", "outerwear"].includes(g.category))?.id ?? null,
-      bottomId: picked.find((g) => g.category === "bottoms")?.id ?? null,
+      topId: picked.find((g: Garment) => ["tops", "dresses", "outerwear"].includes(g.category))?.id ?? null,
+      bottomId: picked.find((g: Garment) => g.category === "bottoms")?.id ?? null,
       accessoryIds: picked
-        .filter((g) => !["tops", "dresses", "outerwear", "bottoms"].includes(g.category))
-        .map((g) => g.id),
+        .filter((g: Garment) => !["tops", "dresses", "outerwear", "bottoms"].includes(g.category))
+        .map((g: Garment) => g.id),
     });
   }, [stagedParam, garments, setSelection]);
 
