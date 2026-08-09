@@ -1,15 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { Pencil } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { ImageField } from "@/components/atelier/image-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
-import { accountQuery } from "@/lib/queries";
-import { saveAccountProfile } from "@/lib/wardrobe.functions";
+import { fileToCompressedDataUrl } from "@/lib/image-compress";
+import { useBgRemoval } from "@/lib/preferences";
+import { accountQuery, settingsQuery } from "@/lib/queries";
+import type { TryOnEngine } from "@/lib/tryon/types";
+import { saveAccountProfile, updateSettings } from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({
