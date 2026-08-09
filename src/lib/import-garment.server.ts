@@ -211,7 +211,11 @@ export async function importGarmentFromUrl(rawUrl: string): Promise<{
     metaContent(html, "og:site_name") ??
     url.hostname.replace(/^www\./, "");
 
-  const imageResponse = await fetch(new URL(imageUrl, url).toString(), {
+  const resolvedImageUrl = new URL(imageUrl, url);
+  // The image URL comes from attacker-controllable page markup, so it gets the
+  // same destination checks as the page itself.
+  assertPublicUrl(resolvedImageUrl);
+  const imageResponse = await safeFetch(resolvedImageUrl.toString(), {
     headers: {
       "User-Agent":
         "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
