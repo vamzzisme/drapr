@@ -236,6 +236,26 @@ function TryOnPage() {
       !["tops", "dresses", "outerwear", "bottoms"].includes(garment.category),
   );
 
+  // A "Drape this" tap from the studio feed arrives as ?pieces=id,id — stage it once.
+  const { pieces: stagedParam } = Route.useSearch();
+  const stagedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!stagedParam || garments.length === 0 || stagedRef.current === stagedParam) return;
+    stagedRef.current = stagedParam;
+    const ids = stagedParam.split(",").filter(Boolean);
+    const picked = ids
+      .map((id) => garments.find((garment) => garment.id === id))
+      .filter((garment): garment is (typeof garments)[number] => Boolean(garment));
+    if (picked.length === 0) return;
+    setSelection({
+      topId: picked.find((g) => ["tops", "dresses", "outerwear"].includes(g.category))?.id ?? null,
+      bottomId: picked.find((g) => g.category === "bottoms")?.id ?? null,
+      accessoryIds: picked
+        .filter((g) => !["tops", "dresses", "outerwear", "bottoms"].includes(g.category))
+        .map((g) => g.id),
+    });
+  }, [stagedParam, garments, setSelection]);
+
   const selectedIds = [topId, bottomId, ...accessoryIds].filter((id): id is string => !!id);
   const selectionKey = selectedIds.slice().sort().join("+");
   const pairKey = activePhoto && selectionKey ? `${activePhoto}::${selectionKey}` : null;
