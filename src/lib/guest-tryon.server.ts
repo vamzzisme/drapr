@@ -1,8 +1,25 @@
+import { getRequest } from "@tanstack/react-start/server";
+
 import { runChain } from "./tryon/providers.server";
 
 const WINDOW_MS = 60 * 60 * 1000;
 const MAX_PER_WINDOW = 3;
 const hits = new Map<string, number[]>();
+
+/**
+ * The rate-limit identity must be something the caller cannot pick, so it is
+ * derived from the request itself (edge-provided client IP) rather than the
+ * browser-generated client id.
+ */
+function callerKey(): string {
+  const headers = getRequest()?.headers;
+  const ip =
+    headers?.get("cf-connecting-ip") ??
+    headers?.get("x-real-ip") ??
+    headers?.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    null;
+  return ip ? `ip:${ip}` : "ip:unknown";
+}
 
 function throttle(key: string) {
   const now = Date.now();
@@ -29,7 +46,7 @@ export async function runGuestTryOn(input: {
   garmentDescription: string;
   clientId: string;
 }) {
-  throttle(input.clientId);
+  throttle(callerKey());
 
   const { output, engine } = await runChain("lovable_ai", {
     personUrl: input.personDataUrl,
