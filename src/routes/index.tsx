@@ -89,6 +89,8 @@ function StudioPage() {
   const looks = data?.outfits ?? [];
   const photos = data?.bodyPhotos ?? [];
   const signedIn = Boolean(account?.signedIn);
+  const { data: jobs } = useQuery({ ...tryOnJobsQuery, enabled: signedIn });
+  const feed = buildStudioFeed(garments, jobs ?? []);
 
   const stats = [
     { label: "Pieces catalogued", value: garments.length },
