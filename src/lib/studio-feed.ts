@@ -10,7 +10,6 @@ export type SuggestedPair = {
   key: string;
   top: Garment;
   bottom: Garment | null;
-  extra: Garment | null;
 };
 
 export type StudioFeed = {
@@ -45,10 +44,6 @@ export function buildStudioFeed(garments: Garment[], jobs: TryOnJob[]): StudioFe
 
   const tops = garments.filter((garment) => TOP_CATEGORIES.includes(garment.category));
   const bottoms = garments.filter((garment) => garment.category === "bottoms");
-  const extras = garments.filter(
-    (garment) => !TOP_CATEGORIES.includes(garment.category) && garment.category !== "bottoms",
-  );
-
   const pairs: SuggestedPair[] = [];
   const usedTops = new Set<string>();
   for (const top of tops) {
@@ -65,7 +60,6 @@ export function buildStudioFeed(garments: Garment[], jobs: TryOnJob[]): StudioFe
         key,
         top,
         bottom: bottom ?? null,
-        extra: extras[pairs.length % Math.max(extras.length, 1)] ?? null,
       });
       break;
     }
