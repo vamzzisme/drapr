@@ -11,7 +11,7 @@
  */
 
 @theme inline {
-  --font-display: "Bodoni Moda", "Times New Roman", serif;
+  --font-display: "Boska", "Times New Roman", serif;
 
   /* Extra-small breakpoint for dense mobile grids. */
   --breakpoint-xs: 26rem;
