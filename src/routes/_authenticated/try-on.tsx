@@ -568,7 +568,7 @@ function TryOnPage() {
           {pageCount > 1 ? (
             <div className="flex items-center gap-3">
               <span className="micro text-muted-foreground">
-                {page + 1} / {pageCount}
+                {safePage + 1} / {pageCount}
               </span>
               <IconAction
                 tip="Previous"
