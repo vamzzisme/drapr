@@ -25,6 +25,16 @@ export function RouteLoader() {
     return () => window.clearTimeout(timer);
   }, [pending]);
 
+  // Freeze the page behind the loader so nothing scrolls while it is up.
+  useEffect(() => {
+    if (!visible) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [visible]);
+
   if (!visible) return null;
 
   return (
