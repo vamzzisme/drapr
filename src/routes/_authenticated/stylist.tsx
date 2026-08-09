@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import { OutfitSuggestionCard } from "@/components/atelier/outfit-suggestion-card";
+import { PagedRail } from "@/components/atelier/paged-rail";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { accountQuery, stylistAdviceQuery, wardrobeQuery } from "@/lib/queries";
@@ -269,19 +270,23 @@ function StylistPage() {
           ) : null}
 
           {data.outfits.length ? (
-            <div>
-              <h2 className="micro text-muted-foreground">Pairings from your wardrobe</h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                {data.outfits.map((outfit, index) => (
-                  <OutfitSuggestionCard
-                    key={`${outfit.title}-${index}`}
-                    outfit={outfit}
-                    garments={garments}
-                    bodyShot={heroSrc}
-                  />
-                ))}
-              </div>
-            </div>
+            <PagedRail
+              items={data.outfits}
+              rows={1}
+              mobileCols={1}
+              desktopCols={2}
+              keyFor={(outfit, index) => `${outfit.title}-${index}`}
+              title={<h2 className="micro text-muted-foreground">Pairings from your wardrobe</h2>}
+              gridClassName="mt-4 grid gap-4 sm:grid-cols-2"
+              renderItem={(outfit, index) => (
+                <OutfitSuggestionCard
+                  key={`${outfit.title}-${index}`}
+                  outfit={outfit}
+                  garments={garments}
+                  bodyShot={heroSrc}
+                />
+              )}
+            />
           ) : null}
 
           {data.shopping.length ? (

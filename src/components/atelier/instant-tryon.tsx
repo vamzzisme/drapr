@@ -20,12 +20,10 @@ function clientId() {
 
 function Slot({
   label,
-  hint,
   value,
   onPick,
 }: {
   label: string;
-  hint: string;
   value: string | null;
   onPick: (file: File) => void;
 }) {
@@ -35,15 +33,14 @@ function Slot({
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className="group relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden border border-border bg-secondary transition-colors hover:border-foreground"
+        className="group relative flex aspect-square w-full items-center justify-center overflow-hidden border border-border bg-secondary transition-colors hover:border-foreground"
       >
         {value ? (
           <img src={value} alt={label} className="h-full w-full object-cover" />
         ) : (
-          <span className="flex flex-col items-center gap-2 px-4 text-center">
-            <ImagePlus className="h-5 w-5 text-muted-foreground" />
+          <span className="flex flex-col items-center gap-1.5 px-3 text-center">
+            <ImagePlus className="h-4 w-4 text-muted-foreground" />
             <span className="micro">{label}</span>
-            <span className="copy-sm text-muted-foreground">{hint}</span>
           </span>
         )}
       </button>
@@ -113,17 +110,15 @@ export function InstantTryOn() {
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <Slot
           label="Your photo"
-          hint="Full body, front on"
           value={person}
           onPick={pick(setPerson)}
         />
         <Slot
           label="The garment"
-          hint="Flat lay or product shot"
           value={garment}
           onPick={pick(setGarment)}
         />
@@ -161,7 +156,7 @@ export function InstantTryOn() {
         </div>
       </div>
 
-      <figure className="relative aspect-[3/4] w-full border border-border bg-secondary">
+      <figure className="relative mx-auto aspect-[3/4] w-full max-w-[260px] border border-border bg-secondary lg:mx-0">
         {pending ? (
           <RestyleCanvas src={person} label="Draping" className="absolute inset-0" />
         ) : result ? (

@@ -4,6 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 
 import heroModelA from "@/assets/hero-model-a.jpg";
 import { InstantTryOn } from "@/components/atelier/instant-tryon";
+import { PagedRail } from "@/components/atelier/paged-rail";
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import {
   Accordion,
@@ -164,18 +165,11 @@ function StudioPage() {
 
       {signedIn ? (
         <section className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4 sm:gap-6">
-            <h2 className="display text-display-sm">Your recent drapes</h2>
-            <Link
-              to="/try-on"
-              className="micro group inline-flex shrink-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Fitting room
-              <span className="arrow-nudge-x inline-block">→</span>
-            </Link>
-          </div>
-
           {isPending ? (
+            <>
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4 sm:gap-6">
+              <h2 className="display text-display-sm">Your recent drapes</h2>
+            </div>
             <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
               {Array.from({ length: 5 }).map((_, index) => (
                 <div key={index} className="-ml-px -mt-px border border-border p-2 sm:p-3">
@@ -184,13 +178,35 @@ function StudioPage() {
                 </div>
               ))}
             </div>
+            </>
           ) : feed.recent.length === 0 ? (
+            <>
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4 sm:gap-6">
+              <h2 className="display text-display-sm">Your recent drapes</h2>
+            </div>
             <p className="copy py-12 text-muted-foreground sm:py-16">
               No renders yet. Stage a piece in the fitting room and drape it.
             </p>
+            </>
           ) : (
-            <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-              {feed.recent.map((job) => (
+            <PagedRail
+              items={feed.recent}
+              rows={1}
+              mobileCols={2}
+              desktopCols={5}
+              keyFor={(job) => job.id}
+              title={<h2 className="display text-display-sm">Your recent drapes</h2>}
+              action={
+                <Link
+                  to="/try-on"
+                  className="micro group inline-flex shrink-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Fitting room
+                  <span className="arrow-nudge-x inline-block">→</span>
+                </Link>
+              }
+              gridClassName="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+              renderItem={(job) => (
                 <Link
                   key={job.id}
                   to="/try-on"
@@ -211,8 +227,8 @@ function StudioPage() {
                     {job.pieces.length || 1} {job.pieces.length === 1 ? "piece" : "pieces"}
                   </p>
                 </Link>
-              ))}
-            </div>
+              )}
+            />
           )}
         </section>
       ) : null}
@@ -220,19 +236,24 @@ function StudioPage() {
       {signedIn && feed.untried.length > 0 ? (
         <section className="border-t border-border">
           <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4 sm:gap-6">
-              <h2 className="display text-display-sm">Not tried yet</h2>
-              <Link
-                to="/wardrobe"
-                className="micro group inline-flex shrink-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
-              >
-                All pieces
-                <span className="arrow-nudge-x inline-block">→</span>
-              </Link>
-            </div>
-
-            <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-              {feed.untried.map((garment) => (
+            <PagedRail
+              items={feed.untried}
+              rows={1}
+              mobileCols={2}
+              desktopCols={5}
+              keyFor={(garment) => garment.id}
+              title={<h2 className="display text-display-sm">Not tried yet</h2>}
+              action={
+                <Link
+                  to="/wardrobe"
+                  className="micro group inline-flex shrink-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  All pieces
+                  <span className="arrow-nudge-x inline-block">→</span>
+                </Link>
+              }
+              gridClassName="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+              renderItem={(garment) => (
                 <Link
                   key={garment.id}
                   to="/try-on"
@@ -256,8 +277,8 @@ function StudioPage() {
                   <p className="copy-sm mt-3 truncate font-medium">{garment.name}</p>
                   <p className="micro mt-1 text-muted-foreground">{pretty(garment.category)}</p>
                 </Link>
-              ))}
-            </div>
+              )}
+            />
           </div>
         </section>
       ) : null}
@@ -265,9 +286,15 @@ function StudioPage() {
       {signedIn && feed.pairs.length > 0 ? (
         <section className="border-t border-border bg-secondary">
           <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
-            <h2 className="display text-display-sm border-b border-border pb-4">Suggested pairs</h2>
-            <div className="mt-8 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-4">
-              {feed.pairs.map((pair) => (
+            <PagedRail
+              items={feed.pairs}
+              rows={1}
+              mobileCols={2}
+              desktopCols={4}
+              keyFor={(pair) => pair.key}
+              title={<h2 className="display text-display-sm">Suggested pairs</h2>}
+              gridClassName="mt-8 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-4"
+              renderItem={(pair) => (
                 <div key={pair.key} className="bg-background p-4">
                   <div className="grid grid-cols-2 gap-px bg-border">
                     {[pair.top, pair.bottom].map((piece, index) =>
@@ -306,8 +333,8 @@ function StudioPage() {
                     Drape this
                   </Link>
                 </div>
-              ))}
-            </div>
+              )}
+            />
           </div>
         </section>
       ) : null}
