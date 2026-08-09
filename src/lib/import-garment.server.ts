@@ -1,7 +1,7 @@
 import type { GarmentTags } from "./tagging.server";
+import { assertPublicUrl, safeFetch } from "./safe-fetch.server";
 
 const MAX_IMAGE_BYTES = 5_000_000;
-const BLOCKED_HOSTS = /^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1)/i;
 
 function decodeEntities(value: string): string {
   return value
@@ -172,12 +172,9 @@ export async function importGarmentFromUrl(rawUrl: string): Promise<{
   } catch {
     throw new Error("That does not look like a valid link");
   }
-  if (url.protocol !== "http:" && url.protocol !== "https:") {
-    throw new Error("Only http and https links are supported");
-  }
-  if (BLOCKED_HOSTS.test(url.hostname)) throw new Error("That link is not reachable");
+  assertPublicUrl(url);
 
-  const page = await fetch(url.toString(), {
+  const page = await safeFetch(url.toString(), {
     headers: {
       // Shopping apps serve a stripped page (or a 403) to obvious bots, so
       // present as a normal mobile browser.
@@ -186,7 +183,6 @@ export async function importGarmentFromUrl(rawUrl: string): Promise<{
       Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
       "Accept-Language": "en-US,en;q=0.9",
     },
-    redirect: "follow",
   });
   if (!page.ok) throw new Error(`Could not open that page (${page.status})`);
   // Shopping pages are huge; the product data sits well inside this window.
@@ -215,7 +211,11 @@ export async function importGarmentFromUrl(rawUrl: string): Promise<{
     metaContent(html, "og:site_name") ??
     url.hostname.replace(/^www\./, "");
 
-  const imageResponse = await fetch(new URL(imageUrl, url).toString(), {
+  const resolvedImageUrl = new URL(imageUrl, url);
+  // The image URL comes from attacker-controllable page markup, so it gets the
+  // same destination checks as the page itself.
+  assertPublicUrl(resolvedImageUrl);
+  const imageResponse = await safeFetch(resolvedImageUrl.toString(), {
     headers: {
       "User-Agent":
         "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
