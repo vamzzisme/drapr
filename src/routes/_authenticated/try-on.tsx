@@ -167,9 +167,10 @@ function GarmentBento({ title, hint, empty, garments, isSelected, onPick }: Rail
 }
 
 export const Route = createFileRoute("/_authenticated/try-on")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    pieces: typeof search["pieces"] === "string" ? (search["pieces"] as string) : undefined,
-  }),
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { pieces?: string | undefined } =>
+    typeof search["pieces"] === "string" ? { pieces: search["pieces"] } : {},
   head: () => ({
     meta: [
       { title: "Fitting Room — Drapr" },
