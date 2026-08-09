@@ -1,7 +1,7 @@
 import type { GarmentTags } from "./tagging.server";
+import { assertPublicUrl, safeFetch } from "./safe-fetch.server";
 
 const MAX_IMAGE_BYTES = 5_000_000;
-const BLOCKED_HOSTS = /^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1)/i;
 
 function decodeEntities(value: string): string {
   return value
