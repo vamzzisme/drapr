@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Link2, Link2Off, Sparkles, Trash2 } from "lucide-react";
+import { Link2, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -278,18 +278,8 @@ function LooksPage() {
                       ) : null}
                     </div>
                     <div className="flex shrink-0 gap-2">
-                      {outfit.share_slug ? (
-                        <IconAction
-                          tip="Stop sharing this look"
-                          disabled={share.isPending}
-                          onClick={() => share.mutate({ id: outfit.id, shared: false })}
-                          className="text-foreground hover:border-destructive hover:text-destructive"
-                        >
-                          <Link2Off className="h-4 w-4" />
-                        </IconAction>
-                      ) : null}
                       <IconAction
-                        tip={outfit.share_slug ? "Copy public link" : "Share a public link"}
+                        tip="Copy a shareable link"
                         disabled={share.isPending}
                         onClick={() => share.mutate({ id: outfit.id, shared: true })}
                         className="text-muted-foreground hover:border-foreground hover:text-foreground"

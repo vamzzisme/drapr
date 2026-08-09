@@ -11,7 +11,7 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ImageField } from "@/components/atelier/image-field";
@@ -24,6 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { pretty, settingsQuery, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import { useFittingRoomSelection } from "@/lib/preferences";
+import type { Garment } from "@/lib/wardrobe.server";
 import {
   addBodyShot,
   addOutfit,
@@ -166,6 +167,9 @@ function GarmentBento({ title, hint, empty, garments, isSelected, onPick }: Rail
 }
 
 export const Route = createFileRoute("/_authenticated/try-on")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    pieces: typeof search["pieces"] === "string" ? (search["pieces"] as string) : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Fitting Room — Drapr" },
@@ -232,6 +236,26 @@ function TryOnPage() {
     (garment) =>
       !["tops", "dresses", "outerwear", "bottoms"].includes(garment.category),
   );
+
+  // A "Drape this" tap from the studio feed arrives as ?pieces=id,id — stage it once.
+  const { pieces: stagedParam } = Route.useSearch();
+  const stagedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!stagedParam || garments.length === 0 || stagedRef.current === stagedParam) return;
+    stagedRef.current = stagedParam;
+    const ids = stagedParam.split(",").filter(Boolean);
+    const picked = ids
+      .map((id: string) => garments.find((garment: Garment) => garment.id === id))
+      .filter((garment: Garment | undefined): garment is Garment => Boolean(garment));
+    if (picked.length === 0) return;
+    setSelection({
+      topId: picked.find((g: Garment) => ["tops", "dresses", "outerwear"].includes(g.category))?.id ?? null,
+      bottomId: picked.find((g: Garment) => g.category === "bottoms")?.id ?? null,
+      accessoryIds: picked
+        .filter((g: Garment) => !["tops", "dresses", "outerwear", "bottoms"].includes(g.category))
+        .map((g: Garment) => g.id),
+    });
+  }, [stagedParam, garments, setSelection]);
 
   const selectedIds = [topId, bottomId, ...accessoryIds].filter((id): id is string => !!id);
   const selectionKey = selectedIds.slice().sort().join("+");
