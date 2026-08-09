@@ -49,7 +49,7 @@ button.
 
 | Family | Token | Used for |
 | --- | --- | --- |
-| **Bodoni Moda** | `--font-display` / `.display` | Headlines. High-contrast didone; only works large — never below ~28px. |
+| **Boska** | `--font-display` / `.display` | Headlines. High-contrast didone; only works large — never below ~28px. |
 | **Familjen Grotesk** | `--font-sans` | Body copy, forms, everything default. |
 | **Outfit** | `--font-ui` / `.micro` | Labels, nav, marquee, buttons. ~11.5px, medium, uppercase, 0.16em tracking. |
 
@@ -77,7 +77,7 @@ single class sets the whole style. **Never write `text-[clamp(...)]`, `text-5xl`
 | `text-micro-sm` | `0.625rem` | 1.1 | Densest chips |
 
 Helper utilities (all in `src/styles.css`):
-- `.display` — sets the Bodoni family only; **pair it with a `text-display-*` class**,
+- `.display` — sets the Boska family only; **pair it with a `text-display-*` class**,
   which supplies size, leading and tracking. It adds `padding-bottom: 0.06em` so tight
   leading doesn't clip descenders.
 - `.micro` — Outfit, uppercase, `--text-micro`, 0.16em tracking.
@@ -99,7 +99,7 @@ Helper utilities (all in `src/styles.css`):
 ### Mobile rules
 
 1. **Nav collapses below `md`.** The desktop link row is `hidden md:flex`; phones get a
-   `Menu` button that opens a full-width panel of Bodoni links plus the account/sign-in
+   `Menu` button that opens a full-width panel of Boska links plus the account/sign-in
    action. It closes on route change and on `Escape`, and locks body scroll while open.
    Signed-in users see their portrait/initial, display name and email, with profile and
    log-out actions. Desktop uses an aligned dropdown; mobile keeps the same information
