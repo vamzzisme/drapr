@@ -172,12 +172,9 @@ export async function importGarmentFromUrl(rawUrl: string): Promise<{
   } catch {
     throw new Error("That does not look like a valid link");
   }
-  if (url.protocol !== "http:" && url.protocol !== "https:") {
-    throw new Error("Only http and https links are supported");
-  }
-  if (BLOCKED_HOSTS.test(url.hostname)) throw new Error("That link is not reachable");
+  assertPublicUrl(url);
 
-  const page = await fetch(url.toString(), {
+  const page = await safeFetch(url.toString(), {
     headers: {
       // Shopping apps serve a stripped page (or a 403) to obvious bots, so
       // present as a normal mobile browser.
@@ -186,7 +183,6 @@ export async function importGarmentFromUrl(rawUrl: string): Promise<{
       Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
       "Accept-Language": "en-US,en;q=0.9",
     },
-    redirect: "follow",
   });
   if (!page.ok) throw new Error(`Could not open that page (${page.status})`);
   // Shopping pages are huge; the product data sits well inside this window.
