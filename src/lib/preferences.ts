@@ -7,10 +7,10 @@ import { putFittingRoom } from "./wardrobe.functions";
 const BG_REMOVAL_KEY = "drapr.bg-removal";
 const FITTING_ROOM_KEY = "drapr.fitting-room";
 
-/** Reads the background-removal preference. Defaults to on. */
+/** Reads the background-removal preference. Defaults to off. */
 export function getBgRemovalEnabled(): boolean {
   if (typeof window === "undefined") return false;
-  return window.localStorage.getItem(BG_REMOVAL_KEY) !== "off";
+  return window.localStorage.getItem(BG_REMOVAL_KEY) === "on";
 }
 
 /** Local, device-scoped toggle for client-side garment background removal. */

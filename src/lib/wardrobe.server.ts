@@ -133,7 +133,7 @@ export async function loadSettings() {
   const closetId = await requireClosetId();
   const { data } = await getAdmin()
     .from("closet_ai_keys")
-    .select("preferred_engine, openai_key, gemini_key")
+    .select("preferred_engine, openai_key, gemini_key, updated_at")
     .eq("closet_id", closetId)
     .maybeSingle();
 
@@ -141,6 +141,7 @@ export async function loadSettings() {
     preferredEngine: (data?.preferred_engine ?? "lovable_ai") as TryOnEngine,
     hasOpenAiKey: Boolean(data?.openai_key),
     hasGeminiKey: Boolean(data?.gemini_key),
+    keysUpdatedAt: data?.updated_at ?? null,
     backend: storageBackend(),
   };
 }
