@@ -48,6 +48,12 @@
   no tokens, image never leaves the browser) with a toggle in Settings
 - Settings engine picker simplified to a plain select
 - Skeleton loaders on wardrobe, looks, try-on results, account and the admin dashboard
+- Settings folded into the account page; `/settings` removed and the avatar reduced to a DP
+- Background removal now off by default
+- Public `/privacy` and `/pricing` pages, linked from the footer index only
+- Footer carries the developer sign-off `@vxmz`
+- Scroll locked while the route loader and boot curtain are up
+- Key sections show when the AI keys were last saved
 
 ## Next
 

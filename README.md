@@ -16,8 +16,9 @@ photorealistically, not pasted on top.
 | **Wardrobe** (`/wardrobe`) | Add garments with a photo, name, brand, colour, category, season, occasion and notes. Favourite, edit and delete. **Auto-tag with AI** fills the whole form from the photo. |
 | **Fitting Room** (`/try-on`) | Upload body photos, pick a garment, render a try-on. Results can be **saved**, **turned into a look**, **downloaded** and **deleted**. |
 | **Looks** (`/looks`) | Outfits — named combinations of garments from your wardrobe. |
-| **Settings** (`/settings`) | Choose the try-on engine and, optionally, paste your own OpenAI key. |
-| **Account** (`/account`) | Display name, portrait and measurements (height, weight, chest, waist, hips, shoe size, preferred size). |
+| **Account** (`/account`) | Display name, portrait (avatar-sized) and measurements, plus a **Settings** section: try-on engine, background-removal toggle and your Gemini / OpenAI keys. |
+| **Pricing** (`/pricing`) | Free tier today, Pro placeholder. Footer-only link. |
+| **Privacy** (`/privacy`) | What is stored, where it lives and how to have it deleted. Footer-only link. |
 | **Feedback** | A feedback button in the footer for bugs, feature ideas and design notes. |
 
 ## Install it on your phone
@@ -51,7 +52,7 @@ works. When you sign in (email + password, or Google), the closet you already bu
 
 1. **Lovable AI (default)** — generative image model that actually drapes the garment.
 2. **Hugging Face Spaces** — free public inference queue (can be slow or busy).
-3. **OpenAI (your key)** — uses the key you paste in Settings.
+3. **OpenAI (your key)** — uses the key you paste in Account → Settings.
 4. **Studio Mock** — deterministic composite; last-resort fallback so you always get a result.
 
 If the selected engine fails, Drapr falls down the chain automatically.

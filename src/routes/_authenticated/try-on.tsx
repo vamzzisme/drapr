@@ -3,6 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   Bookmark,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Download,
   ExternalLink,
   Layers,
@@ -22,6 +24,7 @@ import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { pretty, settingsQuery, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import { useFittingRoomSelection } from "@/lib/preferences";
 import type { Garment } from "@/lib/wardrobe.server";
@@ -167,9 +170,10 @@ function GarmentBento({ title, hint, empty, garments, isSelected, onPick }: Rail
 }
 
 export const Route = createFileRoute("/_authenticated/try-on")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    pieces: typeof search["pieces"] === "string" ? (search["pieces"] as string) : undefined,
-  }),
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { pieces?: string | undefined } =>
+    typeof search["pieces"] === "string" ? { pieces: search["pieces"] } : {},
   head: () => ({
     meta: [
       { title: "Fitting Room — Drapr" },
@@ -221,12 +225,20 @@ function TryOnPage() {
   const [photoOpen, setPhotoOpen] = useState(false);
   /** Mobile only: the result stage slides up over the picker. */
   const [sheetOpen, setSheetOpen] = useState(false);
+  /** Outfits are paged so the grid never runs past two rows on a phone. */
+  const [page, setPage] = useState(0);
+  const isMobile = useIsMobile();
+  const pageSize = isMobile ? 4 : 5;
 
   const bodyPhotos = wardrobe.data?.bodyPhotos ?? [];
   const previewJob = (jobs.data ?? []).find((job) => job.id === previewId) ?? null;
   const garments = wardrobe.data?.garments ?? [];
   const activePhoto = selectedPhoto ?? bodyPhotos.find((p) => p.is_primary)?.id ?? bodyPhotos[0]?.id ?? null;
   const activePhotoSrc = bodyPhotos.find((photo) => photo.id === activePhoto)?.imageSrc ?? null;
+  const allJobs = jobs.data ?? [];
+  const pageCount = Math.max(1, Math.ceil(allJobs.length / pageSize));
+  const safePage = Math.min(page, pageCount - 1);
+  const pagedJobs = allJobs.slice(safePage * pageSize, safePage * pageSize + pageSize);
 
   const topRail = garments.filter((garment) =>
     ["tops", "dresses", "outerwear"].includes(garment.category),
@@ -551,10 +563,28 @@ function TryOnPage() {
       </div>
 
       <section className="border-t border-border pt-10">
-        <h2 className="display text-display-sm">Results</h2>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 className="display text-display-sm">Outfits</h2>
+          {pageCount > 1 ? (
+            <div className="flex items-center gap-3">
+              <span className="micro text-muted-foreground">
+                {safePage + 1} / {pageCount}
+              </span>
+              <IconAction
+                tip="Previous"
+                onClick={() => setPage((p) => (p - 1 + pageCount) % pageCount)}
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </IconAction>
+              <IconAction tip="Next" onClick={() => setPage((p) => (p + 1) % pageCount)}>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </IconAction>
+            </div>
+          ) : null}
+        </div>
         {jobs.isPending ? (
-          <div className="mt-8 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {Array.from({ length: 5 }).map((_, index) => (
+          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {Array.from({ length: pageSize }).map((_, index) => (
               <div key={index} className="-ml-px -mt-px border border-border p-2 sm:p-3">
                 <Skeleton className="aspect-[3/4] rounded-none" />
                 <Skeleton className="mt-3 h-3 w-2/3 rounded-none" />
@@ -567,8 +597,8 @@ function TryOnPage() {
         ) : (jobs.data ?? []).length === 0 ? (
           <p className="copy py-10 text-muted-foreground">No fits rendered yet.</p>
         ) : (
-          <div className="mt-8 grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {(jobs.data ?? []).map((job) => (
+          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {pagedJobs.map((job) => (
               <article
                 key={job.id}
                 className="group -ml-px -mt-px border border-border bg-background p-2 sm:p-3"
@@ -595,9 +625,11 @@ function TryOnPage() {
                   )}
                 </div>
                 <p className="copy-sm mt-3 truncate">{job.garmentName ?? "Removed piece"}</p>
-                <p className="micro mt-1 truncate text-muted-foreground">
-                  {job.engine ? ENGINE_LABELS[job.engine] : pretty(job.status)}
-                </p>
+                {job.status !== "succeeded" ? (
+                  <p className="micro mt-1 truncate text-muted-foreground">
+                    {pretty(job.status)}
+                  </p>
+                ) : null}
                 {job.pieces.length ? (
                   <p className="micro mt-1 truncate text-muted-foreground">
                     {job.pieces.length} {job.pieces.length === 1 ? "piece" : "pieces"}

@@ -36,8 +36,9 @@ src/
 │   ├── wardrobe.tsx        garment grid + filters
 │   ├── try-on.tsx          fitting room: body-shot strip, picker, sticky result stage, results grid
 │   ├── looks.tsx           outfits
-│   ├── settings.tsx        engine picker + BYO key
-│   ├── account.tsx         profile + measurements
+│   ├── account.tsx         profile + measurements + Settings section (engine, cutouts, keys)
+│   ├── pricing.tsx         public pricing (footer link)
+│   ├── privacy.tsx         public privacy policy (footer link)
 │   └── auth.tsx            sign in / sign up / Google
 ├── components/atelier/
 │   ├── site-chrome.tsx     header (nav + signed-in user menu), footer, feedback entry
