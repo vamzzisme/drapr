@@ -3,11 +3,6 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 
 import heroModelA from "@/assets/hero-model-a.jpg";
-import {
-  CHROME_STEPS,
-  EXTENSION_HELP,
-  ExtensionDownloadButton,
-} from "@/components/atelier/extension-install";
 import { InstantTryOn } from "@/components/atelier/instant-tryon";
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import {
@@ -200,63 +195,18 @@ function HomePage() {
       </section>
 
       <section id="extension" className="border-y border-border bg-secondary">
-        <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
-            <div>
-              <p className="micro text-muted-foreground">Chrome · Edge · Brave · Arc · Opera</p>
-              <h2 className="display mt-3 text-display-sm">Drape while you shop</h2>
-            </div>
-            <Link
-              to="/extension"
-              className="micro group inline-flex shrink-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Full install guide
-              <span className="arrow-nudge-x inline-block">→</span>
-            </Link>
+        <div className="mx-auto flex w-full max-w-[1600px] flex-col items-start justify-between gap-6 px-4 py-12 sm:flex-row sm:items-center sm:px-8 sm:py-16">
+          <div>
+            <p className="micro text-muted-foreground">Chrome · Edge · Brave · Arc · Opera</p>
+            <h2 className="display mt-3 text-display-sm">Drape while you shop</h2>
           </div>
-
-          <p className="copy mt-6 max-w-2xl text-muted-foreground">
-            The Drapr browser extension spots the product on any fashion store, files it into your
-            closet and drapes it on your body shot without leaving the tab. It ships as an unpacked
-            MV3 zip, so it installs in under two minutes.
-          </p>
-
-          <ol className="mt-8 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3">
-            {CHROME_STEPS.map((step, index) => (
-              <li key={step} className="bg-background p-6">
-                <span className="micro text-muted-foreground">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <p className="copy mt-3">{step}</p>
-              </li>
-            ))}
-          </ol>
-
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <ExtensionDownloadButton />
-            <Link
-              to="/account"
-              className="micro inline-flex items-center border border-foreground px-6 py-3 ink-fill"
-            >
-              Get my token
-            </Link>
-          </div>
-
-          <div className="mt-12 border-t border-border pt-8">
-            <h3 className="display text-display-sm">Token &amp; permission help</h3>
-            <Accordion type="single" collapsible className="mt-2 max-w-3xl">
-              {EXTENSION_HELP.slice(0, 5).map((item) => (
-                <AccordionItem key={item.q} value={item.q} className="border-border">
-                  <AccordionTrigger className="copy-lg text-left hover:no-underline">
-                    {item.q}
-                  </AccordionTrigger>
-                  <AccordionContent className="copy text-muted-foreground">
-                    {item.a}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </div>
+          <Link
+            to="/extension"
+            className="micro group inline-flex items-center justify-center gap-2 bg-foreground px-7 py-4 text-background ink-fill ink-fill-invert"
+          >
+            Install the extension
+            <ArrowUpRight className="arrow-nudge h-4 w-4" />
+          </Link>
         </div>
       </section>
 
