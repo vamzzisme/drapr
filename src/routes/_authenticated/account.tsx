@@ -36,19 +36,15 @@ export const Route = createFileRoute("/_authenticated/account")({
 
 const ENGINES = [
   {
-    id: "lovable_ai" as const,
-    name: "Drapr AI — included",
-    blurb: "Renders the garment onto your photo. Only available on Drapr's own hosting.",
+    id: "hf_spaces" as const,
+    name: "Free engine — no key needed",
+    blurb:
+      "Public try-on Spaces render the drape at no cost. Slower, and can queue — Drapr's included engine picks up if they are all down.",
   },
   {
     id: "gemini_byok" as const,
     name: "Gemini — your key (free tier)",
     blurb: "Same image model, billed to your own Google AI Studio key.",
-  },
-  {
-    id: "hf_spaces" as const,
-    name: "Free engine — no key needed",
-    blurb: "Public try-on Spaces render the drape at no cost. Slower, and can queue.",
   },
   {
     id: "openai_byok" as const,
@@ -158,7 +154,9 @@ function AccountPage() {
     onError: (error: Error) => toast.error(error.message),
   });
 
-  const engine = settings.data?.preferredEngine ?? "gemini_byok";
+  const rawEngine = settings.data?.preferredEngine ?? "hf_spaces";
+  // Drapr's included engine is no longer selectable; it stays as the fallback.
+  const engine = rawEngine === "lovable_ai" ? "hf_spaces" : rawEngine;
   const savedAt = settings.data?.keysUpdatedAt
     ? new Date(settings.data.keysUpdatedAt).toLocaleString(undefined, {
         day: "numeric",
@@ -390,7 +388,10 @@ function AccountPage() {
         </div>
 
         <div className="mt-8 border-t border-border pt-6">
-          <h3 className="micro">Gemini key</h3>
+          <h3 className="micro">
+            Gemini key
+            <span className="ml-2 border border-border px-1.5 py-0.5 text-accent">Beta</span>
+          </h3>
           {savedAt && settings.data?.hasGeminiKey ? (
             <p className="micro mt-2 text-muted-foreground">Keys updated {savedAt}</p>
           ) : null}
@@ -429,7 +430,10 @@ function AccountPage() {
         </div>
 
         <div className="mt-8 border-t border-border pt-6">
-          <h3 className="micro">OpenAI key</h3>
+          <h3 className="micro">
+            OpenAI key
+            <span className="ml-2 border border-border px-1.5 py-0.5 text-accent">Beta</span>
+          </h3>
           {savedAt && settings.data?.hasOpenAiKey ? (
             <p className="micro mt-2 text-muted-foreground">Keys updated {savedAt}</p>
           ) : null}

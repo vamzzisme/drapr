@@ -33,19 +33,14 @@ export const Route = createFileRoute("/_authenticated/settings")({
 
 const ENGINES = [
   {
-    id: "lovable_ai" as const,
-    name: "Lovable AI (included)",
-    blurb: "Renders the garment onto your photo. Only available on Lovable hosting.",
+    id: "hf_spaces" as const,
+    name: "Free engine — no key needed",
+    blurb: "Public try-on Spaces render the drape at no cost. Free, but the shared queue can be slow.",
   },
   {
     id: "gemini_byok" as const,
     name: "Gemini (your key, free tier)",
     blurb: "Same image model, billed to your own Google AI Studio key. Best pick on your own hosting.",
-  },
-  {
-    id: "hf_spaces" as const,
-    name: "Hugging Face Spaces (free)",
-    blurb: "A public Space renders the fit. Free, but the shared queue can be slow.",
   },
   {
     id: "openai_byok" as const,
@@ -81,7 +76,8 @@ function SettingsPage() {
     onError: (error: Error) => toast.error(error.message),
   });
 
-  const active = data?.preferredEngine ?? "hf_spaces";
+  const saved = data?.preferredEngine ?? "hf_spaces";
+  const active = saved === "lovable_ai" ? "hf_spaces" : saved;
   const activeEngine = ENGINES.find((engine) => engine.id === active);
 
   return (

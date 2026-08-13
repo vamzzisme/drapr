@@ -38,7 +38,10 @@ function ExtensionPage() {
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
       <header className="border-b border-border pb-8">
-        <p className="micro text-muted-foreground">Chrome · Edge · Brave · Arc · Opera</p>
+        <p className="micro text-muted-foreground">
+          <span className="mr-2 border border-border px-1.5 py-0.5 text-accent">Beta</span>
+          Chrome · Edge · Brave · Arc · Opera
+        </p>
         <h1 className="display mt-4 text-display-lg">
           Drape it <span className="italic">where you shop</span>
         </h1>
