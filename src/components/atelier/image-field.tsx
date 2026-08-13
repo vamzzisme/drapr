@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { fileToCompressedDataUrl } from "@/lib/image-compress";
 import { getBgRemovalEnabled } from "@/lib/preferences";
+import { PhotoEditor } from "@/components/atelier/photo-editor";
 
 type Props = {
   value: string | null;
@@ -25,6 +26,7 @@ export function ImageField({
   const cameraRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState("Compressing");
+  const [pendingCapture, setPendingCapture] = useState<File | null>(null);
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
@@ -104,8 +106,17 @@ export function ImageField({
         capture="environment"
         className="hidden"
         onChange={(event) => {
-          void handleFile(event.target.files?.[0]);
+          const file = event.target.files?.[0];
+          if (file) setPendingCapture(file);
           event.target.value = "";
+        }}
+      />
+      <PhotoEditor
+        file={pendingCapture}
+        onCancel={() => setPendingCapture(null)}
+        onConfirm={(file) => {
+          setPendingCapture(null);
+          void handleFile(file);
         }}
       />
       <input
