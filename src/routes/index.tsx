@@ -3,11 +3,6 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 
 import heroModelA from "@/assets/hero-model-a.jpg";
-import {
-  CHROME_STEPS,
-  EXTENSION_HELP,
-  ExtensionDownloadButton,
-} from "@/components/atelier/extension-install";
 import { InstantTryOn } from "@/components/atelier/instant-tryon";
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import {
