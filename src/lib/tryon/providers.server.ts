@@ -535,6 +535,8 @@ export function buildChain(preferred: TryOnEngine, input: TryOnInput): TryOnProv
     if (seen.has(id)) continue;
     seen.add(id);
     if (id === "lovable_ai" && !allowLovable) continue;
+    // The mock is a flat overlay, not a real drape — only when asked for.
+    if (id === "mock" && preferred !== "mock") continue;
     const provider = providers[id];
     if (provider.isAvailable(input)) chain.push(provider);
   }
