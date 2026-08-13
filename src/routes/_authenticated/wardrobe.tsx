@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Heart, Pencil, Plus, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
@@ -12,6 +12,7 @@ import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CATEGORIES, pretty, wardrobeQuery } from "@/lib/queries";
+import { repairUnsupportedGarments } from "@/lib/avif-repair";
 import { favouriteGarment, removeGarment } from "@/lib/wardrobe.functions";
 import type { Garment } from "@/lib/wardrobe.server";
 
@@ -39,6 +40,15 @@ type Filter = "all" | (typeof CATEGORIES)[number] | "favourites";
 function WardrobePage() {
   const { data, isLoading } = useQuery(wardrobeQuery);
   const queryClient = useQueryClient();
+
+  // Older imports were saved as AVIF, which the try-on engines cannot read.
+  // Re-encode them to PNG in the background the first time they show up here.
+  useEffect(() => {
+    if (!data?.garments?.length) return;
+    void repairUnsupportedGarments(data.garments).then((changed) => {
+      if (changed) queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
+    });
+  }, [data?.garments, queryClient]);
   const [filter, setFilter] = useState<Filter>("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Garment | null>(null);
