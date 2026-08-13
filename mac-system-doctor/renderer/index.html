@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DClutter - macOS Storage Visualizer</title>
+    <!-- Importing Premium Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="dark-theme">
+    <!-- Draggable Top Bar -->
+    <div class="titlebar" id="titlebar">
+        <div class="titlebar-drag-region"></div>
+        <div class="titlebar-actions">
+            <button class="titlebar-btn" id="sidebar-toggle-btn" title="Toggle Sidebar">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="9" y1="3" x2="9" y2="21"></line>
+                </svg>
+            </button>
+            <button class="titlebar-btn" id="theme-toggle-btn" title="Toggle Theme">
+                <svg class="sun-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5" />
+                    <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+                </svg>
+                <svg class="moon-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+            </button>
+            <button class="titlebar-btn" id="feedback-btn" title="Send Feedback">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+            </button>
+            <button class="titlebar-btn" id="help-btn" title="Help">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="app-logo">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
+                        <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
+                        <line x1="6" y1="6" x2="6.01" y2="6" />
+                        <line x1="6" y1="18" x2="6.01" y2="18" />
+                    </svg>
+                    <span>DClutter</span>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-tab="dashboard">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="7" height="9" rx="1" />
+                        <rect x="14" y="3" width="7" height="5" rx="1" />
+                        <rect x="14" y="12" width="7" height="9" rx="1" />
+                        <rect x="3" y="16" width="7" height="5" rx="1" />
+                    </svg>
+                    Dashboard
+                </a>
+                <a href="#" class="nav-item" data-tab="apps">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="2" width="20" height="20" rx="4" />
+                        <path d="m9 12 2 2 4-4" />
+                    </svg>
+                    Applications
+                </a>
+                <a href="#" class="nav-item" data-tab="brew">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <path
+                            d="M18 11.5a6 6 0 0 1-6 6 6 6 0 0 1-6-6V3h12v8.5zm-12-6H4a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2m10-6h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2M9 21h6" />
+                    </svg>
+                    Homebrew Packages
+                </a>
+                <a href="#" class="nav-item" data-tab="envs">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+                    </svg>
+                    Runtimes & Binaries
+                </a>
+                <a href="#" class="nav-item" data-tab="junk">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <path
+                            d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                    </svg>
+                    Junk Cleaner
+                </a>
+                <a href="#" class="nav-item" data-tab="deepclean">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    </svg>
+                    Deep Clean
+                </a>
+                <a href="#" class="nav-item" data-tab="filefinder">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    File Finder
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="status-indicator" style="color: var(--text-secondary);">
+                    <span>developed by @vxmz</span>
+                </div>
+                <div class="version-tag">v1.0.1</div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header bar -->
+            <header class="content-header">
+                <div>
+                    <h1 id="page-title">Dashboard</h1>
+                    <p class="subtitle" id="page-subtitle">Overall health and disk allocation status</p>
+                </div>
+                <div class="action-buttons">
+                    <button class="btn btn-secondary" id="scan-all-btn">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+                        </svg>
+                        Scan All
+                    </button>
+                    <button class="btn btn-primary" id="optimize-btn">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path
+                                d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+                        </svg>
+                        Optimize System
+                    </button>
+                </div>
+            </header>
+
+            <!-- SSE Scanning Status Bar (hidden unless scanning) -->
+            <div class="scan-status-card" id="scan-status-container" style="display: none;">
+                <div class="scan-status-info">
+                    <span class="spinner"></span>
+                    <span class="scan-message" id="scan-status-text">Scanning system components...</span>
+                    <span class="scan-percent" id="scan-status-percent">0%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="scan-status-progress" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <!-- Tab Content: Dashboard -->
+            <section class="tab-content active" id="tab-dashboard">
+                <!-- Stats Summary Row -->
+                <div class="stats-grid">
+                    <div class="card stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">Disk Space Used</span>
+                            <div class="stat-icon bg-pink">
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
+                                    <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
+                                    <line x1="6" y1="6" x2="6.01" y2="6" />
+                                    <line x1="6" y1="18" x2="6.01" y2="18" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="stat-val" id="stat-disk-used">-- GB</div>
+                        <div class="stat-sub">of <span id="stat-disk-total">-- GB</span> total space</div>
+                    </div>
+
+                    <div class="card stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">Cleanable Cache</span>
+                            <div class="stat-icon bg-purple">
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path
+                                        d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="stat-val text-gradient" id="stat-cleanable">-- MB</div>
+                        <div class="stat-sub">Caches & temp files found</div>
+                    </div>
+
+                    <div class="card stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">Outdated Brews</span>
+                            <div class="stat-icon bg-yellow">
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path
+                                        d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="stat-val" id="stat-outdated">--</div>
+                        <div class="stat-sub">Packages with updates ready</div>
+                    </div>
+
+                    <div class="card stat-card">
+                        <div class="stat-header">
+                            <span class="stat-title">Python/Java Runtimes</span>
+                            <div class="stat-icon bg-blue">
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path
+                                        d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="stat-val" id="stat-runtimes">--</div>
+                        <div class="stat-sub">Development environments</div>
+                    </div>
+                </div>
+
+                <!-- Dashboard Storage Graph & Quick Clean Info -->
+                <div class="dashboard-grid">
+                    <div class="card chart-card">
+                        <h3>Storage Allocation</h3>
+                        <p class="card-desc">Visual percentage distribution of storage sectors</p>
+
+                        <div class="gauge-container">
+                            <!-- Custom SVG Circular Gauge -->
+                            <svg class="radial-gauge" viewBox="0 0 200 200" width="180" height="180">
+                                <circle class="gauge-bg" cx="100" cy="100" r="85"></circle>
+                                <circle class="gauge-fill" id="gauge-fill" cx="100" cy="100" r="85"
+                                    stroke-dasharray="534" stroke-dashoffset="534"></circle>
+                            </svg>
+                            <div class="gauge-labels">
+                                <span class="gauge-percent" id="gauge-percent-text">--%</span>
+                                <span class="gauge-desc">Used</span>
+                            </div>
+                        </div>
+
+                        <div class="gauge-legends">
+                            <div class="legend-item">
+                                <span class="legend-color bg-gradient-pink"></span>
+                                <span>Used Space (<span id="legend-used">-- GB</span>)</span>
+                            </div>
+                            <div class="legend-item">
+                                <span class="legend-color bg-gray"></span>
+                                <span>Free Space (<span id="legend-free">-- GB</span>)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card recommendations-card">
+                        <h3>System Health Assessment</h3>
+                        <p class="card-desc">Quick suggestions to free up storage space</p>
+
+                        <div class="recommendations-list" id="recommendations-list">
+                            <!-- Populated dynamically via app.js -->
+                            <div class="empty-state">
+                                <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor"
+                                    stroke-width="1.5">
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4 12 14.01l-3-3" />
+                                </svg>
+                                <p>Scan system to discover optimization opportunities.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab Content: Applications -->
+            <section class="tab-content" id="tab-apps">
+                <div class="card list-card">
+                    <div class="list-filters-bar">
+                        <div class="filters-left">
+                            <button class="btn btn-filter active" data-filter="all">All Apps</button>
+                            <button class="btn btn-filter" data-filter="web">Web Downloads</button>
+                            <button class="btn btn-filter" data-filter="appstore">App Store</button>
+                            <button class="btn btn-filter" data-filter="unused">Unused (>3 Months)</button>
+                        </div>
+                        <input type="text" class="search-input" id="apps-search" placeholder="Search applications...">
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table" id="apps-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Source</th>
+                                    <th>Last Opened</th>
+                                    <th>Size</th>
+                                    <th style="text-align: right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="apps-table-body">
+                                <tr>
+                                    <td colspan="5" class="table-loading">Scan system to list applications...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab Content: Homebrew Packages -->
+            <section class="tab-content" id="tab-brew">
+                <!-- Top Brew Quick Actions -->
+                <div class="brew-summary-grid">
+                    <div class="card info-card">
+                        <div class="info-card-body">
+                            <h3>Homebrew Cache</h3>
+                            <p class="card-desc">Redundant build files and old formula downloads.</p>
+                            <button class="btn btn-secondary mt-12" id="brew-cleanup-btn">Run Brew Cleanup</button>
+                        </div>
+                    </div>
+                    <div class="card info-card">
+                        <div class="info-card-body">
+                            <h3>NPM Global Cache</h3>
+                            <p class="card-desc">Caches stored under npm folder can be safely cleared.</p>
+                            <button class="btn btn-secondary mt-12" id="npm-cache-btn">Clean NPM Cache</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card list-card mt-20">
+                    <div class="list-filters-bar">
+                        <h3>Installed Packages & CLI Formulae</h3>
+                        <input type="text" class="search-input" id="brew-search" placeholder="Search packages...">
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table" id="brew-table">
+                            <thead>
+                                <tr>
+                                    <th>Package Name</th>
+                                    <th>Installed Version</th>
+                                    <th>Status</th>
+                                    <th>Storage Size</th>
+                                    <th style="text-align: right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="brew-table-body">
+                                <tr>
+                                    <td colspan="5" class="table-loading">Scan system to load Homebrew packages...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab Content: Runtimes & Binaries -->
+            <section class="tab-content" id="tab-envs">
+                <div class="runtimes-grid">
+                    <div class="card flex-1">
+                        <h3>Developer Runtimes (Python/Java)</h3>
+                        <p class="card-desc">Identified installations, SDKs, pyenv, and conda environments</p>
+
+                        <div class="runtime-items-list" id="runtime-list-container">
+                            <div class="empty-state">Scan to list Python & Java environments.</div>
+                        </div>
+                    </div>
+
+                    <div class="card flex-1">
+                        <h3>Executable Binaries (/usr/local/bin & brew)</h3>
+                        <p class="card-desc">Executable files or symlinks located in system local bins</p>
+
+                        <div class="list-filters-bar flex-row mt-12 mb-12">
+                            <input type="text" class="search-input" id="bin-search" placeholder="Search binaries...">
+                        </div>
+
+                        <div class="binary-items-list" id="binaries-list-container">
+                            <div class="empty-state">Scan to inspect local bin executables.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab Content: Junk Cleaner -->
+            <section class="tab-content" id="tab-junk">
+                <div class="card list-card">
+                    <div class="list-filters-bar">
+                        <div class="card-header-actions" style="width: 100%;">
+                            <h3>Junk Files & System Cache Cleaner</h3>
+                            <div>
+                                <button class="btn btn-secondary" id="scan-junk-btn">Scan Junk Space</button>
+                                <button class="btn btn-primary bg-danger" id="clean-junk-btn" disabled>Clean Selected
+                                    Junk</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th width="30"><input type="checkbox" id="select-all-junk"></th>
+                                    <th>Junk Category</th>
+                                    <th>Directory Path</th>
+                                    <th>Description</th>
+                                    <th>Size</th>
+                                </tr>
+                            </thead>
+                            <tbody id="junk-table-body">
+                                <tr>
+                                    <td colspan="5" class="table-loading">Click "Scan Junk Space" to search for system
+                                        logs, caches, and Xcode DerivedData...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab Content: Deep Clean -->
+            <section class="tab-content" id="tab-deepclean">
+                <div class="card path-picker-card">
+                    <div class="path-picker-container">
+                        <label for="scan-path-input">Scan Scope Directory:</label>
+                        <div class="path-input-group">
+                            <input type="text" id="scan-path-input" class="path-input" value="">
+                            <button class="btn btn-secondary" id="deep-scan-btn">Deep Scan Path</button>
+                        </div>
+                        <p class="picker-desc">Type the absolute folder path (defaults to User Home directory) to search
+                            for node_modules and duplicate files.</p>
+                    </div>
+                </div>
+
+                <div class="deepclean-grid mt-20">
+                    <div class="card flex-1">
+                        <div class="card-header-actions">
+                            <h3>Node Modules Directories</h3>
+                            <button class="btn btn-secondary btn-sm" id="delete-selected-node-modules-btn"
+                                disabled>Delete Selected</button>
+                        </div>
+                        <p class="card-desc">Redundant `node_modules` folders taking up gigabytes of space</p>
+
+                        <div class="table-container list-box" style="max-height: 400px; overflow-y: auto;">
+                            <table class="data-table text-sm">
+                                <thead>
+                                    <tr>
+                                        <th width="30"><input type="checkbox" id="select-all-node-modules"></th>
+                                        <th>Project Path</th>
+                                        <th>Size</th>
+                                        <th>Modified</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="node-modules-list-body">
+                                    <tr>
+                                        <td colspan="4" class="table-loading">Run deep scan to search for
+                                            node_modules...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card flex-1">
+                        <div class="card-header-actions">
+                            <h3>Duplicate Files (>1MB)</h3>
+                            <button class="btn btn-secondary btn-sm" id="delete-selected-duplicates-btn" disabled>Delete
+                                Selected</button>
+                        </div>
+                        <p class="card-desc">Exact duplicate files grouped by MD5 hashes</p>
+
+                        <div class="duplicate-groups-container" id="duplicates-list-container">
+                            <div class="empty-state">Run deep scan to find duplicate files.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab Content: File Finder -->
+            <section class="tab-content" id="tab-filefinder">
+                <div class="card mb-20">
+                    <div class="card-header-actions">
+                        <div>
+                            <h3>Large Files & Installers Scanner</h3>
+                            <p class="card-desc mt-5">Scan your user directories for massive space-hogging files and forgotten installers (.pkg, .dmg).</p>
+                        </div>
+                        <button class="btn btn-primary" id="scan-filefinder-btn">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            Find Files
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card mb-20">
+                    <div class="card-header-actions">
+                        <h3>Extremely Large Files (> 5GB)</h3>
+                        <button class="btn btn-secondary btn-sm" id="delete-over5gb-btn" disabled>Delete Selected</button>
+                    </div>
+                    <div class="table-container mt-15">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th width="40"><input type="checkbox" id="select-all-over5gb"></th>
+                                    <th>Filename</th>
+                                    <th>Path</th>
+                                    <th width="100">Size (GB)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="over5gb-list">
+                                <tr><td colspan="4" class="table-loading">Run scan to find files.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card mb-20">
+                    <div class="card-header-actions">
+                        <h3>Large Files (1GB to 5GB)</h3>
+                        <button class="btn btn-secondary btn-sm" id="delete-1to5gb-btn" disabled>Delete Selected</button>
+                    </div>
+                    <div class="table-container mt-15">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th width="40"><input type="checkbox" id="select-all-1to5gb"></th>
+                                    <th>Filename</th>
+                                    <th>Path</th>
+                                    <th width="100">Size (GB)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="1to5gb-list">
+                                <tr><td colspan="4" class="table-loading">Run scan to find files.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card mb-20">
+                    <div class="card-header-actions">
+                        <h3>Installation Packages (.dmg, .pkg)</h3>
+                        <button class="btn btn-secondary btn-sm" id="delete-installers-btn" disabled>Delete Selected</button>
+                    </div>
+                    <div class="table-container mt-15">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th width="40"><input type="checkbox" id="select-all-installers"></th>
+                                    <th>Filename</th>
+                                    <th>Path</th>
+                                    <th width="100">Size (MB)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="installers-list">
+                                <tr><td colspan="4" class="table-loading">Run scan to find installers.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Live Terminal Drawer -->
+    <div class="terminal-drawer collapsed" id="terminal-drawer">
+        <div class="terminal-header" id="terminal-header-bar">
+            <div class="terminal-title">
+                <span class="terminal-dot green"></span>
+                <span>Developer Terminal CLI Logger</span>
+            </div>
+            <div class="terminal-actions">
+                <button class="btn-icon" id="clear-terminal-btn" title="Clear Console">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                        <path
+                            d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                    </svg>
+                </button>
+                <button class="btn-icon" id="toggle-terminal-btn" title="Collapse/Expand">
+                    <svg class="chevron-up" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="m18 15-6-6-6 6" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div class="terminal-body" id="terminal-console-body">
+            <!-- Terminal stdout lines here -->
+            <div class="terminal-line system-msg">[System] CLI command outputs will be displayed here in real time.
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Dialog for Safety Confirmations -->
+    <div class="modal" id="confirm-modal" style="display: none;">
+        <div class="modal-content">
+            <h3 id="modal-title">Confirm Deletion</h3>
+            <p id="modal-message">Are you sure you want to permanently delete these items? This action cannot be undone.
+            </p>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="modal-cancel-btn">Cancel</button>
+                <button class="btn btn-primary bg-danger" id="modal-confirm-btn">Confirm & Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Injecting Frontend App Script -->
+    <script src="app.js"></script>
+</body>
+
+</html>
