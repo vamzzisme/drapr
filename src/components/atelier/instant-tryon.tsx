@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
+import { PhotoEditor } from "@/components/atelier/photo-editor";
 import { guestTryOn } from "@/lib/guest-tryon.functions";
 import { fileToCompressedDataUrl } from "@/lib/image-compress";
 
@@ -29,6 +30,7 @@ function Slot({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const [capture, setCapture] = useState<File | null>(null);
   return (
     <div>
       <button
@@ -71,8 +73,16 @@ function Slot({
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];
-          if (file) onPick(file);
+          if (file) setCapture(file);
           event.target.value = "";
+        }}
+      />
+      <PhotoEditor
+        file={capture}
+        onCancel={() => setCapture(null)}
+        onConfirm={(file) => {
+          setCapture(null);
+          onPick(file);
         }}
       />
     </div>
