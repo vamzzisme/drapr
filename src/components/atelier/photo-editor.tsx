@@ -42,8 +42,28 @@ export function PhotoEditor({ file, onCancel, onConfirm }: Props) {
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
+  const [imgBox, setImgBox] = useState<Rect | null>(null);
+
+  function measure() {
+    const frame = frameRef.current?.getBoundingClientRect();
+    const box = imgRef.current?.getBoundingClientRect();
+    if (!frame || !box) return;
+    setImgBox({
+      x: (box.left - frame.left) / frame.width,
+      y: (box.top - frame.top) / frame.height,
+      w: box.width / frame.width,
+      h: box.height / frame.height,
+    });
+  }
+
+  useEffect(() => {
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [src, rotation]);
+
   function pointIn(event: React.PointerEvent) {
-    const box = frameRef.current?.getBoundingClientRect();
+    const box = imgRef.current?.getBoundingClientRect();
     if (!box) return { x: 0, y: 0 };
     return {
       x: Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)),
@@ -135,6 +155,7 @@ export function PhotoEditor({ file, onCancel, onConfirm }: Props) {
               src={src}
               alt="Captured photo"
               draggable={false}
+              onLoad={measure}
               className="pointer-events-none absolute left-1/2 top-1/2 max-h-full max-w-full object-contain"
               style={{
                 transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
@@ -143,14 +164,14 @@ export function PhotoEditor({ file, onCancel, onConfirm }: Props) {
               }}
             />
           ) : null}
-          {crop ? (
+          {crop && imgBox ? (
             <div
               className="pointer-events-none absolute border border-accent bg-accent/10"
               style={{
-                left: `${crop.x * 100}%`,
-                top: `${crop.y * 100}%`,
-                width: `${crop.w * 100}%`,
-                height: `${crop.h * 100}%`,
+                left: `${(imgBox.x + crop.x * imgBox.w) * 100}%`,
+                top: `${(imgBox.y + crop.y * imgBox.h) * 100}%`,
+                width: `${crop.w * imgBox.w * 100}%`,
+                height: `${crop.h * imgBox.h * 100}%`,
               }}
             />
           ) : null}
