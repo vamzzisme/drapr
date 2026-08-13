@@ -18,13 +18,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { accountQuery, adminStatusQuery } from "@/lib/queries";
 
 const NAV = [
-  { to: "/", label: "Studio" },
+  { to: "/", label: "Home" },
+  { to: "/studio", label: "Studio" },
   { to: "/wardrobe", label: "Wardrobe" },
   { to: "/stylist", label: "Stylist" },
 ] as const;
 
 /** Footer-only links — deliberately kept out of the navbar. */
 const FOOTER_LINKS = [
+  { to: "/extension", label: "Extension" },
   { to: "/pricing", label: "Pricing" },
   { to: "/privacy", label: "Privacy" },
 ] as const;
