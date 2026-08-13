@@ -203,6 +203,9 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                   }`}
                 >
                   <RollText text={item.label} />
+                  {item.to === "/extension" ? (
+                    <sup className="micro ml-1 align-super text-micro-sm text-accent">Beta</sup>
+                  ) : null}
                 </Link>
               );
             })}
@@ -330,6 +333,11 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                     }`}
                   >
                     {item.label}
+                    {item.to === "/extension" ? (
+                      <span className="micro ml-2 border border-border px-1.5 py-0.5 text-accent">
+                        Beta
+                      </span>
+                    ) : null}
                     {active ? (
                       <span className="text-accent" aria-hidden="true">
                         •
