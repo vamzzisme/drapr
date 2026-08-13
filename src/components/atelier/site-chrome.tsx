@@ -509,7 +509,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                   aria-label="X"
                   className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  <X className="h-4 w-4" />
+                  <CloseIcon className="h-4 w-4" />
                 </a>
               </div>
             </div>
