@@ -363,7 +363,22 @@ async function hfReadEvent(space: SpaceConfig, eventId: string): Promise<unknown
       }
       if (!line.startsWith("data:")) continue;
       const raw = line.slice(5).trim();
-      if (event === "error") throw new Error(`The free try-on space returned an error`);
+      if (event === "error") {
+        let detail = "";
+        try {
+          const parsed = JSON.parse(raw) as unknown;
+          detail = typeof parsed === "string" ? parsed : JSON.stringify(parsed);
+        } catch {
+          detail = raw;
+        }
+        detail = (detail || "").replace(/^"|"$/g, "").slice(0, 220);
+        if (/gpu|quota|zerogpu/i.test(detail)) {
+          throw new Error(
+            "Free GPU quota is used up on this space — add an HF_TOKEN (free Hugging Face account) for a bigger quota, or retry later",
+          );
+        }
+        throw new Error(detail ? `Space error: ${detail}` : "The free try-on space returned an error");
+      }
       if (event !== "complete") continue;
       return JSON.parse(raw) as unknown[];
     }
@@ -545,6 +560,14 @@ const openaiProvider: TryOnProvider = {
 
     const form = new FormData();
     form.append("model", "gpt-image-1");
+    const unsupported = [personBlob, ...garmentBlobs].find((blob) =>
+      /avif|heic|heif/i.test(blob?.type ?? ""),
+    );
+    if (unsupported) {
+      throw new Error(
+        "OpenAI cannot read AVIF/HEIC images — re-upload that piece as JPEG, PNG or WebP",
+      );
+    }
     form.append("image[]", personBlob!, "person.png");
     garmentBlobs.forEach((blob, index) => form.append("image[]", blob, `garment-${index + 1}.png`));
     form.append("size", "1024x1536");
