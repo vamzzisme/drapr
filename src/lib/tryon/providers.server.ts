@@ -560,6 +560,14 @@ const openaiProvider: TryOnProvider = {
 
     const form = new FormData();
     form.append("model", "gpt-image-1");
+    const unsupported = [personBlob, ...garmentBlobs].find((blob) =>
+      /avif|heic|heif/i.test(blob?.type ?? ""),
+    );
+    if (unsupported) {
+      throw new Error(
+        "OpenAI cannot read AVIF/HEIC images — re-upload that piece as JPEG, PNG or WebP",
+      );
+    }
     form.append("image[]", personBlob!, "person.png");
     garmentBlobs.forEach((blob, index) => form.append("image[]", blob, `garment-${index + 1}.png`));
     form.append("size", "1024x1536");
