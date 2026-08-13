@@ -140,6 +140,12 @@ function HomePage() {
                 <>
                   <a
                     href="#instant-try-on"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      document
+                        .getElementById("instant-try-on")
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
                     className="micro group inline-flex items-center justify-center gap-2 bg-foreground px-7 py-4 text-background ink-fill ink-fill-invert"
                   >
                     Try one free render
@@ -184,7 +190,10 @@ function HomePage() {
         ))}
       </section>
 
-      <section id="instant-try-on" className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
+      <section
+        id="instant-try-on"
+        className="mx-auto w-full max-w-[1600px] scroll-mt-24 px-4 py-12 sm:px-8 sm:py-16"
+      >
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
           <h2 className="display text-display-sm">One free render. No account.</h2>
           <p className="micro text-muted-foreground">Two photos in, one fit out</p>
