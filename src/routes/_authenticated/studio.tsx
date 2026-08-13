@@ -190,9 +190,12 @@ function StudioPage() {
             desktopCols={4}
             keyFor={(pair) => pair.key}
             title={<h2 className="display text-display-sm">Suggested pairs</h2>}
-            gridClassName="mt-8 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-4"
+            gridClassName="mt-8 flex gap-4 overflow-hidden"
             renderItem={(pair) => (
-              <div key={pair.key} className="bg-background p-4">
+              <div
+                key={pair.key}
+                className="w-[calc(50%-0.5rem)] shrink-0 border border-border bg-background p-4 lg:w-[calc(25%-0.75rem)]"
+              >
                 <div className="grid grid-cols-2 gap-px bg-border">
                   {[pair.top, pair.bottom].map((piece, index) =>
                     piece ? (
