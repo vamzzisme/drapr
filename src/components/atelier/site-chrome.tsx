@@ -149,9 +149,11 @@ export function SiteChrome({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const navItems = adminStatus?.isAdmin
-    ? [...NAV, { to: "/feedback", label: "Feedback" } as const]
-    : NAV;
+  // Studio, wardrobe and stylist are account-only surfaces; guests see the
+  // public home and the extension guide instead.
+  const baseNav = account?.signedIn
+    ? NAV
+    = = NAV;
 
   const accountLabel = account?.signedIn
     ? account.profile?.displayName || account.email || "Account"
