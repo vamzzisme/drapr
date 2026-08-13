@@ -51,7 +51,11 @@ works. When you sign in (email + password, or Google), the closet you already bu
 ## Try-on engines
 
 1. **Lovable AI (default)** — generative image model that actually drapes the garment.
-2. **Hugging Face Spaces** — free public inference queue (can be slow or busy).
+2. **Free engine (Hugging Face Spaces)** — genuinely free, no API key required. Tries
+   `yisol/IDM-VTON`, then `zhengchong/CatVTON`, then `levihsu/OOTDiffusion`, so one
+   sleeping Space does not fail the drape. Slower (typically 20s–3min, shared queue).
+   Optional env: `HF_TOKEN` for higher quota, `HF_SPACE_ID` to point at your own Space.
+   The chain only reaches shared Lovable credits when every free Space is down.
 3. **OpenAI (your key)** — uses the key you paste in Account → Settings.
 4. **Studio Mock** — deterministic composite; last-resort fallback so you always get a result.
 
