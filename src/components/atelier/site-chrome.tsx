@@ -485,7 +485,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 All systems online
               </p>
               <p className="copy mt-3 max-w-xs text-muted-foreground">
-                The fitting room runs on your own AI keys. Your photos stay private.
+                The fitting room runs on your own AI keys.
               </p>
             </div>
           </div>

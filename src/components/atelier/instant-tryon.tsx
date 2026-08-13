@@ -1,4 +1,4 @@
-import { Download, ImagePlus, Loader2, Sparkles } from "lucide-react";
+import { Camera, Download, ImagePlus, Loader2, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -28,6 +28,7 @@ function Slot({
   onPick: (file: File) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   return (
     <div>
       <button
@@ -44,10 +45,29 @@ function Slot({
           </span>
         )}
       </button>
+      <button
+        type="button"
+        onClick={() => cameraRef.current?.click()}
+        className="micro mt-2 inline-flex w-full items-center justify-center gap-1.5 border border-border px-2 py-1.5 text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+      >
+        <Camera className="h-3 w-3" /> Camera
+      </button>
       <input
         ref={inputRef}
         type="file"
         accept="image/*"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) onPick(file);
+          event.target.value = "";
+        }}
+      />
+      <input
+        ref={cameraRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];

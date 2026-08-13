@@ -1,4 +1,4 @@
-import { ImagePlus, X } from "lucide-react";
+import { Camera, ImagePlus, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -22,6 +22,7 @@ export function ImageField({
   enableCutout = false,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState("Compressing");
 
@@ -71,20 +72,42 @@ export function ImageField({
           </button>
         </>
       ) : (
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
+        <div
           onDragOver={(event) => event.preventDefault()}
           onDrop={(event) => {
             event.preventDefault();
             void handleFile(event.dataTransfer.files?.[0]);
           }}
-          className="flex h-full w-full flex-col items-center justify-center gap-3 text-muted-foreground transition-colors hover:text-foreground"
+          className="flex h-full w-full flex-col items-center justify-center gap-3 text-muted-foreground"
         >
-          <ImagePlus className="h-6 w-6" />
-          <span className="micro">{busy ? `${stage}…` : label}</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            className="flex flex-col items-center gap-3 transition-colors hover:text-foreground"
+          >
+            <ImagePlus className="h-6 w-6" />
+            <span className="micro">{busy ? `${stage}…` : label}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => cameraRef.current?.click()}
+            className="micro inline-flex items-center gap-1.5 border border-border px-2.5 py-1.5 transition-colors hover:border-foreground hover:text-foreground"
+          >
+            <Camera className="h-3.5 w-3.5" /> Camera
+          </button>
+        </div>
       )}
+      <input
+        ref={cameraRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={(event) => {
+          void handleFile(event.target.files?.[0]);
+          event.target.value = "";
+        }}
+      />
       <input
         ref={inputRef}
         type="file"
