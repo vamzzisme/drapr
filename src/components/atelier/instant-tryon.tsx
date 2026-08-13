@@ -110,72 +110,67 @@ export function InstantTryOn() {
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">
-        <Slot
-          label="Your photo"
-          value={person}
-          onPick={pick(setPerson)}
-        />
-        <Slot
-          label="The garment"
-          value={garment}
-          onPick={pick(setGarment)}
-        />
-        <div className="col-span-2">
+    <div className="space-y-4">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <Slot label="Your photo" value={person} onPick={pick(setPerson)} />
+        <Slot label="The garment" value={garment} onPick={pick(setGarment)} />
+
+        <figure className="relative aspect-square w-full border border-border bg-secondary">
+          {pending ? (
+            <RestyleCanvas src={person} label="Draping" className="absolute inset-0" />
+          ) : result ? (
+            <>
+              <img src={result} alt="Your try-on result" className="h-full w-full object-cover" />
+              <a
+                href={result}
+                download="drapr-try-on.png"
+                className="micro absolute bottom-2 right-2 inline-flex items-center gap-1.5 border border-foreground bg-background px-2.5 py-1.5 ink-fill"
+              >
+                <Download className="h-3 w-3" /> Save
+              </a>
+            </>
+          ) : (
+            <figcaption className="micro absolute inset-0 flex items-center justify-center px-3 text-center text-muted-foreground">
+              Result
+            </figcaption>
+          )}
+        </figure>
+      </div>
+
+      <div>
           <input
             value={note}
             onChange={(event) => setNote(event.target.value)}
             maxLength={120}
             placeholder="Describe the piece — e.g. oversized black wool coat"
-            className="copy-sm w-full border border-border bg-background px-4 py-3 outline-none transition-colors focus:border-foreground"
+            className="copy-sm w-full border border-border bg-background px-3 py-2 outline-none transition-colors focus:border-foreground"
           />
-          <button
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button
             type="button"
             disabled={pending || used}
             onClick={render}
-            className="micro mt-3 inline-flex w-full items-center justify-center gap-2 bg-foreground px-7 py-4 text-background ink-fill ink-fill-invert disabled:cursor-not-allowed disabled:opacity-40"
+            className="micro inline-flex items-center justify-center gap-2 bg-foreground px-4 py-2 text-background ink-fill ink-fill-invert disabled:cursor-not-allowed disabled:opacity-40"
           >
             {pending ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Draping
+                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Draping
               </>
             ) : used ? (
               "Free render used"
             ) : (
               <>
-                <Sparkles className="h-4 w-4" /> Drape it — one free render
+                <Sparkles className="h-3.5 w-3.5" /> Drape it
               </>
             )}
-          </button>
-          <p className="copy-sm mt-3 text-muted-foreground">
+            </button>
+            <p className="micro text-muted-foreground">
             {used
-              ? "Sign in to keep rendering, save looks and build your rail."
+              ? "Sign in to keep rendering and save looks."
               : "No account, no card. One render per browser."}
-          </p>
-        </div>
+            </p>
+          </div>
       </div>
-
-      <figure className="relative mx-auto aspect-[3/4] w-full max-w-[260px] border border-border bg-secondary lg:mx-0">
-        {pending ? (
-          <RestyleCanvas src={person} label="Draping" className="absolute inset-0" />
-        ) : result ? (
-          <>
-            <img src={result} alt="Your try-on result" className="h-full w-full object-cover" />
-            <a
-              href={result}
-              download="drapr-try-on.png"
-              className="micro absolute bottom-3 right-3 inline-flex items-center gap-2 border border-foreground bg-background px-4 py-2 ink-fill"
-            >
-              <Download className="h-3.5 w-3.5" /> Save
-            </a>
-          </>
-        ) : (
-          <figcaption className="micro absolute inset-0 flex items-center justify-center px-6 text-center text-muted-foreground">
-            Your result lands here
-          </figcaption>
-        )}
-      </figure>
     </div>
   );
 }

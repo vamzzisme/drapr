@@ -1,0 +1,1 @@
+ALTER TABLE public.tryon_jobs ADD COLUMN IF NOT EXISTS engine_detail text;

@@ -431,6 +431,7 @@ async function runSpace(space: SpaceConfig, input: TryOnInput): Promise<TryOnOut
   return {
     bytes: new Uint8Array(buffer),
     contentType: image.headers.get("content-type") ?? "image/png",
+    detail: space.id,
   };
 }
 
