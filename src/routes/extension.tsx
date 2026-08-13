@@ -114,9 +114,9 @@ function ExtensionPage() {
 
       <section className="border-b border-border py-12 sm:py-16">
         <h2 className="display text-display-sm">Install it in Chrome or Edge</h2>
-        <ol className="mt-8 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3">
+        <ol className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {CHROME_STEPS.map((step, index) => (
-            <li key={step} className="relative bg-background p-6 sm:p-8">
+            <li key={step} className="relative border border-border bg-background p-6 sm:p-8">
               <span className="micro text-muted-foreground">
                 {String(index + 1).padStart(2, "0")}
               </span>
