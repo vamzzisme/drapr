@@ -27,7 +27,14 @@ const SLOT_ORDER: Record<TryOnPiece["slot"], number> = {
 };
 
 export async function createTryOnJob(input: { bodyPhotoId: string; garmentIds: string[] }) {
-  const closetId = await requireClosetId();
+  return createTryOnJobForCloset(await requireClosetId(), input);
+}
+
+/** Same as {@link createTryOnJob} but for a closet resolved outside the request session. */
+export async function createTryOnJobForCloset(
+  closetId: string,
+  input: { bodyPhotoId: string; garmentIds: string[] },
+) {
   const admin = getAdmin();
 
   const ids = Array.from(new Set(input.garmentIds));
@@ -73,7 +80,11 @@ export async function createTryOnJob(input: { bodyPhotoId: string; garmentIds: s
 }
 
 export async function runTryOnJob(jobId: string) {
-  const closetId = await requireClosetId();
+  return runTryOnJobForCloset(await requireClosetId(), jobId);
+}
+
+/** Same as {@link runTryOnJob} but for a closet resolved outside the request session. */
+export async function runTryOnJobForCloset(closetId: string, jobId: string) {
   const admin = getAdmin();
 
   const { data: job } = await admin

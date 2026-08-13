@@ -23,6 +23,9 @@ import { Route as AuthenticatedStylistRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedTryOnRouteImport } from './routes/_authenticated/try-on'
 import { Route as AuthenticatedWardrobeRouteImport } from './routes/_authenticated/wardrobe'
 import { Route as LookSlugRouteImport } from './routes/look.$slug'
+import { Route as ApiPublicExtensionDrapeRouteImport } from './routes/api/public/extension/drape'
+import { Route as ApiPublicExtensionSaveRouteImport } from './routes/api/public/extension/save'
+import { Route as ApiPublicExtensionVerifyRouteImport } from './routes/api/public/extension/verify'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -93,6 +96,22 @@ const LookSlugRoute = LookSlugRouteImport.update({
   path: '/look/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicExtensionDrapeRoute = ApiPublicExtensionDrapeRouteImport.update({
+  id: '/api/public/extension/drape',
+  path: '/api/public/extension/drape',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicExtensionSaveRoute = ApiPublicExtensionSaveRouteImport.update({
+  id: '/api/public/extension/save',
+  path: '/api/public/extension/save',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicExtensionVerifyRoute =
+  ApiPublicExtensionVerifyRouteImport.update({
+    id: '/api/public/extension/verify',
+    path: '/api/public/extension/verify',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -108,6 +127,9 @@ export interface FileRoutesByFullPath {
   '/try-on': typeof AuthenticatedTryOnRoute
   '/wardrobe': typeof AuthenticatedWardrobeRoute
   '/look/$slug': typeof LookSlugRoute
+  '/api/public/extension/drape': typeof ApiPublicExtensionDrapeRoute
+  '/api/public/extension/save': typeof ApiPublicExtensionSaveRoute
+  '/api/public/extension/verify': typeof ApiPublicExtensionVerifyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -123,6 +145,9 @@ export interface FileRoutesByTo {
   '/try-on': typeof AuthenticatedTryOnRoute
   '/wardrobe': typeof AuthenticatedWardrobeRoute
   '/look/$slug': typeof LookSlugRoute
+  '/api/public/extension/drape': typeof ApiPublicExtensionDrapeRoute
+  '/api/public/extension/save': typeof ApiPublicExtensionSaveRoute
+  '/api/public/extension/verify': typeof ApiPublicExtensionVerifyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -140,6 +165,9 @@ export interface FileRoutesById {
   '/_authenticated/try-on': typeof AuthenticatedTryOnRoute
   '/_authenticated/wardrobe': typeof AuthenticatedWardrobeRoute
   '/look/$slug': typeof LookSlugRoute
+  '/api/public/extension/drape': typeof ApiPublicExtensionDrapeRoute
+  '/api/public/extension/save': typeof ApiPublicExtensionSaveRoute
+  '/api/public/extension/verify': typeof ApiPublicExtensionVerifyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -157,6 +185,9 @@ export interface FileRouteTypes {
     | '/try-on'
     | '/wardrobe'
     | '/look/$slug'
+    | '/api/public/extension/drape'
+    | '/api/public/extension/save'
+    | '/api/public/extension/verify'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -172,6 +203,9 @@ export interface FileRouteTypes {
     | '/try-on'
     | '/wardrobe'
     | '/look/$slug'
+    | '/api/public/extension/drape'
+    | '/api/public/extension/save'
+    | '/api/public/extension/verify'
   id:
     | '__root__'
     | '/'
@@ -188,6 +222,9 @@ export interface FileRouteTypes {
     | '/_authenticated/try-on'
     | '/_authenticated/wardrobe'
     | '/look/$slug'
+    | '/api/public/extension/drape'
+    | '/api/public/extension/save'
+    | '/api/public/extension/verify'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,6 +234,9 @@ export interface RootRouteChildren {
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   LookSlugRoute: typeof LookSlugRoute
+  ApiPublicExtensionDrapeRoute: typeof ApiPublicExtensionDrapeRoute
+  ApiPublicExtensionSaveRoute: typeof ApiPublicExtensionSaveRoute
+  ApiPublicExtensionVerifyRoute: typeof ApiPublicExtensionVerifyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -299,6 +339,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LookSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/extension/drape': {
+      id: '/api/public/extension/drape'
+      path: '/api/public/extension/drape'
+      fullPath: '/api/public/extension/drape'
+      preLoaderRoute: typeof ApiPublicExtensionDrapeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/extension/save': {
+      id: '/api/public/extension/save'
+      path: '/api/public/extension/save'
+      fullPath: '/api/public/extension/save'
+      preLoaderRoute: typeof ApiPublicExtensionSaveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/extension/verify': {
+      id: '/api/public/extension/verify'
+      path: '/api/public/extension/verify'
+      fullPath: '/api/public/extension/verify'
+      preLoaderRoute: typeof ApiPublicExtensionVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -334,6 +395,9 @@ const rootRouteChildren: RootRouteChildren = {
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   LookSlugRoute: LookSlugRoute,
+  ApiPublicExtensionDrapeRoute: ApiPublicExtensionDrapeRoute,
+  ApiPublicExtensionSaveRoute: ApiPublicExtensionSaveRoute,
+  ApiPublicExtensionVerifyRoute: ApiPublicExtensionVerifyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
