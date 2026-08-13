@@ -111,7 +111,7 @@ function HomePage() {
       <section className="border-b border-border">
         <div className="mx-auto grid w-full max-w-[1600px] items-center gap-8 px-4 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-10">
           <div>
-            <h1 className="display reveal pb-[0.08em] text-display-xl">
+            <h1 className="display reveal pb-[0.22em] text-display-xl">
               Wear it
               <br />
               <span className="italic">before</span> you
