@@ -195,10 +195,19 @@ export const Route = createFileRoute("/_authenticated/try-on")({
 const ENGINE_LABELS: Record<string, string> = {
   lovable_ai: "Lovable AI",
   mock: "Studio Mock",
-  hf_spaces: "Hugging Face Spaces",
+  hf_spaces: "Free engine",
   openai_byok: "OpenAI (your key)",
   gemini_byok: "Gemini (your key)",
 };
+
+/** Free spaces report the exact model they ran, so name it. */
+function engineLine(engine: string | null, detail: string | null): string | null {
+  if (!engine) return null;
+  const base = ENGINE_LABELS[engine] ?? pretty(engine);
+  if (!detail) return base;
+  const model = detail.split("/").pop() ?? detail;
+  return engine === "hf_spaces" ? `Free · ${model}` : `${base} · ${model}`;
+}
 
 function TryOnPage() {
   const queryClient = useQueryClient();
@@ -641,9 +650,9 @@ function TryOnPage() {
                     })()}
                   </p>
                 ) : null}
-                {job.error_message ? (
-                  <p className="copy-sm mt-1 line-clamp-2 text-muted-foreground">
-                    {job.error_message}
+                {job.status === "succeeded" && engineLine(job.engine, job.engine_detail) ? (
+                  <p className="micro mt-1 truncate text-muted-foreground">
+                    {engineLine(job.engine, job.engine_detail)}
                   </p>
                 ) : null}
                 <div className="mt-3 flex flex-wrap items-center gap-2">

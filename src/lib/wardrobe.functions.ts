@@ -83,6 +83,16 @@ export const favouriteGarment = createServerFn({ method: "POST" })
     return toggleGarmentFavourite(data.id);
   });
 
+/** Swaps only the stored image, used to re-encode formats the AI engines reject. */
+export const replaceGarmentImage = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z.object({ id: z.string().uuid(), imageDataUrl: z.string().min(1) }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { swapGarmentImage } = await import("./wardrobe.server");
+    return swapGarmentImage(data.id, data.imageDataUrl);
+  });
+
 export const removeGarment = createServerFn({ method: "POST" })
   .inputValidator((input) => idSchema.parse(input))
   .handler(async ({ data }) => {

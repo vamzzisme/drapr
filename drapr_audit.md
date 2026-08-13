@@ -65,7 +65,7 @@ These are headings that sound like they were written to impress the developer, n
 
 **Strengths:**
 - The editorial fashion design system is genuinely excellent and deeply considered — it's not a template
-- Bodoni Moda + Familjen Grotesk + Outfit is a strong, distinctive type trio
+- Boska + Familjen Grotesk + Outfit is a strong, distinctive type trio
 - The oklch colour system with Paper & Ink is sophisticated
 - Zero radius everywhere is a brave, cohesive choice that actually works for the fashion vertical
 - The acid chartreuse accent used sparingly (dot, period, active states) is chef's-kiss restraint
@@ -166,7 +166,7 @@ These are headings that sound like they were written to impress the developer, n
 - Google Fonts loaded via `<link>` with `display=swap`
 
 **Weaknesses:**
-- Loading 3 Google Font families (Bodoni Moda with ital + weight range, Outfit, Familjen Grotesk with ital) is a significant font payload
+- Loading 3 Google Font families (Boska with ital + weight range, Outfit, Familjen Grotesk with ital) is a significant font payload
 - `@huggingface/transformers` in deps is a heavy client-side dependency for background removal
 - No image srcSet or responsive images — all images served at single resolution
 - The boot curtain actively blocks interaction (scroll lock, event prevention) for 900ms+

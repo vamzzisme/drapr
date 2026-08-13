@@ -229,8 +229,12 @@ export function BootCurtain() {
       <div aria-hidden className="hero-grain pointer-events-none absolute inset-0" />
 
       <div className="relative flex items-start justify-between gap-4">
-        <span className="display text-display-xs leading-none tracking-tight">Drapr</span>
-        <span className="micro text-muted-foreground">Digital wardrobe</span>
+        <span className="wordmark text-display-xs leading-none tracking-tight">
+          DRAPR<span className="text-accent">.</span>
+        </span>
+        <span className="micro text-muted-foreground">
+          a <span className="text-foreground">@VXMZ</span> product
+        </span>
       </div>
 
       <div className="relative flex flex-1 items-center">

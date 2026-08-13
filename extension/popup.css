@@ -1,0 +1,72 @@
+:root {
+  --ink: #17140f;
+  --paper: #f6f2ea;
+  --line: rgba(23, 20, 15, 0.14);
+  --muted: rgba(23, 20, 15, 0.58);
+  --accent: #17140f;
+}
+* { box-sizing: border-box; }
+body {
+  width: 340px;
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  font-size: 13px;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.wordmark {
+  font-family: "Bodoni Moda", "Didot", Georgia, serif;
+  font-size: 20px;
+  letter-spacing: 0.02em;
+}
+.panel { padding: 14px; display: grid; gap: 10px; }
+.field { display: grid; gap: 4px; }
+.field span { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+input:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+button {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 2px;
+  padding: 9px 12px;
+  transition: opacity 0.15s ease;
+}
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+.primary { border: none; background: var(--accent); color: var(--paper); letter-spacing: 0.06em; text-transform: uppercase; font-size: 11px; }
+.ghost { border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+.wide { width: 100%; }
+.hint, .status, .sku { font-size: 11px; color: var(--muted); margin: 0; }
+.status:empty { display: none; }
+.status.error { color: #9a2b21; }
+.account { font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.product { display: grid; grid-template-columns: 68px 1fr; gap: 10px; align-items: start; }
+.thumb {
+  width: 68px; height: 88px;
+  border: 1px solid var(--line);
+  background: rgba(23, 20, 15, 0.05) center / cover no-repeat;
+}
+.meta { display: grid; gap: 2px; min-width: 0; }
+.brand { margin: 0; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.title {
+  margin: 0; font-family: "Bodoni Moda", Georgia, serif; font-size: 15px; line-height: 1.25;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.price { margin: 0; font-size: 12px; }
+.result { margin: 0; display: grid; gap: 4px; }
+.result img { width: 100%; border: 1px solid var(--line); display: block; }
+.result figcaption { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }

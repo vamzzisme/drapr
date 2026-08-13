@@ -34,6 +34,8 @@ export type TryOnInput = {
 export type TryOnOutput = {
   bytes: Uint8Array;
   contentType: string;
+  /** Which concrete model/space produced this image, when known. */
+  detail?: string;
 };
 
 export type TryOnProvider = {

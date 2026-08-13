@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Drapr</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <span class="wordmark">Drapr</span>
+      <button id="settings-toggle" class="ghost" type="button" aria-label="Account settings">
+        Account
+      </button>
+    </header>
+
+    <section id="settings" class="panel" hidden>
+      <label class="field">
+        <span>Drapr address</span>
+        <input id="api-base" type="url" spellcheck="false" placeholder="https://drapr.lovable.app" />
+      </label>
+      <label class="field">
+        <span>Extension token</span>
+        <input id="token" type="password" spellcheck="false" placeholder="drapr_…" />
+      </label>
+      <p class="hint">Generate a token on your Drapr profile page, under Browser extension.</p>
+      <button id="verify" class="primary" type="button">Verify &amp; save</button>
+      <p id="settings-status" class="status" role="status"></p>
+    </section>
+
+    <main id="main" class="panel">
+      <div id="account" class="account" hidden></div>
+
+      <div id="product" class="product">
+        <div class="thumb" id="thumb"></div>
+        <div class="meta">
+          <p id="brand" class="brand"></p>
+          <p id="title" class="title">Scanning this page…</p>
+          <p id="price" class="price"></p>
+          <p id="sku" class="sku"></p>
+        </div>
+      </div>
+
+      <figure id="result" class="result" hidden>
+        <img id="result-img" alt="Your drape preview" />
+        <figcaption id="result-engine"></figcaption>
+      </figure>
+
+      <button id="drape" class="primary" type="button" disabled>Drape it</button>
+      <button id="save" class="ghost wide" type="button" hidden>Save to my closet</button>
+      <p id="status" class="status" role="status"></p>
+    </main>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

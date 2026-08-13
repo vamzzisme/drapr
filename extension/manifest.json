@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Drapr — Virtual Try-On",
+  "version": "1.0.0",
+  "description": "Drape any fashion product you find online on your own photo, straight from your Drapr closet.",
+  "permissions": ["storage", "activeTab", "scripting"],
+  "host_permissions": ["https://*/*", "http://*/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Drape this product",
+    "default_icon": { "48": "icons/icon-48.png", "128": "icons/icon-128.png" }
+  },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "icons": { "48": "icons/icon-48.png", "128": "icons/icon-128.png", "512": "icons/icon-512.png" }
+}

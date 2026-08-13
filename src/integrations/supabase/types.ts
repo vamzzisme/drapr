@@ -114,6 +114,36 @@ export type Database = {
         }
         Relationships: []
       }
+      extension_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          label: string | null
+          last_used_at: string | null
+          revoked_at: string | null
+          token_hash: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          label?: string | null
+          last_used_at?: string | null
+          revoked_at?: string | null
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string | null
+          last_used_at?: string | null
+          revoked_at?: string | null
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       feedback: {
         Row: {
           closet_id: string | null
@@ -441,6 +471,7 @@ export type Database = {
           closet_id: string
           created_at: string
           engine: Database["public"]["Enums"]["tryon_engine"] | null
+          engine_detail: string | null
           error_message: string | null
           finished_at: string | null
           garment_id: string | null
@@ -460,6 +491,7 @@ export type Database = {
           closet_id: string
           created_at?: string
           engine?: Database["public"]["Enums"]["tryon_engine"] | null
+          engine_detail?: string | null
           error_message?: string | null
           finished_at?: string | null
           garment_id?: string | null
@@ -479,6 +511,7 @@ export type Database = {
           closet_id?: string
           created_at?: string
           engine?: Database["public"]["Enums"]["tryon_engine"] | null
+          engine_detail?: string | null
           error_message?: string | null
           finished_at?: string | null
           garment_id?: string | null

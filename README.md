@@ -51,7 +51,11 @@ works. When you sign in (email + password, or Google), the closet you already bu
 ## Try-on engines
 
 1. **Lovable AI (default)** — generative image model that actually drapes the garment.
-2. **Hugging Face Spaces** — free public inference queue (can be slow or busy).
+2. **Free engine (Hugging Face Spaces)** — genuinely free, no API key required. Tries
+   `yisol/IDM-VTON`, then `zhengchong/CatVTON`, then `levihsu/OOTDiffusion`, so one
+   sleeping Space does not fail the drape. Slower (typically 20s–3min, shared queue).
+   Optional env: `HF_TOKEN` for higher quota, `HF_SPACE_ID` to point at your own Space.
+   The chain only reaches shared Lovable credits when every free Space is down.
 3. **OpenAI (your key)** — uses the key you paste in Account → Settings.
 4. **Studio Mock** — deterministic composite; last-resort fallback so you always get a result.
 
@@ -82,3 +86,20 @@ Email/password sign-up is currently **auto-confirmed** — new accounts are sign
 - [`DESIGN.md`](./DESIGN.md) — the design system: tokens, type, motion, layout rules.
 - [`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md) — symptom → cause → fix for known failure modes.
 - [`ROADMAP.md`](./ROADMAP.md) — what is shipped and what is next.
+
+## Browser extension (MV3)
+
+Source lives in `extension/`, packaged to `public/drapr-extension.zip`.
+
+- `content.js` — detects fashion products via JSON-LD, microdata, OpenGraph/retailer meta tags and DOM heuristics (portrait-biased image scoring, srcset widest pick), and derives a product id from SKU or URL patterns.
+- `popup.js` — stores the Drapr address + extension token in `chrome.storage.local`, verifies it against `/api/public/extension/verify`, then calls `/drape` and `/save`.
+- `background.js` — service worker that relays scan requests and injects the content script when a tab predates the install.
+
+Install: unzip, open `chrome://extensions`, enable Developer mode, Load unpacked.
+Repackage after edits: `cd extension && zip -r ../public/drapr-extension.zip .`
+
+## Public pages vs signed-in studio
+
+- `/` — public landing: hero, how it works, one free guest render, the browser-extension install section (`#extension`), PWA install steps and FAQ.
+- `/extension` — full MV3 install guide for Chrome/Edge plus token and permission troubleshooting; download button pulls `public/drapr-extension.zip` via fetch+blob.
+- `/studio` — signed-in only (under `_authenticated`): stats, recent drapes, untried pieces and suggested pairs.

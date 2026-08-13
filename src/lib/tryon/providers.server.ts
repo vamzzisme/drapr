@@ -240,15 +240,98 @@ const lovableProvider: TryOnProvider = {
 };
 
 /* ------------------------------------------------------------------ */
-/* Hugging Face Spaces — free tier, queued, garment faithful.          */
+/* Hugging Face Spaces — genuinely free, no key, queued.               */
+/* Several public try-on Spaces are tried in order, so one sleeping    */
+/* or rate-limited Space does not kill the request.                    */
 /* ------------------------------------------------------------------ */
 
-const HF_DEFAULT_SPACE = "yisol/IDM-VTON";
-const HF_DEFAULT_ENDPOINT = "tryon";
+type GradioFile = { path: string; meta: { _type: "gradio.FileData" } };
 
-function hfBase(): string {
-  const space = (process.env["HF_SPACE_ID"] ?? HF_DEFAULT_SPACE).replace(/[/_.]/g, "-");
-  return `https://${space.toLowerCase()}.hf.space`;
+type SpaceConfig = {
+  /** Space id, only used for logs. */
+  id: string;
+  host: string;
+  /** Gradio >= 4.29 serves the API under /gradio_api, older builds at root. */
+  prefix: "" | "/gradio_api";
+  endpoint: string;
+  build: (person: GradioFile, garment: GradioFile, input: TryOnInput) => unknown[];
+};
+
+function hfCategory(input: TryOnInput): "upper" | "lower" | "overall" {
+  const slot = pieceList(input)[0]?.slot ?? "top";
+  if (slot === "bottom") return "lower";
+  if (slot === "full") return "overall";
+  return "upper";
+}
+
+/** OOTDiffusion's process_hd endpoint only handles upper-body garments. */
+const OOTD_CATEGORY: Record<"upper" | "lower" | "overall", number> = {
+  upper: 0,
+  lower: 1,
+  overall: 2,
+};
+
+const HF_SPACES: SpaceConfig[] = [
+  {
+    id: "yisol/IDM-VTON",
+    host: "yisol-idm-vton.hf.space",
+    prefix: "",
+    endpoint: "tryon",
+    build: (person, garment, input) => [
+      { background: person, layers: [], composite: null },
+      garment,
+      pieceList(input)[0]?.description || input.garmentDescription || "clothing item",
+      true,
+      false,
+      30,
+      42,
+    ],
+  },
+  {
+    id: "zhengchong/CatVTON",
+    host: "zhengchong-catvton.hf.space",
+    prefix: "/gradio_api",
+    endpoint: "submit_function",
+    build: (person, garment, input) => [
+      { background: person, layers: [], composite: null },
+      garment,
+      hfCategory(input),
+      50,
+      2.5,
+      42,
+      "result only",
+    ],
+  },
+  {
+    id: "levihsu/OOTDiffusion",
+    host: "levihsu-ootdiffusion.hf.space",
+    prefix: "/gradio_api",
+    endpoint: "process_dc",
+    build: (person, garment, input) => [
+      person,
+      garment,
+      OOTD_CATEGORY[hfCategory(input)],
+      1,
+      20,
+      2,
+      -1,
+    ],
+  },
+];
+
+/** An override still wins, so a self-hosted Space can be pointed at later. */
+function configuredSpaces(): SpaceConfig[] {
+  const override = process.env["HF_SPACE_ID"];
+  if (!override) return HF_SPACES;
+  const known = HF_SPACES.find((space) => space.id.toLowerCase() === override.toLowerCase());
+  const custom: SpaceConfig = known ?? {
+    id: override,
+    host: `${override.replace(/[/_.]/g, "-").toLowerCase()}.hf.space`,
+    prefix: (process.env["HF_SPACE_PREFIX"] as "" | "/gradio_api") ?? "/gradio_api",
+    endpoint: process.env["HF_SPACE_ENDPOINT"] ?? "tryon",
+    build: HF_SPACES[0]!.build,
+  };
+  return [custom, ...HF_SPACES.filter((space) => space.id !== custom.id)];
 }
 
 function hfHeaders(): Record<string, string> {
@@ -256,10 +339,10 @@ function hfHeaders(): Record<string, string> {
   return token ? { authorization: `Bearer ${token}` } : {};
 }
 
-async function hfUpload(base: string, blob: Blob, filename: string): Promise<string> {
+async function hfUpload(space: SpaceConfig, blob: Blob, filename: string): Promise<GradioFile> {
   const form = new FormData();
   form.append("files", blob, filename);
-  const res = await fetch(`${base}/gradio_api/upload`, {
+  const res = await fetch(`https://${space.host}${space.prefix}/upload`, {
     method: "POST",
     headers: hfHeaders(),
     body: form,
@@ -267,17 +350,14 @@ async function hfUpload(base: string, blob: Blob, filename: string): Promise<str
   if (!res.ok) throw new Error(`Space upload rejected (${res.status})`);
   const paths = (await res.json()) as string[];
   if (!paths?.[0]) throw new Error("Space upload returned no file path");
-  return paths[0];
+  return { path: paths[0], meta: { _type: "gradio.FileData" } };
 }
 
-function filePayload(path: string) {
-  return { path, meta: { _type: "gradio.FileData" } };
-}
-
-async function hfReadEvent(base: string, endpoint: string, eventId: string): Promise<unknown[]> {
-  const res = await fetch(`${base}/gradio_api/call/${endpoint}/${eventId}`, {
-    headers: hfHeaders(),
-  });
+async function hfReadEvent(space: SpaceConfig, eventId: string): Promise<unknown[]> {
+  const res = await fetch(
+    `https://${space.host}${space.prefix}/call/${space.endpoint}/${eventId}`,
+    { headers: hfHeaders() },
+  );
   if (!res.ok || !res.body) throw new Error(`Space did not return a result (${res.status})`);
 
   const reader = res.body.getReader();
@@ -292,10 +372,28 @@ async function hfReadEvent(base: string, endpoint: string, eventId: string): Pro
     const lines = buffer.split("\n");
     buffer = lines.pop() ?? "";
     for (const line of lines) {
-      if (line.startsWith("event:")) event = line.slice(6).trim();
+      if (line.startsWith("event:")) {
+        event = line.slice(6).trim();
+        continue;
+      }
       if (!line.startsWith("data:")) continue;
       const raw = line.slice(5).trim();
-      if (event === "error") throw new Error("The free try-on space returned an error");
+      if (event === "error") {
+        let detail = "";
+        try {
+          const parsed = JSON.parse(raw) as unknown;
+          detail = typeof parsed === "string" ? parsed : JSON.stringify(parsed);
+        } catch {
+          detail = raw;
+        }
+        detail = (detail || "").replace(/^"|"$/g, "").slice(0, 220);
+        if (/gpu|quota|zerogpu/i.test(detail)) {
+          throw new Error(
+            "Free GPU quota is used up on this space — add an HF_TOKEN (free Hugging Face account) for a bigger quota, or retry later",
+          );
+        }
+        throw new Error(detail ? `Space error: ${detail}` : "The free try-on space returned an error");
+      }
       if (event !== "complete") continue;
       return JSON.parse(raw) as unknown[];
     }
@@ -303,17 +401,17 @@ async function hfReadEvent(base: string, endpoint: string, eventId: string): Pro
   throw new Error("The free try-on space closed before finishing");
 }
 
-function extractUrl(result: unknown, base: string): string {
+function extractUrl(result: unknown, space: SpaceConfig): string {
   const stack: unknown[] = [result];
   while (stack.length) {
-    const node = stack.pop();
+    const node = stack.shift();
     if (typeof node === "string" && /^https?:\/\//.test(node)) return node;
     if (Array.isArray(node)) stack.push(...node);
     else if (node && typeof node === "object") {
       const record = node as Record<string, unknown>;
       if (typeof record["url"] === "string") return record["url"] as string;
       if (typeof record["path"] === "string") {
-        return `${base}/gradio_api/file=${record["path"] as string}`;
+        return `https://${space.host}${space.prefix}/file=${record["path"] as string}`;
       }
       stack.push(...Object.values(record));
     }
@@ -321,53 +419,85 @@ function extractUrl(result: unknown, base: string): string {
   throw new Error("The free try-on space returned no image");
 }
 
+async function runSpace(
+  space: SpaceConfig,
+  input: TryOnInput,
+  personBlob: Blob,
+  garmentBlob: Blob,
+): Promise<TryOnOutput> {
+  const [person, garment] = await Promise.all([
+    hfUpload(space, personBlob, "person.jpg"),
+    hfUpload(space, garmentBlob, "garment.jpg"),
+  ]);
+
+  const submit = await fetch(`https://${space.host}${space.prefix}/call/${space.endpoint}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...hfHeaders() },
+    body: JSON.stringify({ data: space.build(person, garment, input) }),
+  });
+  if (!submit.ok) throw new Error(`The free try-on space is busy (${submit.status})`);
+  const { event_id: eventId } = (await submit.json()) as { event_id?: string };
+  if (!eventId) throw new Error("The free try-on space did not queue the job");
+
+  const result = await hfReadEvent(space, eventId);
+  const url = extractUrl(result, space);
+  const image = await fetch(url, { headers: hfHeaders() });
+  if (!image.ok) throw new Error("Could not download the try-on result");
+  const buffer = await image.arrayBuffer();
+  return {
+    bytes: new Uint8Array(buffer),
+    contentType: image.headers.get("content-type") ?? "image/png",
+    detail: space.id,
+  };
+}
+
 const hfProvider: TryOnProvider = {
   id: "hf_spaces",
-  label: "Hugging Face Spaces",
+  label: "Free engine (Hugging Face)",
   isAvailable: () => true,
   run: async (input) => {
-    const base = hfBase();
-    const endpoint = process.env["HF_SPACE_ENDPOINT"] ?? HF_DEFAULT_ENDPOINT;
+    const spaces = configuredSpaces();
+    // These spaces drape exactly one garment per call, so an outfit is layered
+    // by feeding each result back in as the person for the next piece.
+    const wearable = pieceList(input).filter((piece) => piece.slot !== "accessory");
+    const pieces = wearable.length ? wearable : pieceList(input).slice(0, 1);
 
-    const [personBlob, garmentBlob] = await Promise.all([
-      fetchAsBlob(input.personUrl),
-      fetchAsBlob(input.garmentUrl),
-    ]);
-    const [personPath, garmentPath] = await Promise.all([
-      hfUpload(base, personBlob, "person.jpg"),
-      hfUpload(base, garmentBlob, "garment.jpg"),
-    ]);
+    const failures: string[] = [];
+    let personBlob = await fetchAsBlob(input.personUrl);
+    let last: TryOnOutput | null = null;
 
-    const payload = {
-      data: [
-        { background: filePayload(personPath), layers: [], composite: null },
-        filePayload(garmentPath),
-        input.garmentDescription,
-        true,
-        false,
-        30,
-        42,
-      ],
-    };
+    for (const piece of pieces) {
+      const scoped: TryOnInput = {
+        ...input,
+        pieces: [piece],
+        garmentUrl: piece.url,
+        garmentDescription: piece.description,
+      };
+      const garmentBlob = await fetchAsBlob(piece.url);
 
-    const submit = await fetch(`${base}/gradio_api/call/${endpoint}`, {
-      method: "POST",
-      headers: { "content-type": "application/json", ...hfHeaders() },
-      body: JSON.stringify(payload),
-    });
-    if (!submit.ok) throw new Error(`The free try-on space is busy (${submit.status})`);
-    const { event_id: eventId } = (await submit.json()) as { event_id?: string };
-    if (!eventId) throw new Error("The free try-on space did not queue the job");
+      let draped: TryOnOutput | null = null;
+      for (const space of spaces) {
+        try {
+          draped = await runSpace(space, scoped, personBlob, garmentBlob);
+          break;
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          failures.push(`${space.id}: ${message}`);
+          console.error(`[tryon] hf space ${space.id} failed`, error);
+        }
+      }
 
-    const result = await hfReadEvent(base, endpoint, eventId);
-    const url = extractUrl(result, base);
-    const image = await fetch(url, { headers: hfHeaders() });
-    if (!image.ok) throw new Error("Could not download the try-on result");
-    const buffer = await image.arrayBuffer();
-    return {
-      bytes: new Uint8Array(buffer),
-      contentType: image.headers.get("content-type") ?? "image/png",
-    };
+      if (!draped) {
+        if (last) break; // keep whatever layers already worked
+        throw new Error(`Every free try-on space failed — ${failures.join(" · ")}`);
+      }
+
+      last = draped;
+      personBlob = new Blob([draped.bytes as BlobPart], { type: draped.contentType });
+    }
+
+    if (!last) throw new Error(`Every free try-on space failed — ${failures.join(" · ")}`);
+    return last;
   },
 };
 
@@ -477,6 +607,14 @@ const openaiProvider: TryOnProvider = {
 
     const form = new FormData();
     form.append("model", "gpt-image-1");
+    const unsupported = [personBlob, ...garmentBlobs].find((blob) =>
+      /avif|heic|heif/i.test(blob?.type ?? ""),
+    );
+    if (unsupported) {
+      throw new Error(
+        "OpenAI cannot read AVIF/HEIC images — re-upload that piece as JPEG, PNG or WebP",
+      );
+    }
     form.append("image[]", personBlob!, "person.png");
     garmentBlobs.forEach((blob, index) => form.append("image[]", blob, `garment-${index + 1}.png`));
     form.append("size", "1024x1536");
@@ -514,12 +652,21 @@ export function providerLabel(engine: TryOnEngine): string {
 
 /** Ordered fallback chain, starting from the visitor's preferred engine. */
 export function buildChain(preferred: TryOnEngine, input: TryOnInput): TryOnProvider[] {
+  // Anyone who saved their own key, or explicitly picked a BYOK engine, must
+  // never silently spill onto the shared Lovable credits: surface their real
+  // provider error instead.
+  const hasOwnKey = Boolean(input.geminiKey || input.openaiKey);
+  const byokPreferred = preferred === "gemini_byok" || preferred === "openai_byok";
+  const allowLovable = preferred === "lovable_ai" || (!hasOwnKey && !byokPreferred);
+
+  // Drapr's included engine leads (most reliable), then the free Spaces, then
+  // any saved BYOK keys.
   const order: TryOnEngine[] = [
     preferred,
-    "lovable_ai",
+    ...(allowLovable ? (["lovable_ai"] as TryOnEngine[]) : []),
+    "hf_spaces",
     "gemini_byok",
     "openai_byok",
-    "hf_spaces",
     "mock",
   ];
   const seen = new Set<TryOnEngine>();
@@ -527,6 +674,9 @@ export function buildChain(preferred: TryOnEngine, input: TryOnInput): TryOnProv
   for (const id of order) {
     if (seen.has(id)) continue;
     seen.add(id);
+    if (id === "lovable_ai" && !allowLovable) continue;
+    // The mock is a flat overlay, not a real drape — only when asked for.
+    if (id === "mock" && preferred !== "mock") continue;
     const provider = providers[id];
     if (provider.isAvailable(input)) chain.push(provider);
   }

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { ArrowUpRight, ChevronDown, LogOut, Menu, UserRound, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Github, Instagram, LogOut, Menu, UserRound, X as CloseIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
@@ -18,13 +18,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { accountQuery, adminStatusQuery } from "@/lib/queries";
 
 const NAV = [
-  { to: "/", label: "Studio" },
+  { to: "/", label: "Home" },
+  { to: "/studio", label: "Studio" },
   { to: "/wardrobe", label: "Wardrobe" },
   { to: "/stylist", label: "Stylist" },
 ] as const;
 
 /** Footer-only links — deliberately kept out of the navbar. */
 const FOOTER_LINKS = [
+  { to: "/extension", label: "Extension" },
   { to: "/pricing", label: "Pricing" },
   { to: "/privacy", label: "Privacy" },
 ] as const;
@@ -147,9 +149,15 @@ export function SiteChrome({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Studio, wardrobe and stylist are account-only surfaces; guests see the
+  // public home and the extension guide instead.
+  const baseNav = account?.signedIn
+    ? NAV
+    : ([{ to: "/", label: "Home" }, { to: "/extension", label: "Extension" }] as const);
+
   const navItems = adminStatus?.isAdmin
-    ? [...NAV, { to: "/feedback", label: "Feedback" } as const]
-    : NAV;
+    ? [...baseNav, { to: "/feedback", label: "Feedback" } as const]
+    : baseNav;
 
   const accountLabel = account?.signedIn
     ? account.profile?.displayName || account.email || "Account"
@@ -176,7 +184,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         <div className="mx-auto grid w-full max-w-[1600px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 sm:px-6 md:flex md:justify-between md:gap-6 md:px-8 md:py-4">
           <Link
             to="/"
-            className="display min-w-0 truncate text-display-xs leading-none tracking-tight"
+            className="wordmark min-w-0 truncate text-display-xs leading-none tracking-tight"
           >
             DRAPR<span className="text-accent">.</span>
           </Link>
@@ -195,6 +203,9 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                   }`}
                 >
                   <RollText text={item.label} />
+                  {item.to === "/extension" ? (
+                    <sup className="micro ml-1 align-super text-micro-sm text-accent">Beta</sup>
+                  ) : null}
                 </Link>
               );
             })}
@@ -267,7 +278,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             className="micro h-auto shrink-0 rounded-none border-foreground px-3 py-2 shadow-none md:hidden"
           >
             {menuOpen ? (
-              <X className="h-4 w-4" aria-hidden="true" />
+              <CloseIcon className="h-4 w-4" aria-hidden="true" />
             ) : (
               <Menu className="h-4 w-4" aria-hidden="true" />
             )}
@@ -297,7 +308,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
               className="fixed right-0 top-0 z-50 flex h-dvh max-h-dvh w-[min(20rem,84vw)] max-w-[84vw] flex-col overflow-y-auto overscroll-contain border-l border-border bg-background px-5 pb-6 pt-4 shadow-2xl outline-none animate-in slide-in-from-right duration-300 ease-out"
             >
               <div className="flex items-center justify-between pb-3">
-                <span className="display text-display-xs leading-none">
+                <span className="wordmark text-display-xs leading-none">
                   DRAPR<span className="text-accent">.</span>
                 </span>
                 <button
@@ -306,7 +317,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                   onClick={() => setMenuOpen(false)}
                   className="border border-border p-2 transition-colors hover:border-foreground"
                 >
-                  <X className="h-4 w-4" aria-hidden="true" />
+                  <CloseIcon className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
               {navItems.map((item) => {
@@ -322,6 +333,11 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                     }`}
                   >
                     {item.label}
+                    {item.to === "/extension" ? (
+                      <span className="micro ml-2 border border-border px-1.5 py-0.5 text-accent">
+                        Beta
+                      </span>
+                    ) : null}
                     {active ? (
                       <span className="text-accent" aria-hidden="true">
                         •
@@ -383,13 +399,23 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           aria-hidden
           className="cut-circle -bottom-56 -right-32 size-[26rem] sm:size-[34rem]"
         />
-        <div className="overflow-hidden border-b border-border py-3">
+          <div className="overflow-hidden border-b border-border py-3">
           <div className="marquee-track micro relative text-muted-foreground">
             {Array.from({ length: 2 }).map((_, i) => (
               <span key={i} className="flex shrink-0">
                 {MARQUEE.map((line, j) => (
-                  <span key={`${i}-${j}`} className="px-4 sm:px-6">
-                    {line} <span className="text-accent">·</span>
+                  <span key={`${i}-${j}`} className="flex items-center px-4 sm:px-6">
+                    {line.split(" ").map((word, k) => (
+                      <span key={`${i}-${j}-${k}`} className="flex items-center">
+                        {k > 0 ? (
+                          <span className="mx-1.5 inline-flex items-center justify-center text-accent">
+                            <span className="block h-1 w-1 rounded-full bg-current" />
+                          </span>
+                        ) : null}
+                        {word}
+                      </span>
+                    ))}
+                    <span className="ml-3 text-accent">·</span>
                   </span>
                 ))}
               </span>
@@ -459,7 +485,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 All systems online
               </p>
               <p className="copy mt-3 max-w-xs text-muted-foreground">
-                The fitting room runs on your own AI keys. Your photos stay private.
+                The fitting room runs on your own AI keys.
               </p>
             </div>
           </div>
@@ -471,9 +497,40 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             <p className="micro text-muted-foreground">
               All garments belong to their owners
             </p>
-            <p className="micro text-muted-foreground">
-              Built by <span className="text-foreground">@vxmz</span>
-            </p>
+            <div className="flex items-center gap-3">
+              <p className="micro text-muted-foreground">
+                Built by <span className="text-foreground">@vxmz</span>
+              </p>
+              <div className="flex items-center gap-1">
+                <a
+                  href="https://instagram.com/heyvamz"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <Instagram className="h-4 w-4" />
+                </a>
+                <a
+                  href="https://github.com/vamzzisme"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="GitHub"
+                  className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <Github className="h-4 w-4" />
+                </a>
+                <a
+                  href="https://x.com/vxmz"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="X"
+                  className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <CloseIcon className="h-4 w-4" />
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       </footer>

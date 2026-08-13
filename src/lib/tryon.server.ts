@@ -27,7 +27,14 @@ const SLOT_ORDER: Record<TryOnPiece["slot"], number> = {
 };
 
 export async function createTryOnJob(input: { bodyPhotoId: string; garmentIds: string[] }) {
-  const closetId = await requireClosetId();
+  return createTryOnJobForCloset(await requireClosetId(), input);
+}
+
+/** Same as {@link createTryOnJob} but for a closet resolved outside the request session. */
+export async function createTryOnJobForCloset(
+  closetId: string,
+  input: { bodyPhotoId: string; garmentIds: string[] },
+) {
   const admin = getAdmin();
 
   const ids = Array.from(new Set(input.garmentIds));
@@ -73,7 +80,11 @@ export async function createTryOnJob(input: { bodyPhotoId: string; garmentIds: s
 }
 
 export async function runTryOnJob(jobId: string) {
-  const closetId = await requireClosetId();
+  return runTryOnJobForCloset(await requireClosetId(), jobId);
+}
+
+/** Same as {@link runTryOnJob} but for a closet resolved outside the request session. */
+export async function runTryOnJobForCloset(closetId: string, jobId: string) {
   const admin = getAdmin();
 
   const { data: job } = await admin
@@ -192,17 +203,25 @@ export async function runTryOnJob(jobId: string) {
       .update({
         status: "succeeded",
         engine: result.engine,
+        engine_detail: result.output.detail ?? null,
         attempted_engines: result.attempted,
         result_key: key,
         ai_note: note ? JSON.stringify(note) : null,
-        // When a better engine failed and we fell back, keep the reason so it
-        // can be shown instead of silently returning the mock composite.
-        error_message: result.failures.length
-          ? result.failures.map((f) => `${f.engine}: ${f.message}`).join(" · ")
-          : null,
+        // Engine fallbacks are an operator concern, not something the wearer
+        // should read under their outfit — they are filed as feedback instead.
+        error_message: null,
         finished_at: new Date().toISOString(),
       })
       .eq("id", job.id);
+
+    if (result.failures.length) {
+      const { reportEngineFailures } = await import("./feedback.server");
+      await reportEngineFailures({
+        jobId: job.id,
+        engine: result.engine,
+        failures: result.failures,
+      });
+    }
 
     return { id: job.id, status: "succeeded" as const };
   } catch (error) {

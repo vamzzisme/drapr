@@ -9,7 +9,7 @@
 - Outfits ("Looks")
 - Try-on job pipeline with an engine fallback chain
 - Private storage with signed URLs and client-side image compression
-- Editorial design system (Bodoni Moda / Space Grotesk / JetBrains Mono)
+- Editorial design system (Boska / Space Grotesk / JetBrains Mono)
 
 **Phase 2 — Accounts & AI**
 - Email + password and Google sign-in

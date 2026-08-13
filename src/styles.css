@@ -11,7 +11,8 @@
  */
 
 @theme inline {
-  --font-display: "Bodoni Moda", "Times New Roman", serif;
+  --font-display: "Boska", "Times New Roman", serif;
+  --font-wordmark: "Bodoni Moda", "Times New Roman", serif;
 
   /* Extra-small breakpoint for dense mobile grids. */
   --breakpoint-xs: 26rem;
@@ -210,6 +211,12 @@
 @utility display {
   font-family: var(--font-display);
   /* tight line-heights clip descenders — reserve a sliver of space */
+  padding-bottom: 0.06em;
+}
+
+/* Brand wordmark keeps the original didone face. */
+@utility wordmark {
+  font-family: var(--font-wordmark);
   padding-bottom: 0.06em;
 }
 

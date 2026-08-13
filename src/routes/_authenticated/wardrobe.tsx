@@ -1,16 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Heart, Pencil, Plus, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
 import { ClosetTabs } from "@/components/atelier/closet-tabs";
 import { IconAction } from "@/components/atelier/icon-action";
+import { PagedRail } from "@/components/atelier/paged-rail";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CATEGORIES, pretty, wardrobeQuery } from "@/lib/queries";
+import { repairUnsupportedGarments } from "@/lib/avif-repair";
 import { favouriteGarment, removeGarment } from "@/lib/wardrobe.functions";
 import type { Garment } from "@/lib/wardrobe.server";
 
@@ -38,6 +40,15 @@ type Filter = "all" | (typeof CATEGORIES)[number] | "favourites";
 function WardrobePage() {
   const { data, isLoading } = useQuery(wardrobeQuery);
   const queryClient = useQueryClient();
+
+  // Older imports were saved as AVIF, which the try-on engines cannot read.
+  // Re-encode them to PNG in the background the first time they show up here.
+  useEffect(() => {
+    if (!data?.garments?.length) return;
+    void repairUnsupportedGarments(data.garments).then((changed) => {
+      if (changed) queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
+    });
+  }, [data?.garments, queryClient]);
   const [filter, setFilter] = useState<Filter>("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Garment | null>(null);
@@ -140,8 +151,14 @@ function WardrobePage() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {visible.map((garment) => (
+        <PagedRail
+          items={visible}
+          rows={2}
+          mobileCols={2}
+          desktopCols={5}
+          keyFor={(garment) => garment.id}
+          gridClassName="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+          renderItem={(garment) => (
             <article
               key={garment.id}
               className="group relative -ml-px -mt-px border border-border bg-background p-2 sm:p-3"
@@ -201,8 +218,8 @@ function WardrobePage() {
                 </IconAction>
               </div>
             </article>
-          ))}
-        </div>
+          )}
+        />
       )}
 
       <GarmentDialog open={dialogOpen} onOpenChange={setDialogOpen} garment={editing} />
