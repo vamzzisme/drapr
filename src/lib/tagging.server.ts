@@ -94,38 +94,9 @@ If a field cannot be read from the photo, use null.`;
 export async function autoTagGarment(imageDataUrl: string): Promise<GarmentTags> {
   if (!imageDataUrl.startsWith("data:image/")) throw new Error("Add a photo first");
 
-  const lovableKey = process.env["LOVABLE_API_KEY"];
-  let endpoint = "https://ai.gateway.lovable.dev/v1/chat/completions";
-  let apiKey = lovableKey;
-  let model = "google/gemini-2.5-flash";
-
-  if (!apiKey) {
-    const { requireClosetId } = await import("./closet.server");
-    const { getAdmin } = await import("./db.server");
-    const closetId = await requireClosetId();
-    const { data } = await getAdmin()
-      .from("closet_ai_keys")
-      .select("openai_key, gemini_key")
-      .eq("closet_id", closetId)
-      .maybeSingle();
-    const geminiKey = data?.gemini_key ?? process.env["GEMINI_API_KEY"] ?? null;
-    const openaiKey = data?.openai_key ?? process.env["OPENAI_API_KEY"] ?? null;
-
-    if (geminiKey) {
-      // Google's OpenAI-compatible endpoint keeps the same request/response shape.
-      endpoint = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-      apiKey = geminiKey;
-      // "…-latest" tracks Google's current Flash release; pinned 2.5 ids are
-      // now 404 for new API keys.
-      model = "gemini-flash-latest";
-    } else if (openaiKey) {
-      endpoint = "https://api.openai.com/v1/chat/completions";
-      apiKey = openaiKey;
-      model = "gpt-4o-mini";
-    } else {
-      throw new Error("AI tagging needs a key — add your Gemini or OpenAI key in Settings");
-    }
-  }
+  // The closet's own key is used first; shared Lovable credits only as a fallback.
+  const { resolveChatTarget } = await import("./ai-chat.server");
+  const { endpoint, apiKey, model } = await resolveChatTarget();
 
   const response = await fetch(endpoint, {
     method: "POST",
