@@ -1,0 +1,17 @@
+{
+  "name": "macos-storage-visualizer",
+  "version": "1.0.0",
+  "description": "Native-looking macOS Storage Visualizer & System Doctor",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "macos",
+    "storage",
+    "visualizer",
+    "cleaner"
+  ],
+  "author": "Antigravity",
+  "license": "MIT"
+}

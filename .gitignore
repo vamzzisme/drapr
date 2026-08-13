@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build and Electron Artifacts
+dist/
+mac-system-doctor/dist/
+build/
+*.dmg
+*.zip
+*.app
+*.pkg
+
+# Next.js
+.next/
+out/
+
+# Logs and OS files
+*.log
+.DS_Store
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
