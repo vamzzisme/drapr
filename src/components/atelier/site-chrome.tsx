@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { ArrowUpRight, ChevronDown, LogOut, Menu, UserRound, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Github, Instagram, LogOut, Menu, UserRound, X as CloseIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
@@ -275,7 +275,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             className="micro h-auto shrink-0 rounded-none border-foreground px-3 py-2 shadow-none md:hidden"
           >
             {menuOpen ? (
-              <X className="h-4 w-4" aria-hidden="true" />
+              <CloseIcon className="h-4 w-4" aria-hidden="true" />
             ) : (
               <Menu className="h-4 w-4" aria-hidden="true" />
             )}
@@ -314,7 +314,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                   onClick={() => setMenuOpen(false)}
                   className="border border-border p-2 transition-colors hover:border-foreground"
                 >
-                  <X className="h-4 w-4" aria-hidden="true" />
+                  <CloseIcon className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
               {navItems.map((item) => {
@@ -479,9 +479,40 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             <p className="micro text-muted-foreground">
               All garments belong to their owners
             </p>
-            <p className="micro text-muted-foreground">
-              Built by <span className="text-foreground">@vxmz</span>
-            </p>
+            <div className="flex items-center gap-3">
+              <p className="micro text-muted-foreground">
+                Built by <span className="text-foreground">@vxmz</span>
+              </p>
+              <div className="flex items-center gap-1">
+                <a
+                  href="https://instagram.com/vxmz"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <Instagram className="h-4 w-4" />
+                </a>
+                <a
+                  href="https://github.com/vxmz"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="GitHub"
+                  className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <Github className="h-4 w-4" />
+                </a>
+                <a
+                  href="https://x.com/vxmz"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="X"
+                  className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       </footer>

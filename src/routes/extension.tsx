@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowDown, ArrowRight } from "lucide-react";
+
 
 import {
   CHROME_STEPS,
@@ -33,6 +35,60 @@ export const Route = createFileRoute("/extension")({
   component: ExtensionPage,
 });
 
+function StepArrow({ index, total }: { index: number; total: number }) {
+  if (index === total - 1) return null;
+
+  const rightLg = [0, 1, 3, 4].includes(index);
+  const downLg = index === 2;
+  const rightSm = [0, 2, 4].includes(index);
+  const downSm = [1, 3].includes(index);
+
+  return (
+    <>
+      {/* Desktop (3 cols): right arrows on 0,1,3,4; down arrow on 2 */}
+      <span
+        className={`absolute right-3 top-1/2 z-10 hidden h-5 w-5 -translate-y-1/2 items-center justify-center text-muted-foreground lg:flex ${
+          rightLg ? "" : "lg:!hidden"
+        }`}
+      >
+        <ArrowRight className="h-3 w-3" />
+      </span>
+      <span
+        className={`absolute bottom-3 left-1/2 z-10 hidden h-5 w-5 -translate-x-1/2 items-center justify-center text-muted-foreground lg:flex ${
+          downLg ? "" : "lg:!hidden"
+        }`}
+      >
+        <ArrowDown className="h-3 w-3" />
+      </span>
+
+      {/* Tablet (2 cols): right arrows on 0,2,4; down arrows on 1,3 */}
+      <span
+        className={`absolute right-3 top-1/2 z-10 hidden h-5 w-5 -translate-y-1/2 items-center justify-center text-muted-foreground sm:flex lg:hidden ${
+          rightSm ? "" : "sm:!hidden"
+        }`}
+      >
+        <ArrowRight className="h-3 w-3" />
+      </span>
+      <span
+        className={`absolute bottom-3 left-1/2 z-10 hidden h-5 w-5 -translate-x-1/2 items-center justify-center text-muted-foreground sm:flex lg:hidden ${
+          downSm ? "" : "sm:!hidden"
+        }`}
+      >
+        <ArrowDown className="h-3 w-3" />
+      </span>
+
+      {/* Mobile (1 col): down arrows on all except last */}
+      <span
+        className={`absolute bottom-3 left-1/2 z-10 flex h-5 w-5 -translate-x-1/2 items-center justify-center text-muted-foreground sm:hidden ${
+          index < total - 1 ? "" : "hidden"
+        }`}
+      >
+        <ArrowDown className="h-3 w-3" />
+      </span>
+    </>
+  );
+}
+
 function ExtensionPage() {
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
@@ -60,11 +116,12 @@ function ExtensionPage() {
         <h2 className="display text-display-sm">Install it in Chrome or Edge</h2>
         <ol className="mt-8 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3">
           {CHROME_STEPS.map((step, index) => (
-            <li key={step} className="bg-background p-6 sm:p-8">
+            <li key={step} className="relative bg-background p-6 sm:p-8">
               <span className="micro text-muted-foreground">
                 {String(index + 1).padStart(2, "0")}
               </span>
               <p className="copy mt-3">{step}</p>
+              <StepArrow index={index} total={CHROME_STEPS.length} />
             </li>
           ))}
         </ol>
