@@ -272,6 +272,25 @@ export async function toggleGarmentFavourite(id: string) {
 }
 
 export async function deleteGarment(id: string) {
+  return deleteGarmentRow(id);
+}
+
+/** Re-stores a piece's image without touching its metadata. */
+export async function swapGarmentImage(id: string, imageDataUrl: string) {
+  const closetId = await requireClosetId();
+  const image_key = await storeImage("garments", imageDataUrl);
+  const { data, error } = await getAdmin()
+    .from("garments")
+    .update({ image_key, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("closet_id", closetId)
+    .select("*")
+    .single();
+  if (error || !data) fail(error?.message, "Could not update this image");
+  return toGarment(data);
+}
+
+async function deleteGarmentRow(id: string) {
   const closetId = await requireClosetId();
   const admin = getAdmin();
   const { data } = await admin
