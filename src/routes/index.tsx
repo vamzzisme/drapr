@@ -3,8 +3,12 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 
 import heroModelA from "@/assets/hero-model-a.jpg";
+import {
+  CHROME_STEPS,
+  EXTENSION_HELP,
+  ExtensionDownloadButton,
+} from "@/components/atelier/extension-install";
 import { InstantTryOn } from "@/components/atelier/instant-tryon";
-import { PagedRail } from "@/components/atelier/paged-rail";
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import {
   Accordion,
@@ -12,9 +16,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Skeleton } from "@/components/ui/skeleton";
-import { accountQuery, pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
-import { buildStudioFeed } from "@/lib/studio-feed";
+import { accountQuery } from "@/lib/queries";
 
 const INSTALL_STEPS = [
   {
@@ -34,6 +36,21 @@ const INSTALL_STEPS = [
       "Tap “Install app” or “Add to Home screen”.",
       "Confirm. The D. icon lands on your home screen.",
     ],
+  },
+];
+
+const HOW_IT_WORKS = [
+  {
+    title: "Photograph your closet",
+    body: "Shoot or import every piece you own. Drapr tags colour, category and fabric for you.",
+  },
+  {
+    title: "Drape it on your body",
+    body: "Pick a piece, pick your body shot. The render redraws the garment on you, fall and shadow included.",
+  },
+  {
+    title: "Compose and keep looks",
+    body: "Pair tops and bottoms, save the fits that work, and share a look with a single link.",
   },
 ];
 
@@ -78,26 +95,16 @@ export const Route = createFileRoute("/")({
         property: "og:description",
         content: "A digital wardrobe and AI fitting room for everything you own.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: StudioPage,
+  component: HomePage,
 });
 
-function StudioPage() {
-  const { data, isPending } = useQuery(wardrobeQuery);
+function HomePage() {
   const { data: account } = useQuery(accountQuery);
-  const garments = data?.garments ?? [];
-  const looks = data?.outfits ?? [];
-  const photos = data?.bodyPhotos ?? [];
   const signedIn = Boolean(account?.signedIn);
-  const { data: jobs } = useQuery({ ...tryOnJobsQuery, enabled: signedIn });
-  const feed = buildStudioFeed(garments, jobs ?? []);
-
-  const stats = [
-    { label: "Pieces catalogued", value: garments.length },
-    { label: "Looks composed", value: looks.length },
-    { label: "Body shots", value: photos.length },
-  ];
 
   return (
     <div>
@@ -114,23 +121,43 @@ function StudioPage() {
 
             <p className="rise copy-lg mt-8 max-w-lg text-muted-foreground">
               Photograph what you own, compose looks from it, then drape any piece over your own
-              body shot.
+              body shot — free, in your browser.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
-              <Link
-                to="/wardrobe"
-                className="micro group inline-flex items-center justify-center gap-2 bg-foreground px-7 py-4 text-background ink-fill ink-fill-invert"
-              >
-                Build the wardrobe
-                <ArrowUpRight className="arrow-nudge h-4 w-4" />
-              </Link>
-              <Link
-                to="/try-on"
-                className="micro inline-flex items-center justify-center gap-2 border border-foreground px-7 py-4 ink-fill"
-              >
-                Open the fitting room
-              </Link>
+              {signedIn ? (
+                <>
+                  <Link
+                    to="/studio"
+                    className="micro group inline-flex items-center justify-center gap-2 bg-foreground px-7 py-4 text-background ink-fill ink-fill-invert"
+                  >
+                    Open the studio
+                    <ArrowUpRight className="arrow-nudge h-4 w-4" />
+                  </Link>
+                  <Link
+                    to="/try-on"
+                    className="micro inline-flex items-center justify-center gap-2 border border-foreground px-7 py-4 ink-fill"
+                  >
+                    Fitting room
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <a
+                    href="#instant-try-on"
+                    className="micro group inline-flex items-center justify-center gap-2 bg-foreground px-7 py-4 text-background ink-fill ink-fill-invert"
+                  >
+                    Try one free render
+                    <ArrowUpRight className="arrow-nudge h-4 w-4" />
+                  </a>
+                  <Link
+                    to="/auth"
+                    className="micro inline-flex items-center justify-center gap-2 border border-foreground px-7 py-4 ink-fill"
+                  >
+                    Build my wardrobe
+                  </Link>
+                </>
+              )}
             </div>
           </div>
 
@@ -149,254 +176,131 @@ function StudioPage() {
         </div>
       </section>
 
-      {signedIn ? (
       <section className="grid grid-cols-1 border-b border-border sm:grid-cols-3">
-        {stats.map((stat) => (
+        {HOW_IT_WORKS.map((item, index) => (
           <div
-            key={stat.label}
+            key={item.title}
             className="border-b border-border px-4 py-8 last:border-b-0 sm:border-b-0 sm:border-r sm:px-8 sm:py-10 last:sm:border-r-0"
           >
-            <p className="display text-display-md">{String(stat.value).padStart(2, "0")}</p>
-            <p className="micro mt-3 text-muted-foreground">{stat.label}</p>
+            <p className="micro text-muted-foreground">{String(index + 1).padStart(2, "0")}</p>
+            <h2 className="display mt-3 text-display-sm">{item.title}</h2>
+            <p className="copy mt-3 text-muted-foreground">{item.body}</p>
           </div>
         ))}
       </section>
-      ) : null}
 
-      {signedIn ? (
-        <section className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
-          {isPending ? (
-            <>
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4 sm:gap-6">
-              <h2 className="display text-display-sm">Your recent drapes</h2>
-            </div>
-            <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-              {Array.from({ length: 5 }).map((_, index) => (
-                <div key={index} className="-ml-px -mt-px border border-border p-2 sm:p-3">
-                  <Skeleton className="aspect-[3/4] rounded-none" />
-                  <Skeleton className="mt-3 h-3 w-2/3 rounded-none" />
-                </div>
-              ))}
-            </div>
-            </>
-          ) : feed.recent.length === 0 ? (
-            <>
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4 sm:gap-6">
-              <h2 className="display text-display-sm">Your recent drapes</h2>
-            </div>
-            <p className="copy py-12 text-muted-foreground sm:py-16">
-              No renders yet. Stage a piece in the fitting room and drape it.
-            </p>
-            </>
-          ) : (
-            <PagedRail
-              items={feed.recent}
-              rows={1}
-              mobileCols={2}
-              desktopCols={5}
-              keyFor={(job) => job.id}
-              title={<h2 className="display text-display-sm">Your recent drapes</h2>}
-              action={
-                <Link
-                  to="/try-on"
-                  className="micro group inline-flex shrink-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  Fitting room
-                  <span className="arrow-nudge-x inline-block">→</span>
-                </Link>
-              }
-              gridClassName="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
-              renderItem={(job) => (
-                <Link
-                  key={job.id}
-                  to="/try-on"
-                  className="group -ml-px -mt-px border border-border bg-background p-2 transition-colors hover:bg-secondary sm:p-3"
-                >
-                  <div className="aspect-[3/4] overflow-hidden bg-secondary">
-                    <img
-                      src={job.resultSrc ?? ""}
-                      alt={job.pieces.map((piece) => piece.name).join(", ") || "Rendered fit"}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                  </div>
-                  <p className="copy-sm mt-3 truncate font-medium">
-                    {job.pieces.map((piece) => piece.name).join(" + ") || job.garmentName || "Fit"}
-                  </p>
-                  <p className="micro mt-1 text-muted-foreground">
-                    {job.pieces.length || 1} {job.pieces.length === 1 ? "piece" : "pieces"}
-                  </p>
-                </Link>
-              )}
-            />
-          )}
-        </section>
-      ) : null}
+      <section id="instant-try-on" className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
+          <h2 className="display text-display-sm">One free render. No account.</h2>
+          <p className="micro text-muted-foreground">Two photos in, one fit out</p>
+        </div>
+        <div className="mt-8">
+          <InstantTryOn />
+        </div>
+      </section>
 
-      {signedIn && feed.untried.length > 0 ? (
-        <section className="border-t border-border">
-          <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
-            <PagedRail
-              items={feed.untried}
-              rows={1}
-              mobileCols={2}
-              desktopCols={5}
-              keyFor={(garment) => garment.id}
-              title={<h2 className="display text-display-sm">Not tried yet</h2>}
-              action={
-                <Link
-                  to="/wardrobe"
-                  className="micro group inline-flex shrink-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  All pieces
-                  <span className="arrow-nudge-x inline-block">→</span>
-                </Link>
-              }
-              gridClassName="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
-              renderItem={(garment) => (
-                <Link
-                  key={garment.id}
-                  to="/try-on"
-                  search={{ pieces: garment.id }}
-                  className="group -ml-px -mt-px border border-border bg-background p-2 transition-colors hover:bg-secondary sm:p-3"
-                >
-                  <div className="aspect-[3/4] overflow-hidden bg-secondary">
-                    {garment.imageSrc ? (
-                      <img
-                        src={garment.imageSrc}
-                        alt={garment.name}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center">
-                        <span className="micro text-muted-foreground">No image</span>
-                      </div>
-                    )}
-                  </div>
-                  <p className="copy-sm mt-3 truncate font-medium">{garment.name}</p>
-                  <p className="micro mt-1 text-muted-foreground">{pretty(garment.category)}</p>
-                </Link>
-              )}
-            />
+      <section id="extension" className="border-y border-border bg-secondary">
+        <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
+            <div>
+              <p className="micro text-muted-foreground">Chrome · Edge · Brave · Arc · Opera</p>
+              <h2 className="display mt-3 text-display-sm">Drape while you shop</h2>
+            </div>
+            <Link
+              to="/extension"
+              className="micro group inline-flex shrink-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Full install guide
+              <span className="arrow-nudge-x inline-block">→</span>
+            </Link>
           </div>
-        </section>
-      ) : null}
 
-      {signedIn && feed.pairs.length > 0 ? (
-        <section className="border-t border-border bg-secondary">
-          <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
-            <PagedRail
-              items={feed.pairs}
-              rows={1}
-              mobileCols={2}
-              desktopCols={4}
-              keyFor={(pair) => pair.key}
-              title={<h2 className="display text-display-sm">Suggested pairs</h2>}
-              gridClassName="mt-8 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-4"
-              renderItem={(pair) => (
-                <div key={pair.key} className="bg-background p-4">
-                  <div className="grid grid-cols-2 gap-px bg-border">
-                    {[pair.top, pair.bottom].map((piece, index) =>
-                      piece ? (
-                        <div key={piece.id} className="aspect-[3/4] overflow-hidden bg-secondary">
-                          {piece.imageSrc ? (
-                            <img
-                              src={piece.imageSrc}
-                              alt={piece.name}
-                              loading="lazy"
-                              className="h-full w-full object-cover"
-                            />
-                          ) : null}
-                        </div>
-                      ) : (
-                        <div
-                          key={`empty-${index}`}
-                          className="flex aspect-[3/4] items-center justify-center bg-secondary"
-                        >
-                          <span className="micro text-muted-foreground">—</span>
-                        </div>
-                      ),
-                    )}
-                  </div>
-                  <p className="copy-sm mt-3 truncate font-medium">
-                    {pair.top.name}
-                    {pair.bottom ? ` + ${pair.bottom.name}` : ""}
-                  </p>
-                  <Link
-                    to="/try-on"
-                    search={{
-                      pieces: [pair.top.id, pair.bottom?.id].filter(Boolean).join(","),
-                    }}
-                    className="micro mt-3 inline-flex w-full items-center justify-center border border-foreground px-4 py-3 ink-fill"
-                  >
-                    Drape this
-                  </Link>
-                </div>
-              )}
-            />
+          <p className="copy mt-6 max-w-2xl text-muted-foreground">
+            The Drapr browser extension spots the product on any fashion store, files it into your
+            closet and drapes it on your body shot without leaving the tab. It ships as an unpacked
+            MV3 zip, so it installs in under two minutes.
+          </p>
+
+          <ol className="mt-8 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3">
+            {CHROME_STEPS.map((step, index) => (
+              <li key={step} className="bg-background p-6">
+                <span className="micro text-muted-foreground">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <p className="copy mt-3">{step}</p>
+              </li>
+            ))}
+          </ol>
+
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <ExtensionDownloadButton />
+            <Link
+              to="/account"
+              className="micro inline-flex items-center border border-foreground px-6 py-3 ink-fill"
+            >
+              Get my token
+            </Link>
           </div>
-        </section>
-      ) : null}
 
-      {!signedIn ? (
-        <>
-          <section
-            id="instant-try-on"
-            className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16"
-          >
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
-              <h2 className="display text-display-sm">One free render. No account.</h2>
-              <p className="micro text-muted-foreground">Two photos in, one fit out</p>
-            </div>
-            <div className="mt-8">
-              <InstantTryOn />
-            </div>
-          </section>
-
-          <section className="border-y border-border bg-secondary">
-            <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
-              <h2 className="display text-display-sm">Keep it in your pocket</h2>
-              <p className="copy mt-3 max-w-xl text-muted-foreground">
-                Drapr installs straight to your home screen. No store, no download queue.
-              </p>
-              <div className="mt-8 grid gap-px bg-border sm:grid-cols-2">
-                {INSTALL_STEPS.map((guide) => (
-                  <div key={guide.platform} className="bg-background p-6 sm:p-8">
-                    <p className="micro text-muted-foreground">{guide.platform}</p>
-                    <ol className="mt-4 space-y-3">
-                      {guide.steps.map((step, index) => (
-                        <li key={step} className="copy grid grid-cols-[1.75rem_1fr] items-baseline gap-4">
-                          <span className="micro text-muted-foreground">
-                            {String(index + 1).padStart(2, "0")}
-                          </span>
-                          <span>{step}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          <section className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
-            <h2 className="display mt-4 text-display-md leading-[0.95] tracking-tight">FAQ</h2>
-            <Accordion type="single" collapsible className="mt-2">
-              {FAQS.map((faq) => (
-                <AccordionItem key={faq.q} value={faq.q} className="border-border">
+          <div className="mt-12 border-t border-border pt-8">
+            <h3 className="display text-display-sm">Token &amp; permission help</h3>
+            <Accordion type="single" collapsible className="mt-2 max-w-3xl">
+              {EXTENSION_HELP.slice(0, 5).map((item) => (
+                <AccordionItem key={item.q} value={item.q} className="border-border">
                   <AccordionTrigger className="copy-lg text-left hover:no-underline">
-                    {faq.q}
+                    {item.q}
                   </AccordionTrigger>
-                  <AccordionContent className="copy max-w-3xl text-muted-foreground">
-                    {faq.a}
+                  <AccordionContent className="copy text-muted-foreground">
+                    {item.a}
                   </AccordionContent>
                 </AccordionItem>
               ))}
             </Accordion>
-          </section>
-        </>
-      ) : null}
+          </div>
+        </div>
+      </section>
+
+      <section className="border-b border-border">
+        <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
+          <h2 className="display text-display-sm">Keep it in your pocket</h2>
+          <p className="copy mt-3 max-w-xl text-muted-foreground">
+            Drapr installs straight to your home screen. No store, no download queue.
+          </p>
+          <div className="mt-8 grid gap-px bg-border sm:grid-cols-2">
+            {INSTALL_STEPS.map((guide) => (
+              <div key={guide.platform} className="bg-background p-6 sm:p-8">
+                <p className="micro text-muted-foreground">{guide.platform}</p>
+                <ol className="mt-4 space-y-3">
+                  {guide.steps.map((step, index) => (
+                    <li key={step} className="copy grid grid-cols-[1.75rem_1fr] items-baseline gap-4">
+                      <span className="micro text-muted-foreground">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
+        <h2 className="display mt-4 text-display-md leading-[0.95] tracking-tight">FAQ</h2>
+        <Accordion type="single" collapsible className="mt-2">
+          {FAQS.map((faq) => (
+            <AccordionItem key={faq.q} value={faq.q} className="border-border">
+              <AccordionTrigger className="copy-lg text-left hover:no-underline">
+                {faq.q}
+              </AccordionTrigger>
+              <AccordionContent className="copy max-w-3xl text-muted-foreground">
+                {faq.a}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </section>
     </div>
   );
 }
