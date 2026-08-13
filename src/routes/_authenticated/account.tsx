@@ -36,6 +36,12 @@ export const Route = createFileRoute("/_authenticated/account")({
 
 const ENGINES = [
   {
+    id: "lovable_ai" as const,
+    name: "Drapr AI — included",
+    blurb:
+      "Drapr's included engine. Fastest and most reliable; the free Spaces pick up if it is unavailable.",
+  },
+  {
     id: "hf_spaces" as const,
     name: "Free engine — no key needed",
     blurb:
@@ -154,9 +160,7 @@ function AccountPage() {
     onError: (error: Error) => toast.error(error.message),
   });
 
-  const rawEngine = settings.data?.preferredEngine ?? "hf_spaces";
-  // Drapr's included engine is no longer selectable; it stays as the fallback.
-  const engine = rawEngine === "lovable_ai" ? "hf_spaces" : rawEngine;
+  const engine = settings.data?.preferredEngine ?? "lovable_ai";
   const savedAt = settings.data?.keysUpdatedAt
     ? new Date(settings.data.keysUpdatedAt).toLocaleString(undefined, {
         day: "numeric",
