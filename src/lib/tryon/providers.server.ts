@@ -659,14 +659,14 @@ export function buildChain(preferred: TryOnEngine, input: TryOnInput): TryOnProv
   const byokPreferred = preferred === "gemini_byok" || preferred === "openai_byok";
   const allowLovable = preferred === "lovable_ai" || (!hasOwnKey && !byokPreferred);
 
-  // The free Space chain comes before shared Lovable credits, so a visitor
-  // without their own key costs nothing unless every free Space is down.
+  // Drapr's included engine leads (most reliable), then the free Spaces, then
+  // any saved BYOK keys.
   const order: TryOnEngine[] = [
     preferred,
+    ...(allowLovable ? (["lovable_ai"] as TryOnEngine[]) : []),
+    "hf_spaces",
     "gemini_byok",
     "openai_byok",
-    "hf_spaces",
-    ...(allowLovable ? (["lovable_ai"] as TryOnEngine[]) : []),
     "mock",
   ];
   const seen = new Set<TryOnEngine>();
