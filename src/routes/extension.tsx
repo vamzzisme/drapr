@@ -47,14 +47,14 @@ function StepArrow({ index, total }: { index: number; total: number }) {
     <>
       {/* Desktop (3 cols): right arrows on 0,1,3,4; down arrow on 2 */}
       <span
-        className={`absolute right-3 top-1/2 z-10 hidden h-5 w-5 -translate-y-1/2 items-center justify-center text-muted-foreground lg:flex ${
+        className={`absolute right-0 top-1/2 z-10 hidden h-5 w-5 -translate-y-1/2 items-center justify-center text-muted-foreground lg:flex ${
           rightLg ? "" : "lg:!hidden"
         }`}
       >
         <ArrowRight className="h-3 w-3" />
       </span>
       <span
-        className={`absolute bottom-3 left-1/2 z-10 hidden h-5 w-5 -translate-x-1/2 items-center justify-center text-muted-foreground lg:flex ${
+        className={`absolute bottom-0 left-1/2 z-10 hidden h-5 w-5 -translate-x-1/2 items-center justify-center text-muted-foreground lg:flex ${
           downLg ? "" : "lg:!hidden"
         }`}
       >
@@ -63,14 +63,14 @@ function StepArrow({ index, total }: { index: number; total: number }) {
 
       {/* Tablet (2 cols): right arrows on 0,2,4; down arrows on 1,3 */}
       <span
-        className={`absolute right-3 top-1/2 z-10 hidden h-5 w-5 -translate-y-1/2 items-center justify-center text-muted-foreground sm:flex lg:hidden ${
+        className={`absolute right-0 top-1/2 z-10 hidden h-5 w-5 -translate-y-1/2 items-center justify-center text-muted-foreground sm:flex lg:hidden ${
           rightSm ? "" : "sm:!hidden"
         }`}
       >
         <ArrowRight className="h-3 w-3" />
       </span>
       <span
-        className={`absolute bottom-3 left-1/2 z-10 hidden h-5 w-5 -translate-x-1/2 items-center justify-center text-muted-foreground sm:flex lg:hidden ${
+        className={`absolute bottom-0 left-1/2 z-10 hidden h-5 w-5 -translate-x-1/2 items-center justify-center text-muted-foreground sm:flex lg:hidden ${
           downSm ? "" : "sm:!hidden"
         }`}
       >
@@ -79,7 +79,7 @@ function StepArrow({ index, total }: { index: number; total: number }) {
 
       {/* Mobile (1 col): down arrows on all except last */}
       <span
-        className={`absolute bottom-3 left-1/2 z-10 flex h-5 w-5 -translate-x-1/2 items-center justify-center text-muted-foreground sm:hidden ${
+        className={`absolute bottom-0 left-1/2 z-10 flex h-5 w-5 -translate-x-1/2 items-center justify-center text-muted-foreground sm:hidden ${
           index < total - 1 ? "" : "hidden"
         }`}
       >
@@ -114,9 +114,9 @@ function ExtensionPage() {
 
       <section className="border-b border-border py-12 sm:py-16">
         <h2 className="display text-display-sm">Install it in Chrome or Edge</h2>
-        <ol className="mt-8 grid gap-px bg-border sm:grid-cols-2 lg:grid-cols-3">
+        <ol className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {CHROME_STEPS.map((step, index) => (
-            <li key={step} className="relative bg-background p-6 sm:p-8">
+            <li key={step} className="relative border border-border bg-background p-6 sm:p-8">
               <span className="micro text-muted-foreground">
                 {String(index + 1).padStart(2, "0")}
               </span>
