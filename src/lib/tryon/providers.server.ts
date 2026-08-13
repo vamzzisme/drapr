@@ -264,6 +264,13 @@ function hfCategory(input: TryOnInput): "upper" | "lower" | "overall" {
   return "upper";
 }
 
+/** OOTDiffusion's process_hd endpoint only handles upper-body garments. */
+const OOTD_CATEGORY: Record<"upper" | "lower" | "overall", number> = {
+  upper: 0,
+  lower: 1,
+  overall: 2,
+};
+
 const HF_SPACES: SpaceConfig[] = [
   {
     id: "yisol/IDM-VTON",
@@ -299,8 +306,16 @@ const HF_SPACES: SpaceConfig[] = [
     id: "levihsu/OOTDiffusion",
     host: "levihsu-ootdiffusion.hf.space",
     prefix: "/gradio_api",
-    endpoint: "process_hd",
-    build: (person, garment) => [person, garment, 1, 20, 2, -1],
+    endpoint: "process_dc",
+    build: (person, garment, input) => [
+      person,
+      garment,
+      OOTD_CATEGORY[hfCategory(input)],
+      1,
+      20,
+      2,
+      -1,
+    ],
   },
 ];
 
@@ -404,11 +419,12 @@ function extractUrl(result: unknown, space: SpaceConfig): string {
   throw new Error("The free try-on space returned no image");
 }
 
-async function runSpace(space: SpaceConfig, input: TryOnInput): Promise<TryOnOutput> {
-  const [personBlob, garmentBlob] = await Promise.all([
-    fetchAsBlob(input.personUrl),
-    fetchAsBlob(pieceList(input)[0]?.url ?? input.garmentUrl),
-  ]);
+async function runSpace(
+  space: SpaceConfig,
+  input: TryOnInput,
+  personBlob: Blob,
+  garmentBlob: Blob,
+): Promise<TryOnOutput> {
   const [person, garment] = await Promise.all([
     hfUpload(space, personBlob, "person.jpg"),
     hfUpload(space, garmentBlob, "garment.jpg"),
@@ -441,17 +457,47 @@ const hfProvider: TryOnProvider = {
   isAvailable: () => true,
   run: async (input) => {
     const spaces = configuredSpaces();
+    // These spaces drape exactly one garment per call, so an outfit is layered
+    // by feeding each result back in as the person for the next piece.
+    const wearable = pieceList(input).filter((piece) => piece.slot !== "accessory");
+    const pieces = wearable.length ? wearable : pieceList(input).slice(0, 1);
+
     const failures: string[] = [];
-    for (const space of spaces) {
-      try {
-        return await runSpace(space, input);
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        failures.push(`${space.id}: ${message}`);
-        console.error(`[tryon] hf space ${space.id} failed`, error);
+    let personBlob = await fetchAsBlob(input.personUrl);
+    let last: TryOnOutput | null = null;
+
+    for (const piece of pieces) {
+      const scoped: TryOnInput = {
+        ...input,
+        pieces: [piece],
+        garmentUrl: piece.url,
+        garmentDescription: piece.description,
+      };
+      const garmentBlob = await fetchAsBlob(piece.url);
+
+      let draped: TryOnOutput | null = null;
+      for (const space of spaces) {
+        try {
+          draped = await runSpace(space, scoped, personBlob, garmentBlob);
+          break;
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          failures.push(`${space.id}: ${message}`);
+          console.error(`[tryon] hf space ${space.id} failed`, error);
+        }
       }
+
+      if (!draped) {
+        if (last) break; // keep whatever layers already worked
+        throw new Error(`Every free try-on space failed — ${failures.join(" · ")}`);
+      }
+
+      last = draped;
+      personBlob = new Blob([draped.bytes as BlobPart], { type: draped.contentType });
     }
-    throw new Error(`Every free try-on space failed — ${failures.join(" · ")}`);
+
+    if (!last) throw new Error(`Every free try-on space failed — ${failures.join(" · ")}`);
+    return last;
   },
 };
 
