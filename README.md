@@ -97,3 +97,9 @@ Source lives in `extension/`, packaged to `public/drapr-extension.zip`.
 
 Install: unzip, open `chrome://extensions`, enable Developer mode, Load unpacked.
 Repackage after edits: `cd extension && zip -r ../public/drapr-extension.zip .`
+
+## Public pages vs signed-in studio
+
+- `/` — public landing: hero, how it works, one free guest render, the browser-extension install section (`#extension`), PWA install steps and FAQ.
+- `/extension` — full MV3 install guide for Chrome/Edge plus token and permission troubleshooting; download button pulls `public/drapr-extension.zip` via fetch+blob.
+- `/studio` — signed-in only (under `_authenticated`): stats, recent drapes, untried pieces and suggested pairs.
