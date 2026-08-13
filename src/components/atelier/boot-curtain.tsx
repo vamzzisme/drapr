@@ -232,7 +232,9 @@ export function BootCurtain() {
         <span className="wordmark text-display-xs leading-none tracking-tight">
           DRAPR<span className="text-accent">.</span>
         </span>
-        <span className="micro text-muted-foreground">Digital wardrobe</span>
+        <span className="micro text-muted-foreground">
+          a <span className="text-foreground">@VXMZ</span> product
+        </span>
       </div>
 
       <div className="relative flex flex-1 items-center">

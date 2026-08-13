@@ -391,13 +391,23 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           aria-hidden
           className="cut-circle -bottom-56 -right-32 size-[26rem] sm:size-[34rem]"
         />
-        <div className="overflow-hidden border-b border-border py-3">
+          <div className="overflow-hidden border-b border-border py-3">
           <div className="marquee-track micro relative text-muted-foreground">
             {Array.from({ length: 2 }).map((_, i) => (
               <span key={i} className="flex shrink-0">
                 {MARQUEE.map((line, j) => (
-                  <span key={`${i}-${j}`} className="px-4 sm:px-6">
-                    {line} <span className="text-accent">·</span>
+                  <span key={`${i}-${j}`} className="flex items-center px-4 sm:px-6">
+                    {line.split(" ").map((word, k) => (
+                      <span key={`${i}-${j}-${k}`} className="flex items-center">
+                        {k > 0 ? (
+                          <span className="mx-1.5 inline-flex items-center justify-center text-accent">
+                            <span className="block h-1 w-1 rounded-full bg-current" />
+                          </span>
+                        ) : null}
+                        {word}
+                      </span>
+                    ))}
+                    <span className="ml-3 text-accent">·</span>
                   </span>
                 ))}
               </span>
@@ -485,7 +495,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
               </p>
               <div className="flex items-center gap-1">
                 <a
-                  href="https://instagram.com/vxmz"
+                  href="https://instagram.com/heyvamz"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Instagram"
@@ -494,7 +504,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                   <Instagram className="h-4 w-4" />
                 </a>
                 <a
-                  href="https://github.com/vxmz"
+                  href="https://github.com/vamzzisme"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="GitHub"
