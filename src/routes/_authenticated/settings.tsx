@@ -33,6 +33,11 @@ export const Route = createFileRoute("/_authenticated/settings")({
 
 const ENGINES = [
   {
+    id: "lovable_ai" as const,
+    name: "Drapr AI — included",
+    blurb: "Drapr's included engine. Fastest and most reliable; free Spaces pick up if it is unavailable.",
+  },
+  {
     id: "hf_spaces" as const,
     name: "Free engine — no key needed",
     blurb: "Public try-on Spaces render the drape at no cost. Free, but the shared queue can be slow.",
@@ -76,8 +81,7 @@ function SettingsPage() {
     onError: (error: Error) => toast.error(error.message),
   });
 
-  const saved = data?.preferredEngine ?? "hf_spaces";
-  const active = saved === "lovable_ai" ? "hf_spaces" : saved;
+  const active = data?.preferredEngine ?? "lovable_ai";
   const activeEngine = ENGINES.find((engine) => engine.id === active);
 
   return (

@@ -146,7 +146,7 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
 
     const profile = account.profile;
 
-    const result = await runChain((settings?.preferred_engine ?? "hf_spaces") as TryOnEngine, {
+    const result = await runChain((settings?.preferred_engine ?? "lovable_ai") as TryOnEngine, {
       personUrl,
       garmentUrl: pieces[0]!.url,
       garmentDescription: pieces[0]!.description,
