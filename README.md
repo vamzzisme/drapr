@@ -86,3 +86,14 @@ Email/password sign-up is currently **auto-confirmed** — new accounts are sign
 - [`DESIGN.md`](./DESIGN.md) — the design system: tokens, type, motion, layout rules.
 - [`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md) — symptom → cause → fix for known failure modes.
 - [`ROADMAP.md`](./ROADMAP.md) — what is shipped and what is next.
+
+## Browser extension (MV3)
+
+Source lives in `extension/`, packaged to `public/drapr-extension.zip`.
+
+- `content.js` — detects fashion products via JSON-LD, microdata, OpenGraph/retailer meta tags and DOM heuristics (portrait-biased image scoring, srcset widest pick), and derives a product id from SKU or URL patterns.
+- `popup.js` — stores the Drapr address + extension token in `chrome.storage.local`, verifies it against `/api/public/extension/verify`, then calls `/drape` and `/save`.
+- `background.js` — service worker that relays scan requests and injects the content script when a tab predates the install.
+
+Install: unzip, open `chrome://extensions`, enable Developer mode, Load unpacked.
+Repackage after edits: `cd extension && zip -r ../public/drapr-extension.zip .`
