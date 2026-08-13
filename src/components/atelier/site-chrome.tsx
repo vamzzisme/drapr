@@ -153,7 +153,11 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   // public home and the extension guide instead.
   const baseNav = account?.signedIn
     ? NAV
-    = = NAV;
+    : ([{ to: "/", label: "Home" }, { to: "/extension", label: "Extension" }] as const);
+
+  const navItems = adminStatus?.isAdmin
+    ? [...baseNav, { to: "/feedback", label: "Feedback" } as const]
+    : baseNav;
 
   const accountLabel = account?.signedIn
     ? account.profile?.displayName || account.email || "Account"
