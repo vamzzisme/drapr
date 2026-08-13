@@ -18,13 +18,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { accountQuery, adminStatusQuery } from "@/lib/queries";
 
 const NAV = [
-  { to: "/", label: "Studio" },
+  { to: "/", label: "Home" },
+  { to: "/studio", label: "Studio" },
   { to: "/wardrobe", label: "Wardrobe" },
   { to: "/stylist", label: "Stylist" },
 ] as const;
 
 /** Footer-only links — deliberately kept out of the navbar. */
 const FOOTER_LINKS = [
+  { to: "/extension", label: "Extension" },
   { to: "/pricing", label: "Pricing" },
   { to: "/privacy", label: "Privacy" },
 ] as const;
@@ -147,9 +149,15 @@ export function SiteChrome({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Studio, wardrobe and stylist are account-only surfaces; guests see the
+  // public home and the extension guide instead.
+  const baseNav = account?.signedIn
+    ? NAV
+    : ([{ to: "/", label: "Home" }, { to: "/extension", label: "Extension" }] as const);
+
   const navItems = adminStatus?.isAdmin
-    ? [...NAV, { to: "/feedback", label: "Feedback" } as const]
-    : NAV;
+    ? [...baseNav, { to: "/feedback", label: "Feedback" } as const]
+    : baseNav;
 
   const accountLabel = account?.signedIn
     ? account.profile?.displayName || account.email || "Account"

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ExtensionRouteImport } from './routes/extension'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
@@ -19,6 +20,7 @@ import { Route as AuthenticatedFeedbackRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedLooksRouteImport } from './routes/_authenticated/looks'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedStatsRouteImport } from './routes/_authenticated/stats'
+import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 import { Route as AuthenticatedStylistRouteImport } from './routes/_authenticated/stylist'
 import { Route as AuthenticatedTryOnRouteImport } from './routes/_authenticated/try-on'
 import { Route as AuthenticatedWardrobeRouteImport } from './routes/_authenticated/wardrobe'
@@ -39,6 +41,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExtensionRoute = ExtensionRouteImport.update({
+  id: '/extension',
+  path: '/extension',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PricingRoute = PricingRouteImport.update({
@@ -74,6 +81,11 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
 const AuthenticatedStatsRoute = AuthenticatedStatsRouteImport.update({
   id: '/stats',
   path: '/stats',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedStudioRoute = AuthenticatedStudioRouteImport.update({
+  id: '/studio',
+  path: '/studio',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedStylistRoute = AuthenticatedStylistRouteImport.update({
@@ -116,6 +128,7 @@ const ApiPublicExtensionVerifyRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/extension': typeof ExtensionRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/account': typeof AuthenticatedAccountRoute
@@ -123,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/looks': typeof AuthenticatedLooksRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/stats': typeof AuthenticatedStatsRoute
+  '/studio': typeof AuthenticatedStudioRoute
   '/stylist': typeof AuthenticatedStylistRoute
   '/try-on': typeof AuthenticatedTryOnRoute
   '/wardrobe': typeof AuthenticatedWardrobeRoute
@@ -134,6 +148,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/extension': typeof ExtensionRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/account': typeof AuthenticatedAccountRoute
@@ -141,6 +156,7 @@ export interface FileRoutesByTo {
   '/looks': typeof AuthenticatedLooksRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/stats': typeof AuthenticatedStatsRoute
+  '/studio': typeof AuthenticatedStudioRoute
   '/stylist': typeof AuthenticatedStylistRoute
   '/try-on': typeof AuthenticatedTryOnRoute
   '/wardrobe': typeof AuthenticatedWardrobeRoute
@@ -154,6 +170,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/extension': typeof ExtensionRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
@@ -161,6 +178,7 @@ export interface FileRoutesById {
   '/_authenticated/looks': typeof AuthenticatedLooksRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/stats': typeof AuthenticatedStatsRoute
+  '/_authenticated/studio': typeof AuthenticatedStudioRoute
   '/_authenticated/stylist': typeof AuthenticatedStylistRoute
   '/_authenticated/try-on': typeof AuthenticatedTryOnRoute
   '/_authenticated/wardrobe': typeof AuthenticatedWardrobeRoute
@@ -174,6 +192,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/extension'
     | '/pricing'
     | '/privacy'
     | '/account'
@@ -181,6 +200,7 @@ export interface FileRouteTypes {
     | '/looks'
     | '/settings'
     | '/stats'
+    | '/studio'
     | '/stylist'
     | '/try-on'
     | '/wardrobe'
@@ -192,6 +212,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/extension'
     | '/pricing'
     | '/privacy'
     | '/account'
@@ -199,6 +220,7 @@ export interface FileRouteTypes {
     | '/looks'
     | '/settings'
     | '/stats'
+    | '/studio'
     | '/stylist'
     | '/try-on'
     | '/wardrobe'
@@ -211,6 +233,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/extension'
     | '/pricing'
     | '/privacy'
     | '/_authenticated/account'
@@ -218,6 +241,7 @@ export interface FileRouteTypes {
     | '/_authenticated/looks'
     | '/_authenticated/settings'
     | '/_authenticated/stats'
+    | '/_authenticated/studio'
     | '/_authenticated/stylist'
     | '/_authenticated/try-on'
     | '/_authenticated/wardrobe'
@@ -231,6 +255,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ExtensionRoute: typeof ExtensionRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   LookSlugRoute: typeof LookSlugRoute
@@ -260,6 +285,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/extension': {
+      id: '/extension'
+      path: '/extension'
+      fullPath: '/extension'
+      preLoaderRoute: typeof ExtensionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pricing': {
@@ -309,6 +341,13 @@ declare module '@tanstack/react-router' {
       path: '/stats'
       fullPath: '/stats'
       preLoaderRoute: typeof AuthenticatedStatsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/studio': {
+      id: '/_authenticated/studio'
+      path: '/studio'
+      fullPath: '/studio'
+      preLoaderRoute: typeof AuthenticatedStudioRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/stylist': {
@@ -369,6 +408,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLooksRoute: typeof AuthenticatedLooksRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedStatsRoute: typeof AuthenticatedStatsRoute
+  AuthenticatedStudioRoute: typeof AuthenticatedStudioRoute
   AuthenticatedStylistRoute: typeof AuthenticatedStylistRoute
   AuthenticatedTryOnRoute: typeof AuthenticatedTryOnRoute
   AuthenticatedWardrobeRoute: typeof AuthenticatedWardrobeRoute
@@ -380,6 +420,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLooksRoute: AuthenticatedLooksRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedStatsRoute: AuthenticatedStatsRoute,
+  AuthenticatedStudioRoute: AuthenticatedStudioRoute,
   AuthenticatedStylistRoute: AuthenticatedStylistRoute,
   AuthenticatedTryOnRoute: AuthenticatedTryOnRoute,
   AuthenticatedWardrobeRoute: AuthenticatedWardrobeRoute,
@@ -392,6 +433,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ExtensionRoute: ExtensionRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   LookSlugRoute: LookSlugRoute,

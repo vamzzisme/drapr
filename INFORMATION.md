@@ -32,7 +32,8 @@ fail. Written so you can jump straight from a symptom to the file that owns it.
 src/
 ├── routes/
 │   ├── __root.tsx          shell, fonts, head defaults, auth state listener, <Toaster/>
-│   ├── index.tsx           Studio (landing)
+│   ├── index.tsx           Public landing (hero, guest render, extension install, FAQ)
+│   ├── extension.tsx       MV3 extension install guide + troubleshooting
 │   ├── wardrobe.tsx        garment grid + filters
 │   ├── try-on.tsx          fitting room: body-shot strip, picker, sticky result stage, results grid
 │   ├── looks.tsx           outfits

@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 
 const TABS = [
+  { to: "/studio", label: "Studio" },
   { to: "/wardrobe", label: "Wardrobe" },
   { to: "/try-on", label: "Fitting Room" },
   { to: "/looks", label: "Looks" },
