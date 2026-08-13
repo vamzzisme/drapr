@@ -46,8 +46,8 @@ const ENGINES = [
   },
   {
     id: "hf_spaces" as const,
-    name: "Hugging Face Spaces",
-    blurb: "A public Space renders the fit. Free, but the shared queue can be slow.",
+    name: "Free engine — no key needed",
+    blurb: "Public try-on Spaces render the drape at no cost. Slower, and can queue.",
   },
   {
     id: "openai_byok" as const,
