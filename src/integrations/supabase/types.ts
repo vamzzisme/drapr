@@ -441,6 +441,7 @@ export type Database = {
           closet_id: string
           created_at: string
           engine: Database["public"]["Enums"]["tryon_engine"] | null
+          engine_detail: string | null
           error_message: string | null
           finished_at: string | null
           garment_id: string | null
@@ -460,6 +461,7 @@ export type Database = {
           closet_id: string
           created_at?: string
           engine?: Database["public"]["Enums"]["tryon_engine"] | null
+          engine_detail?: string | null
           error_message?: string | null
           finished_at?: string | null
           garment_id?: string | null
@@ -479,6 +481,7 @@ export type Database = {
           closet_id?: string
           created_at?: string
           engine?: Database["public"]["Enums"]["tryon_engine"] | null
+          engine_detail?: string | null
           error_message?: string | null
           finished_at?: string | null
           garment_id?: string | null
