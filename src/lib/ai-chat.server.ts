@@ -8,27 +8,26 @@
 export type ChatTarget = { endpoint: string; apiKey: string; model: string };
 
 export async function resolveChatTarget(): Promise<ChatTarget> {
-  const lovableKey = process.env["LOVABLE_API_KEY"];
-  if (lovableKey) {
-    return {
-      endpoint: "https://ai.gateway.lovable.dev/v1/chat/completions",
-      apiKey: lovableKey,
-      model: "google/gemini-2.5-flash",
-    };
-  }
-
   const { requireClosetId } = await import("./closet.server");
   const { getAdmin } = await import("./db.server");
-  const closetId = await requireClosetId();
-  const { data } = await getAdmin()
-    .from("closet_ai_keys")
-    .select("openai_key, gemini_key")
-    .eq("closet_id", closetId)
-    .maybeSingle();
+  const data = await (async () => {
+    try {
+      const closetId = await requireClosetId();
+      const result = await getAdmin()
+        .from("closet_ai_keys")
+        .select("openai_key, gemini_key")
+        .eq("closet_id", closetId)
+        .maybeSingle();
+      return result.data;
+    } catch {
+      return null;
+    }
+  })();
 
   const geminiKey = data?.gemini_key ?? process.env["GEMINI_API_KEY"] ?? null;
   const openaiKey = data?.openai_key ?? process.env["OPENAI_API_KEY"] ?? null;
 
+  // The visitor's own key comes first; shared Lovable credits are the fallback.
   if (geminiKey) {
     return {
       endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
@@ -41,6 +40,15 @@ export async function resolveChatTarget(): Promise<ChatTarget> {
       endpoint: "https://api.openai.com/v1/chat/completions",
       apiKey: openaiKey,
       model: "gpt-4o-mini",
+    };
+  }
+
+  const lovableKey = process.env["LOVABLE_API_KEY"];
+  if (lovableKey) {
+    return {
+      endpoint: "https://ai.gateway.lovable.dev/v1/chat/completions",
+      apiKey: lovableKey,
+      model: "google/gemini-2.5-flash",
     };
   }
   throw new Error("This needs a key — add your Gemini or OpenAI key in Settings");

@@ -514,9 +514,16 @@ export function providerLabel(engine: TryOnEngine): string {
 
 /** Ordered fallback chain, starting from the visitor's preferred engine. */
 export function buildChain(preferred: TryOnEngine, input: TryOnInput): TryOnProvider[] {
+  // Anyone who saved their own key, or explicitly picked a BYOK engine, must
+  // never silently spill onto the shared Lovable credits: surface their real
+  // provider error instead.
+  const hasOwnKey = Boolean(input.geminiKey || input.openaiKey);
+  const byokPreferred = preferred === "gemini_byok" || preferred === "openai_byok";
+  const allowLovable = preferred === "lovable_ai" || (!hasOwnKey && !byokPreferred);
+
   const order: TryOnEngine[] = [
     preferred,
-    "lovable_ai",
+    ...(allowLovable ? (["lovable_ai"] as TryOnEngine[]) : []),
     "gemini_byok",
     "openai_byok",
     "hf_spaces",
@@ -527,6 +534,9 @@ export function buildChain(preferred: TryOnEngine, input: TryOnInput): TryOnProv
   for (const id of order) {
     if (seen.has(id)) continue;
     seen.add(id);
+    if (id === "lovable_ai" && !allowLovable) continue;
+    // The mock is a flat overlay, not a real drape — only when asked for.
+    if (id === "mock" && preferred !== "mock") continue;
     const provider = providers[id];
     if (provider.isAvailable(input)) chain.push(provider);
   }
