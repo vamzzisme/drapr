@@ -219,7 +219,10 @@ export async function importGarmentFromUrl(rawUrl: string): Promise<{
     headers: {
       "User-Agent":
         "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
-      Accept: "image/avif,image/webp,image/*,*/*;q=0.8",
+      // Ask for formats every model provider accepts. AVIF is deliberately
+      // excluded: OpenAI rejects it outright, so retailers that content-negotiate
+      // (Myntra, Flipkart, Ajio) should hand us JPEG/PNG/WebP instead.
+      Accept: "image/jpeg,image/png,image/webp;q=0.9,*/*;q=0.5",
       Referer: url.origin,
     },
   });
