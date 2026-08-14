@@ -198,9 +198,8 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 <Link
                   key={item.to}
                   to={item.to}
-                  className={`micro nav-underline relative block transition-colors ${
-                    active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-                  }`}
+                  className={`micro nav-underline relative block transition-colors ${active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                    }`}
                 >
                   <RollText text={item.label} />
                   {item.to === "/extension" ? (
@@ -292,98 +291,97 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           creates a containing block, which would size these fixed layers to
           the header and blow up page height on phones. */}
       {menuOpen ? (
-          <div className="md:hidden">
-            <div
-              aria-hidden="true"
-              onClick={() => setMenuOpen(false)}
-              className="fixed inset-0 z-40 bg-foreground/40 backdrop-blur-[2px] animate-in fade-in duration-200"
-            />
-            <nav
-              id="mobile-nav-drawer"
-              ref={drawerRef}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Site navigation"
-              tabIndex={-1}
-              className="fixed right-0 top-0 z-50 flex h-dvh max-h-dvh w-[min(20rem,84vw)] max-w-[84vw] flex-col overflow-y-auto overscroll-contain border-l border-border bg-background px-5 pb-6 pt-4 shadow-2xl outline-none animate-in slide-in-from-right duration-300 ease-out"
-            >
-              <div className="flex items-center justify-between pb-3">
-                <span className="wordmark text-display-xs leading-none">
-                  DRAPR<span className="text-accent">.</span>
-                </span>
-                <button
-                  type="button"
-                  aria-label="Close navigation menu"
-                  onClick={() => setMenuOpen(false)}
-                  className="border border-border p-2 transition-colors hover:border-foreground"
-                >
-                  <CloseIcon className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-              {navItems.map((item) => {
-                const active =
-                  item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    aria-current={active ? "page" : undefined}
-                    className={`display flex items-center justify-between border-b border-border py-3 text-display-xs ${
-                      active ? "text-foreground" : "text-muted-foreground"
+        <div className="md:hidden">
+          <div
+            aria-hidden="true"
+            onClick={() => setMenuOpen(false)}
+            className="fixed inset-0 z-40 bg-foreground/40 backdrop-blur-[2px] animate-in fade-in duration-200"
+          />
+          <nav
+            id="mobile-nav-drawer"
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Site navigation"
+            tabIndex={-1}
+            className="fixed right-0 top-0 z-50 flex h-dvh max-h-dvh w-[min(20rem,84vw)] max-w-[84vw] flex-col overflow-y-auto overscroll-contain border-l border-border bg-background px-5 pb-6 pt-4 shadow-2xl outline-none animate-in slide-in-from-right duration-300 ease-out"
+          >
+            <div className="flex items-center justify-between pb-3">
+              <span className="wordmark text-display-xs leading-none">
+                DRAPR<span className="text-accent">.</span>
+              </span>
+              <button
+                type="button"
+                aria-label="Close navigation menu"
+                onClick={() => setMenuOpen(false)}
+                className="border border-border p-2 transition-colors hover:border-foreground"
+              >
+                <CloseIcon className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            {navItems.map((item) => {
+              const active =
+                item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  aria-current={active ? "page" : undefined}
+                  className={`display flex items-center justify-between border-b border-border py-3 text-display-xs ${active ? "text-foreground" : "text-muted-foreground"
                     }`}
-                  >
-                    {item.label}
-                    {item.to === "/extension" ? (
-                      <span className="micro ml-2 border border-border px-1.5 py-0.5 text-accent">
-                        Beta
-                      </span>
-                    ) : null}
-                    {active ? (
-                      <span className="text-accent" aria-hidden="true">
-                        •
-                      </span>
-                    ) : null}
-                  </Link>
-                );
-              })}
-              {account?.signedIn ? (
-                <div className="mt-auto border border-border">
-                  <Link
-                    to="/account"
-                    aria-label={`Account: ${accountLabel}`}
-                    className="flex min-w-0 items-center gap-3 p-4"
-                  >
-                    <Avatar className="h-10 w-10 rounded-none border border-border">
-                      {account.profile?.avatarUrl ? (
-                        <AvatarImage src={account.profile.avatarUrl} alt="" className="object-cover" />
-                      ) : null}
-                      <AvatarFallback className="micro rounded-none">{accountInitial}</AvatarFallback>
-                    </Avatar>
-                    <span className="min-w-0">
-                      <span className="micro block truncate">{accountLabel}</span>
-                      <span className="copy-sm mt-1 block truncate text-muted-foreground">
-                        {account.email}
-                      </span>
+                >
+                  {item.label}
+                  {item.to === "/extension" ? (
+                    <span className="micro ml-2 border border-border px-1.5 py-0.5 text-accent">
+                      Beta
                     </span>
-                  </Link>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    disabled={signingOut}
-                    onClick={() => void signOut()}
-                    className="micro h-auto w-full justify-start rounded-none border-t border-border px-4 py-3 text-destructive hover:bg-secondary hover:text-destructive"
-                  >
-                    <LogOut aria-hidden="true" />
-                    {signingOut ? "Logging out…" : "Log out"}
-                  </Button>
-                </div>
-              ) : (
-                <Button asChild variant="outline" className="ink-fill micro mt-auto h-auto w-full rounded-none border-foreground py-3 shadow-none">
-                  <Link to={accountTo}>Sign in</Link>
+                  ) : null}
+                  {active ? (
+                    <span className="text-accent" aria-hidden="true">
+                      •
+                    </span>
+                  ) : null}
+                </Link>
+              );
+            })}
+            {account?.signedIn ? (
+              <div className="mt-auto border border-border">
+                <Link
+                  to="/account"
+                  aria-label={`Account: ${accountLabel}`}
+                  className="flex min-w-0 items-center gap-3 p-4"
+                >
+                  <Avatar className="h-10 w-10 rounded-none border border-border">
+                    {account.profile?.avatarUrl ? (
+                      <AvatarImage src={account.profile.avatarUrl} alt="" className="object-cover" />
+                    ) : null}
+                    <AvatarFallback className="micro rounded-none">{accountInitial}</AvatarFallback>
+                  </Avatar>
+                  <span className="min-w-0">
+                    <span className="micro block truncate">{accountLabel}</span>
+                    <span className="copy-sm mt-1 block truncate text-muted-foreground">
+                      {account.email}
+                    </span>
+                  </span>
+                </Link>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={signingOut}
+                  onClick={() => void signOut()}
+                  className="micro h-auto w-full justify-start rounded-none border-t border-border px-4 py-3 text-destructive hover:bg-secondary hover:text-destructive"
+                >
+                  <LogOut aria-hidden="true" />
+                  {signingOut ? "Logging out…" : "Log out"}
                 </Button>
-              )}
-            </nav>
-          </div>
+              </div>
+            ) : (
+              <Button asChild variant="outline" className="ink-fill micro mt-auto h-auto w-full rounded-none border-foreground py-3 shadow-none">
+                <Link to={accountTo}>Sign in</Link>
+              </Button>
+            )}
+          </nav>
+        </div>
       ) : null}
 
       <main ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
@@ -399,7 +397,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           aria-hidden
           className="cut-circle -bottom-56 -right-32 size-[26rem] sm:size-[34rem]"
         />
-          <div className="overflow-hidden border-b border-border py-3">
+        <div className="overflow-hidden border-b border-border py-3">
           <div className="marquee-track micro relative text-muted-foreground">
             {Array.from({ length: 2 }).map((_, i) => (
               <span key={i} className="flex shrink-0">
@@ -499,7 +497,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             </p>
             <div className="flex items-center gap-3">
               <p className="micro text-muted-foreground">
-                Built by <span className="text-foreground">@vxmz</span>
+                a <span className="text-foreground">VXMZ</span> product &middot; built by <span className="text-foreground">@heyvxmz</span>
               </p>
               <div className="flex items-center gap-1">
                 <a

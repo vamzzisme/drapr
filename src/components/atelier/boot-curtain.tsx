@@ -233,7 +233,7 @@ export function BootCurtain() {
           DRAPR<span className="text-accent">.</span>
         </span>
         <span className="micro text-muted-foreground">
-          a <span className="text-foreground">@VXMZ</span> product
+          a <span className="text-foreground">VXMZ</span> product
         </span>
       </div>
 
