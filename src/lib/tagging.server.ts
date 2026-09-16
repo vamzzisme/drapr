@@ -87,51 +87,26 @@ If a field cannot be read from the photo, use null.`;
 /**
  * Reads a garment photo and proposes catalogue fields.
  *
- * Primary: the Lovable AI gateway (available on Lovable hosting).
- * Fallback: the closet's own OpenAI key from Settings - this is what keeps
- * auto-tagging working on self-hosted deploys such as Vercel.
+ * Shares chatJson with the outfit tagger so both inherit its model fallback:
+ * Google retires ids and overloads the free tier in bursts, and a photo that is
+ * already uploaded should never be lost to either.
  */
 export async function autoTagGarment(imageDataUrl: string): Promise<GarmentTags> {
   if (!imageDataUrl.startsWith("data:image/")) throw new Error("Add a photo first");
 
-  // The closet's own key is used first; shared Lovable credits only as a fallback.
-  const { resolveChatTarget } = await import("./ai-chat.server");
-  const { endpoint, apiKey, model } = await resolveChatTarget();
-
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model,
-      messages: [
-        { role: "system", content: SYSTEM },
-        {
-          role: "user",
-          content: [
-            { type: "text", text: "Catalogue this garment. Reply with the JSON object only." },
-            { type: "image_url", image_url: { url: imageDataUrl } },
-          ],
-        },
+  const { chatJson, resolveChatTarget } = await import("./ai-chat.server");
+  const target = await resolveChatTarget();
+  const json = await chatJson(target, [
+    { role: "system", content: SYSTEM },
+    {
+      role: "user",
+      content: [
+        { type: "text", text: "Catalogue this garment. Reply with the JSON object only." },
+        { type: "image_url", image_url: { url: imageDataUrl } },
       ],
-      response_format: { type: "json_object" },
-    }),
-  });
+    },
+  ]);
 
-  if (response.status === 429) throw new Error("AI tagging is rate limited - try again in a moment");
-  if (response.status === 402) throw new Error("AI credits are exhausted for this workspace");
-  if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    console.error("auto-tag failed", response.status, detail.slice(0, 500));
-    throw new Error(`AI tagging failed (${response.status}) - ${detail.slice(0, 180) || "no detail"}`);
-  }
-
-  const payload = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  const raw = payload.choices?.[0]?.message?.content?.trim();
-  if (!raw) throw new Error("The model did not return any tags");
-
-  const json = raw.startsWith("{") ? raw : (raw.match(/\{[\s\S]*\}/)?.[0] ?? "{}");
   const parsed = JSON.parse(json) as Partial<GarmentTags>;
   const pick = <T extends readonly string[]>(list: T, value: unknown, fallback: T[number]) =>
     (typeof value === "string" && (list as readonly string[]).includes(value)

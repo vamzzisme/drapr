@@ -84,13 +84,26 @@ export function assertPublicUrl(url: URL): void {
 /** Fetches a public URL, validating the target before every hop. */
 export async function safeFetch(
   target: string | URL,
-  init: RequestInit & { maxRedirects?: number } = {},
+  init: RequestInit & { maxRedirects?: number; timeoutMs?: number } = {},
 ): Promise<Response> {
-  const { maxRedirects = 4, ...rest } = init;
+  const { maxRedirects = 4, timeoutMs = 10_000, ...rest } = init;
   let current = new URL(target.toString());
   for (let hop = 0; hop <= maxRedirects; hop += 1) {
     assertPublicUrl(current);
-    const response = await fetch(current.toString(), { ...rest, redirect: "manual" });
+    // Retailers that hang would otherwise pin a worker open until it is killed.
+    const response = await fetch(current.toString(), {
+      ...rest,
+      redirect: "manual",
+      signal: rest.signal ?? AbortSignal.timeout(timeoutMs),
+    }).catch((error: unknown) => {
+      if (
+        error instanceof Error &&
+        (error.name === "TimeoutError" || error.name === "AbortError")
+      ) {
+        throw new Error("That page took too long to respond");
+      }
+      throw error;
+    });
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
       if (!location) return response;

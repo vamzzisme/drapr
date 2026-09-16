@@ -3,6 +3,29 @@ import { assertPublicUrl, safeFetch } from "./safe-fetch.server";
 
 const MAX_IMAGE_BYTES = 5_000_000;
 
+const BROWSER_UA =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+const DESKTOP_UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+/** What a caller that already parsed the page in a real browser can hand over. */
+export type ImportHint = {
+  imageUrl?: string | null | undefined;
+  title?: string | null | undefined;
+  brand?: string | null | undefined;
+  price?: number | null | undefined;
+  currency?: string | null | undefined;
+};
+
+export type ImportedGarment = {
+  /** Null when every candidate failed; the caller collects the photo instead. */
+  imageDataUrl: string | null;
+  imageError: string | null;
+  sourceUrl: string;
+  tags: GarmentTags;
+  commerce: GarmentCommerce;
+};
+
 function decodeEntities(value: string): string {
   return value
     .replace(/&amp;/g, "&")
@@ -37,24 +60,106 @@ function unescapeJson(value: string): string {
 const CDN_HINTS =
   /(rukminim|flixcart|nykaa|myntassets|assets\.ajio|images\.meesho|m\.media-amazon|images-\w+\.ssl-images-amazon|shopifycdn|cdn\.shopify|scene7|contentstack|zara|hmgoepprod|static\.westside|metrobrands|redcloudcdn)/i;
 
-/**
- * Finds the product shot on pages that never set an og:image - the usual case
- * on Flipkart, Nykaa, Myntra, Ajio and Meesho listings.
- */
-function scavengeImage(html: string): string | null {
-  const candidates: string[] = [];
+/** Pulls every Product node out of the page's JSON-LD, arrays and @graph included. */
+function jsonLdImages(html: string): string[] {
+  const found: string[] = [];
+  const asUrls = (value: unknown): string[] => {
+    if (typeof value === "string") return [value];
+    if (Array.isArray(value)) return value.flatMap(asUrls);
+    if (value && typeof value === "object") {
+      const url = (value as { url?: unknown }).url;
+      return typeof url === "string" ? [url] : [];
+    }
+    return [];
+  };
+  const walk = (node: unknown, depth = 0): void => {
+    if (!node || typeof node !== "object" || depth > 6) return;
+    if (Array.isArray(node)) {
+      for (const child of node) walk(child, depth + 1);
+      return;
+    }
+    const record = node as Record<string, unknown>;
+    const type = record["@type"];
+    const isProduct = Array.isArray(type)
+      ? type.some((entry) => typeof entry === "string" && /product/i.test(entry))
+      : typeof type === "string" && /product/i.test(type);
+    if (isProduct) found.push(...asUrls(record["image"]));
+    for (const key of ["@graph", "mainEntity", "itemListElement", "hasVariant"]) {
+      if (key in record) walk(record[key], depth + 1);
+    }
+  };
 
-  // JSON-LD and inline app state ("image": "…", "imageUrl": "…").
+  for (const block of html.matchAll(
+    /<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi,
+  )) {
+    try {
+      walk(JSON.parse(decodeEntities(block[1] ?? "")));
+    } catch {
+      // Retailers ship malformed JSON-LD constantly; the other pools cover it.
+    }
+  }
+  return found;
+}
+
+/** Largest entry of a srcset/imagesrcset descriptor list. */
+function widestFromSrcset(value: string): string | null {
+  let best: { url: string; width: number } | null = null;
+  for (const entry of value.split(",")) {
+    const [url, descriptor] = entry.trim().split(/\s+/, 2);
+    if (!url) continue;
+    const width = Number(descriptor?.match(/^(\d+)w$/)?.[1] ?? 0);
+    if (!best || width > best.width) best = { url, width };
+  }
+  return best?.url ?? null;
+}
+
+/**
+ * Ranked image candidates for pages that never set a usable og:image - the
+ * usual case on Flipkart, Nykaa, Myntra, Ajio and Meesho listings.
+ *
+ * Regex rather than a DOM walk on purpose: extension/content.js does this far
+ * better against a live hydrated page, but the server only ever holds an HTML
+ * string. Matching it would mean shipping an HTML parser into the Worker, and
+ * HTMLRewriter is Workers-only so it would break the Vite dev server.
+ */
+function collectImageCandidates(html: string): string[] {
+  const candidates: string[] = [
+    ...jsonLdImages(html),
+    metaContent(html, "og:image:secure_url"),
+    metaContent(html, "og:image"),
+    metaContent(html, "twitter:image"),
+    metaContent(html, "twitter:image:src"),
+    html.match(/<link[^>]+rel=["']image_src["'][^>]*href=["']([^"']+)["']/i)?.[1] ?? null,
+  ].filter((value): value is string => Boolean(value));
+
+  // Inline app state ("image": "…", "imageUrl": "…").
   for (const match of html.matchAll(
     /"(?:image|imageUrl|imageURL|src|url|large|zoom|hiRes)"\s*:\s*"((?:https?:)?\\?\/\\?\/[^"]{20,})"/gi,
   )) {
     candidates.push(unescapeJson(match[1]!));
   }
   // Arrays of bare image strings, e.g. "images":["…","…"].
-  for (const match of html.matchAll(/"(https?:[^"\s]{20,}?\.(?:jpe?g|png|webp)[^"\s]*)"/gi)) {
+  for (const match of html.matchAll(
+    /"(https?:[^"\s]{20,}?\.(?:jpe?g|png|webp|avif|jfif)(?:[?#][^"\s]*)?)"/gi,
+  )) {
     candidates.push(unescapeJson(match[1]!));
   }
-  // Plain <img src> / srcset as a last resort.
+  // Myntra and Flipkart serve product shots from URLs with no file extension,
+  // so a known CDN host is the only signal those candidates carry.
+  for (const match of html.matchAll(/"(https?:\/\/[^"\s]{20,})"/gi)) {
+    const value = unescapeJson(match[1]!);
+    if (CDN_HINTS.test(value)) candidates.push(value);
+  }
+  // Zoom/hi-res attributes used by Amazon and most Shopify themes.
+  for (const match of html.matchAll(
+    /(?:data-zoom-image|data-old-hires|data-large_image)=["']([^"']{20,})["']/gi,
+  )) {
+    candidates.push(decodeEntities(match[1]!));
+  }
+  for (const match of html.matchAll(/(?:srcset|data-srcset|imagesrcset)=["']([^"']{20,})["']/gi)) {
+    const widest = widestFromSrcset(decodeEntities(match[1]!));
+    if (widest) candidates.push(widest);
+  }
   for (const match of html.matchAll(/<img[^>]+(?:data-src|data-original|src)=["']([^"']{20,})["']/gi)) {
     candidates.push(decodeEntities(match[1]!));
   }
@@ -62,15 +167,17 @@ function scavengeImage(html: string): string | null {
   const cleaned = candidates
     .map((value) => (value.startsWith("//") ? `https:${value}` : value))
     .filter((value) => /^https?:\/\//.test(value))
-    .filter((value) => !/sprite|logo|icon|favicon|placeholder|banner|flag|rating|\.svg(\?|$)/i.test(value));
+    .filter(
+      (value) => !/sprite|logo|icon|favicon|placeholder|banner|flag|rating|\.svg(\?|$)/i.test(value),
+    );
 
   // Prefer known product CDNs, then the largest-looking asset.
-  return (
-    cleaned.find((value) => CDN_HINTS.test(value)) ??
-    cleaned.find((value) => /\/\d{3,4}\/\d{3,4}\//.test(value)) ??
-    cleaned[0] ??
-    null
-  );
+  const ranked = [
+    ...cleaned.filter((value) => CDN_HINTS.test(value)),
+    ...cleaned.filter((value) => /\/\d{3,4}\/\d{3,4}\//.test(value)),
+    ...cleaned,
+  ];
+  return Array.from(new Set(ranked)).slice(0, 5);
 }
 
 /** Reads the file signature so CDNs that mislabel content-type still work. */
@@ -160,12 +267,64 @@ function readCommerce(html: string, url: URL, siteName: string | null): Omit<Gar
  * Reads a product page, pulls its main image and title, then runs the same
  * auto-tagger used for uploads so the piece arrives fully catalogued.
  */
-export async function importGarmentFromUrl(rawUrl: string): Promise<{
-  imageDataUrl: string;
-  sourceUrl: string;
-  tags: GarmentTags;
-  commerce: GarmentCommerce;
-}> {
+/** Everything worth keeping when the model never got to see the photo. */
+function metadataTags(title: string, brand: string | null): GarmentTags {
+  return {
+    name: title.slice(0, 120) || "Imported piece",
+    brand,
+    colour: null,
+    category: "tops",
+    season: "all_season",
+    occasion: "casual",
+    notes: null,
+  };
+}
+
+/** Shopping pages are huge; the product data sits well inside this window. */
+async function readPage(url: URL): Promise<string> {
+  const headers = (ua: string) => ({
+    // Shopping apps serve a stripped page (or a 403) to obvious bots, so
+    // present as a normal browser.
+    "User-Agent": ua,
+    Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+  });
+
+  let page = await safeFetch(url.toString(), { headers: headers(BROWSER_UA) });
+  // Some WAFs wave through a desktop browser after refusing the mobile one.
+  if (!page.ok && [403, 406, 503].includes(page.status)) {
+    page = await safeFetch(url.toString(), { headers: headers(DESKTOP_UA) });
+  }
+  if (!page.ok) throw new Error(`Could not open that page (${page.status})`);
+  return (await page.text()).slice(0, 2_000_000);
+}
+
+async function downloadImage(candidate: string, base: URL): Promise<string> {
+  const resolved = new URL(candidate, base);
+  if (resolved.protocol !== "http:" && resolved.protocol !== "https:") {
+    throw new Error("That link did not point at an image");
+  }
+  // Candidate URLs come from attacker-controllable markup, so they get the same
+  // destination checks as the page itself.
+  assertPublicUrl(resolved);
+  const response = await safeFetch(resolved.toString(), {
+    headers: {
+      "User-Agent": BROWSER_UA,
+      // Ask for formats every model provider accepts. AVIF is deliberately
+      // excluded: OpenAI rejects it outright, so retailers that content-negotiate
+      // (Myntra, Flipkart, Ajio) should hand us JPEG/PNG/WebP instead.
+      Accept: "image/jpeg,image/png,image/webp;q=0.9,*/*;q=0.5",
+      Referer: base.origin,
+    },
+  });
+  if (!response.ok) throw new Error("Could not download the product image");
+  return toDataUrl(response);
+}
+
+export async function importGarmentFromUrl(
+  rawUrl: string,
+  hint?: ImportHint,
+): Promise<ImportedGarment> {
   let url: URL;
   try {
     url = new URL(rawUrl);
@@ -174,60 +333,64 @@ export async function importGarmentFromUrl(rawUrl: string): Promise<{
   }
   assertPublicUrl(url);
 
-  const page = await safeFetch(url.toString(), {
-    headers: {
-      // Shopping apps serve a stripped page (or a 403) to obvious bots, so
-      // present as a normal mobile browser.
-      "User-Agent":
-        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
-      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-      "Accept-Language": "en-US,en;q=0.9",
-    },
-  });
-  if (!page.ok) throw new Error(`Could not open that page (${page.status})`);
-  // Shopping pages are huge; the product data sits well inside this window.
-  const html = (await page.text()).slice(0, 2_000_000);
-
-  const imageUrl =
-    metaContent(html, "og:image:secure_url") ??
-    metaContent(html, "og:image") ??
-    metaContent(html, "twitter:image") ??
-    metaContent(html, "twitter:image:src") ??
-    html.match(/"image"\s*:\s*"(https?:\/\/[^"]+)"/i)?.[1] ??
-    scavengeImage(html) ??
-    null;
-  if (!imageUrl) {
-    throw new Error(
-      "No product image found on that page - try the 'Share' link from the app, or save the photo and upload it",
-    );
+  // Akamai-fronted shops refuse datacenter IPs outright, so a page we cannot
+  // read is normal rather than fatal: the wearer still gets everything we know
+  // and supplies the photo themselves.
+  let html = "";
+  let pageError: string | null = null;
+  try {
+    html = await readPage(url);
+  } catch (error) {
+    pageError = error instanceof Error ? error.message : "Could not open that page";
   }
 
   const title =
+    hint?.title ??
     metaContent(html, "og:title") ??
     decodeEntities(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1] ?? "") ??
     "";
   const brand =
+    hint?.brand ??
     metaContent(html, "product:brand") ??
     metaContent(html, "og:site_name") ??
     url.hostname.replace(/^www\./, "");
 
-  const resolvedImageUrl = new URL(imageUrl, url);
-  // The image URL comes from attacker-controllable page markup, so it gets the
-  // same destination checks as the page itself.
-  assertPublicUrl(resolvedImageUrl);
-  const imageResponse = await safeFetch(resolvedImageUrl.toString(), {
-    headers: {
-      "User-Agent":
-        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
-      // Ask for formats every model provider accepts. AVIF is deliberately
-      // excluded: OpenAI rejects it outright, so retailers that content-negotiate
-      // (Myntra, Flipkart, Ajio) should hand us JPEG/PNG/WebP instead.
-      Accept: "image/jpeg,image/png,image/webp;q=0.9,*/*;q=0.5",
-      Referer: url.origin,
-    },
-  });
-  if (!imageResponse.ok) throw new Error("Could not download the product image");
-  const imageDataUrl = await toDataUrl(imageResponse);
+  const scraped = readCommerce(html, url, metaContent(html, "og:site_name"));
+  const commerce: GarmentCommerce = {
+    sourceUrl: url.toString(),
+    ...scraped,
+    price: hint?.price ?? scraped.price,
+    currency: hint?.currency ?? scraped.currency,
+  };
+
+  // The hint is page markup someone else parsed, so it is exactly as untrusted
+  // as our own scrape and goes through the same destination checks.
+  const candidates = [
+    ...(hint?.imageUrl ? [hint.imageUrl] : []),
+    ...collectImageCandidates(html),
+  ];
+
+  let imageDataUrl: string | null = null;
+  for (const candidate of candidates) {
+    try {
+      imageDataUrl = await downloadImage(candidate, url);
+      break;
+    } catch {
+      // A dead or hotlink-protected candidate should not sink the whole import.
+    }
+  }
+
+  if (!imageDataUrl) {
+    return {
+      imageDataUrl: null,
+      imageError: pageError
+        ? `${brand} blocks automated downloads - paste or upload the photo to finish`
+        : "No product image found on that page - paste or upload the photo to finish",
+      sourceUrl: url.toString(),
+      commerce,
+      tags: metadataTags(title, brand),
+    };
+  }
 
   const { autoTagGarment } = await import("./tagging.server");
   let tags: GarmentTags;
@@ -235,21 +398,14 @@ export async function importGarmentFromUrl(rawUrl: string): Promise<{
     tags = await autoTagGarment(imageDataUrl);
   } catch {
     // Tagging is best-effort - the page metadata is still worth keeping.
-    tags = {
-      name: title.slice(0, 120) || "Imported piece",
-      brand,
-      colour: null,
-      category: "tops",
-      season: "all_season",
-      occasion: "casual",
-      notes: null,
-    };
+    tags = metadataTags(title, brand);
   }
 
   return {
     imageDataUrl,
+    imageError: null,
     sourceUrl: url.toString(),
-    commerce: { sourceUrl: url.toString(), ...readCommerce(html, url, metaContent(html, "og:site_name")) },
+    commerce,
     tags: {
       ...tags,
       name: tags.name || title.slice(0, 120) || "Imported piece",

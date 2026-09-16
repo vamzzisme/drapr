@@ -1,5 +1,6 @@
 import { getAdmin } from "./db.server";
 import { requireViewer } from "./auth.server";
+import type { ImportHint } from "./import-garment.server";
 import { decodeDataUrl, putObject, resolveImage } from "./storage.server";
 import { createTryOnJobForCloset, runTryOnJobForCloset } from "./tryon.server";
 
@@ -138,6 +139,7 @@ export type ExtensionDrape = {
 export async function drapeProductUrl(
   caller: ExtensionCaller,
   productUrl: string,
+  hint?: ImportHint,
 ): Promise<ExtensionDrape> {
   const admin = getAdmin();
 
@@ -152,7 +154,12 @@ export async function drapeProductUrl(
   if (!photo) throw new Error("Add a body photo in Drapr first");
 
   const { importGarmentFromUrl } = await import("./import-garment.server");
-  const imported = await importGarmentFromUrl(productUrl);
+  const imported = await importGarmentFromUrl(productUrl, hint);
+  // The extension drapes immediately, so unlike the dialog it has nowhere to
+  // park a piece that arrived without a photo.
+  if (!imported.imageDataUrl) {
+    throw new Error(imported.imageError ?? "No product image found on that page");
+  }
 
   const { bytes, contentType } = decodeDataUrl(imported.imageDataUrl);
   const ext = (contentType.split("/")[1] ?? "png").replace("+xml", "");

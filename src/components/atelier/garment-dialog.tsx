@@ -74,6 +74,7 @@ export function GarmentDialog({
   garment?: Garment | null;
 }) {
   const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [needsPhoto, setNeedsPhoto] = useState(false);
   const [link, setLink] = useState("");
   /** A wardrobe piece whose photo looks like the one being added. */
   const [twin, setTwin] = useState<Garment | null>(null);
@@ -90,6 +91,7 @@ export function GarmentDialog({
     setLook([]);
     setTwin(null);
     setIgnoreTwin(false);
+    setNeedsPhoto(false);
     setDraft(
       garment
         ? {
@@ -263,15 +265,13 @@ export function GarmentDialog({
 
   const importLink = useMutation({
     mutationFn: async () => importGarmentLink({ data: { url: link.trim() } }),
-    onSuccess: ({ imageDataUrl, tags, sourceUrl, commerce }) => {
-      if (!imageDataUrl) {
-        toast.error("No garment image found on that link - add the photo manually");
-        setLink("");
-        return;
-      }
+    onSuccess: ({ imageDataUrl, imageError, tags, sourceUrl, commerce }) => {
+      // Everything except the photo still came back, so keep it and let the
+      // wearer supply the one missing piece rather than losing the import.
+      setNeedsPhoto(!imageDataUrl);
       setDraft((prev) => ({
         ...prev,
-        imageDataUrl,
+        imageDataUrl: imageDataUrl ?? prev.imageDataUrl,
         name: tags.name,
         brand: tags.brand ?? prev.brand,
         colour: tags.colour ?? prev.colour,
@@ -286,8 +286,12 @@ export function GarmentDialog({
         size: commerce.size ?? prev.size,
         acquisition: "wishlist",
       }));
-      toast.success("Pulled it in - edit anything that looks off");
-      setLink("");
+      if (imageDataUrl) {
+        toast.success("Pulled it in - edit anything that looks off");
+        setLink("");
+      } else {
+        toast.info(imageError ?? "Add the photo and the rest is ready");
+      }
     },
     onError: (error: Error) => {
       toast.error(error.message);
@@ -306,50 +310,57 @@ export function GarmentDialog({
 
         <div className="grid gap-6 sm:grid-cols-[240px_1fr]">
           <div className="mx-auto w-full max-w-[240px] space-y-4 sm:mx-0 sm:max-w-none">
-          <div className="space-y-1.5">
-            <Label className="micro">Product link</Label>
-            <Input
-              value={link}
-              onChange={(event) => setLink(event.target.value)}
-              placeholder="https://shop.com/item"
-              inputMode="url"
+            <div className="space-y-1.5">
+              <Label className="micro">Product link</Label>
+              <Input
+                value={link}
+                onChange={(event) => setLink(event.target.value)}
+                placeholder="https://shop.com/item"
+                inputMode="url"
+              />
+              <button
+                type="button"
+                disabled={!link.trim() || importLink.isPending}
+                onClick={() => importLink.mutate()}
+                className="micro w-full border border-foreground px-4 py-2.5 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
+              >
+                {importLink.isPending ? "Fetching the piece…" : "Import from link"}
+              </button>
+            </div>
+
+            <ImageField
+              value={preview}
+              onChange={(value) => setDraft((prev) => ({ ...prev, imageDataUrl: value }))}
+              label="Garment photo"
+              enableCutout
+              acceptPaste={open}
             />
+            {needsPhoto && !preview ? (
+              <p className="micro -mt-2 text-muted-foreground">
+                That shop blocks downloads. Paste a screenshot (⌘V), drop a file, or pick one - the
+                rest is already filled in.
+              </p>
+            ) : null}
+
             <button
               type="button"
-              disabled={!link.trim() || importLink.isPending}
-              onClick={() => importLink.mutate()}
-              className="micro w-full border border-foreground px-4 py-2.5 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
+              disabled={!draft.imageDataUrl || autoTag.isPending}
+              onClick={() => autoTag.mutate()}
+              className="micro -mt-2 w-full border border-foreground px-4 py-2.5 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
             >
-              {importLink.isPending ? "Fetching the piece…" : "Import from link"}
+              {autoTag.isPending ? "Reading the piece…" : "Tag it for me"}
             </button>
-          </div>
 
-          <ImageField
-            value={preview}
-            onChange={(value) => setDraft((prev) => ({ ...prev, imageDataUrl: value }))}
-            label="Garment photo"
-            enableCutout
-          />
-
-          <button
-            type="button"
-            disabled={!draft.imageDataUrl || autoTag.isPending}
-            onClick={() => autoTag.mutate()}
-            className="micro -mt-2 w-full border border-foreground px-4 py-2.5 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
-          >
-            {autoTag.isPending ? "Reading the piece…" : "Tag it for me"}
-          </button>
-
-          {garment ? null : (
-            <button
-              type="button"
-              disabled={!draft.imageDataUrl || tagLook.isPending}
-              onClick={() => tagLook.mutate()}
-              className="micro -mt-2 w-full border border-border px-4 py-2.5 transition-colors hover:border-foreground disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:border-border"
-            >
-              {tagLook.isPending ? "Reading the look…" : "Whole outfit in this photo"}
-            </button>
-          )}
+            {garment ? null : (
+              <button
+                type="button"
+                disabled={!draft.imageDataUrl || tagLook.isPending}
+                onClick={() => tagLook.mutate()}
+                className="micro -mt-2 w-full border border-border px-4 py-2.5 transition-colors hover:border-foreground disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:border-border"
+              >
+                {tagLook.isPending ? "Reading the look…" : "Whole outfit in this photo"}
+              </button>
+            )}
           </div>
 
           <div className="space-y-4">
@@ -360,9 +371,8 @@ export function GarmentDialog({
               <div className="border border-destructive p-4">
                 <p className="micro text-destructive">Already on your rail</p>
                 <p className="copy-sm mt-2 text-muted-foreground">
-                  This photo matches “{twin.name}”
-                  {twin.brand ? ` by ${twin.brand}` : ""}. Adding it again gives you two of
-                  the same piece.
+                  This photo matches “{twin.name}”{twin.brand ? ` by ${twin.brand}` : ""}. Adding it
+                  again gives you two of the same piece.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
@@ -465,7 +475,9 @@ export function GarmentDialog({
                 <Label className="micro">Colour</Label>
                 <Input
                   value={draft.colour}
-                  onChange={(event) => setDraft((prev) => ({ ...prev, colour: event.target.value }))}
+                  onChange={(event) =>
+                    setDraft((prev) => ({ ...prev, colour: event.target.value }))
+                  }
                   placeholder="Charcoal"
                 />
               </div>
@@ -478,7 +490,10 @@ export function GarmentDialog({
                   className={selectClass()}
                   value={draft.category}
                   onChange={(event) =>
-                    setDraft((prev) => ({ ...prev, category: event.target.value as Draft["category"] }))
+                    setDraft((prev) => ({
+                      ...prev,
+                      category: event.target.value as Draft["category"],
+                    }))
                   }
                 >
                   {CATEGORIES.map((value) => (
@@ -613,7 +628,9 @@ export function GarmentDialog({
                   <Label className="micro">Size</Label>
                   <Input
                     value={draft.size}
-                    onChange={(event) => setDraft((prev) => ({ ...prev, size: event.target.value }))}
+                    onChange={(event) =>
+                      setDraft((prev) => ({ ...prev, size: event.target.value }))
+                    }
                     placeholder="M"
                   />
                 </div>

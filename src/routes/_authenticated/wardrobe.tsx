@@ -163,13 +163,21 @@ function WardrobePage() {
               key={garment.id}
               className="group relative -ml-px -mt-px border border-border bg-background p-2 sm:p-3"
             >
-              <div className="aspect-[3/4] overflow-hidden bg-secondary">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditing(garment);
+                  setDialogOpen(true);
+                }}
+                aria-label={`Edit ${garment.name}`}
+                className="block aspect-[3/4] w-full overflow-hidden bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+              >
                 <SmartImage
                   src={garment.imageSrc}
                   alt={garment.name}
                   imgClassName="transition-transform duration-700 group-hover:scale-105"
                 />
-              </div>
+              </button>
 
               <div className="mt-3 flex items-start justify-between gap-2">
                 <div className="min-w-0">

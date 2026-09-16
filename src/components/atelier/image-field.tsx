@@ -1,5 +1,5 @@
 import { Camera, ImagePlus, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { fileToCompressedDataUrl } from "@/lib/image-compress";
@@ -13,6 +13,8 @@ type Props = {
   aspect?: string;
   /** Run client-side background removal on the uploaded image when enabled in settings. */
   enableCutout?: boolean;
+  /** Accept a screenshot pasted anywhere on the page while this field is empty. */
+  acceptPaste?: boolean;
 };
 
 export function ImageField({
@@ -21,12 +23,28 @@ export function ImageField({
   label = "Add image",
   aspect = "aspect-[3/4]",
   enableCutout = false,
+  acceptPaste = false,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState("Compressing");
   const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
+
+  useEffect(() => {
+    if (!acceptPaste || value) return;
+    const onPaste = (event: ClipboardEvent) => {
+      const item = Array.from(event.clipboardData?.items ?? []).find(
+        (entry) => entry.kind === "file" && entry.type.startsWith("image/"),
+      );
+      const file = item?.getAsFile();
+      if (!file) return;
+      event.preventDefault();
+      setPendingPhoto(file);
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [acceptPaste, value]);
 
   async function handleFile(file: File | undefined) {
     if (!file) return;

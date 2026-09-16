@@ -103,7 +103,16 @@ async function drape() {
   $("save").hidden = true;
   setStatus($("status"), "Draping this piece on your photo… this can take a minute.");
   try {
-    const result = await api("drape", { productUrl: product.url });
+    // content.js read the live page here in the browser, so it gets past walls
+    // the server cannot; sending what it found spares a doomed re-scrape.
+    const result = await api("drape", {
+      productUrl: product.url,
+      ...(product.image ? { image: product.image } : {}),
+      ...(product.title ? { title: product.title } : {}),
+      ...(product.brand ? { brand: product.brand } : {}),
+      ...(typeof product.price === "number" ? { price: product.price } : {}),
+      ...(product.currency ? { currency: product.currency } : {}),
+    });
     lastJobId = result.jobId || null;
     if (result.imageUrl) {
       $("result-img").src = result.imageUrl;

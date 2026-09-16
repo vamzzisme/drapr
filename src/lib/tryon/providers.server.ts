@@ -695,13 +695,18 @@ async function runGemini(key: string, input: TryOnInput): Promise<TryOnOutput> {
   };
 }
 
-/** Drapr's own Gemini key, shared by everyone. Needs billing on that project. */
+/**
+ * Drapr's own Gemini key, shared by everyone. Deliberately a different variable
+ * from the GEMINI_API_KEY that powers tagging: chat and vision have free quota,
+ * image generation has none, so the tagging key must not arm this engine and
+ * make every render pay a round trip only to be refused.
+ */
 const geminiSharedProvider: TryOnProvider = {
   id: "gemini_shared",
   label: "Drapr Studio",
-  isAvailable: () => Boolean(process.env["GEMINI_API_KEY"]),
+  isAvailable: () => Boolean(process.env["GEMINI_IMAGE_API_KEY"]),
   run: async (input) => {
-    const key = process.env["GEMINI_API_KEY"];
+    const key = process.env["GEMINI_IMAGE_API_KEY"];
     if (!key) throw new Error("Drapr Studio is not configured");
     return runGemini(key, input);
   },
