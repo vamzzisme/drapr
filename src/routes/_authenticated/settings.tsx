@@ -33,19 +33,28 @@ export const Route = createFileRoute("/_authenticated/settings")({
 
 const ENGINES = [
   {
-    id: "lovable_ai" as const,
-    name: "Drapr AI — included",
-    blurb: "Drapr's included engine. Fastest and most reliable; free Spaces pick up if it is unavailable.",
+    id: "gemini_shared" as const,
+    name: "Drapr Studio — included",
+    blurb:
+      "Drapr's own image model. Sharpest results; the free engine picks up if it is unavailable.",
   },
   {
     id: "hf_spaces" as const,
     name: "Free engine — no key needed",
-    blurb: "Public try-on Spaces render the drape at no cost. Free, but the shared queue can be slow.",
+    blurb:
+      "WeShopAI and other public Spaces render the drape at no cost. Free, but the queue can be slow.",
+  },
+  {
+    id: "lovable_ai" as const,
+    name: "Lovable AI",
+    blurb:
+      "Renders through Lovable's shared credits. Only works while that workspace has credit left.",
   },
   {
     id: "gemini_byok" as const,
     name: "Gemini (your key, free tier)",
-    blurb: "Same image model, billed to your own Google AI Studio key. Best pick on your own hosting.",
+    blurb:
+      "Same image model, billed to your own Google AI Studio key. Best pick on your own hosting.",
   },
   {
     id: "openai_byok" as const,
@@ -81,7 +90,7 @@ function SettingsPage() {
     onError: (error: Error) => toast.error(error.message),
   });
 
-  const active = data?.preferredEngine ?? "lovable_ai";
+  const active = data?.preferredEngine ?? "gemini_shared";
   const activeEngine = ENGINES.find((engine) => engine.id === active);
 
   return (

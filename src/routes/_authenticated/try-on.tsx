@@ -193,6 +193,7 @@ export const Route = createFileRoute("/_authenticated/try-on")({
 });
 
 const ENGINE_LABELS: Record<string, string> = {
+  gemini_shared: "Drapr Studio",
   lovable_ai: "Lovable AI",
   mock: "Studio Mock",
   hf_spaces: "Free engine",

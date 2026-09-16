@@ -227,7 +227,8 @@ const lovableProvider: TryOnProvider = {
     });
 
     if (!res.ok) {
-      if (res.status === 429) throw new Error("Try-on is rate limited right now — try again shortly");
+      if (res.status === 429)
+        throw new Error("Try-on is rate limited right now — try again shortly");
       if (res.status === 402) throw new Error("AI credits are exhausted for this workspace");
       throw new Error(`Lovable AI rejected the try-on (${res.status})`);
     }
@@ -255,6 +256,15 @@ type SpaceConfig = {
   prefix: "" | "/gradio_api";
   endpoint: string;
   build: (person: GradioFile, garment: GradioFile, input: TryOnInput) => unknown[];
+  /**
+   * "call" is the stateless REST route. "queue" joins with a session hash, which
+   * some spaces require because their handler reads request.session_hash and
+   * rejects the call outright when it is missing.
+   */
+  protocol?: "call" | "queue";
+  /** Queue protocol only: which dependency to fire, from the space's /config. */
+  fnIndex?: number;
+  triggerId?: number;
 };
 
 function hfCategory(input: TryOnInput): "upper" | "lower" | "overall" {
@@ -272,6 +282,21 @@ const OOTD_CATEGORY: Record<"upper" | "lower" | "overall", number> = {
 };
 
 const HF_SPACES: SpaceConfig[] = [
+  {
+    // Proxies WeShopAI's own backend, which holds face, skin and lighting far
+    // better than the open VTON checkpoints below. Its two image inputs are
+    // labelled "Main Image"/"Background reference image", but the space's own
+    // examples wire the garment into the first and the person into the second.
+    id: "WeShopAI/WeShopAI-Virtual-Try-On",
+    host: "weshopai-weshopai-virtual-try-on.hf.space",
+    prefix: "/gradio_api",
+    endpoint: "generate_image",
+    protocol: "queue",
+    fnIndex: 2,
+    triggerId: 15,
+    // Third argument is the space's `did` state, which it fills in itself.
+    build: (person, garment) => [garment, person, null],
+  },
   {
     id: "yisol/IDM-VTON",
     host: "yisol-idm-vton.hf.space",
@@ -329,7 +354,9 @@ function configuredSpaces(): SpaceConfig[] {
     host: `${override.replace(/[/_.]/g, "-").toLowerCase()}.hf.space`,
     prefix: (process.env["HF_SPACE_PREFIX"] as "" | "/gradio_api") ?? "/gradio_api",
     endpoint: process.env["HF_SPACE_ENDPOINT"] ?? "tryon",
-    build: HF_SPACES[0]!.build,
+    // IDM-VTON's argument shape is the closest thing to a convention among
+    // try-on spaces, so an unknown override is best served by it.
+    build: HF_SPACES.find((space) => space.id === "yisol/IDM-VTON")!.build,
   };
   return [custom, ...HF_SPACES.filter((space) => space.id !== custom.id)];
 }
@@ -392,13 +419,83 @@ async function hfReadEvent(space: SpaceConfig, eventId: string): Promise<unknown
             "Free GPU quota is used up on this space — add an HF_TOKEN (free Hugging Face account) for a bigger quota, or retry later",
           );
         }
-        throw new Error(detail ? `Space error: ${detail}` : "The free try-on space returned an error");
+        throw new Error(
+          detail ? `Space error: ${detail}` : "The free try-on space returned an error",
+        );
       }
       if (event !== "complete") continue;
       return JSON.parse(raw) as unknown[];
     }
   }
   throw new Error("The free try-on space closed before finishing");
+}
+
+/**
+ * Drives the session-based queue protocol: join with a session hash, then read
+ * that session's SSE stream until the job completes.
+ */
+async function hfRunQueue(space: SpaceConfig, data: unknown[]): Promise<unknown[]> {
+  const sessionHash = crypto.randomUUID().replace(/-/g, "").slice(0, 11);
+
+  const join = await fetch(`https://${space.host}${space.prefix}/queue/join`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...hfHeaders() },
+    body: JSON.stringify({
+      data,
+      event_data: null,
+      fn_index: space.fnIndex,
+      trigger_id: space.triggerId,
+      session_hash: sessionHash,
+    }),
+  });
+  if (!join.ok) throw new Error(`The free try-on space is busy (${join.status})`);
+
+  const res = await fetch(
+    `https://${space.host}${space.prefix}/queue/data?session_hash=${sessionHash}`,
+    { headers: hfHeaders() },
+  );
+  if (!res.ok || !res.body) throw new Error(`Space did not return a result (${res.status})`);
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  // The space reports refusals ("no model in this image") as a warning log and
+  // then completes with a null image, so the last warning is the real reason.
+  let warning = "";
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    for (const line of lines) {
+      if (!line.startsWith("data:")) continue;
+      const raw = line.slice(5).trim();
+      if (!raw || raw === "null") continue;
+
+      const event = JSON.parse(raw) as {
+        msg?: string;
+        log?: string;
+        level?: string;
+        output?: { data?: unknown[] };
+      };
+
+      if (event.msg === "log" && event.level === "warning" && event.log) {
+        warning = event.log;
+        continue;
+      }
+      if (event.msg === "unexpected_error") throw new Error("The free try-on space errored");
+      if (event.msg !== "process_completed") continue;
+
+      const output = event.output?.data ?? [];
+      if (output.every((item) => item == null)) {
+        throw new Error(warning || "The free try-on space returned no image");
+      }
+      return output;
+    }
+  }
+  throw new Error(warning || "The free try-on space closed before finishing");
 }
 
 function extractUrl(result: unknown, space: SpaceConfig): string {
@@ -430,16 +527,23 @@ async function runSpace(
     hfUpload(space, garmentBlob, "garment.jpg"),
   ]);
 
-  const submit = await fetch(`https://${space.host}${space.prefix}/call/${space.endpoint}`, {
-    method: "POST",
-    headers: { "content-type": "application/json", ...hfHeaders() },
-    body: JSON.stringify({ data: space.build(person, garment, input) }),
-  });
-  if (!submit.ok) throw new Error(`The free try-on space is busy (${submit.status})`);
-  const { event_id: eventId } = (await submit.json()) as { event_id?: string };
-  if (!eventId) throw new Error("The free try-on space did not queue the job");
+  const data = space.build(person, garment, input);
 
-  const result = await hfReadEvent(space, eventId);
+  let result: unknown[];
+  if (space.protocol === "queue") {
+    result = await hfRunQueue(space, data);
+  } else {
+    const submit = await fetch(`https://${space.host}${space.prefix}/call/${space.endpoint}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...hfHeaders() },
+      body: JSON.stringify({ data }),
+    });
+    if (!submit.ok) throw new Error(`The free try-on space is busy (${submit.status})`);
+    const { event_id: eventId } = (await submit.json()) as { event_id?: string };
+    if (!eventId) throw new Error("The free try-on space did not queue the job");
+    result = await hfReadEvent(space, eventId);
+  }
+
   const url = extractUrl(result, space);
   const image = await fetch(url, { headers: hfHeaders() });
   if (!image.ok) throw new Error("Could not download the try-on result");
@@ -508,10 +612,9 @@ const hfProvider: TryOnProvider = {
 
 // Google retires pinned model ids for new keys; try current ones in order.
 const GEMINI_IMAGE_MODELS = [
+  "gemini-3.1-flash-image",
+  "gemini-3-pro-image",
   "gemini-2.5-flash-image",
-  "gemini-2.5-flash-image-preview",
-  "gemini-3-pro-image-preview",
-  "gemini-2.0-flash-preview-image-generation",
 ];
 
 function splitDataUrl(dataUrl: string): { mimeType: string; data: string } {
@@ -522,6 +625,88 @@ function splitDataUrl(dataUrl: string): { mimeType: string; data: string } {
   };
 }
 
+async function runGemini(key: string, input: TryOnInput): Promise<TryOnOutput> {
+  const pieces = pieceList(input);
+  const [person, ...garments] = await Promise.all([
+    fetchAsDataUrl(input.personUrl),
+    ...pieces.map((piece) => fetchAsDataUrl(piece.url)),
+  ]);
+
+  const body = JSON.stringify({
+    contents: [
+      {
+        role: "user",
+        parts: [
+          { text: buildTryOnPrompt(input) },
+          { inlineData: splitDataUrl(person!) },
+          ...garments.map((url) => ({ inlineData: splitDataUrl(url) })),
+        ],
+      },
+    ],
+    generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
+  });
+
+  let res: Response | null = null;
+  let lastError = "";
+  let usedModel = "";
+  for (const model of GEMINI_IMAGE_MODELS) {
+    const attempt = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: { "x-goog-api-key": key, "content-type": "application/json" },
+        body,
+      },
+    );
+    if (attempt.ok) {
+      res = attempt;
+      usedModel = model;
+      break;
+    }
+    const detail = (await attempt.json().catch(() => null)) as {
+      error?: { message?: string };
+    } | null;
+    lastError = detail?.error?.message ?? `Gemini rejected the try-on (${attempt.status})`;
+    // Image generation has no free-tier quota at all, so a 429 reading "limit: 0"
+    // means billing is off on that project — no other model id will fare better.
+    if (attempt.status === 429 && /limit:\s*0/.test(lastError)) {
+      throw new Error(
+        "Gemini image generation needs billing enabled on the Google Cloud project — the free tier allows zero image requests",
+      );
+    }
+    // Only a missing/retired model is worth retrying with another id.
+    if (attempt.status !== 404 && attempt.status !== 400) break;
+  }
+
+  if (!res) throw new Error(lastError || "Gemini rejected the try-on");
+
+  const json = (await res.json()) as {
+    candidates?: Array<{
+      content?: { parts?: Array<{ inlineData?: { mimeType?: string; data?: string } }> };
+    }>;
+  };
+  const part = json.candidates?.[0]?.content?.parts?.find((item) => item.inlineData?.data);
+  const data = part?.inlineData?.data;
+  if (!data) throw new Error("Gemini returned no image");
+  return {
+    bytes: fromBase64(data),
+    contentType: part?.inlineData?.mimeType ?? "image/png",
+    detail: usedModel,
+  };
+}
+
+/** Drapr's own Gemini key, shared by everyone. Needs billing on that project. */
+const geminiSharedProvider: TryOnProvider = {
+  id: "gemini_shared",
+  label: "Drapr Studio",
+  isAvailable: () => Boolean(process.env["GEMINI_API_KEY"]),
+  run: async (input) => {
+    const key = process.env["GEMINI_API_KEY"];
+    if (!key) throw new Error("Drapr Studio is not configured");
+    return runGemini(key, input);
+  },
+};
+
 const geminiProvider: TryOnProvider = {
   id: "gemini_byok",
   label: "Gemini (your key)",
@@ -529,61 +714,7 @@ const geminiProvider: TryOnProvider = {
   run: async (input) => {
     const key = input.geminiKey;
     if (!key) throw new Error("No Gemini key saved");
-
-    const pieces = pieceList(input);
-    const [person, ...garments] = await Promise.all([
-      fetchAsDataUrl(input.personUrl),
-      ...pieces.map((piece) => fetchAsDataUrl(piece.url)),
-    ]);
-
-    const body = JSON.stringify({
-      contents: [
-        {
-          role: "user",
-          parts: [
-            { text: buildTryOnPrompt(input) },
-            { inlineData: splitDataUrl(person!) },
-            ...garments.map((url) => ({ inlineData: splitDataUrl(url) })),
-          ],
-        },
-      ],
-      generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
-    });
-
-    let res: Response | null = null;
-    let lastError = "";
-    for (const model of GEMINI_IMAGE_MODELS) {
-      const attempt = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: "POST",
-          headers: { "x-goog-api-key": key, "content-type": "application/json" },
-          body,
-        },
-      );
-      if (attempt.ok) {
-        res = attempt;
-        break;
-      }
-      const detail = (await attempt.json().catch(() => null)) as {
-        error?: { message?: string };
-      } | null;
-      lastError = detail?.error?.message ?? `Gemini rejected the try-on (${attempt.status})`;
-      // Only a missing/retired model is worth retrying with another id.
-      if (attempt.status !== 404 && attempt.status !== 400) break;
-    }
-
-    if (!res) throw new Error(lastError || "Gemini rejected the try-on");
-
-    const json = (await res.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ inlineData?: { mimeType?: string; data?: string } }> };
-      }>;
-    };
-    const part = json.candidates?.[0]?.content?.parts?.find((item) => item.inlineData?.data);
-    const data = part?.inlineData?.data;
-    if (!data) throw new Error("Gemini returned no image");
-    return { bytes: fromBase64(data), contentType: part?.inlineData?.mimeType ?? "image/png" };
+    return runGemini(key, input);
   },
 };
 
@@ -639,6 +770,7 @@ const openaiProvider: TryOnProvider = {
 };
 
 const providers: Record<TryOnEngine, TryOnProvider> = {
+  gemini_shared: geminiSharedProvider,
   lovable_ai: lovableProvider,
   mock: mockProvider,
   hf_spaces: hfProvider,
@@ -653,17 +785,18 @@ export function providerLabel(engine: TryOnEngine): string {
 /** Ordered fallback chain, starting from the visitor's preferred engine. */
 export function buildChain(preferred: TryOnEngine, input: TryOnInput): TryOnProvider[] {
   // Anyone who saved their own key, or explicitly picked a BYOK engine, must
-  // never silently spill onto the shared Lovable credits: surface their real
+  // never silently spill onto Drapr's own paid credits: surface their real
   // provider error instead.
   const hasOwnKey = Boolean(input.geminiKey || input.openaiKey);
   const byokPreferred = preferred === "gemini_byok" || preferred === "openai_byok";
-  const allowLovable = preferred === "lovable_ai" || (!hasOwnKey && !byokPreferred);
+  const paidPreferred = preferred === "lovable_ai" || preferred === "gemini_shared";
+  const allowPaid = paidPreferred || (!hasOwnKey && !byokPreferred);
 
-  // Drapr's included engine leads (most reliable), then the free Spaces, then
-  // any saved BYOK keys.
+  // Drapr's own Gemini key leads when it is configured, then Lovable's credits,
+  // then the free Spaces, then any saved BYOK keys.
   const order: TryOnEngine[] = [
     preferred,
-    ...(allowLovable ? (["lovable_ai"] as TryOnEngine[]) : []),
+    ...(allowPaid ? (["gemini_shared", "lovable_ai"] as TryOnEngine[]) : []),
     "hf_spaces",
     "gemini_byok",
     "openai_byok",
@@ -674,7 +807,7 @@ export function buildChain(preferred: TryOnEngine, input: TryOnInput): TryOnProv
   for (const id of order) {
     if (seen.has(id)) continue;
     seen.add(id);
-    if (id === "lovable_ai" && !allowLovable) continue;
+    if ((id === "lovable_ai" || id === "gemini_shared") && !allowPaid) continue;
     // The mock is a flat overlay, not a real drape — only when asked for.
     if (id === "mock" && preferred !== "mock") continue;
     const provider = providers[id];

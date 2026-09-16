@@ -48,7 +48,7 @@ export async function runGuestTryOn(input: {
 }) {
   throttle(callerKey());
 
-  const { output, engine } = await runChain("lovable_ai", {
+  const { output, engine } = await runChain("gemini_shared", {
     personUrl: input.personDataUrl,
     garmentUrl: input.garmentDataUrl,
     garmentDescription: input.garmentDescription || "the uploaded garment",

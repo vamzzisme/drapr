@@ -36,16 +36,16 @@ export const Route = createFileRoute("/_authenticated/account")({
 
 const ENGINES = [
   {
-    id: "lovable_ai" as const,
-    name: "Drapr AI — included",
+    id: "gemini_shared" as const,
+    name: "Drapr Studio — included",
     blurb:
-      "Drapr's included engine. Fastest and most reliable; the free Spaces pick up if it is unavailable.",
+      "Drapr's own image model. Sharpest results; the free Spaces pick up if it is unavailable.",
   },
   {
     id: "hf_spaces" as const,
     name: "Free engine — no key needed",
     blurb:
-      "Public try-on Spaces render the drape at no cost. Slower, and can queue — Drapr's included engine picks up if they are all down.",
+      "WeShopAI and other public Spaces render the drape at no cost. Slower, and can queue — Drapr Studio picks up if they are all down.",
   },
   {
     id: "gemini_byok" as const,
@@ -160,7 +160,7 @@ function AccountPage() {
     onError: (error: Error) => toast.error(error.message),
   });
 
-  const engine = settings.data?.preferredEngine ?? "lovable_ai";
+  const engine = settings.data?.preferredEngine ?? "gemini_shared";
   const savedAt = settings.data?.keysUpdatedAt
     ? new Date(settings.data.keysUpdatedAt).toLocaleString(undefined, {
         day: "numeric",
