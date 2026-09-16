@@ -208,7 +208,7 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
         result_key: key,
         ai_note: note ? JSON.stringify(note) : null,
         // Engine fallbacks are an operator concern, not something the wearer
-        // should read under their outfit — they are filed as feedback instead.
+        // should read under their outfit - they are filed as feedback instead.
         error_message: null,
         finished_at: new Date().toISOString(),
       })

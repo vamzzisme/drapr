@@ -15,13 +15,13 @@ import type { TryOnEngine } from "@/lib/tryon/types";
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
     meta: [
-      { title: "Settings — Drapr" },
+      { title: "Settings - Drapr" },
       {
         name: "description",
         content:
           "Choose which AI try-on engine renders your fits and store your own OpenAI key for higher quality results.",
       },
-      { property: "og:title", content: "Settings — Drapr" },
+      { property: "og:title", content: "Settings - Drapr" },
       {
         property: "og:description",
         content: "Pick your try-on engine and storage backend.",
@@ -34,13 +34,13 @@ export const Route = createFileRoute("/_authenticated/settings")({
 const ENGINES = [
   {
     id: "gemini_shared" as const,
-    name: "Drapr Studio — included",
+    name: "Drapr Studio - included",
     blurb:
       "Drapr's own image model. Sharpest results; the free engine picks up if it is unavailable.",
   },
   {
     id: "hf_spaces" as const,
-    name: "Free engine — no key needed",
+    name: "Free engine - no key needed",
     blurb:
       "WeShopAI and other public Spaces render the drape at no cost. Free, but the queue can be slow.",
   },

@@ -9,12 +9,12 @@ import { getSharedLook } from "@/lib/wardrobe.functions";
 export const Route = createFileRoute("/look/$slug")({
   head: () => ({
     meta: [
-      { title: "A shared look — Drapr" },
+      { title: "A shared look - Drapr" },
       {
         name: "description",
         content: "Someone drafted this outfit in their digital wardrobe and shared it with you.",
       },
-      { property: "og:title", content: "A shared look — Drapr" },
+      { property: "og:title", content: "A shared look - Drapr" },
       {
         property: "og:description",
         content: "An outfit composed piece by piece in Drapr.",

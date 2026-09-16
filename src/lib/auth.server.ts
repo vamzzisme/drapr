@@ -7,7 +7,7 @@ export type Viewer = { userId: string; email: string | null } | null;
 
 /**
  * Reads the optional Supabase bearer token from the current request.
- * Signed-out visitors simply get `null` — the closet cookie still works.
+ * Signed-out visitors simply get `null` - the closet cookie still works.
  */
 export async function getViewer(): Promise<Viewer> {
   const request = getRequest();

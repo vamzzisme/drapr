@@ -4,7 +4,7 @@
  * Catches the "grey text on grey fill" class of regression: any interactive
  * control whose resting *or* hovered label fails a minimum contrast ratio
  * against the surface it actually sits on. Runs in the browser during dev
- * only and logs actionable warnings — it never mutates the page.
+ * only and logs actionable warnings - it never mutates the page.
  */
 
 const MIN_RATIO = 3;

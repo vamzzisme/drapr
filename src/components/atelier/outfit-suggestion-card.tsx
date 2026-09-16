@@ -55,7 +55,7 @@ export function OutfitSuggestionCard({ outfit, garments, bodyShot = null }: Prop
           <ul className="mt-3 space-y-1">
             {matched.map((piece, index) => (
               <li key={`${piece.label}-${index}`} className="copy-sm flex items-baseline gap-2">
-                <span className={piece.garment ? "" : "text-muted-foreground"}>— {piece.label}</span>
+                <span className={piece.garment ? "" : "text-muted-foreground"}>- {piece.label}</span>
                 {piece.garment ? null : (
                   <span className="micro text-muted-foreground">not on your rail</span>
                 )}

@@ -35,7 +35,7 @@ export function SmartImage({
   const [failed, setFailed] = useState(false);
 
   // Signed URLs carry an expiring query string, so the same picture can arrive
-  // with a different `src`. Key the reset on the object path only — otherwise a
+  // with a different `src`. Key the reset on the object path only - otherwise a
   // re-signed URL would blink an already-decoded image back to its skeleton.
   const identity = src ? src.split("?")[0] : null;
 

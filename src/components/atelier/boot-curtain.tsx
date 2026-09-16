@@ -15,12 +15,12 @@ const STAGES: Stage[] = [
 const MIN_VISIBLE_MS = 900;
 
 /**
- * First-paint curtain. Progress is derived from real browser signals —
- * hydration, webfont readiness, decoded imagery and the window load event —
+ * First-paint curtain. Progress is derived from real browser signals -
+ * hydration, webfont readiness, decoded imagery and the window load event -
  * so the counter reflects work actually happening behind it.
  */
 export function BootCurtain() {
-  // Rendered during SSR so the curtain is up on the very first paint —
+  // Rendered during SSR so the curtain is up on the very first paint -
   // no flash of un-styled, half-loaded page behind it.
   const [mounted, setMounted] = useState(true);
   const [done, setDone] = useState(false);
@@ -128,7 +128,7 @@ export function BootCurtain() {
         img.addEventListener("load", settle, { once: true });
         img.addEventListener("error", settle, { once: true });
       }
-      // Only close the stage once the data stage settled — otherwise an empty
+      // Only close the stage once the data stage settled - otherwise an empty
       // first frame would report "all images loaded" before any exist.
       if (complete["data"] && mediaState.loaded >= mediaState.total) mark("media");
       else recompute();
@@ -274,7 +274,7 @@ export function BootCurtain() {
                       : "text-muted-foreground/50"
                 }`}
               >
-                {i < stageIndex ? "— " : ""}
+                {i < stageIndex ? "- " : ""}
                 {s.label}
               </li>
             ))}

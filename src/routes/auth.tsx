@@ -11,13 +11,13 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — Drapr" },
+      { title: "Sign in - Drapr" },
       {
         name: "description",
         content:
           "Create a Drapr account to keep your wardrobe, body shots and saved looks across every device.",
       },
-      { property: "og:title", content: "Sign in — Drapr" },
+      { property: "og:title", content: "Sign in - Drapr" },
       {
         property: "og:description",
         content: "Keep your digital wardrobe with you on every device.",
@@ -204,8 +204,9 @@ function AuthPage() {
           type="button"
           onClick={() => void google()}
           disabled={busy}
-          className="micro w-full border border-foreground px-6 py-3 ink-fill disabled:opacity-40"
+          className="micro inline-flex w-full items-center justify-center gap-2.5 border border-foreground px-6 py-3 ink-fill disabled:opacity-40"
         >
+          <img src="/google.svg" alt="" aria-hidden="true" className="h-4 w-4 shrink-0" />
           Continue with Google
         </button>
 

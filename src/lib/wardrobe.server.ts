@@ -46,7 +46,7 @@ export type GarmentInput = {
   occasion: Database["public"]["Enums"]["garment_occasion"];
   notes?: string | null | undefined;
   imageDataUrl?: string | null | undefined;
-  /** Optional shopping details — only link-imported pieces carry these. */
+  /** Optional shopping details - only link-imported pieces carry these. */
   sourceUrl?: string | null | undefined;
   retailer?: string | null | undefined;
   price?: number | null | undefined;

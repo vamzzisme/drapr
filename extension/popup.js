@@ -84,7 +84,7 @@ async function verify(silent = false) {
     $("account").hidden = false;
     $("account").textContent = result.hasBodyPhoto
       ? `Connected as ${result.displayName || "your closet"}`
-      : `Connected as ${result.displayName || "your closet"} — add a body photo in Drapr first`;
+      : `Connected as ${result.displayName || "your closet"} - add a body photo in Drapr first`;
     setStatus(target, silent ? "" : "Token verified.");
     $("settings").hidden = true;
     return true;
@@ -112,9 +112,9 @@ async function drape() {
         .join(" · ");
       $("result").hidden = false;
       $("save").hidden = false;
-      setStatus($("status"), "Done — here is your drape.");
+      setStatus($("status"), "Done - here is your drape.");
     } else {
-      setStatus($("status"), `Drape ${result.status || "queued"} — check Drapr in a moment.`);
+      setStatus($("status"), `Drape ${result.status || "queued"} - check Drapr in a moment.`);
     }
   } catch (error) {
     setStatus($("status"), error.message, true);

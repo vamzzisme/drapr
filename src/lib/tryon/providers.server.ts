@@ -45,7 +45,7 @@ function fitBrief(fit?: FitProfile | null): string {
   if (rows.length === 0) return "";
   return `
 The person's real measurements are: ${rows.join(", ")}.
-Size every garment to those measurements exactly. Hemlines, waistbands, sleeve length, shoulder seams, bust darts and the break of trousers must land where they would on a body of these proportions — never on a generic or slimmed-down figure.
+Size every garment to those measurements exactly. Hemlines, waistbands, sleeve length, shoulder seams, bust darts and the break of trousers must land where they would on a body of these proportions - never on a generic or slimmed-down figure.
 Do not reshape, slim, lengthen or otherwise alter the person's body to suit the clothes; alter the clothes to suit the body.`;
 }
 
@@ -55,7 +55,7 @@ export function buildTryOnPrompt(input: TryOnInput): string {
   const manifest = pieces
     .map(
       (piece, index) =>
-        `Image ${index + 2}: ${piece.description || "clothing item"} — wear it on the ${SLOT_WORDS[piece.slot]}.`,
+        `Image ${index + 2}: ${piece.description || "clothing item"} - wear it on the ${SLOT_WORDS[piece.slot]}.`,
     )
     .join("\n");
 
@@ -112,7 +112,7 @@ function encodeUtf8(value: string): Uint8Array {
 }
 
 /* ------------------------------------------------------------------ */
-/* Mock — free, instant, offline. Builds a self-contained SVG preview. */
+/* Mock - free, instant, offline. Builds a self-contained SVG preview. */
 /* ------------------------------------------------------------------ */
 
 const mockProvider: TryOnProvider = {
@@ -131,14 +131,14 @@ const mockProvider: TryOnProvider = {
     <image href="${garment}" x="184" y="286" width="400" height="480" preserveAspectRatio="xMidYMid meet" style="mix-blend-mode:multiply"/>
   </g>
   <rect x="0" y="944" width="768" height="80" fill="#0d0d0d"/>
-  <text x="32" y="992" fill="#f5f3ee" font-family="monospace" font-size="20" letter-spacing="6">STUDIO MOCK — PREVIEW COMPOSITE</text>
+  <text x="32" y="992" fill="#f5f3ee" font-family="monospace" font-size="20" letter-spacing="6">STUDIO MOCK - PREVIEW COMPOSITE</text>
 </svg>`;
     return { bytes: encodeUtf8(svg), contentType: "image/svg+xml" };
   },
 };
 
 /* ------------------------------------------------------------------ */
-/* Lovable AI — generative try-on, drapes the garment on the person.   */
+/* Lovable AI - generative try-on, drapes the garment on the person.   */
 /* ------------------------------------------------------------------ */
 
 const LOVABLE_MODEL = "google/gemini-3.1-flash-image";
@@ -228,7 +228,7 @@ const lovableProvider: TryOnProvider = {
 
     if (!res.ok) {
       if (res.status === 429)
-        throw new Error("Try-on is rate limited right now — try again shortly");
+        throw new Error("Try-on is rate limited right now - try again shortly");
       if (res.status === 402) throw new Error("AI credits are exhausted for this workspace");
       throw new Error(`Lovable AI rejected the try-on (${res.status})`);
     }
@@ -241,7 +241,7 @@ const lovableProvider: TryOnProvider = {
 };
 
 /* ------------------------------------------------------------------ */
-/* Hugging Face Spaces — genuinely free, no key, queued.               */
+/* Hugging Face Spaces - genuinely free, no key, queued.               */
 /* Several public try-on Spaces are tried in order, so one sleeping    */
 /* or rate-limited Space does not kill the request.                    */
 /* ------------------------------------------------------------------ */
@@ -416,7 +416,7 @@ async function hfReadEvent(space: SpaceConfig, eventId: string): Promise<unknown
         detail = (detail || "").replace(/^"|"$/g, "").slice(0, 220);
         if (/gpu|quota|zerogpu/i.test(detail)) {
           throw new Error(
-            "Free GPU quota is used up on this space — add an HF_TOKEN (free Hugging Face account) for a bigger quota, or retry later",
+            "Free GPU quota is used up on this space - add an HF_TOKEN (free Hugging Face account) for a bigger quota, or retry later",
           );
         }
         throw new Error(
@@ -593,14 +593,14 @@ const hfProvider: TryOnProvider = {
 
       if (!draped) {
         if (last) break; // keep whatever layers already worked
-        throw new Error(`Every free try-on space failed — ${failures.join(" · ")}`);
+        throw new Error(`Every free try-on space failed - ${failures.join(" · ")}`);
       }
 
       last = draped;
       personBlob = new Blob([draped.bytes as BlobPart], { type: draped.contentType });
     }
 
-    if (!last) throw new Error(`Every free try-on space failed — ${failures.join(" · ")}`);
+    if (!last) throw new Error(`Every free try-on space failed - ${failures.join(" · ")}`);
     return last;
   },
 };
@@ -668,10 +668,10 @@ async function runGemini(key: string, input: TryOnInput): Promise<TryOnOutput> {
     } | null;
     lastError = detail?.error?.message ?? `Gemini rejected the try-on (${attempt.status})`;
     // Image generation has no free-tier quota at all, so a 429 reading "limit: 0"
-    // means billing is off on that project — no other model id will fare better.
+    // means billing is off on that project - no other model id will fare better.
     if (attempt.status === 429 && /limit:\s*0/.test(lastError)) {
       throw new Error(
-        "Gemini image generation needs billing enabled on the Google Cloud project — the free tier allows zero image requests",
+        "Gemini image generation needs billing enabled on the Google Cloud project - the free tier allows zero image requests",
       );
     }
     // Only a missing/retired model is worth retrying with another id.
@@ -743,7 +743,7 @@ const openaiProvider: TryOnProvider = {
     );
     if (unsupported) {
       throw new Error(
-        "OpenAI cannot read AVIF/HEIC images — re-upload that piece as JPEG, PNG or WebP",
+        "OpenAI cannot read AVIF/HEIC images - re-upload that piece as JPEG, PNG or WebP",
       );
     }
     form.append("image[]", personBlob!, "person.png");
@@ -808,7 +808,7 @@ export function buildChain(preferred: TryOnEngine, input: TryOnInput): TryOnProv
     if (seen.has(id)) continue;
     seen.add(id);
     if ((id === "lovable_ai" || id === "gemini_shared") && !allowPaid) continue;
-    // The mock is a flat overlay, not a real drape — only when asked for.
+    // The mock is a flat overlay, not a real drape - only when asked for.
     if (id === "mock" && preferred !== "mock") continue;
     const provider = providers[id];
     if (provider.isAvailable(input)) chain.push(provider);

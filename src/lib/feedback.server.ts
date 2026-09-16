@@ -52,7 +52,7 @@ export async function reportEngineFailures(input: {
       email: OWNER_EMAIL,
       kind: "bug",
       message: [
-        `Engine fallback on job ${input.jobId} — rendered with ${input.engine}.`,
+        `Engine fallback on job ${input.jobId} - rendered with ${input.engine}.`,
         ...input.failures.map((f) => `${f.engine}: ${f.message}`),
         viewer?.email ? `Affected user: ${viewer.email}` : null,
       ]

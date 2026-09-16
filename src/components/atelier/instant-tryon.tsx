@@ -30,7 +30,7 @@ function Slot({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
-  const [capture, setCapture] = useState<File | null>(null);
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   return (
     <div>
       <button
@@ -61,7 +61,7 @@ function Slot({
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];
-          if (file) onPick(file);
+          if (file) setPendingPhoto(file);
           event.target.value = "";
         }}
       />
@@ -73,15 +73,15 @@ function Slot({
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];
-          if (file) setCapture(file);
+          if (file) setPendingPhoto(file);
           event.target.value = "";
         }}
       />
       <PhotoEditor
-        file={capture}
-        onCancel={() => setCapture(null)}
+        file={pendingPhoto}
+        onCancel={() => setPendingPhoto(null)}
         onConfirm={(file) => {
-          setCapture(null);
+          setPendingPhoto(null);
           onPick(file);
         }}
       />
@@ -172,7 +172,7 @@ export function InstantTryOn() {
             value={note}
             onChange={(event) => setNote(event.target.value)}
             maxLength={120}
-            placeholder="Describe the piece — e.g. oversized black wool coat"
+            placeholder="Describe the piece - e.g. oversized black wool coat"
             className="copy-sm w-full border border-border bg-background px-3 py-2 outline-none transition-colors focus:border-foreground"
           />
           <div className="mt-3 flex flex-wrap items-center gap-3">

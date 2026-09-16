@@ -28,13 +28,13 @@ export const Route = createFileRoute("/_authenticated/looks")({
   }),
   head: () => ({
     meta: [
-      { title: "Looks — Drapr" },
+      { title: "Looks - Drapr" },
       {
         name: "description",
         content:
           "Compose outfits from the pieces in your digital wardrobe and keep every look saved for later.",
       },
-      { property: "og:title", content: "Looks — Drapr" },
+      { property: "og:title", content: "Looks - Drapr" },
       {
         property: "og:description",
         content: "Outfit composer for your digital wardrobe.",

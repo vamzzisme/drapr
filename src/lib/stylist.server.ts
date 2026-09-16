@@ -123,7 +123,7 @@ export async function getStyleAdvice(): Promise<SavedStylistAdvice> {
 Wardrobe:
 ${pieces}
 
-${portrait ? "A photo of the client is attached — read their colouring from it." : "No photo of the client is available, so set complexion to null."}
+${portrait ? "A photo of the client is attached - read their colouring from it." : "No photo of the client is available, so set complexion to null."}
 Give the JSON object only.`;
 
   const raw = await chatJson(target, [

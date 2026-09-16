@@ -13,13 +13,13 @@ import { getStylistAdvice } from "@/lib/wardrobe.functions";
 export const Route = createFileRoute("/_authenticated/stylist")({
   head: () => ({
     meta: [
-      { title: "Stylist — Drapr" },
+      { title: "Stylist - Drapr" },
       {
         name: "description",
         content:
           "Personal styling notes built from the pieces in your wardrobe and your own measurements.",
       },
-      { property: "og:title", content: "Stylist — Drapr" },
+      { property: "og:title", content: "Stylist - Drapr" },
       {
         property: "og:description",
         content: "Outfit pairings and shopping notes drawn from your wardrobe.",

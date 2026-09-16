@@ -51,7 +51,7 @@ type Segment = { label: string; mask: { data: Uint8Array | number[]; width: numb
 
 /**
  * Returns a PNG data URL with the background made transparent.
- * Throws if the model or the browser can't do the work — callers should fall
+ * Throws if the model or the browser can't do the work - callers should fall
  * back to the original image.
  */
 export async function removeBackground(dataUrl: string): Promise<string> {

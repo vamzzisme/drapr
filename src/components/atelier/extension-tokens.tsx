@@ -12,7 +12,7 @@ import {
 
 /**
  * Pairing tokens for the Drapr browser extension. The raw token is shown once,
- * immediately after it is minted — only its hash is kept server-side.
+ * immediately after it is minted - only its hash is kept server-side.
  */
 export function ExtensionTokens() {
   const client = useQueryClient();
@@ -28,7 +28,7 @@ export function ExtensionTokens() {
     onSuccess: (result) => {
       setFresh(result.token);
       void client.invalidateQueries({ queryKey: ["extension-tokens"] });
-      toast.success("Token created — copy it now, it is shown once");
+      toast.success("Token created - copy it now, it is shown once");
     },
     onError: (error: Error) => toast.error(error.message),
   });

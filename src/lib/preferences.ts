@@ -48,7 +48,7 @@ const EMPTY_SELECTION: FittingRoomSelection = {
  * Remembers the fitting room picks.
  *
  * localStorage paints instantly on the device, while the closet row is the
- * source of truth — so the same staged look shows up on any browser or phone
+ * source of truth - so the same staged look shows up on any browser or phone
  * the account signs in from.
  */
 export function useFittingRoomSelection(): [
@@ -76,7 +76,7 @@ export function useFittingRoomSelection(): [
       localRef.current = local;
       if (!hydratedRef.current) setSelection(local);
     } catch {
-      /* corrupt entry — start clean */
+      /* corrupt entry - start clean */
     }
   }, []);
 
@@ -108,7 +108,7 @@ export function useFittingRoomSelection(): [
       await putFittingRoom({ data: next });
       queryClient.setQueryData(fittingRoomQuery.queryKey, next);
     } catch {
-      /* offline or signed out — the device copy still holds */
+      /* offline or signed out - the device copy still holds */
     }
   }
 

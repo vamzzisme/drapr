@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * DRAPR — editorial fashion design system.
+ * DRAPR - editorial fashion design system.
  * Paper & ink palette, extreme-contrast display serif, acid accent.
  * All colours are oklch tokens. Never hardcode colours in components.
  */
@@ -210,7 +210,7 @@
 
 @utility display {
   font-family: var(--font-display);
-  /* tight line-heights clip descenders — reserve a sliver of space */
+  /* tight line-heights clip descenders - reserve a sliver of space */
   padding-bottom: 0.06em;
 }
 
@@ -274,7 +274,7 @@
   );
   --ink-duration: 440ms;
   /* Front-loaded ease: the flood is already moving on the first frame after
-     pointer-enter, then decelerates — no perceived lag before it starts. */
+     pointer-enter, then decelerates - no perceived lag before it starts. */
   --ink-ease: cubic-bezier(0.16, 1, 0.3, 1);
   /* The colour flip rides the ink wave: it waits until the flood has
    * covered most of the label, then crossfades over a short window so the
@@ -302,11 +302,11 @@
   --ink-r: 0px;
   transition: none;
   /* Disabled controls never flood, so the label must be readable against the
-   * resting surface — never inherit the flooded text colour. */
+   * resting surface - never inherit the flooded text colour. */
   background-image: none;
   color: var(--color-muted-foreground);
   /* No fill can travel behind the label when the control is dead, so the
-   * hover colour flip must never fire — kill the hover state outright. */
+   * hover colour flip must never fire - kill the hover state outright. */
   pointer-events: none;
 }
 

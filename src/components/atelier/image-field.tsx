@@ -26,7 +26,7 @@ export function ImageField({
   const cameraRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState("Compressing");
-  const [pendingCapture, setPendingCapture] = useState<File | null>(null);
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
@@ -41,7 +41,7 @@ export function ImageField({
           const { removeBackground } = await import("@/lib/background-removal");
           onChange(await removeBackground(compressed));
         } catch {
-          toast.info("Kept the original photo — the cutout couldn't run on this device");
+          toast.info("Kept the original photo - the cutout couldn't run on this device");
         }
       }
     } catch (error) {
@@ -78,7 +78,8 @@ export function ImageField({
           onDragOver={(event) => event.preventDefault()}
           onDrop={(event) => {
             event.preventDefault();
-            void handleFile(event.dataTransfer.files?.[0]);
+            const file = event.dataTransfer.files?.[0];
+            if (file) setPendingPhoto(file);
           }}
           className="flex h-full w-full flex-col items-center justify-center gap-3 text-muted-foreground"
         >
@@ -107,15 +108,15 @@ export function ImageField({
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];
-          if (file) setPendingCapture(file);
+          if (file) setPendingPhoto(file);
           event.target.value = "";
         }}
       />
       <PhotoEditor
-        file={pendingCapture}
-        onCancel={() => setPendingCapture(null)}
+        file={pendingPhoto}
+        onCancel={() => setPendingPhoto(null)}
         onConfirm={(file) => {
-          setPendingCapture(null);
+          setPendingPhoto(null);
           void handleFile(file);
         }}
       />
@@ -125,7 +126,8 @@ export function ImageField({
         accept="image/*"
         className="hidden"
         onChange={(event) => {
-          void handleFile(event.target.files?.[0]);
+          const file = event.target.files?.[0];
+          if (file) setPendingPhoto(file);
           event.target.value = "";
         }}
       />

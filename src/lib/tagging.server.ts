@@ -15,7 +15,7 @@ export type GarmentTags = {
 };
 
 const OUTFIT_SYSTEM = `You are a fashion archivist cataloguing every separate item worn in one photograph.
-Reply with a single JSON object and nothing else — no prose, no code fences.
+Reply with a single JSON object and nothing else - no prose, no code fences.
 Shape: {"pieces":[{"name":string,"brand":string|null,"colour":string|null,"category":string,"season":string,"occasion":string,"notes":string|null}]}
 List EVERY distinct garment and accessory you can see, not just the top: tops, bottoms, dresses, outerwear, footwear, caps, eyewear, bags, jewellery and watches. Two to six items is typical for a full look.
 If the person wears a one-piece dress or jumpsuit, record it as a dress and do not invent a separate top and bottom.
@@ -73,7 +73,7 @@ export async function autoTagOutfit(imageDataUrl: string): Promise<GarmentTags[]
 }
 
 const SYSTEM = `You are a fashion archivist cataloguing a single garment photograph.
-Reply with a single JSON object and nothing else — no prose, no code fences.
+Reply with a single JSON object and nothing else - no prose, no code fences.
 Shape: {"name":string,"brand":string|null,"colour":string|null,"category":string,"season":string,"occasion":string,"notes":string|null}
 - category must be one of: ${CATEGORIES.join(", ")}
 - season must be one of: ${SEASONS.join(", ")}
@@ -88,7 +88,7 @@ If a field cannot be read from the photo, use null.`;
  * Reads a garment photo and proposes catalogue fields.
  *
  * Primary: the Lovable AI gateway (available on Lovable hosting).
- * Fallback: the closet's own OpenAI key from Settings — this is what keeps
+ * Fallback: the closet's own OpenAI key from Settings - this is what keeps
  * auto-tagging working on self-hosted deploys such as Vercel.
  */
 export async function autoTagGarment(imageDataUrl: string): Promise<GarmentTags> {
@@ -117,12 +117,12 @@ export async function autoTagGarment(imageDataUrl: string): Promise<GarmentTags>
     }),
   });
 
-  if (response.status === 429) throw new Error("AI tagging is rate limited — try again in a moment");
+  if (response.status === 429) throw new Error("AI tagging is rate limited - try again in a moment");
   if (response.status === 402) throw new Error("AI credits are exhausted for this workspace");
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
     console.error("auto-tag failed", response.status, detail.slice(0, 500));
-    throw new Error(`AI tagging failed (${response.status}) — ${detail.slice(0, 180) || "no detail"}`);
+    throw new Error(`AI tagging failed (${response.status}) - ${detail.slice(0, 180) || "no detail"}`);
   }
 
   const payload = (await response.json()) as {

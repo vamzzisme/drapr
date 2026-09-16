@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Drapr — Virtual Try-On",
+  "name": "Drapr - Virtual Try-On",
   "version": "1.0.0",
   "description": "Drape any fashion product you find online on your own photo, straight from your Drapr closet.",
   "permissions": ["storage", "activeTab", "scripting"],

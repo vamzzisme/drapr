@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { Input } from "@/components/ui/input";
 import { ExtensionTokens } from "@/components/atelier/extension-tokens";
+import { PhotoEditor } from "@/components/atelier/photo-editor";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,13 +20,13 @@ import { saveAccountProfile, updateSettings } from "@/lib/wardrobe.functions";
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({
     meta: [
-      { title: "Your account — Drapr" },
+      { title: "Your account - Drapr" },
       {
         name: "description",
         content:
           "Manage your Drapr profile: display name, portrait and the measurements that guide fit and try-on.",
       },
-      { property: "og:title", content: "Your account — Drapr" },
+      { property: "og:title", content: "Your account - Drapr" },
       { property: "og:description", content: "Name, portrait and measurements." },
       { property: "og:type", content: "profile" },
       { name: "twitter:card", content: "summary" },
@@ -37,29 +38,29 @@ export const Route = createFileRoute("/_authenticated/account")({
 const ENGINES = [
   {
     id: "gemini_shared" as const,
-    name: "Drapr Studio — included",
+    name: "Drapr Studio - included",
     blurb:
       "Drapr's own image model. Sharpest results; the free Spaces pick up if it is unavailable.",
   },
   {
     id: "hf_spaces" as const,
-    name: "Free engine — no key needed",
+    name: "Free engine - no key needed",
     blurb:
-      "WeShopAI and other public Spaces render the drape at no cost. Slower, and can queue — Drapr Studio picks up if they are all down.",
+      "WeShopAI and other public Spaces render the drape at no cost. Slower, and can queue - Drapr Studio picks up if they are all down.",
   },
   {
     id: "gemini_byok" as const,
-    name: "Gemini — your key (free tier)",
+    name: "Gemini - your key (free tier)",
     blurb: "Same image model, billed to your own Google AI Studio key.",
   },
   {
     id: "openai_byok" as const,
-    name: "OpenAI — your key",
+    name: "OpenAI - your key",
     blurb: "Highest quality, billed to your own OpenAI account.",
   },
   {
     id: "mock" as const,
-    name: "Studio Mock — instant",
+    name: "Studio Mock - instant",
     blurb: "Composites the garment over your photo. Useful for testing the flow offline.",
   },
 ];
@@ -103,6 +104,7 @@ function AccountPage() {
   const navigate = useNavigate();
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const avatarInput = useRef<HTMLInputElement>(null);
+  const [pendingPortrait, setPendingPortrait] = useState<File | null>(null);
   const [openaiKey, setOpenaiKey] = useState("");
   const [geminiKey, setGeminiKey] = useState("");
   const [cutout, setCutout] = useBgRemoval();
@@ -272,8 +274,17 @@ function AccountPage() {
               accept="image/*"
               className="hidden"
               onChange={(event) => {
-                void pickAvatar(event.target.files?.[0]);
+                const file = event.target.files?.[0];
+                if (file) setPendingPortrait(file);
                 event.target.value = "";
+              }}
+            />
+            <PhotoEditor
+              file={pendingPortrait}
+              onCancel={() => setPendingPortrait(null)}
+              onConfirm={(file) => {
+                setPendingPortrait(null);
+                void pickAvatar(file);
               }}
             />
           </div>
@@ -309,7 +320,7 @@ function AccountPage() {
                     onChange={(e) =>
                       setDraft((prev) => ({ ...prev, [field.key]: e.target.value }))
                     }
-                    placeholder="—"
+                    placeholder="-"
                   />
                 </div>
               ))}

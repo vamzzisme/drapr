@@ -21,8 +21,8 @@ function bearerToken(): string | null {
  * Database client for server functions.
  *
  * Preferred: the service-role client (Lovable-hosted, where the key is injected).
- * Fallback: when no service-role key exists — e.g. a Vercel deploy, where the
- * key is not available — act as the signed-in user with the request's bearer
+ * Fallback: when no service-role key exists - e.g. a Vercel deploy, where the
+ * key is not available - act as the signed-in user with the request's bearer
  * token. Owner-scoped RLS then does the same job the closet scoping does.
  */
 export function getAdmin(): SupabaseClient<Database> {

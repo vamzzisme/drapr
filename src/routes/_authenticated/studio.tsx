@@ -10,13 +10,13 @@ import { buildStudioFeed } from "@/lib/studio-feed";
 export const Route = createFileRoute("/_authenticated/studio")({
   head: () => ({
     meta: [
-      { title: "Studio — Your Drapr closet at a glance" },
+      { title: "Studio - Your Drapr closet at a glance" },
       {
         name: "description",
         content:
           "Your private Drapr studio: recent drapes, pieces you have not tried yet and suggested pairs from your own wardrobe.",
       },
-      { property: "og:title", content: "Studio — Your Drapr closet at a glance" },
+      { property: "og:title", content: "Studio - Your Drapr closet at a glance" },
       {
         property: "og:description",
         content: "Recent drapes, untried pieces and suggested pairs from your wardrobe.",
@@ -190,11 +190,11 @@ function StudioPage() {
             desktopCols={4}
             keyFor={(pair) => pair.key}
             title={<h2 className="display text-display-sm">Suggested pairs</h2>}
-            gridClassName="mt-8 flex gap-4 overflow-hidden"
+            gridClassName="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-2 md:snap-none md:overflow-hidden md:pb-0"
             renderItem={(pair) => (
               <div
                 key={pair.key}
-                className="w-[calc(50%-0.5rem)] shrink-0 border border-border bg-background p-4 lg:w-[calc(25%-0.75rem)]"
+                className="w-[calc(50%-0.5rem)] shrink-0 snap-start border border-border bg-background p-4 md:snap-align-none lg:w-[calc(25%-0.75rem)]"
               >
                 <div className="grid grid-cols-2 gap-px bg-border">
                   {[pair.top, pair.bottom].map((piece, index) =>
@@ -214,7 +214,7 @@ function StudioPage() {
                         key={`empty-${index}`}
                         className="flex aspect-[3/4] items-center justify-center bg-secondary"
                       >
-                        <span className="micro text-muted-foreground">—</span>
+                        <span className="micro text-muted-foreground">-</span>
                       </div>
                     ),
                   )}

@@ -107,7 +107,7 @@
       try {
         flatten(JSON.parse(script.textContent || "null"), nodes);
       } catch {
-        /* malformed blocks are common in the wild — skip them */
+        /* malformed blocks are common in the wild - skip them */
       }
     }
     const product = nodes.find((node) => typeOf(node).includes("product"));

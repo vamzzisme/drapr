@@ -51,7 +51,7 @@ export async function resolveChatTarget(): Promise<ChatTarget> {
       model: "google/gemini-2.5-flash",
     };
   }
-  throw new Error("This needs a key — add your Gemini or OpenAI key in Settings");
+  throw new Error("This needs a key - add your Gemini or OpenAI key in Settings");
 }
 
 export async function chatJson(
@@ -68,11 +68,11 @@ export async function chatJson(
     }),
   });
 
-  if (response.status === 429) throw new Error("The model is rate limited — try again shortly");
+  if (response.status === 429) throw new Error("The model is rate limited - try again shortly");
   if (response.status === 402) throw new Error("AI credits are exhausted for this workspace");
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
-    throw new Error(`The model failed (${response.status}) — ${detail.slice(0, 180) || "no detail"}`);
+    throw new Error(`The model failed (${response.status}) - ${detail.slice(0, 180) || "no detail"}`);
   }
 
   const payload = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };

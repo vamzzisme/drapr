@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 type Props = ComponentProps<"button"> & {
-  /** Tooltip copy — also used as the accessible label. */
+  /** Tooltip copy - also used as the accessible label. */
   tip: string;
   children: ReactNode;
 };

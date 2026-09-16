@@ -3,13 +3,13 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "Privacy policy — Drapr" },
+      { title: "Privacy policy - Drapr" },
       {
         name: "description",
         content:
           "How Drapr handles your photos, garments and AI keys: what is stored, where it lives and how to have it deleted.",
       },
-      { property: "og:title", content: "Privacy policy — Drapr" },
+      { property: "og:title", content: "Privacy policy - Drapr" },
       {
         property: "og:description",
         content: "What Drapr stores, where it lives and how to have it deleted.",

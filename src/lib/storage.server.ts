@@ -31,7 +31,7 @@ function r2Client(r2: R2Config) {
 /**
  * Objects uploaded before the R2 switch still live in Cloud storage. Rather
  * than a big-bang backfill, each key is copied across the first time it is
- * read from R2 and missing there — so nothing 404s mid-migration.
+ * read from R2 and missing there - so nothing 404s mid-migration.
  */
 async function migrateLegacyObject(r2: R2Config, key: string): Promise<boolean> {
   const { data, error } = await getAdmin().storage.from(BUCKET).download(key);
@@ -60,7 +60,7 @@ export function decodeDataUrl(dataUrl: string): { bytes: Uint8Array; contentType
   if (!match) throw new Error("Unsupported image payload");
   let contentType = match[1]!.toLowerCase();
   // Shopping sites serve product shots as avif/gif/heic or a generic binary
-  // type — accept anything image-ish and normalise the rest to JPEG.
+  // type - accept anything image-ish and normalise the rest to JPEG.
   if (!contentType.startsWith("image/")) {
     if (/^(application\/octet-stream|binary\/octet-stream)$/.test(contentType)) {
       contentType = "image/jpeg";
@@ -125,7 +125,7 @@ async function mintSignedUrl(key: string, seconds: number): Promise<string> {
     if (!(await r2Has(r2, key))) {
       const moved = await migrateLegacyObject(r2, key);
       if (!moved) {
-        // Still only in Cloud storage — serve it from there this time round.
+        // Still only in Cloud storage - serve it from there this time round.
         const legacy = await getAdmin().storage.from(BUCKET).createSignedUrl(key, seconds);
         if (legacy.data) return legacy.data.signedUrl;
       }

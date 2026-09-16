@@ -176,13 +176,13 @@ export const Route = createFileRoute("/_authenticated/try-on")({
     typeof search["pieces"] === "string" ? { pieces: search["pieces"] } : {},
   head: () => ({
     meta: [
-      { title: "Fitting Room — Drapr" },
+      { title: "Fitting Room - Drapr" },
       {
         name: "description",
         content:
           "Drop any garment from your wardrobe onto your own photo and let the AI try-on engine render the fit.",
       },
-      { property: "og:title", content: "Fitting Room — Drapr" },
+      { property: "og:title", content: "Fitting Room - Drapr" },
       {
         property: "og:description",
         content: "Drape any piece from your rail onto your own photo and see the fit before you wear it.",
@@ -223,7 +223,7 @@ function TryOnPage() {
   });
 
   const [photoDraft, setPhotoDraft] = useState<string | null>(null);
-  /** One top layer, one bottom layer, any number of accessories — kept between visits. */
+  /** One top layer, one bottom layer, any number of accessories - kept between visits. */
   const [selection, setSelection] = useFittingRoomSelection();
   const { photoId: selectedPhoto, topId, bottomId, accessoryIds } = selection;
   const setSelectedPhoto = (photoId: string | null) => setSelection({ photoId });
@@ -259,7 +259,7 @@ function TryOnPage() {
       !["tops", "dresses", "outerwear", "bottoms"].includes(garment.category),
   );
 
-  // A "Drape this" tap from the studio feed arrives as ?pieces=id,id — stage it once.
+  // A "Drape this" tap from the studio feed arrives as ?pieces=id,id - stage it once.
   const { pieces: stagedParam } = Route.useSearch();
   const stagedRef = useRef<string | null>(null);
   useEffect(() => {

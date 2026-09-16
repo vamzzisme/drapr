@@ -10,13 +10,13 @@ import { pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 export const Route = createFileRoute("/_authenticated/stats")({
   head: () => ({
     meta: [
-      { title: "Wardrobe stats — Drapr" },
+      { title: "Wardrobe stats - Drapr" },
       {
         name: "description",
         content:
           "See what you actually wear: renders per piece, neglected garments, and how your rail splits across colour, season and occasion.",
       },
-      { property: "og:title", content: "Wardrobe stats — Drapr" },
+      { property: "og:title", content: "Wardrobe stats - Drapr" },
       {
         property: "og:description",
         content: "Renders per piece, neglected garments and the shape of your rail.",

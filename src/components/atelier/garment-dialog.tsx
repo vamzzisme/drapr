@@ -34,7 +34,7 @@ type Draft = {
   occasion: (typeof OCCASIONS)[number];
   notes: string;
   imageDataUrl: string | null;
-  /** Optional shopping details — blank for pieces already owned. */
+  /** Optional shopping details - blank for pieces already owned. */
   sourceUrl: string;
   retailer: string;
   price: string;
@@ -202,7 +202,7 @@ export function GarmentDialog({
         occasion: tags.occasion,
         notes: tags.notes ?? prev.notes,
       }));
-      toast.success("Tagged — edit anything that looks off");
+      toast.success("Tagged - edit anything that looks off");
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -229,7 +229,7 @@ export function GarmentDialog({
           picked: true,
         })),
       );
-      toast.success(`Read ${pieces.length} pieces — untick anything you don't own`);
+      toast.success(`Read ${pieces.length} pieces - untick anything you don't own`);
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -265,7 +265,7 @@ export function GarmentDialog({
     mutationFn: async () => importGarmentLink({ data: { url: link.trim() } }),
     onSuccess: ({ imageDataUrl, tags, sourceUrl, commerce }) => {
       if (!imageDataUrl) {
-        toast.error("No garment image found on that link — add the photo manually");
+        toast.error("No garment image found on that link - add the photo manually");
         setLink("");
         return;
       }
@@ -286,7 +286,7 @@ export function GarmentDialog({
         size: commerce.size ?? prev.size,
         acquisition: "wishlist",
       }));
-      toast.success("Pulled it in — edit anything that looks off");
+      toast.success("Pulled it in - edit anything that looks off");
       setLink("");
     },
     onError: (error: Error) => {
@@ -535,7 +535,7 @@ export function GarmentDialog({
               />
             </div>
 
-            {/* Shopping details — optional, and only meaningful for link imports. */}
+            {/* Shopping details - optional, and only meaningful for link imports. */}
             <div className="border-t border-border pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="micro text-muted-foreground">Shopping details (optional)</p>
@@ -591,7 +591,7 @@ export function GarmentDialog({
                           price: event.target.value.replace(/[^\d.]/g, ""),
                         }))
                       }
-                      placeholder="—"
+                      placeholder="-"
                       inputMode="decimal"
                     />
                   </div>

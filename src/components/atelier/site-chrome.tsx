@@ -17,6 +17,15 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { accountQuery, adminStatusQuery } from "@/lib/queries";
 
+/** lucide ships no X/Twitter brand mark, so the wordmark glyph lives here. */
+function XLogo({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z" />
+    </svg>
+  );
+}
+
 const NAV = [
   { to: "/", label: "Home" },
   { to: "/studio", label: "Studio" },
@@ -24,7 +33,7 @@ const NAV = [
   { to: "/stylist", label: "Stylist" },
 ] as const;
 
-/** Footer-only links — deliberately kept out of the navbar. */
+/** Footer-only links - deliberately kept out of the navbar. */
 const FOOTER_LINKS = [
   { to: "/extension", label: "Extension" },
   { to: "/pricing", label: "Pricing" },
@@ -133,7 +142,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       const rect = el.getBoundingClientRect();
       el.style.setProperty("--mx", `${event.clientX - rect.left}px`);
       el.style.setProperty("--my", `${event.clientY - rect.top}px`);
-      // Furthest corner from the entry point — the fill travels exactly this
+      // Furthest corner from the entry point - the fill travels exactly this
       // far, so a small chip and a wide CTA flood at the same perceived speed
       // and the colour flip (timed as a fraction of the same transition)
       // always lands as the wave crosses the label.
@@ -287,7 +296,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
 
       </header>
 
-      {/* Mobile panel — kept OUTSIDE <header>: the header's backdrop-blur
+      {/* Mobile panel - kept OUTSIDE <header>: the header's backdrop-blur
           creates a containing block, which would size these fixed layers to
           the header and blow up page height on phones. */}
       {menuOpen ? (
@@ -501,7 +510,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
               </p>
               <div className="flex items-center gap-1">
                 <a
-                  href="https://instagram.com/heyvamz"
+                  href="https://instagram.com/thevxmzstudio"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Instagram"
@@ -519,13 +528,13 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                   <Github className="h-4 w-4" />
                 </a>
                 <a
-                  href="https://x.com/vxmz"
+                  href="https://x.com/heyvxmz"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="X"
                   className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  <CloseIcon className="h-4 w-4" />
+                  <XLogo className="h-3.5 w-3.5" />
                 </a>
               </div>
             </div>

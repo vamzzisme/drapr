@@ -4,13 +4,13 @@ import { Check } from "lucide-react";
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
-      { title: "Pricing — Drapr" },
+      { title: "Pricing - Drapr" },
       {
         name: "description",
         content:
           "Drapr is free while it finds its feet: catalogue your wardrobe, drape fits on your own photo and save looks. A Pro tier is on the way.",
       },
-      { property: "og:title", content: "Pricing — Drapr" },
+      { property: "og:title", content: "Pricing - Drapr" },
       {
         property: "og:description",
         content: "Free today, Pro coming soon.",
@@ -33,7 +33,7 @@ const FREE = [
 ];
 
 const PRO = [
-  "Renders included — no key of your own needed",
+  "Renders included - no key of your own needed",
   "Higher quality draping for jewellery and detail",
   "Priority queue when the studio is busy",
   "Batch drapes across a whole outfit set",

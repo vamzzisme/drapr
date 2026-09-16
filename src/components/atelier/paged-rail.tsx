@@ -7,6 +7,10 @@ import { useIsMobile } from "@/hooks/use-mobile";
 /**
  * A single- or double-row rail with paging controls, so long collections never
  * turn a page into an endless scroll. Column counts mirror the fitting room.
+ *
+ * Phones skip paging entirely: tapping arrows to walk a two-column page is
+ * worse than the scrolling people already do everywhere else on a phone, so
+ * the whole collection renders at once and the pager is dropped.
  */
 export function PagedRail<T>({
   items,
@@ -37,14 +41,16 @@ export function PagedRail<T>({
 
   const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
   const safePage = Math.min(page, pageCount - 1);
-  const visible = items.slice(safePage * pageSize, safePage * pageSize + pageSize);
+  const visible = isMobile
+    ? items
+    : items.slice(safePage * pageSize, safePage * pageSize + pageSize);
 
   useEffect(() => {
     if (page > pageCount - 1) setPage(0);
   }, [page, pageCount]);
 
   const pager =
-    pageCount > 1 ? (
+    !isMobile && pageCount > 1 ? (
       <div className="flex shrink-0 items-center gap-3">
         <span className="micro text-muted-foreground">
           {safePage + 1} / {pageCount}

@@ -19,8 +19,9 @@ type Props = {
 };
 
 /**
- * Optional crop + rotate pass for camera captures. Drag on the preview to pick
- * a crop region; skip the drag to keep the full frame.
+ * Optional crop + rotate pass for every photo a person adds, whether picked
+ * from their files, dropped in or shot on the camera. Drag on the preview to
+ * pick a crop region; skip the drag to keep the full frame.
  */
 export function PhotoEditor({ file, onCancel, onConfirm }: Props) {
   const [src, setSrc] = useState<string | null>(null);
@@ -137,7 +138,7 @@ export function PhotoEditor({ file, onCancel, onConfirm }: Props) {
         <DialogHeader>
           <DialogTitle className="copy">Crop &amp; rotate</DialogTitle>
           <DialogDescription className="micro">
-            Drag on the photo to crop. Optional — skip it to keep the whole frame.
+            Drag on the photo to crop. Optional - skip it to keep the whole frame.
           </DialogDescription>
         </DialogHeader>
 

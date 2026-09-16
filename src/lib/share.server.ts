@@ -17,7 +17,7 @@ function makeSlug(): string {
 
 /**
  * Read-only client for public share pages. Visitors carry no session, so this
- * must be the service key — the share page is the only place it fans out, and
+ * must be the service key - the share page is the only place it fans out, and
  * it only ever reads a look that the owner explicitly marked as shared.
  */
 function publicReader(): SupabaseClient<Database> {

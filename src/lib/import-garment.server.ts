@@ -38,7 +38,7 @@ const CDN_HINTS =
   /(rukminim|flixcart|nykaa|myntassets|assets\.ajio|images\.meesho|m\.media-amazon|images-\w+\.ssl-images-amazon|shopifycdn|cdn\.shopify|scene7|contentstack|zara|hmgoepprod|static\.westside|metrobrands|redcloudcdn)/i;
 
 /**
- * Finds the product shot on pages that never set an og:image — the usual case
+ * Finds the product shot on pages that never set an og:image - the usual case
  * on Flipkart, Nykaa, Myntra, Ajio and Meesho listings.
  */
 function scavengeImage(html: string): string | null {
@@ -198,7 +198,7 @@ export async function importGarmentFromUrl(rawUrl: string): Promise<{
     null;
   if (!imageUrl) {
     throw new Error(
-      "No product image found on that page — try the 'Share' link from the app, or save the photo and upload it",
+      "No product image found on that page - try the 'Share' link from the app, or save the photo and upload it",
     );
   }
 
@@ -234,7 +234,7 @@ export async function importGarmentFromUrl(rawUrl: string): Promise<{
   try {
     tags = await autoTagGarment(imageDataUrl);
   } catch {
-    // Tagging is best-effort — the page metadata is still worth keeping.
+    // Tagging is best-effort - the page metadata is still worth keeping.
     tags = {
       name: title.slice(0, 120) || "Imported piece",
       brand,
