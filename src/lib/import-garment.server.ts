@@ -195,7 +195,7 @@ function sniffImageType(bytes: Uint8Array): string | null {
   return null;
 }
 
-async function toDataUrl(response: Response): Promise<string> {
+export async function toDataUrl(response: Response): Promise<string> {
   const header = (response.headers.get("content-type") ?? "").split(";")[0]!.toLowerCase();
   const buffer = new Uint8Array(await response.arrayBuffer());
   if (buffer.byteLength > MAX_IMAGE_BYTES) throw new Error("That product image is too large");

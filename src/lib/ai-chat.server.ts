@@ -5,7 +5,13 @@
  * Fallback: the closet's own Gemini or OpenAI key from Settings, which keeps
  * these features alive on self-hosted deploys.
  */
-export type ChatTarget = { endpoint: string; apiKey: string; models: string[] };
+export type ChatTarget = {
+  endpoint: string;
+  apiKey: string;
+  models: string[];
+  /** Next credentials to try if this key is rejected (revoked, deleted, mistyped). */
+  fallbacks?: ChatTarget[];
+};
 
 /**
  * Tried in order. Google retires model ids without notice and overloads the
@@ -42,34 +48,35 @@ export async function resolveChatTarget(tier: ChatTier = "smart"): Promise<ChatT
     }
   })();
 
-  const geminiKey = data?.gemini_key ?? process.env["GEMINI_API_KEY"] ?? null;
-  const openaiKey = data?.openai_key ?? process.env["OPENAI_API_KEY"] ?? null;
+  const gemini = {
+    endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    models: tier === "fast" ? GEMINI_FAST_MODELS : GEMINI_CHAT_MODELS,
+  };
+  const openai = { endpoint: "https://api.openai.com/v1/chat/completions", models: ["gpt-4o-mini"] };
 
-  // The visitor's own key comes first; shared Lovable credits are the fallback.
-  if (geminiKey) {
-    return {
-      endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-      apiKey: geminiKey,
-      models: tier === "fast" ? GEMINI_FAST_MODELS : GEMINI_CHAT_MODELS,
-    };
-  }
-  if (openaiKey) {
-    return {
-      endpoint: "https://api.openai.com/v1/chat/completions",
-      apiKey: openaiKey,
-      models: ["gpt-4o-mini"],
-    };
-  }
-
-  const lovableKey = process.env["LOVABLE_API_KEY"];
-  if (lovableKey) {
-    return {
+  // The visitor's own keys come first, then the server's, then shared Lovable credits.
+  const candidates: ChatTarget[] = [
+    { ...gemini, apiKey: data?.gemini_key ?? "" },
+    { ...gemini, apiKey: process.env["GEMINI_API_KEY"] ?? "" },
+    { ...openai, apiKey: data?.openai_key ?? "" },
+    { ...openai, apiKey: process.env["OPENAI_API_KEY"] ?? "" },
+    {
       endpoint: "https://ai.gateway.lovable.dev/v1/chat/completions",
-      apiKey: lovableKey,
+      apiKey: process.env["LOVABLE_API_KEY"] ?? "",
       models: ["google/gemini-2.5-flash", "google/gemini-3.5-flash"],
-    };
-  }
-  throw new Error("This needs a key - add your Gemini or OpenAI key in Settings");
+    },
+  ]
+    .map((target) => ({ ...target, apiKey: target.apiKey.trim() }))
+    .filter((target, index, all) => target.apiKey && all.findIndex((t) => t.apiKey === target.apiKey) === index);
+
+  const [first, ...fallbacks] = candidates;
+  if (!first) throw new Error("This needs a key - add your Gemini or OpenAI key in Settings");
+  return { ...first, fallbacks };
+}
+
+/** Google answers a bad key with 400 "API key"/"Auth key", a revoked one with 401/403. */
+function isRejectedKey(status: number, detail: string): boolean {
+  return status === 401 || status === 403 || (status === 400 && /api key|auth key/i.test(detail));
 }
 
 /** A retired id (404) or an overloaded one (429/503) is worth another model. */
@@ -110,6 +117,11 @@ export async function chatJson(
   }
 
   if (!response) {
+    if (isRejectedKey(lastStatus, lastDetail)) {
+      const [next, ...rest] = target.fallbacks ?? [];
+      if (next) return chatJson({ ...next, fallbacks: rest }, messages);
+      throw new Error("The AI key was rejected - check the Gemini key in Settings or on the server");
+    }
     if (lastStatus === 429) throw new Error("The model is rate limited - try again shortly");
     throw new Error(`The model failed (${lastStatus}) - ${lastDetail.slice(0, 180) || "no detail"}`);
   }

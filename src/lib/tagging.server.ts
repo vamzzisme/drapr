@@ -16,7 +16,7 @@ export type GarmentTags = {
 
 const OUTFIT_SYSTEM = `You are a fashion archivist cataloguing every separate item worn in one photograph.
 Reply with a single JSON object and nothing else - no prose, no code fences.
-Shape: {"pieces":[{"name":string,"brand":string|null,"colour":string|null,"category":string,"season":string,"occasion":string,"notes":string|null}]}
+Shape: {"pieces":[{"name":string,"brand":string|null,"colour":string|null,"category":string,"season":string,"occasion":string,"notes":string|null,"box_2d":[ymin,xmin,ymax,xmax]}]}
 List EVERY distinct garment and accessory you can see, not just the top: tops, bottoms, dresses, outerwear, footwear, caps, eyewear, bags, jewellery and watches. Two to six items is typical for a full look.
 If the person wears a one-piece dress or jumpsuit, record it as a dress and do not invent a separate top and bottom.
 - category must be one of: ${CATEGORIES.join(", ")}
@@ -25,6 +25,7 @@ If the person wears a one-piece dress or jumpsuit, record it as a dress and do n
 - name: 2-5 words each, e.g. "High-waisted straight jeans".
 - colour: one or two plain colour words.
 - notes: one short styling line, under 100 characters, or null.
+- box_2d: the tightest box around that piece only, as integers 0-1000 normalised to the image height (y) and width (x).
 Order the list top to bottom: outerwear, tops, dresses, bottoms, footwear, then accessories.`;
 
 function normalise(parsed: Partial<GarmentTags>): GarmentTags {
@@ -46,11 +47,22 @@ function normalise(parsed: Partial<GarmentTags>): GarmentTags {
   };
 }
 
+/** [ymin, xmin, ymax, xmax], each 0-1000 of the image height/width. */
+export type PieceBox = [number, number, number, number];
+export type OutfitPiece = GarmentTags & { box: PieceBox | null };
+
+function toBox(value: unknown): PieceBox | null {
+  if (!Array.isArray(value) || value.length !== 4) return null;
+  const [y0, x0, y1, x1] = value.map((n) => Math.min(1000, Math.max(0, Math.round(Number(n)))));
+  if ([y0, x0, y1, x1].some((n) => Number.isNaN(n)) || y1! - y0! < 10 || x1! - x0! < 10) return null;
+  return [y0!, x0!, y1!, x1!];
+}
+
 /**
  * Reads a full-look reference photo and returns every separate piece in it,
  * so a single upload can become a top, a bottom and a few accessories.
  */
-export async function autoTagOutfit(imageDataUrl: string): Promise<GarmentTags[]> {
+export async function autoTagOutfit(imageDataUrl: string): Promise<OutfitPiece[]> {
   if (!imageDataUrl.startsWith("data:image/")) throw new Error("Add a photo first");
 
   const { chatJson, resolveChatTarget } = await import("./ai-chat.server");
@@ -66,10 +78,10 @@ export async function autoTagOutfit(imageDataUrl: string): Promise<GarmentTags[]
     },
   ]);
 
-  const parsed = JSON.parse(raw) as { pieces?: Array<Partial<GarmentTags>> };
+  const parsed = JSON.parse(raw) as { pieces?: Array<Partial<GarmentTags> & { box_2d?: unknown }> };
   const pieces = Array.isArray(parsed.pieces) ? parsed.pieces.slice(0, 8) : [];
   if (pieces.length === 0) throw new Error("No pieces could be read from that photo");
-  return pieces.map(normalise);
+  return pieces.map((piece) => ({ ...normalise(piece), box: toBox(piece.box_2d) }));
 }
 
 const SYSTEM = `You are a fashion archivist cataloguing a single garment photograph.

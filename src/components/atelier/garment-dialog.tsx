@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CATEGORIES, OCCASIONS, SEASONS, pretty, wardrobeQuery } from "@/lib/queries";
 import { DUPLICATE_THRESHOLD, distance, fingerprint } from "@/lib/image-fingerprint";
+import { getBgRemovalEnabled } from "@/lib/preferences";
 import {
   addGarment,
   addGarmentBatch,
@@ -245,10 +246,19 @@ export function GarmentDialog({
     taggedSource === preview ||
     Boolean(draft.name.trim() && draft.colour.trim() && draft.notes.trim());
 
+  const [lookStage, setLookStage] = useState("Reading the look…");
   const tagLook = useMutation({
     mutationFn: async () => {
-      if (!draft.imageDataUrl) throw new Error("Add the reference photo first");
-      return tagOutfitPhoto({ data: { imageDataUrl: draft.imageDataUrl } });
+      const photo = draft.imageDataUrl;
+      if (!photo) throw new Error("Add the reference photo first");
+      setLookStage("Reading the look…");
+      const pieces = await tagOutfitPhoto({ data: { imageDataUrl: photo } });
+      // Give every piece its own picture instead of the whole photo.
+      setLookStage("Cutting out each piece…");
+      const images = await import("@/lib/background-removal")
+        .then(({ cutPieces }) => cutPieces(photo, pieces, getBgRemovalEnabled()))
+        .catch(() => pieces.map(() => photo));
+      return pieces.map((piece, index) => ({ ...piece, image: images[index] ?? photo }));
     },
     onSuccess: (pieces) => {
       setLook(
@@ -261,7 +271,7 @@ export function GarmentDialog({
           season: tags.season,
           occasion: tags.occasion,
           notes: tags.notes ?? "",
-          imageDataUrl: draft.imageDataUrl,
+          imageDataUrl: tags.image,
           picked: true,
         })),
       );
@@ -395,7 +405,7 @@ export function GarmentDialog({
                 onClick={() => tagLook.mutate()}
                 className="micro -mt-2 w-full border border-border px-4 py-2.5 transition-colors hover:border-foreground disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:border-border"
               >
-                {tagLook.isPending ? "Reading the look…" : "Whole outfit in this photo"}
+                {tagLook.isPending ? lookStage : "Whole outfit in this photo"}
               </button>
             )}
           </div>
@@ -451,6 +461,13 @@ export function GarmentDialog({
                         className="mt-1 h-4 w-4 shrink-0 accent-[currentColor]"
                         aria-label={`Keep ${piece.name}`}
                       />
+                      {piece.imageDataUrl ? (
+                        <img
+                          src={piece.imageDataUrl}
+                          alt=""
+                          className="h-12 w-10 shrink-0 bg-secondary object-contain"
+                        />
+                      ) : null}
                       <Input
                         value={piece.name}
                         onChange={(event) =>

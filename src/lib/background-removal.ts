@@ -85,3 +85,100 @@ export async function removeBackground(dataUrl: string): Promise<string> {
   ctx.putImageData(frame, 0, 0);
   return canvas.toDataURL("image/png");
 }
+
+/** Which segformer_b0_clothes classes make up each wardrobe category. */
+const CATEGORY_LABELS: Record<string, string[]> = {
+  tops: ["Upper-clothes"],
+  outerwear: ["Upper-clothes"],
+  dresses: ["Dress", "Upper-clothes", "Skirt"],
+  bottoms: ["Pants", "Skirt"],
+  footwear: ["Left-shoe", "Right-shoe"],
+  caps: ["Hat"],
+  eyewear: ["Sunglasses"],
+  bags: ["Bag"],
+  accessories: ["Scarf", "Belt"],
+  // jewellery and watches have no class - they stay plain crops.
+};
+
+/**
+ * Cuts each piece out of one outfit photo: crops to its [ymin,xmin,ymax,xmax]
+ * box (0-1000) and, when `cutout` is on, keeps only that garment's pixels so a
+ * shirt crop doesn't carry the trousers below it. The model runs once for all
+ * pieces; if it can't run, every piece still gets its plain crop.
+ */
+export async function cutPieces(
+  dataUrl: string,
+  pieces: Array<{ category: string; box: [number, number, number, number] | null }>,
+  cutout: boolean,
+): Promise<string[]> {
+  const image = await loadImage(dataUrl);
+  const { canvas, ctx } = drawToCanvas(image);
+  const { width, height } = canvas;
+
+  let segments: Segment[] = [];
+  if (cutout) {
+    try {
+      const segmenter = (await getSegmenter()) as (input: string) => Promise<Segment[]>;
+      segments = await segmenter(canvas.toDataURL("image/png"));
+    } catch {
+      segments = [];
+    }
+  }
+  const frame = ctx.getImageData(0, 0, width, height);
+
+  return pieces.map(({ category, box }) => {
+    // A little breathing room around the model's tight box.
+    const [y0, x0, y1, x1] = box ?? [0, 0, 1000, 1000];
+    const padX = (x1 - x0) * 0.04;
+    const padY = (y1 - y0) * 0.04;
+    const left = Math.max(0, Math.floor(((x0 - padX) / 1000) * width));
+    const top = Math.max(0, Math.floor(((y0 - padY) / 1000) * height));
+    const right = Math.min(width, Math.ceil(((x1 + padX) / 1000) * width));
+    const bottom = Math.min(height, Math.ceil(((y1 + padY) / 1000) * height));
+    const w = Math.max(1, right - left);
+    const h = Math.max(1, bottom - top);
+
+    const crop = document.createElement("canvas");
+    crop.width = w;
+    crop.height = h;
+    const cropCtx = crop.getContext("2d")!;
+    const pixels = cropCtx.createImageData(w, h);
+
+    const labels = CATEGORY_LABELS[category] ?? [];
+    const masks = segments.filter((segment) => labels.includes(segment.label)).map((s) => s.mask.data);
+    // Source alpha is kept, so an already cut-out upload stays transparent.
+    const plain = new Uint8ClampedArray(w * h);
+    let kept = 0;
+    let transparent = false;
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        const from = (top + y) * width + (left + x);
+        const to = (y * w + x) * 4;
+        pixels.data[to] = frame.data[from * 4]!;
+        pixels.data[to + 1] = frame.data[from * 4 + 1]!;
+        pixels.data[to + 2] = frame.data[from * 4 + 2]!;
+        plain[y * w + x] = frame.data[from * 4 + 3]!;
+        let alpha = plain[y * w + x]!;
+        if (masks.length) {
+          let mask = 0;
+          for (const data of masks) mask = Math.max(mask, Number(data[from] ?? 0));
+          if (mask > 127) kept += 1;
+          alpha = Math.min(alpha, mask);
+        }
+        pixels.data[to + 3] = alpha;
+        if (alpha < 255) transparent = true;
+      }
+    }
+
+    // A mask that barely touches the box is a miss - fall back to the plain crop.
+    if (masks.length && kept < w * h * 0.03) {
+      transparent = false;
+      for (let i = 0; i < plain.length; i += 1) {
+        pixels.data[i * 4 + 3] = plain[i]!;
+        if (plain[i]! < 255) transparent = true;
+      }
+    }
+    cropCtx.putImageData(pixels, 0, 0);
+    return transparent ? crop.toDataURL("image/png") : crop.toDataURL("image/jpeg", 0.9);
+  });
+}

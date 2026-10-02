@@ -113,11 +113,24 @@ export async function getStyleAdvice(): Promise<SavedStylistAdvice> {
     .join("\n");
 
   const target = await resolveChatTarget();
-  const portrait =
+  const portraitUrl =
     wardrobe.bodyPhotos.find((photo) => photo.is_primary)?.imageSrc ??
     wardrobe.bodyPhotos[0]?.imageSrc ??
     account.profile?.avatarUrl ??
     null;
+  // Gemini won't download remote URLs ("Cannot fetch content"), so send the photo inline.
+  // An unreachable photo just means no colouring read, not a failed report.
+  const portrait = portraitUrl
+    ? await (async () => {
+        try {
+          const { toDataUrl } = await import("./import-garment.server");
+          const response = await fetch(portraitUrl);
+          return response.ok ? await toDataUrl(response) : null;
+        } catch {
+          return null;
+        }
+      })()
+    : null;
 
   const prompt = `Client: ${brief || "no measurements on file"}.
 Wardrobe:
