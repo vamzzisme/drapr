@@ -31,6 +31,7 @@ import type { Garment } from "@/lib/wardrobe.server";
 import {
   addBodyShot,
   addOutfit,
+  getComboFeedback,
   makeBodyShotPrimary,
   processTryOn,
   queueTryOn,
@@ -288,6 +289,20 @@ function TryOnPage() {
     return ids.slice().sort().join("+") === selectionKey;
   });
 
+  // Live stylist feedback: waits for the picks to settle, then caches per combination.
+  const [feedbackKey, setFeedbackKey] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setFeedbackKey(selectionKey), 1500);
+    return () => clearTimeout(timer);
+  }, [selectionKey]);
+  const feedback = useQuery({
+    queryKey: ["combo-feedback", feedbackKey],
+    queryFn: () => getComboFeedback({ data: { garmentIds: feedbackKey.split("+") } }),
+    enabled: feedbackKey.includes("+"),
+    staleTime: Infinity,
+    retry: false,
+  });
+
   function toggleAccessory(id: string) {
     setSelection({
       accessoryIds: accessoryIds.includes(id)
@@ -542,6 +557,29 @@ function TryOnPage() {
             <p className="micro mt-6 text-muted-foreground">
               Draping {selectedIds.length} {selectedIds.length === 1 ? "piece" : "pieces"} together
             </p>
+          ) : null}
+
+          {selectedIds.length > 1 ? (
+            <div className="mt-4 border border-border p-4" aria-live="polite">
+              <p className="micro text-muted-foreground">Stylist check</p>
+              {feedbackKey !== selectionKey || feedback.isFetching ? (
+                <p className="copy-sm mt-2 text-muted-foreground">Reading the combination…</p>
+              ) : feedback.isError ? (
+                <p className="copy-sm mt-2 text-muted-foreground">{feedback.error.message}</p>
+              ) : feedback.data ? (
+                <div className="mt-2 space-y-2">
+                  <p className="copy-sm">
+                    <span className="font-medium">{feedback.data.score}/10</span> · {feedback.data.verdict}
+                  </p>
+                  {feedback.data.works.map((line) => (
+                    <p key={line} className="copy-sm text-muted-foreground">✓ {line}</p>
+                  ))}
+                  {feedback.data.clashes.map((line) => (
+                    <p key={line} className="copy-sm text-muted-foreground">✗ {line}</p>
+                  ))}
+                </div>
+              ) : null}
+            </div>
           ) : null}
 
           <button

@@ -19,7 +19,13 @@ const GEMINI_CHAT_MODELS = [
   "gemini-flash-lite-latest",
 ];
 
-export async function resolveChatTarget(): Promise<ChatTarget> {
+/** Lite first: for quick, frequent text-only calls like live outfit feedback. */
+const GEMINI_FAST_MODELS = ["gemini-flash-lite-latest", ...GEMINI_CHAT_MODELS.slice(0, -1)];
+
+/** "smart" is the full model list (tagging, stylist); "fast" leads with the lite model. */
+export type ChatTier = "smart" | "fast";
+
+export async function resolveChatTarget(tier: ChatTier = "smart"): Promise<ChatTarget> {
   const { requireClosetId } = await import("./closet.server");
   const { getAdmin } = await import("./db.server");
   const data = await (async () => {
@@ -44,7 +50,7 @@ export async function resolveChatTarget(): Promise<ChatTarget> {
     return {
       endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
       apiKey: geminiKey,
-      models: GEMINI_CHAT_MODELS,
+      models: tier === "fast" ? GEMINI_FAST_MODELS : GEMINI_CHAT_MODELS,
     };
   }
   if (openaiKey) {

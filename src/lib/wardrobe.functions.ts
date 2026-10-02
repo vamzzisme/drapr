@@ -294,7 +294,16 @@ export const getStylistAdvice = createServerFn({ method: "POST" }).handler(async
   return getStyleAdvice();
 });
 
-export const getSavedStylistAdvice = createServerFn({ method: "GET" }).handler(async () => {
+export const getComboFeedback = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z.object({ garmentIds: z.array(z.string().uuid()).min(2).max(20) }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { rateCombo } = await import("./combo-feedback.server");
+    return rateCombo(data.garmentIds);
+  });
+
+export const getSavedStylistAdvice =createServerFn({ method: "GET" }).handler(async () => {
   const { loadSavedAdvice } = await import("./stylist.server");
   return loadSavedAdvice();
 });
