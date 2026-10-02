@@ -66,27 +66,22 @@ export async function listChat(): Promise<ChatMessage[]> {
 
 /** Everything the stylist should know about this client, as one block of text. */
 async function context(): Promise<{ text: string; garments: Awaited<ReturnType<typeof loadGarments>> }> {
-  const [{ clientBrief, listOutfitRatings }, { loadSavedAdvice }, garments] = await Promise.all([
+  const [{ clientBrief }, { loadSavedAdvice }, garments] = await Promise.all([
     import("./rate-outfit.server"),
     import("./stylist.server"),
     loadGarments(),
   ]);
-  const [brief, saved, ratings] = await Promise.all([
+  const [brief, saved, history] = await Promise.all([
     clientBrief().catch(() => ""),
     loadSavedAdvice().catch(() => null),
-    listOutfitRatings().catch(() => []),
+    ratingHistory(new Map(garments.map((g) => [g.id, g.name]))).catch(() => ""),
   ]);
   const advice = saved?.advice;
   const text = [
     `Client: ${brief || "no measurements or colouring on file yet"}.`,
     advice?.palette.length ? `Their best palette: ${advice.palette.join(", ")}.` : null,
     advice?.complexion?.read ? `Colouring read: ${advice.complexion.read}` : null,
-    ratings.length
-      ? `Recent outfit ratings: ${ratings
-          .slice(0, 3)
-          .map((r) => `${r.score}/10 - ${r.verdict}`)
-          .join(" | ")}`
-      : null,
+    history || null,
     `Wardrobe (${garments.length} pieces):`,
     garments.length
       ? garments
@@ -98,6 +93,55 @@ async function context(): Promise<{ text: string; garments: Awaited<ReturnType<t
     .filter(Boolean)
     .join("\n");
   return { text, garments };
+}
+
+/**
+ * Every recent rating - photo ratings and rated try-ons - as compact lines, so
+ * the stylist can see patterns in what scores well on this client.
+ */
+async function ratingHistory(names: Map<string, string>): Promise<string> {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const [{ data: photos }, { data: fits }] = await Promise.all([
+    admin
+      .from("outfit_ratings")
+      .select("score, payload, created_at")
+      .eq("closet_id", closetId)
+      .order("created_at", { ascending: false })
+      .limit(20),
+    admin
+      .from("tryon_jobs")
+      .select("ai_note, garment_ids, garment_id, created_at")
+      .eq("closet_id", closetId)
+      .eq("status", "succeeded")
+      .not("ai_note", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(40),
+  ]);
+  const { parseFitNote } = await import("./tryon-note.server");
+  const day = (iso: string) => iso.slice(0, 10);
+
+  const photoLines = (photos ?? []).map((row) => {
+    const verdict = (row.payload as { verdict?: string } | null)?.verdict ?? "";
+    return `- ${day(row.created_at)} photo ${row.score}/10: ${verdict}`;
+  });
+  const fitLines = (fits ?? [])
+    .map((row) => {
+      const note = parseFitNote(row.ai_note);
+      if (!note?.score) return null;
+      const ids = row.garment_ids?.length ? row.garment_ids : row.garment_id ? [row.garment_id] : [];
+      const pieces = ids.map((id) => names.get(id)).filter(Boolean).join(" + ") || "removed pieces";
+      return `- ${day(row.created_at)} try-on ${note.score}/10 (${pieces}): ${note.overall ?? ""}`;
+    })
+    .filter((line): line is string => !!line)
+    .slice(0, 20);
+
+  if (!photoLines.length && !fitLines.length) return "";
+  return [
+    "Their rating history (newest first) - use the patterns: what scores high on them, what keeps scoring low:",
+    ...photoLines,
+    ...fitLines,
+  ].join("\n");
 }
 
 async function loadGarments() {
