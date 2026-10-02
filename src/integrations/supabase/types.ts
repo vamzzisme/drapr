@@ -472,6 +472,44 @@ export type Database = {
           },
         ]
       }
+      stylist_messages: {
+        Row: {
+          closet_id: string
+          content: string
+          created_at: string
+          garment_ids: string[]
+          id: string
+          image_key: string | null
+          role: string
+        }
+        Insert: {
+          closet_id: string
+          content: string
+          created_at?: string
+          garment_ids?: string[]
+          id?: string
+          image_key?: string | null
+          role: string
+        }
+        Update: {
+          closet_id?: string
+          content?: string
+          created_at?: string
+          garment_ids?: string[]
+          id?: string
+          image_key?: string | null
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stylist_messages_closet_id_fkey"
+            columns: ["closet_id"]
+            isOneToOne: false
+            referencedRelation: "closets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stylist_reports: {
         Row: {
           closet_id: string

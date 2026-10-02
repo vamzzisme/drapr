@@ -31,6 +31,7 @@ const NAV = [
   { to: "/studio", label: "Studio" },
   { to: "/wardrobe", label: "Wardrobe" },
   { to: "/stylist", label: "Stylist" },
+  { to: "/chat", label: "Chat" },
 ] as const;
 
 /** Footer-only links - deliberately kept out of the navbar. */

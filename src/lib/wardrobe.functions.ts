@@ -315,6 +315,16 @@ export const rateTryOn = createServerFn({ method: "POST" })
     return rateTryOnJob(data.id);
   });
 
+export const getStylistChat = createServerFn({ method: "GET" }).handler(async () => {
+  const { listChat } = await import("./stylist-chat.server");
+  return listChat();
+});
+
+export const clearStylistChat = createServerFn({ method: "POST" }).handler(async () => {
+  const { clearChat } = await import("./stylist-chat.server");
+  return clearChat();
+});
+
 export const getOutfitRatings = createServerFn({ method: "GET" }).handler(async () => {
   const { listOutfitRatings } = await import("./rate-outfit.server");
   return listOutfitRatings();

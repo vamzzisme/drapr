@@ -1,0 +1,357 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ImagePlus, Send, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+
+import { SmartImage } from "@/components/atelier/smart-image";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import { fileToCompressedDataUrl } from "@/lib/image-compress";
+import { supabase } from "@/integrations/supabase/client";
+import { stylistChatQuery, wardrobeQuery, type StylistChatData } from "@/lib/queries";
+import type { ChatEvent, ChatMessage } from "@/lib/stylist-chat.server";
+import { clearStylistChat } from "@/lib/wardrobe.functions";
+
+export const Route = createFileRoute("/_authenticated/chat")({
+  head: () => ({
+    meta: [
+      { title: "Chat - Drapr" },
+      {
+        name: "description",
+        content: "Chat with a stylist who knows your wardrobe, colouring and measurements.",
+      },
+    ],
+  }),
+  component: ChatPage,
+});
+
+const STARTERS = [
+  "What should I wear to a dinner date tonight?",
+  "Build me three work outfits from my wardrobe",
+  "Which colours suit me best?",
+  "What's missing from my wardrobe?",
+];
+
+function ChatPage() {
+  const queryClient = useQueryClient();
+  const chat = useQuery(stylistChatQuery);
+  const wardrobe = useQuery(wardrobeQuery);
+  const [text, setText] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  const garments = new Map((wardrobe.data?.garments ?? []).map((g) => [g.id, g]));
+  const messages = chat.data ?? [];
+
+  /** The turn in flight: the client's message, the reply text received so far, and the saved reply. */
+  const [turn, setTurn] = useState<{
+    user: ChatMessage;
+    received: string;
+    final: ChatMessage | null;
+  } | null>(null);
+  const [shown, setShown] = useState(0);
+  const sending = turn !== null;
+
+  // Reveal the reply one word at a time; skip ahead when the stream runs far in front.
+  const received = turn?.received ?? "";
+  useEffect(() => {
+    if (shown >= received.length) return;
+    const timer = setTimeout(() => {
+      const behind = received.length - shown;
+      const words = behind > 240 ? 4 : behind > 80 ? 2 : 1;
+      let next = shown;
+      for (let i = 0; i < words && next < received.length; i += 1) {
+        const space = received.slice(next + 1).search(/\s/);
+        next = space === -1 ? received.length : next + 1 + space;
+      }
+      setShown(next);
+    }, 35);
+    return () => clearTimeout(timer);
+  }, [shown, received]);
+
+  // Once every word is on screen, file the saved reply into the conversation.
+  useEffect(() => {
+    if (!turn?.final || shown < turn.received.length) return;
+    const { user, final } = turn;
+    queryClient.setQueryData<StylistChatData>(stylistChatQuery.queryKey, (old) => [
+      ...(old ?? []),
+      user,
+      final,
+    ]);
+    setTurn(null);
+    setShown(0);
+  }, [turn, shown, queryClient]);
+
+  async function send(value: string, imageDataUrl: string | null) {
+    setText("");
+    setPhoto(null);
+    setShown(0);
+    setTurn({
+      user: {
+        id: "pending",
+        role: "user",
+        content: value,
+        imageSrc: imageDataUrl,
+        garmentIds: [],
+        createdAt: new Date().toISOString(),
+      },
+      received: "",
+      final: null,
+    });
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ text: value, imageDataUrl }),
+      });
+      if (!response.ok || !response.body) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(body?.error ?? "The stylist couldn't answer - try again");
+      }
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      let finished = false;
+      while (!finished) {
+        const { value: chunk, done } = await reader.read();
+        if (done) break;
+        buffer += chunk;
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const event = JSON.parse(line) as ChatEvent;
+          if (event.type === "error") throw new Error(event.message);
+          if (event.type === "user") setTurn((t) => (t ? { ...t, user: event.message } : t));
+          if (event.type === "delta") {
+            setTurn((t) => (t ? { ...t, received: t.received + event.text } : t));
+          }
+          if (event.type === "done") {
+            // The saved text is authoritative - it drops the hidden PIECES line.
+            setTurn((t) => (t ? { ...t, received: event.message.content, final: event.message } : t));
+            finished = true;
+          }
+        }
+      }
+      if (!finished) throw new Error("The reply was cut off - try again");
+    } catch (error) {
+      setTurn(null);
+      setShown(0);
+      // Hand the draft back so nothing typed is lost.
+      setText(value);
+      setPhoto(imageDataUrl);
+      toast.error(error instanceof Error ? error.message : "The stylist couldn't answer");
+      void queryClient.invalidateQueries({ queryKey: stylistChatQuery.queryKey });
+    }
+  }
+
+  const clear = useMutation({
+    mutationFn: () => clearStylistChat(),
+    onMutate: () => queryClient.setQueryData(stylistChatQuery.queryKey, []),
+    onError: (error: Error) => toast.error(error.message),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: stylistChatQuery.queryKey }),
+  });
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages.length, sending, shown]);
+
+  function submit(value = text) {
+    if (sending || (!value.trim() && !photo)) return;
+    void send(value.trim(), photo);
+  }
+
+  async function attach(file: File | undefined) {
+    if (!file) return;
+    try {
+      setPhoto(await fileToCompressedDataUrl(file));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not read that image");
+    }
+  }
+
+  return (
+    <section className="mx-auto flex w-full max-w-3xl flex-col px-4 py-8 sm:px-8">
+      <div className="flex items-end justify-between gap-4 border-b border-border pb-5">
+        <div>
+          <p className="micro text-muted-foreground">Knows your rail, colouring and fit</p>
+          <h1 className="display mt-3 text-display-lg">Your stylist</h1>
+        </div>
+        {messages.length ? (
+          <button
+            type="button"
+            onClick={() => clear.mutate()}
+            className="micro inline-flex items-center gap-2 text-muted-foreground hover:text-foreground"
+          >
+            <Trash2 className="h-3.5 w-3.5" /> New chat
+          </button>
+        ) : null}
+      </div>
+
+      <div className="flex-1 space-y-5 py-6" aria-live="polite">
+        {chat.isPending ? (
+          <div className="space-y-3">
+            <Skeleton className="h-16 w-2/3" />
+            <Skeleton className="ml-auto h-10 w-1/2" />
+          </div>
+        ) : messages.length === 0 && !turn ? (
+          <div className="py-6">
+            <p className="copy text-muted-foreground">
+              Ask anything about what to wear - or send a photo of your outfit for a rating.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {STARTERS.map((starter) => (
+                <button
+                  key={starter}
+                  type="button"
+                  onClick={() => submit(starter)}
+                  className="micro border border-border px-3 py-2 text-left hover:border-foreground"
+                >
+                  {starter}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          messages.map((message) => (
+            <div
+              key={message.id}
+              className={message.role === "user" ? "ml-auto max-w-[85%]" : "mr-auto max-w-[92%]"}
+            >
+              {message.imageSrc ? (
+                <div className="mb-2 ml-auto h-48 w-36 overflow-hidden border border-border">
+                  <SmartImage src={message.imageSrc} alt="Photo you sent" />
+                </div>
+              ) : null}
+              {message.content ? (
+                <p
+                  className={`copy-sm whitespace-pre-wrap px-4 py-3 ${
+                    message.role === "user" ? "bg-foreground text-background" : "border border-border"
+                  }`}
+                >
+                  {message.content}
+                </p>
+              ) : null}
+              {message.garmentIds.length ? (
+                <ul className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                  {message.garmentIds.map((id) => {
+                    const garment = garments.get(id);
+                    if (!garment) return null;
+                    return (
+                      <li key={id} className="w-20 shrink-0">
+                        <Link
+                          to="/try-on"
+                          search={{ pieces: message.garmentIds.join(",") }}
+                          aria-label={`Try on ${garment.name}`}
+                        >
+                          <div className="aspect-[3/4] border border-border">
+                            <SmartImage src={garment.imageSrc} alt={garment.name} />
+                          </div>
+                          <p className="micro mt-1 truncate">{garment.name}</p>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+            </div>
+          ))
+        )}
+        {turn ? (
+          <>
+            <div className="ml-auto max-w-[85%]">
+              {turn.user.imageSrc ? (
+                <div className="mb-2 ml-auto h-48 w-36 overflow-hidden border border-border">
+                  <SmartImage src={turn.user.imageSrc} alt="Photo you sent" />
+                </div>
+              ) : null}
+              {turn.user.content ? (
+                <p className="copy-sm whitespace-pre-wrap bg-foreground px-4 py-3 text-background">
+                  {turn.user.content}
+                </p>
+              ) : null}
+            </div>
+            {shown > 0 ? (
+              <p className="copy-sm mr-auto max-w-[92%] whitespace-pre-wrap border border-border px-4 py-3">
+                {received.slice(0, shown)}
+              </p>
+            ) : (
+              <p className="micro mr-auto text-muted-foreground">Your stylist is typing…</p>
+            )}
+          </>
+        ) : null}
+        <div ref={endRef} />
+      </div>
+
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+        className="sticky bottom-20 border border-border bg-background p-3 lg:bottom-4"
+      >
+        {photo ? (
+          <div className="relative mb-3 h-24 w-18">
+            <img src={photo} alt="Attached outfit" className="h-24 w-18 object-cover" />
+            <button
+              type="button"
+              onClick={() => setPhoto(null)}
+              aria-label="Remove photo"
+              className="absolute -right-2 -top-2 rounded-full border border-border bg-background p-1"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </div>
+        ) : null}
+        <div className="flex items-end gap-2">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            aria-label="Attach a photo"
+            className="shrink-0 border border-border p-2.5 hover:border-foreground"
+          >
+            <ImagePlus className="h-4 w-4" />
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(event) => {
+              void attach(event.target.files?.[0]);
+              event.target.value = "";
+            }}
+          />
+          <Textarea
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                submit();
+              }
+            }}
+            placeholder={photo ? "Ask about this outfit (optional)" : "Ask your stylist…"}
+            rows={1}
+            maxLength={2000}
+            className="min-h-10 resize-none"
+          />
+          <button
+            type="submit"
+            disabled={sending || (!text.trim() && !photo)}
+            aria-label="Send"
+            className="shrink-0 bg-foreground p-2.5 text-background disabled:opacity-40"
+          >
+            <Send className="h-4 w-4" />
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}

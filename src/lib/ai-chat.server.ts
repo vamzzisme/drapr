@@ -84,11 +84,15 @@ function isWorthAnotherModel(status: number): boolean {
   return status === 404 || status === 429 || status === 503;
 }
 
-export async function chatJson(
+/**
+ * Opens a chat completion, walking the model list and then the fallback keys.
+ * `extra` carries the per-call options (JSON mode, streaming).
+ */
+async function openCompletion(
   target: ChatTarget,
   messages: Array<Record<string, unknown>>,
-): Promise<string> {
-  let response: Response | null = null;
+  extra: Record<string, unknown>,
+): Promise<Response> {
   let lastStatus = 0;
   let lastDetail = "";
 
@@ -98,12 +102,9 @@ export async function chatJson(
       const result = await fetch(target.endpoint, {
         method: "POST",
         headers: { Authorization: `Bearer ${target.apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model, messages, response_format: { type: "json_object" } }),
+        body: JSON.stringify({ model, messages, ...extra }),
       });
-      if (result.ok) {
-        response = result;
-        break;
-      }
+      if (result.ok) return result;
       lastStatus = result.status;
       lastDetail = await result.text().catch(() => "");
       // Out of credit is a billing state, not a hiccup - stop immediately.
@@ -112,22 +113,75 @@ export async function chatJson(
       if (result.status !== 429 && result.status !== 503) break;
       if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 600));
     }
-    if (response) break;
     if (!isWorthAnotherModel(lastStatus)) break;
   }
 
-  if (!response) {
-    if (isRejectedKey(lastStatus, lastDetail)) {
-      const [next, ...rest] = target.fallbacks ?? [];
-      if (next) return chatJson({ ...next, fallbacks: rest }, messages);
-      throw new Error("The AI key was rejected - check the Gemini key in Settings or on the server");
-    }
-    if (lastStatus === 429) throw new Error("The model is rate limited - try again shortly");
-    throw new Error(`The model failed (${lastStatus}) - ${lastDetail.slice(0, 180) || "no detail"}`);
+  if (isRejectedKey(lastStatus, lastDetail)) {
+    const [next, ...rest] = target.fallbacks ?? [];
+    if (next) return openCompletion({ ...next, fallbacks: rest }, messages, extra);
+    throw new Error("The AI key was rejected - check the Gemini key in Settings or on the server");
   }
+  if (lastStatus === 429) throw new Error("The model is rate limited - try again shortly");
+  throw new Error(`The model failed (${lastStatus}) - ${lastDetail.slice(0, 180) || "no detail"}`);
+}
 
+export async function chatJson(
+  target: ChatTarget,
+  messages: Array<Record<string, unknown>>,
+): Promise<string> {
+  const response = await openCompletion(target, messages, { response_format: { type: "json_object" } });
   const payload = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
   const raw = payload.choices?.[0]?.message?.content?.trim();
   if (!raw) throw new Error("The model returned nothing");
-  return raw.startsWith("{") ? raw : (raw.match(/\{[\s\S]*\}/)?.[0] ?? "{}");
+  return firstJsonObject(raw);
+}
+
+/** Streams a plain-text reply, yielding each text fragment as the model writes it. */
+export async function* chatStream(
+  target: ChatTarget,
+  messages: Array<Record<string, unknown>>,
+): AsyncGenerator<string> {
+  const response = await openCompletion(target, messages, { stream: true });
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += value;
+    // Server-sent events: one "data: {...}" per line, "data: [DONE]" at the end.
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    for (const line of lines) {
+      const data = line.trim().replace(/^data:\s*/, "");
+      if (!data || data === "[DONE]" || !line.trim().startsWith("data:")) continue;
+      try {
+        const chunk = JSON.parse(data) as { choices?: Array<{ delta?: { content?: string } }> };
+        const text = chunk.choices?.[0]?.delta?.content;
+        if (text) yield text;
+      } catch {
+        // A keep-alive or malformed line - skip it.
+      }
+    }
+  }
+}
+
+/**
+ * Cuts the first complete {...} out of a reply. Models sometimes add prose, a
+ * code fence or a second object after the JSON, which JSON.parse rejects.
+ */
+export function firstJsonObject(raw: string): string {
+  const start = raw.indexOf("{");
+  if (start === -1) return "{}";
+  let depth = 0;
+  let inString = false;
+  for (let i = start; i < raw.length; i += 1) {
+    const char = raw[i];
+    if (inString) {
+      if (char === "\\") i += 1;
+      else if (char === '"') inString = false;
+    } else if (char === '"') inString = true;
+    else if (char === "{") depth += 1;
+    else if (char === "}" && --depth === 0) return raw.slice(start, i + 1);
+  }
+  return raw.slice(start);
 }

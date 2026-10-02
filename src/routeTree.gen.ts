@@ -16,6 +16,7 @@ import { Route as ExtensionRouteImport } from './routes/extension'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
+import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
 import { Route as AuthenticatedFeedbackRouteImport } from './routes/_authenticated/feedback'
 import { Route as AuthenticatedLooksRouteImport } from './routes/_authenticated/looks'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
@@ -24,6 +25,7 @@ import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedStylistRouteImport } from './routes/_authenticated/stylist'
 import { Route as AuthenticatedTryOnRouteImport } from './routes/_authenticated/try-on'
 import { Route as AuthenticatedWardrobeRouteImport } from './routes/_authenticated/wardrobe'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as LookSlugRouteImport } from './routes/look.$slug'
 import { Route as ApiPublicExtensionDrapeRouteImport } from './routes/api/public/extension/drape'
 import { Route as ApiPublicExtensionSaveRouteImport } from './routes/api/public/extension/save'
@@ -61,6 +63,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedChatRoute = AuthenticatedChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedFeedbackRoute = AuthenticatedFeedbackRouteImport.update({
@@ -103,6 +110,11 @@ const AuthenticatedWardrobeRoute = AuthenticatedWardrobeRouteImport.update({
   path: '/wardrobe',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LookSlugRoute = LookSlugRouteImport.update({
   id: '/look/$slug',
   path: '/look/$slug',
@@ -132,6 +144,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/account': typeof AuthenticatedAccountRoute
+  '/chat': typeof AuthenticatedChatRoute
   '/feedback': typeof AuthenticatedFeedbackRoute
   '/looks': typeof AuthenticatedLooksRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -140,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/stylist': typeof AuthenticatedStylistRoute
   '/try-on': typeof AuthenticatedTryOnRoute
   '/wardrobe': typeof AuthenticatedWardrobeRoute
+  '/api/chat': typeof ApiChatRoute
   '/look/$slug': typeof LookSlugRoute
   '/api/public/extension/drape': typeof ApiPublicExtensionDrapeRoute
   '/api/public/extension/save': typeof ApiPublicExtensionSaveRoute
@@ -152,6 +166,7 @@ export interface FileRoutesByTo {
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/account': typeof AuthenticatedAccountRoute
+  '/chat': typeof AuthenticatedChatRoute
   '/feedback': typeof AuthenticatedFeedbackRoute
   '/looks': typeof AuthenticatedLooksRoute
   '/settings': typeof AuthenticatedSettingsRoute
@@ -160,6 +175,7 @@ export interface FileRoutesByTo {
   '/stylist': typeof AuthenticatedStylistRoute
   '/try-on': typeof AuthenticatedTryOnRoute
   '/wardrobe': typeof AuthenticatedWardrobeRoute
+  '/api/chat': typeof ApiChatRoute
   '/look/$slug': typeof LookSlugRoute
   '/api/public/extension/drape': typeof ApiPublicExtensionDrapeRoute
   '/api/public/extension/save': typeof ApiPublicExtensionSaveRoute
@@ -174,6 +190,7 @@ export interface FileRoutesById {
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
+  '/_authenticated/chat': typeof AuthenticatedChatRoute
   '/_authenticated/feedback': typeof AuthenticatedFeedbackRoute
   '/_authenticated/looks': typeof AuthenticatedLooksRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
@@ -182,6 +199,7 @@ export interface FileRoutesById {
   '/_authenticated/stylist': typeof AuthenticatedStylistRoute
   '/_authenticated/try-on': typeof AuthenticatedTryOnRoute
   '/_authenticated/wardrobe': typeof AuthenticatedWardrobeRoute
+  '/api/chat': typeof ApiChatRoute
   '/look/$slug': typeof LookSlugRoute
   '/api/public/extension/drape': typeof ApiPublicExtensionDrapeRoute
   '/api/public/extension/save': typeof ApiPublicExtensionSaveRoute
@@ -196,6 +214,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/account'
+    | '/chat'
     | '/feedback'
     | '/looks'
     | '/settings'
@@ -204,6 +223,7 @@ export interface FileRouteTypes {
     | '/stylist'
     | '/try-on'
     | '/wardrobe'
+    | '/api/chat'
     | '/look/$slug'
     | '/api/public/extension/drape'
     | '/api/public/extension/save'
@@ -216,6 +236,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/account'
+    | '/chat'
     | '/feedback'
     | '/looks'
     | '/settings'
@@ -224,6 +245,7 @@ export interface FileRouteTypes {
     | '/stylist'
     | '/try-on'
     | '/wardrobe'
+    | '/api/chat'
     | '/look/$slug'
     | '/api/public/extension/drape'
     | '/api/public/extension/save'
@@ -237,6 +259,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/privacy'
     | '/_authenticated/account'
+    | '/_authenticated/chat'
     | '/_authenticated/feedback'
     | '/_authenticated/looks'
     | '/_authenticated/settings'
@@ -245,6 +268,7 @@ export interface FileRouteTypes {
     | '/_authenticated/stylist'
     | '/_authenticated/try-on'
     | '/_authenticated/wardrobe'
+    | '/api/chat'
     | '/look/$slug'
     | '/api/public/extension/drape'
     | '/api/public/extension/save'
@@ -258,6 +282,7 @@ export interface RootRouteChildren {
   ExtensionRoute: typeof ExtensionRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
+  ApiChatRoute: typeof ApiChatRoute
   LookSlugRoute: typeof LookSlugRoute
   ApiPublicExtensionDrapeRoute: typeof ApiPublicExtensionDrapeRoute
   ApiPublicExtensionSaveRoute: typeof ApiPublicExtensionSaveRoute
@@ -313,6 +338,13 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account'
       preLoaderRoute: typeof AuthenticatedAccountRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/chat': {
+      id: '/_authenticated/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof AuthenticatedChatRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/feedback': {
@@ -371,6 +403,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWardrobeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/look/$slug': {
       id: '/look/$slug'
       path: '/look/$slug'
@@ -404,6 +443,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
+  AuthenticatedChatRoute: typeof AuthenticatedChatRoute
   AuthenticatedFeedbackRoute: typeof AuthenticatedFeedbackRoute
   AuthenticatedLooksRoute: typeof AuthenticatedLooksRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
@@ -416,6 +456,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
+  AuthenticatedChatRoute: AuthenticatedChatRoute,
   AuthenticatedFeedbackRoute: AuthenticatedFeedbackRoute,
   AuthenticatedLooksRoute: AuthenticatedLooksRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
@@ -436,6 +477,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExtensionRoute: ExtensionRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
+  ApiChatRoute: ApiChatRoute,
   LookSlugRoute: LookSlugRoute,
   ApiPublicExtensionDrapeRoute: ApiPublicExtensionDrapeRoute,
   ApiPublicExtensionSaveRoute: ApiPublicExtensionSaveRoute,

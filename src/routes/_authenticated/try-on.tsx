@@ -704,26 +704,8 @@ function TryOnPage() {
                     })()}
                   </p>
                 ) : null}
-                {job.status === "succeeded" && (job.noteScore || job.noteOverall) ? (
-                  <p
-                    className="copy-sm mt-1 line-clamp-2 text-muted-foreground"
-                    title={job.noteOverall ?? undefined}
-                  >
-                    {job.noteScore ? (
-                      <span className="font-medium text-foreground">{job.noteScore}/10 · </span>
-                    ) : null}
-                    {job.noteOverall}
-                  </p>
-                ) : null}
-                {job.status === "succeeded" && !job.noteScore ? (
-                  <button
-                    type="button"
-                    onClick={() => rateJob.mutate(job.id)}
-                    disabled={rateJob.isPending && rateJob.variables === job.id}
-                    className="micro mt-2 underline underline-offset-4 disabled:no-underline disabled:opacity-60"
-                  >
-                    {rateJob.isPending && rateJob.variables === job.id ? "Rating…" : "Rate this fit"}
-                  </button>
+                {job.status === "succeeded" && job.noteScore ? (
+                  <p className="micro mt-1 text-muted-foreground">Rating - {job.noteScore}/10</p>
                 ) : null}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {/* One save action: saves the fit and, first time, files it as a look too. */}
@@ -884,6 +866,23 @@ function TryOnPage() {
                 </button>
               </div>
               <div className="min-w-0 space-y-4">
+                {previewJob.noteScore ? (
+                  <p className="display text-display-sm leading-none">
+                    {previewJob.noteScore}
+                    <span className="text-muted-foreground">/10</span>
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => rateJob.mutate(previewJob.id)}
+                    disabled={rateJob.isPending && rateJob.variables === previewJob.id}
+                    className="micro border border-foreground px-4 py-2 ink-fill disabled:opacity-40"
+                  >
+                    {rateJob.isPending && rateJob.variables === previewJob.id
+                      ? "Rating…"
+                      : "Rate this fit"}
+                  </button>
+                )}
                 {previewJob.noteOverall ? (
                   <p className="copy-sm border-l-2 border-foreground pl-3">
                     {previewJob.noteOverall}

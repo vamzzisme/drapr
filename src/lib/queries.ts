@@ -6,6 +6,7 @@ import {
   getAccount,
   getAdminUsage,
   getFittingRoom,
+  getStylistChat,
   getOutfitRatings,
   getSavedStylistAdvice,
   getSettings,
@@ -39,6 +40,13 @@ export function optimistic<TData, TVars>(
     onSettled: () => void queryClient.invalidateQueries({ queryKey }),
   };
 }
+
+export const stylistChatQuery = queryOptions({
+  queryKey: ["stylist-chat"],
+  queryFn: () => getStylistChat(),
+  staleTime: 60_000,
+});
+export type StylistChatData = Awaited<ReturnType<typeof getStylistChat>>;
 
 export const outfitRatingsQuery = queryOptions({
   queryKey: ["outfit-ratings"],
