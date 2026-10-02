@@ -6,6 +6,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
@@ -39,7 +40,7 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
@@ -51,7 +52,9 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
       <div className="max-w-lg">
         <p className="micro text-muted-foreground">Something went wrong</p>
         <h1 className="display mt-4 text-display-sm">This page didn't load.</h1>
-        <p className="copy mt-4 text-muted-foreground">{error.message}</p>
+        <p className="copy mt-4 text-muted-foreground">
+          {error instanceof Error ? error.message : String(error)}
+        </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <button
             onClick={() => {
