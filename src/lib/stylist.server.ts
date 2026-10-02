@@ -20,6 +20,8 @@ export type StylistComplexion = {
   contrast: string | null;
   flatter: string[];
   avoid: string[];
+  /** Which photo this was read from (body photo id or avatar URL), so a new photo triggers a re-read. */
+  source?: string | null;
 };
 
 export type StylistAdvice = {
@@ -113,24 +115,8 @@ export async function getStyleAdvice(): Promise<SavedStylistAdvice> {
     .join("\n");
 
   const target = await resolveChatTarget();
-  const portraitUrl =
-    wardrobe.bodyPhotos.find((photo) => photo.is_primary)?.imageSrc ??
-    wardrobe.bodyPhotos[0]?.imageSrc ??
-    account.profile?.avatarUrl ??
-    null;
-  // Gemini won't download remote URLs ("Cannot fetch content"), so send the photo inline.
-  // An unreachable photo just means no colouring read, not a failed report.
-  const portrait = portraitUrl
-    ? await (async () => {
-        try {
-          const { toDataUrl } = await import("./import-garment.server");
-          const response = await fetch(portraitUrl);
-          return response.ok ? await toDataUrl(response) : null;
-        } catch {
-          return null;
-        }
-      })()
-    : null;
+  const source = await portraitSource();
+  const portrait = source ? await inlinePortrait(source.url) : null;
 
   const prompt = `Client: ${brief || "no measurements on file"}.
 Wardrobe:
@@ -157,23 +143,7 @@ Give the JSON object only.`;
     typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
 
   const advice: StylistAdvice = {
-    complexion: (() => {
-      const value = parsed.complexion;
-      const read = text(value?.read, 600);
-      if (!value || !read) return null;
-      const list = (input: unknown) =>
-        Array.isArray(input)
-          ? input.map((item) => text(item, 40)).filter((item): item is string => !!item).slice(0, 6)
-          : [];
-      return {
-        read,
-        undertone: text(value.undertone, 40),
-        depth: text(value.depth, 40),
-        contrast: text(value.contrast, 40),
-        flatter: list(value.flatter),
-        avoid: list(value.avoid),
-      };
-    })(),
+    complexion: portrait ? parseComplexion(parsed.complexion, source?.key ?? null) : null,
     palette: Array.isArray(parsed.palette)
       ? parsed.palette.map((item) => text(item, 40)).filter((item): item is string => !!item).slice(0, 8)
       : [],
@@ -201,4 +171,124 @@ Give the JSON object only.`;
   };
 
   return saveAdvice(advice);
+}
+
+const text = (value: unknown, max = 200) =>
+  typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
+
+/** Validates a model's complexion object; null when there is no usable read. */
+function parseComplexion(value: unknown, source: string | null): StylistComplexion | null {
+  const input = value as Partial<StylistComplexion> | null | undefined;
+  const read = text(input?.read, 600);
+  if (!input || !read) return null;
+  const list = (items: unknown) =>
+    Array.isArray(items)
+      ? items.map((item) => text(item, 40)).filter((item): item is string => !!item).slice(0, 6)
+      : [];
+  return {
+    read,
+    undertone: text(input.undertone, 40),
+    depth: text(input.depth, 40),
+    contrast: text(input.contrast, 40),
+    flatter: list(input.flatter),
+    avoid: list(input.avoid),
+    source,
+  };
+}
+
+/** The photo colouring is read from: default body shot, else the first one, else the avatar. */
+async function portraitSource(): Promise<{ key: string; url: string } | null> {
+  const [{ requireClosetId }, { getAdmin }, { resolveImage }] = await Promise.all([
+    import("./closet.server"),
+    import("./db.server"),
+    import("./storage.server"),
+  ]);
+  const closetId = await requireClosetId();
+  const { data: photo } = await getAdmin()
+    .from("body_photos")
+    .select("id, image_key, image_url")
+    .eq("closet_id", closetId)
+    .order("is_primary", { ascending: false })
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (photo) {
+    const url = await resolveImage(photo.image_key, photo.image_url);
+    return url ? { key: photo.id, url } : null;
+  }
+  const { loadAccount } = await import("./account.server");
+  const avatar = (await loadAccount().catch(() => null))?.profile?.avatarUrl ?? null;
+  return avatar ? { key: avatar, url: avatar } : null;
+}
+
+/** Gemini won't download remote URLs ("Cannot fetch content"), so photos go inline. */
+async function inlinePortrait(url: string): Promise<string | null> {
+  try {
+    const { toDataUrl } = await import("./import-garment.server");
+    const response = await fetch(url);
+    return response.ok ? await toDataUrl(response) : null;
+  } catch {
+    return null;
+  }
+}
+
+const COMPLEXION_SYSTEM = `You are a personal stylist reading a client's colouring from a photo.
+Reply with a single JSON object and nothing else.
+Shape: {"read":string,"undertone":string|null,"depth":string|null,"contrast":string|null,"flatter":string[],"avoid":string[]}
+- read: 2-3 warm, specific, respectful sentences to the client in second person on their skin tone, hair and eye colour and the contrast between them.
+- undertone: warm, cool, neutral or olive. depth: fair to deep. contrast: low, medium or high.
+- flatter and avoid: 3-5 colour names each.
+- Never guess age, weight, ethnicity or health. If no face is visible, reply {"read":""}.`;
+
+/**
+ * Keeps the colouring read in step with the client's photo: when the default
+ * body shot (or avatar) differs from the one last read, reads it again and
+ * stores it on the latest stylist report. Cheap no-op when nothing changed.
+ */
+export async function refreshColouring(): Promise<{ updated: boolean }> {
+  const [{ requireClosetId }, { getAdmin }] = await Promise.all([
+    import("./closet.server"),
+    import("./db.server"),
+  ]);
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const [source, { data: latest }] = await Promise.all([
+    portraitSource(),
+    admin
+      .from("stylist_reports")
+      .select("id, payload")
+      .eq("closet_id", closetId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+  if (!source) return { updated: false };
+  const advice = (latest?.payload ?? null) as unknown as StylistAdvice | null;
+  if (advice?.complexion?.source === source.key) return { updated: false };
+
+  const portrait = await inlinePortrait(source.url);
+  if (!portrait) return { updated: false };
+  const raw = await chatJson(await resolveChatTarget(), [
+    { role: "system", content: COMPLEXION_SYSTEM },
+    {
+      role: "user",
+      content: [
+        { type: "text", text: "Read my colouring. Give the JSON object only." },
+        { type: "image_url", image_url: { url: portrait } },
+      ],
+    },
+  ]);
+  const complexion = parseComplexion(JSON.parse(raw), source.key);
+  if (!complexion) return { updated: false };
+
+  if (latest && advice) {
+    await admin
+      .from("stylist_reports")
+      .update({ payload: { ...advice, complexion } as unknown as never })
+      .eq("id", latest.id);
+  } else {
+    const fresh: StylistAdvice = { complexion, palette: [], outfits: [], shopping: [], note: null };
+    await admin.from("stylist_reports").insert({ closet_id: closetId, payload: fresh as unknown as never });
+  }
+  return { updated: true };
 }

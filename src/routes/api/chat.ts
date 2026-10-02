@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 const schema = z.object({
+  chatId: z.string().uuid().nullable().default(null),
   text: z.string().max(2000).default(""),
   imageDataUrl: z
     .string()

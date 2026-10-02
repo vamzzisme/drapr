@@ -28,6 +28,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import {
   optimistic,
   pretty,
+  refreshColouringInBackground,
   settingsQuery,
   tryOnJobsQuery,
   wardrobeQuery,
@@ -322,6 +323,7 @@ function TryOnPage() {
       setPhotoOpen(false);
       setSelectedPhoto(photo.id);
       void invalidateWardrobe();
+      refreshColouringInBackground(queryClient);
       toast.success("Body shot saved");
     },
     onError: (error: Error) => toast.error(error.message),
@@ -329,7 +331,10 @@ function TryOnPage() {
 
   const primary = useMutation({
     mutationFn: (id: string) => makeBodyShotPrimary({ data: { id } }),
-    onSuccess: () => void invalidateWardrobe(),
+    onSuccess: () => {
+      void invalidateWardrobe();
+      refreshColouringInBackground(queryClient);
+    },
     onError: (error: Error) => toast.error(error.message),
   });
 
@@ -339,6 +344,8 @@ function TryOnPage() {
       ...old,
       bodyPhotos: old.bodyPhotos.filter((photo) => photo.id !== id),
     })),
+    // Deleting the default shot promotes another one - its colouring may differ.
+    onSuccess: () => refreshColouringInBackground(queryClient),
   });
 
   const run = useMutation({

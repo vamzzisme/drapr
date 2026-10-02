@@ -7,12 +7,28 @@ import {
   getAdminUsage,
   getFittingRoom,
   getStylistChat,
+  getStylistChats,
   getOutfitRatings,
   getSavedStylistAdvice,
   getSettings,
   getTryOnJobs,
   getWardrobe,
+  syncColouring,
 } from "./wardrobe.functions";
+
+/**
+ * Re-reads the client's colouring when their default photo changed (a no-op
+ * otherwise), then refreshes anything that shows it. Never throws - it is
+ * background upkeep, not something the user asked for.
+ */
+export function refreshColouringInBackground(queryClient: QueryClient) {
+  void queryClient
+    .fetchQuery({ queryKey: ["colouring-sync"], queryFn: () => syncColouring(), staleTime: 0 })
+    .then((result) => {
+      if (result.updated) void queryClient.invalidateQueries({ queryKey: ["stylist-advice"] });
+    })
+    .catch(() => undefined);
+}
 
 export type WardrobeData = Awaited<ReturnType<typeof getWardrobe>>;
 export type TryOnJobsData = Awaited<ReturnType<typeof getTryOnJobs>>;
@@ -41,11 +57,19 @@ export function optimistic<TData, TVars>(
   };
 }
 
-export const stylistChatQuery = queryOptions({
-  queryKey: ["stylist-chat"],
-  queryFn: () => getStylistChat(),
+export const stylistChatsQuery = queryOptions({
+  queryKey: ["stylist-chats"],
+  queryFn: () => getStylistChats(),
   staleTime: 60_000,
 });
+export type StylistChatsData = Awaited<ReturnType<typeof getStylistChats>>;
+
+export const stylistChatQuery = (chatId: string) =>
+  queryOptions({
+    queryKey: ["stylist-chat", chatId],
+    queryFn: () => getStylistChat({ data: { chatId } }),
+    staleTime: 60_000,
+  });
 export type StylistChatData = Awaited<ReturnType<typeof getStylistChat>>;
 
 export const outfitRatingsQuery = queryOptions({

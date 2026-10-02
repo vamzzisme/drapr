@@ -13,6 +13,8 @@ export type ChatMessage = {
   createdAt: string;
 };
 
+export type ChatSummary = { id: string; title: string; updatedAt: string };
+
 /** How many earlier turns the stylist re-reads each time. */
 const HISTORY = 16;
 
@@ -49,19 +51,40 @@ async function toMessage(row: Row): Promise<ChatMessage> {
   };
 }
 
-const NOT_SET_UP = "The chat isn't set up yet - apply the stylist_messages migration";
+const NOT_SET_UP = "The chat isn't set up yet - apply the stylist chat migrations";
 
-/** The conversation so far, oldest first. */
-export async function listChat(): Promise<ChatMessage[]> {
+/** This closet's conversations, most recently active first. */
+export async function listChats(): Promise<ChatSummary[]> {
+  const closetId = await requireClosetId();
+  const { data, error } = await getAdmin()
+    .from("stylist_chats")
+    .select("id, title, updated_at")
+    .eq("closet_id", closetId)
+    .order("updated_at", { ascending: false })
+    .limit(100);
+  if (error) return [];
+  return (data ?? []).map((row) => ({ id: row.id, title: row.title, updatedAt: row.updated_at }));
+}
+
+/** One conversation so far, oldest first. */
+export async function listChat(chatId: string): Promise<ChatMessage[]> {
   const closetId = await requireClosetId();
   const { data, error } = await getAdmin()
     .from("stylist_messages")
     .select(COLUMNS)
     .eq("closet_id", closetId)
+    .eq("chat_id", chatId)
     .order("created_at", { ascending: false })
-    .limit(60);
+    .limit(80);
   if (error) return [];
   return Promise.all((data ?? []).reverse().map(toMessage));
+}
+
+/** A chat's title: the first thing the client asked, cut to fit a list. */
+function titleFrom(text: string, hasPhoto: boolean): string {
+  const line = text.replace(/\s+/g, " ").trim();
+  if (!line) return hasPhoto ? "Outfit photo" : "New chat";
+  return line.length > 48 ? `${line.slice(0, 47).trimEnd()}…` : line;
 }
 
 /** Everything the stylist should know about this client, as one block of text. */
@@ -150,6 +173,7 @@ async function loadGarments() {
 }
 
 export type ChatEvent =
+  | { type: "chat"; chat: ChatSummary }
   | { type: "user"; message: ChatMessage }
   | { type: "delta"; text: string }
   | { type: "done"; message: ChatMessage }
@@ -172,20 +196,38 @@ function visiblePart(full: string): string {
  * Saves the client's message, then streams the stylist's reply as it is written.
  * The finished reply is saved with the wardrobe pieces it named.
  */
-export async function* streamChat(input: {
-  text: string;
-  imageDataUrl: string | null;
-}): AsyncGenerator<ChatEvent> {
+export async function* streamChat(input: ChatInput): AsyncGenerator<ChatEvent> {
   const closetId = await requireClosetId();
   const admin = getAdmin();
   const text = input.text.trim();
   if (!text && !input.imageDataUrl) throw new Error("Say something or add a photo");
 
+  // No chat id means "start a new conversation", titled from this first message.
+  let chatId = input.chatId;
+  if (chatId) {
+    const { data: owned } = await admin
+      .from("stylist_chats")
+      .select("id")
+      .eq("id", chatId)
+      .eq("closet_id", closetId)
+      .maybeSingle();
+    if (!owned) throw new Error("That chat no longer exists");
+  } else {
+    const { data: created, error } = await admin
+      .from("stylist_chats")
+      .insert({ closet_id: closetId, title: titleFrom(text, !!input.imageDataUrl) })
+      .select("id, title, updated_at")
+      .single();
+    if (error || !created) throw new Error(NOT_SET_UP);
+    chatId = created.id;
+    yield { type: "chat", chat: { id: created.id, title: created.title, updatedAt: created.updated_at } };
+  }
+
   const [{ data: past, error: pastError }, ctx] = await Promise.all([
     admin
       .from("stylist_messages")
       .select("role, content, image_key")
-      .eq("closet_id", closetId)
+      .eq("chat_id", chatId)
       .order("created_at", { ascending: false })
       .limit(HISTORY),
     context(),
@@ -199,7 +241,7 @@ export async function* streamChat(input: {
   }
   const { data: userRow, error: userError } = await admin
     .from("stylist_messages")
-    .insert({ closet_id: closetId, role: "user", content: text, image_key: imageKey })
+    .insert({ closet_id: closetId, chat_id: chatId, role: "user", content: text, image_key: imageKey })
     .select(COLUMNS)
     .single();
   if (userError || !userRow) throw new Error(NOT_SET_UP);
@@ -255,15 +297,19 @@ export async function* streamChat(input: {
 
   const { data: botRow, error: botError } = await admin
     .from("stylist_messages")
-    .insert({ closet_id: closetId, role: "assistant", content: reply, garment_ids: garmentIds })
+    .insert({ closet_id: closetId, chat_id: chatId, role: "assistant", content: reply, garment_ids: garmentIds })
     .select(COLUMNS)
     .single();
   if (botError || !botRow) throw new Error("The reply couldn't be saved - try again");
+  // Bump the chat to the top of the list.
+  await admin.from("stylist_chats").update({ updated_at: new Date().toISOString() }).eq("id", chatId);
   yield { type: "done", message: await toMessage(botRow) };
 }
 
 /** Wraps {@link streamChat} as a newline-delimited JSON response. */
-export function streamChatResponse(input: { text: string; imageDataUrl: string | null }): Response {
+export type ChatInput = { chatId: string | null; text: string; imageDataUrl: string | null };
+
+export function streamChatResponse(input: ChatInput): Response {
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -287,19 +333,22 @@ export function streamChatResponse(input: { text: string; imageDataUrl: string |
   });
 }
 
-/** Starts the conversation over, photos included. */
-export async function clearChat(): Promise<{ ok: true }> {
+/** Deletes one conversation, photos included. */
+export async function deleteChat(chatId: string): Promise<{ id: string }> {
   const closetId = await requireClosetId();
-  const { data } = await getAdmin()
+  const admin = getAdmin();
+  // Collect the photos first: the cascade removes the message rows that name them.
+  const { data } = await admin
     .from("stylist_messages")
-    .delete()
-    .eq("closet_id", closetId)
-    .select("image_key");
+    .select("image_key")
+    .eq("chat_id", chatId)
+    .eq("closet_id", closetId);
+  await admin.from("stylist_chats").delete().eq("id", chatId).eq("closet_id", closetId);
   await Promise.all(
     (data ?? [])
       .map((row) => row.image_key)
       .filter((key): key is string => !!key)
       .map((key) => removeObject(key).catch(() => undefined)),
   );
-  return { ok: true };
+  return { id: chatId };
 }

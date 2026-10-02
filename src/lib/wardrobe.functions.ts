@@ -315,15 +315,24 @@ export const rateTryOn = createServerFn({ method: "POST" })
     return rateTryOnJob(data.id);
   });
 
-export const getStylistChat = createServerFn({ method: "GET" }).handler(async () => {
-  const { listChat } = await import("./stylist-chat.server");
-  return listChat();
+export const getStylistChats = createServerFn({ method: "GET" }).handler(async () => {
+  const { listChats } = await import("./stylist-chat.server");
+  return listChats();
 });
 
-export const clearStylistChat = createServerFn({ method: "POST" }).handler(async () => {
-  const { clearChat } = await import("./stylist-chat.server");
-  return clearChat();
-});
+export const getStylistChat = createServerFn({ method: "GET" })
+  .inputValidator((input) => z.object({ chatId: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { listChat } = await import("./stylist-chat.server");
+    return listChat(data.chatId);
+  });
+
+export const removeStylistChat = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ chatId: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { deleteChat } = await import("./stylist-chat.server");
+    return deleteChat(data.chatId);
+  });
 
 export const getOutfitRatings = createServerFn({ method: "GET" }).handler(async () => {
   const { listOutfitRatings } = await import("./rate-outfit.server");
@@ -337,6 +346,13 @@ export const removeOutfitRating = createServerFn({ method: "POST" })
     return deleteOutfitRating(data.id);
   });
 
+export const rateSavedLook = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { rateLook } = await import("./combo-feedback.server");
+    return rateLook(data.id);
+  });
+
 export const getComboFeedback = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z.object({ garmentIds: z.array(z.string().uuid()).min(2).max(20) }).parse(input),
@@ -346,7 +362,12 @@ export const getComboFeedback = createServerFn({ method: "POST" })
     return rateCombo(data.garmentIds);
   });
 
-export const getSavedStylistAdvice =createServerFn({ method: "GET" }).handler(async () => {
+export const syncColouring = createServerFn({ method: "POST" }).handler(async () => {
+  const { refreshColouring } = await import("./stylist.server");
+  return refreshColouring();
+});
+
+export const getSavedStylistAdvice = createServerFn({ method: "GET" }).handler(async () => {
   const { loadSavedAdvice } = await import("./stylist.server");
   return loadSavedAdvice();
 });

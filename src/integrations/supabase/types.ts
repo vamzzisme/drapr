@@ -344,6 +344,7 @@ export type Database = {
       }
       outfits: {
         Row: {
+          ai_rating: Json | null
           closet_id: string
           created_at: string
           id: string
@@ -355,6 +356,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          ai_rating?: Json | null
           closet_id: string
           created_at?: string
           id?: string
@@ -366,6 +368,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          ai_rating?: Json | null
           closet_id?: string
           created_at?: string
           id?: string
@@ -472,8 +475,41 @@ export type Database = {
           },
         ]
       }
+      stylist_chats: {
+        Row: {
+          closet_id: string
+          created_at: string
+          id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          closet_id: string
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          closet_id?: string
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stylist_chats_closet_id_fkey"
+            columns: ["closet_id"]
+            isOneToOne: false
+            referencedRelation: "closets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stylist_messages: {
         Row: {
+          chat_id: string | null
           closet_id: string
           content: string
           created_at: string
@@ -483,6 +519,7 @@ export type Database = {
           role: string
         }
         Insert: {
+          chat_id?: string | null
           closet_id: string
           content: string
           created_at?: string
@@ -492,6 +529,7 @@ export type Database = {
           role: string
         }
         Update: {
+          chat_id?: string | null
           closet_id?: string
           content?: string
           created_at?: string

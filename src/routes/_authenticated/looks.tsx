@@ -19,7 +19,9 @@ import {
   queueTryOn,
   removeOutfit,
   shareLook,
+  rateSavedLook,
 } from "@/lib/wardrobe.functions";
+import type { ComboFeedback } from "@/lib/combo-feedback.server";
 
 export const Route = createFileRoute("/_authenticated/looks")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -63,6 +65,24 @@ function LooksPage() {
   const [renderingId, setRenderingId] = useState<string | null>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
+
+  /** Scores a saved look from its pieces against the client's colouring; stored on the look. */
+  const rateLook = useMutation({
+    mutationFn: (id: string) => rateSavedLook({ data: { id } }),
+    onSuccess: ({ id, ...rating }) => {
+      queryClient.setQueryData(wardrobeQuery.queryKey, (old) =>
+        old
+          ? {
+              ...old,
+              outfits: old.outfits.map((outfit) =>
+                outfit.id === id ? { ...outfit, ai_rating: rating as never } : outfit,
+              ),
+            }
+          : old,
+      );
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
 
   const create = useMutation({
     mutationFn: () => addOutfit({ data: { name, notes: notes || null, garmentIds: picked } }),
@@ -282,6 +302,33 @@ function LooksPage() {
                           {outfit.notes}
                         </p>
                       ) : null}
+                      {(() => {
+                        const rating = outfit.ai_rating as ComboFeedback | null;
+                        if (rating?.score) {
+                          return (
+                            <div className="mt-2" title={[...rating.works, ...rating.clashes].join("\n")}>
+                              <p className="micro">Rating - {rating.score}/10</p>
+                              {rating.verdict ? (
+                                <p className="copy-sm mt-1 line-clamp-2 text-muted-foreground">
+                                  {rating.verdict}
+                                </p>
+                              ) : null}
+                            </div>
+                          );
+                        }
+                        if (outfit.pieces.length < 2) return null;
+                        const pending = rateLook.isPending && rateLook.variables === outfit.id;
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => rateLook.mutate(outfit.id)}
+                            disabled={pending}
+                            className="micro mt-2 underline underline-offset-4 disabled:no-underline disabled:opacity-60"
+                          >
+                            {pending ? "Rating…" : "Rate this look"}
+                          </button>
+                        );
+                      })()}
                     </div>
                     <div className="flex shrink-0 gap-2">
                       <IconAction

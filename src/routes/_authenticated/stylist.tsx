@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { toast } from "sonner";
 
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
@@ -8,7 +9,12 @@ import { PagedRail } from "@/components/atelier/paged-rail";
 import { RateOutfit } from "@/components/atelier/rate-outfit";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
-import { accountQuery, stylistAdviceQuery, wardrobeQuery } from "@/lib/queries";
+import {
+  accountQuery,
+  refreshColouringInBackground,
+  stylistAdviceQuery,
+  wardrobeQuery,
+} from "@/lib/queries";
 import { getStylistAdvice } from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/_authenticated/stylist")({
@@ -41,6 +47,8 @@ function initialsOf(name: string): string {
 
 function StylistPage() {
   const queryClient = useQueryClient();
+  // Once per visit: make sure the colouring read matches the current photo.
+  useEffect(() => refreshColouringInBackground(queryClient), [queryClient]);
   const account = useQuery(accountQuery);
   const wardrobe = useQuery(wardrobeQuery);
   const saved = useQuery(stylistAdviceQuery);
