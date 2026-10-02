@@ -1,4 +1,5 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, type QueryClient, type QueryKey } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import {
   checkIsAdmin,
@@ -10,6 +11,33 @@ import {
   getTryOnJobs,
   getWardrobe,
 } from "./wardrobe.functions";
+
+export type WardrobeData = Awaited<ReturnType<typeof getWardrobe>>;
+export type TryOnJobsData = Awaited<ReturnType<typeof getTryOnJobs>>;
+
+/**
+ * Mutation handlers that edit the cache on tap: the screen changes instantly,
+ * the server catches up behind the scenes, and a failure restores the old data.
+ */
+export function optimistic<TData, TVars>(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  update: (data: TData, vars: TVars) => TData,
+) {
+  return {
+    onMutate: async (vars: TVars) => {
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<TData>(queryKey);
+      if (previous !== undefined) queryClient.setQueryData<TData>(queryKey, update(previous, vars));
+      return { previous };
+    },
+    onError: (error: Error, _vars: TVars, context?: { previous: TData | undefined }) => {
+      if (context?.previous !== undefined) queryClient.setQueryData(queryKey, context.previous);
+      toast.error(error.message);
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey }),
+  };
+}
 
 export const wardrobeQuery = queryOptions({
   queryKey: ["wardrobe"],

@@ -25,7 +25,15 @@ import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { pretty, settingsQuery, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
+import {
+  optimistic,
+  pretty,
+  settingsQuery,
+  tryOnJobsQuery,
+  wardrobeQuery,
+  type TryOnJobsData,
+  type WardrobeData,
+} from "@/lib/queries";
 import { useFittingRoomSelection } from "@/lib/preferences";
 import type { Garment } from "@/lib/wardrobe.server";
 import {
@@ -334,8 +342,10 @@ function TryOnPage() {
 
   const dropPhoto = useMutation({
     mutationFn: (id: string) => removeBodyShot({ data: { id } }),
-    onSuccess: () => void invalidateWardrobe(),
-    onError: (error: Error) => toast.error(error.message),
+    ...optimistic(queryClient, wardrobeQuery.queryKey, (old: WardrobeData, id: string) => ({
+      ...old,
+      bodyPhotos: old.bodyPhotos.filter((photo) => photo.id !== id),
+    })),
   });
 
   const run = useMutation({
@@ -375,11 +385,9 @@ function TryOnPage() {
 
   const dropJob = useMutation({
     mutationFn: (id: string) => removeTryOn({ data: { id } }),
-    onSuccess: () => {
-      void invalidateJobs();
-      toast.success("Result deleted");
-    },
-    onError: (error: Error) => toast.error(error.message),
+    ...optimistic(queryClient, tryOnJobsQuery.queryKey, (old: TryOnJobsData, id: string) =>
+      old.filter((job) => job.id !== id),
+    ),
   });
 
   const toggleSaved = useMutation({

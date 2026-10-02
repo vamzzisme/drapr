@@ -11,7 +11,7 @@ import { PagedRail } from "@/components/atelier/paged-rail";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { CATEGORIES, pretty, wardrobeQuery } from "@/lib/queries";
+import { CATEGORIES, optimistic, pretty, wardrobeQuery, type WardrobeData } from "@/lib/queries";
 import { repairUnsupportedGarments } from "@/lib/avif-repair";
 import { favouriteGarment, removeGarment } from "@/lib/wardrobe.functions";
 import type { Garment } from "@/lib/wardrobe.server";
@@ -89,11 +89,14 @@ function WardrobePage() {
 
   const destroy = useMutation({
     mutationFn: (id: string) => removeGarment({ data: { id } }),
-    onSuccess: () => {
-      void invalidate();
-      toast.success("Piece removed");
-    },
-    onError: (error: Error) => toast.error(error.message),
+    ...optimistic(queryClient, wardrobeQuery.queryKey, (old: WardrobeData, id: string) => ({
+      ...old,
+      garments: old.garments.filter((item) => item.id !== id),
+      outfits: old.outfits.map((outfit) => ({
+        ...outfit,
+        pieces: outfit.pieces.filter((piece) => piece.id !== id),
+      })),
+    })),
   });
 
   const filters: Filter[] = ["all", "favourites", ...CATEGORIES];

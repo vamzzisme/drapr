@@ -75,6 +75,8 @@ export function GarmentDialog({
 }) {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [needsPhoto, setNeedsPhoto] = useState(false);
+  /** The photo last run through "Tag it for me", so the same image is never re-read. */
+  const [taggedSource, setTaggedSource] = useState<string | null>(null);
   const [link, setLink] = useState("");
   /** A wardrobe piece whose photo looks like the one being added. */
   const [twin, setTwin] = useState<Garment | null>(null);
@@ -92,6 +94,7 @@ export function GarmentDialog({
     setTwin(null);
     setIgnoreTwin(false);
     setNeedsPhoto(false);
+    setTaggedSource(null);
     setDraft(
       garment
         ? {
@@ -180,7 +183,18 @@ export function GarmentDialog({
         ? editGarment({ data: { ...payload, id: garment.id } })
         : addGarment({ data: payload });
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      // Show the saved piece straight away; the full refetch tidies up behind it.
+      queryClient.setQueryData(wardrobeQuery.queryKey, (old) =>
+        old
+          ? {
+              ...old,
+              garments: garment
+                ? old.garments.map((item) => (item.id === saved.id ? saved : item))
+                : [saved, ...old.garments],
+            }
+          : old,
+      );
       void queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
       toast.success(garment ? "Piece updated" : "Piece added to the wardrobe");
       onOpenChange(false);
@@ -190,10 +204,26 @@ export function GarmentDialog({
 
   const autoTag = useMutation({
     mutationFn: async () => {
-      if (!draft.imageDataUrl) throw new Error("Add a photo of the piece first");
-      return tagGarmentPhoto({ data: { imageDataUrl: draft.imageDataUrl } });
+      // A saved piece shows its stored photo, not a fresh upload - read that instead.
+      const source = draft.imageDataUrl ?? garment?.imageSrc;
+      if (!source) throw new Error("Add a photo of the piece first");
+      const imageDataUrl = source.startsWith("data:")
+        ? source
+        : await fetch(source)
+            .then((response) => response.blob())
+            .then(
+              (blob) =>
+                new Promise<string>((resolve, reject) => {
+                  const reader = new FileReader();
+                  reader.onload = () => resolve(reader.result as string);
+                  reader.onerror = () => reject(new Error("Couldn't read the saved photo"));
+                  reader.readAsDataURL(blob);
+                }),
+            );
+      return tagGarmentPhoto({ data: { imageDataUrl } });
     },
     onSuccess: (tags) => {
+      setTaggedSource(preview);
       setDraft((prev) => ({
         ...prev,
         name: tags.name,
@@ -210,6 +240,10 @@ export function GarmentDialog({
   });
 
   const preview = draft.imageDataUrl ?? garment?.imageSrc ?? null;
+  // Name, colour and notes are what the tagger fills; once all three are there it has nothing to add.
+  const alreadyTagged =
+    taggedSource === preview ||
+    Boolean(draft.name.trim() && draft.colour.trim() && draft.notes.trim());
 
   const tagLook = useMutation({
     mutationFn: async () => {
@@ -256,6 +290,9 @@ export function GarmentDialog({
       });
     },
     onSuccess: (pieces) => {
+      queryClient.setQueryData(wardrobeQuery.queryKey, (old) =>
+        old ? { ...old, garments: [...pieces, ...old.garments] } : old,
+      );
       void queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
       toast.success(`${pieces.length} pieces added to the wardrobe`);
       onOpenChange(false);
@@ -344,11 +381,11 @@ export function GarmentDialog({
 
             <button
               type="button"
-              disabled={!draft.imageDataUrl || autoTag.isPending}
+              disabled={!preview || alreadyTagged || autoTag.isPending}
               onClick={() => autoTag.mutate()}
               className="micro -mt-2 w-full border border-foreground px-4 py-2.5 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
             >
-              {autoTag.isPending ? "Reading the piece…" : "Tag it for me"}
+              {autoTag.isPending ? "Reading the piece…" : alreadyTagged ? "Tagged" : "Tag it for me"}
             </button>
 
             {garment ? null : (

@@ -104,13 +104,21 @@ export async function putObject(
  */
 const urlCache = new Map<string, { url: string; expiresAt: number }>();
 
+/**
+ * R2 signatures are pinned to the start of a 3-hour window and last 6 hours, so
+ * every server instance mints the *identical* URL for a key within a window and
+ * the browser's HTTP cache keeps hitting. Each URL has at least 3 hours left.
+ */
+const SIGN_WINDOW_MS = 3 * 60 * 60 * 1000;
+
 export async function signedUrl(key: string, seconds = 60 * 60 * 6): Promise<string> {
   const cached = urlCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.url;
 
-  const url = await mintSignedUrl(key, seconds);
-  // Retire the cache entry well before the signature actually lapses.
-  urlCache.set(key, { url, expiresAt: Date.now() + seconds * 1000 * 0.8 });
+  const windowStart = Math.floor(Date.now() / SIGN_WINDOW_MS) * SIGN_WINDOW_MS;
+  const url = await mintSignedUrl(key, seconds, windowStart);
+  // Retire the cache entry when the window rolls over, well before the signature lapses.
+  urlCache.set(key, { url, expiresAt: windowStart + SIGN_WINDOW_MS });
   if (urlCache.size > 500) {
     for (const [k, value] of urlCache) {
       if (value.expiresAt <= Date.now()) urlCache.delete(k);
@@ -119,7 +127,7 @@ export async function signedUrl(key: string, seconds = 60 * 60 * 6): Promise<str
   return url;
 }
 
-async function mintSignedUrl(key: string, seconds: number): Promise<string> {
+async function mintSignedUrl(key: string, seconds: number, windowStart: number): Promise<string> {
   const r2 = r2Config();
   if (r2) {
     if (!(await r2Has(r2, key))) {
@@ -132,7 +140,11 @@ async function mintSignedUrl(key: string, seconds: number): Promise<string> {
     }
     const signed = await r2Client(r2).sign(`${r2.endpoint}/${key}?X-Amz-Expires=${seconds}`, {
       method: "GET",
-      aws: { signQuery: true },
+      // AWS basic format: 20261002T090000Z
+      aws: {
+        signQuery: true,
+        datetime: new Date(windowStart).toISOString().replace(/[:-]|\.\d{3}/g, ""),
+      },
     });
     return signed.url;
   }

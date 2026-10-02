@@ -12,7 +12,7 @@ import { ClosetTabs } from "@/components/atelier/closet-tabs";
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import { SmartImage } from "@/components/atelier/smart-image";
-import { pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
+import { optimistic, pretty, tryOnJobsQuery, wardrobeQuery, type WardrobeData } from "@/lib/queries";
 import {
   addOutfit,
   processTryOn,
@@ -78,11 +78,10 @@ function LooksPage() {
 
   const destroy = useMutation({
     mutationFn: (id: string) => removeOutfit({ data: { id } }),
-    onSuccess: () => {
-      void invalidate();
-      toast.success("Look removed");
-    },
-    onError: (error: Error) => toast.error(error.message),
+    ...optimistic(queryClient, wardrobeQuery.queryKey, (old: WardrobeData, id: string) => ({
+      ...old,
+      outfits: old.outfits.filter((outfit) => outfit.id !== id),
+    })),
   });
 
   // Outfit-level try-on: every piece in the look goes into one render.
