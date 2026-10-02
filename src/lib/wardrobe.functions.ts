@@ -308,6 +308,13 @@ export const rateMyOutfit = createServerFn({ method: "POST" })
     return rateOutfit(data.imageDataUrl, data.note);
   });
 
+export const rateTryOn = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { rateTryOnJob } = await import("./tryon.server");
+    return rateTryOnJob(data.id);
+  });
+
 export const getOutfitRatings = createServerFn({ method: "GET" }).handler(async () => {
   const { listOutfitRatings } = await import("./rate-outfit.server");
   return listOutfitRatings();

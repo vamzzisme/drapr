@@ -43,6 +43,7 @@ import {
   makeBodyShotPrimary,
   processTryOn,
   queueTryOn,
+  rateTryOn,
   removeBodyShot,
   removeTryOn,
   saveTryOn,
@@ -392,6 +393,20 @@ function TryOnPage() {
     onError: (error: Error) => toast.error(error.message),
   });
 
+  /** Scores older try-ons that were rendered before auto-rating existed. */
+  const rateJob = useMutation({
+    mutationFn: (id: string) => rateTryOn({ data: { id } }),
+    onSuccess: (rated) => {
+      queryClient.setQueryData(tryOnJobsQuery.queryKey, (old) =>
+        old?.map((job) =>
+          job.id === rated.id ? { ...job, noteScore: rated.score, noteOverall: rated.overall } : job,
+        ),
+      );
+      void invalidateJobs();
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
   const saveAsLook = useMutation({
     mutationFn: (vars: { garmentIds: string[]; name: string }) =>
       addOutfit({
@@ -699,6 +714,16 @@ function TryOnPage() {
                     ) : null}
                     {job.noteOverall}
                   </p>
+                ) : null}
+                {job.status === "succeeded" && !job.noteScore ? (
+                  <button
+                    type="button"
+                    onClick={() => rateJob.mutate(job.id)}
+                    disabled={rateJob.isPending && rateJob.variables === job.id}
+                    className="micro mt-2 underline underline-offset-4 disabled:no-underline disabled:opacity-60"
+                  >
+                    {rateJob.isPending && rateJob.variables === job.id ? "Rating…" : "Rate this fit"}
+                  </button>
                 ) : null}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {/* One save action: saves the fit and, first time, files it as a look too. */}

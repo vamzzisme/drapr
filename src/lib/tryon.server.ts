@@ -349,3 +349,45 @@ export async function setTryOnSaved(id: string, isSaved: boolean) {
   if (error) throw new Error(error.message);
   return { id, is_saved: isSaved };
 }
+
+/**
+ * Scores a try-on rendered before auto-rating existed (or whose rating failed):
+ * reads the stored render, writes a fresh fit note with a score, and saves it.
+ */
+export async function rateTryOnJob(jobId: string) {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const { data: job } = await admin
+    .from("tryon_jobs")
+    .select("id, status, result_key, result_url, garment_id, garment_ids")
+    .eq("id", jobId)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  if (!job || job.status !== "succeeded") throw new Error("Only finished try-ons can be rated");
+
+  const ids = job.garment_ids?.length ? job.garment_ids : job.garment_id ? [job.garment_id] : [];
+  const [{ data: rows }, src, { writeFitNote }, { clientBrief }, { toDataUrl }] = await Promise.all([
+    admin
+      .from("garments")
+      .select("id, name, brand, colour, category, acquisition, price, currency")
+      .in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"])
+      .eq("closet_id", closetId),
+    resolveImage(job.result_key, job.result_url),
+    import("./tryon-note.server"),
+    import("./rate-outfit.server"),
+    import("./import-garment.server"),
+  ]);
+  if (!src) throw new Error("This try-on's image is gone");
+  const response = await fetch(src);
+  if (!response.ok) throw new Error("Couldn't read this try-on's image");
+
+  const note = await writeFitNote({
+    brief: await clientBrief().catch(() => ""),
+    resultImage: await toDataUrl(response),
+    pieces: (rows ?? []).map((row) => ({ ...row, acquisition: row.acquisition ?? "owned" })),
+  });
+  if (!note?.score) throw new Error("The stylist couldn't rate this one - try again shortly");
+
+  await admin.from("tryon_jobs").update({ ai_note: JSON.stringify(note) }).eq("id", job.id);
+  return { id: job.id, score: note.score, overall: note.overall };
+}
