@@ -6,6 +6,7 @@ import {
   getAccount,
   getAdminUsage,
   getFittingRoom,
+  getOutfitRatings,
   getSavedStylistAdvice,
   getSettings,
   getTryOnJobs,
@@ -38,6 +39,13 @@ export function optimistic<TData, TVars>(
     onSettled: () => void queryClient.invalidateQueries({ queryKey }),
   };
 }
+
+export const outfitRatingsQuery = queryOptions({
+  queryKey: ["outfit-ratings"],
+  queryFn: () => getOutfitRatings(),
+  staleTime: 60_000,
+});
+export type OutfitRatingsData = Awaited<ReturnType<typeof getOutfitRatings>>;
 
 export const wardrobeQuery = queryOptions({
   queryKey: ["wardrobe"],

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import { OutfitSuggestionCard } from "@/components/atelier/outfit-suggestion-card";
 import { PagedRail } from "@/components/atelier/paged-rail";
+import { RateOutfit } from "@/components/atelier/rate-outfit";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { accountQuery, stylistAdviceQuery, wardrobeQuery } from "@/lib/queries";
@@ -173,6 +174,8 @@ function StylistPage() {
           </button>
         </div>
       </div>
+
+      <RateOutfit />
 
       <div className="mt-14 flex flex-wrap items-baseline justify-between gap-3 border-t border-border pt-8">
         <h2 className="display text-display-sm">Notes for you</h2>

@@ -211,14 +211,6 @@ const ENGINE_LABELS: Record<string, string> = {
 };
 
 /** Free spaces report the exact model they ran, so name it. */
-function engineLine(engine: string | null, detail: string | null): string | null {
-  if (!engine) return null;
-  const base = ENGINE_LABELS[engine] ?? pretty(engine);
-  if (!detail) return base;
-  const model = detail.split("/").pop() ?? detail;
-  return engine === "hf_spaces" ? `Free · ${model}` : `${base} · ${model}`;
-}
-
 function TryOnPage() {
   const queryClient = useQueryClient();
   const wardrobe = useQuery(wardrobeQuery);
@@ -697,9 +689,15 @@ function TryOnPage() {
                     })()}
                   </p>
                 ) : null}
-                {job.status === "succeeded" && engineLine(job.engine, job.engine_detail) ? (
-                  <p className="micro mt-1 truncate text-muted-foreground">
-                    {engineLine(job.engine, job.engine_detail)}
+                {job.status === "succeeded" && (job.noteScore || job.noteOverall) ? (
+                  <p
+                    className="copy-sm mt-1 line-clamp-2 text-muted-foreground"
+                    title={job.noteOverall ?? undefined}
+                  >
+                    {job.noteScore ? (
+                      <span className="font-medium text-foreground">{job.noteScore}/10 · </span>
+                    ) : null}
+                    {job.noteOverall}
                   </p>
                 ) : null}
                 <div className="mt-3 flex flex-wrap items-center gap-2">

@@ -173,19 +173,23 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
     await putObject(key, result.output.bytes, result.output.contentType);
 
     // One styling note per result, written once and stored with the job.
-    const { writeFitNote } = await import("./tryon-note.server");
-    const brief = [
-      profile?.heightCm ? `height ${profile.heightCm}cm` : null,
-      profile?.weightKg ? `weight ${profile.weightKg}kg` : null,
-      profile?.chestCm ? `chest ${profile.chestCm}cm` : null,
-      profile?.waistCm ? `waist ${profile.waistCm}cm` : null,
-      profile?.hipsCm ? `hips ${profile.hipsCm}cm` : null,
-      profile?.preferredSize ? `usual size ${profile.preferredSize}` : null,
-    ]
-      .filter(Boolean)
-      .join(", ");
+    // ...and scored from the render itself, so every try-on gets a rating.
+    const [{ writeFitNote }, { clientBrief }, { toDataUrl }] = await Promise.all([
+      import("./tryon-note.server"),
+      import("./rate-outfit.server"),
+      import("./import-garment.server"),
+    ]);
+    const resultImage =
+      ext === "svg"
+        ? null
+        : await toDataUrl(
+            new Response(result.output.bytes as unknown as BodyInit, {
+              headers: { "content-type": result.output.contentType },
+            }),
+          ).catch(() => null);
     const note = await writeFitNote({
-      brief,
+      brief: await clientBrief().catch(() => ""),
+      resultImage,
       pieces: rows.map((row) => ({
         id: row.id,
         name: row.name,
@@ -308,6 +312,7 @@ export async function listTryOnJobs(): Promise<TryOnJob[]> {
         : null,
       pieces,
       noteOverall: note?.overall ?? null,
+      noteScore: note?.score ?? null,
     });
   }
   return jobs;

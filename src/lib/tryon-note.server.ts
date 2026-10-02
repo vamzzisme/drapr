@@ -12,22 +12,28 @@ export type FitNotePiece = {
 };
 
 export type FitNote = {
+  /** 1-10 for how the rendered fit suits the wearer; null when no image was rated. */
+  score: number | null;
   overall: string | null;
   pieces: Record<string, string>;
 };
 
 const SYSTEM = `You are a personal stylist writing captions under a virtual try-on.
 Reply with a single JSON object and nothing else.
-Shape: {"overall":string,"pieces":{"<piece id>":string}}
-- overall: one sentence on how the whole fit reads on this client.
+Shape: {"score":number|null,"overall":string,"pieces":{"<piece id>":string}}
+- score: when an image of the client wearing the fit is attached, 1-10 for how well it suits THEM - colours against their colouring, cut against their proportions, cohesion. Otherwise null.
+- overall: one sentence on how the whole fit reads on this client - the verdict behind the score.
 - pieces: one line per piece id supplied. For pieces the client already owns, talk styling and pairing. For wishlist pieces (imported from a shop), say plainly whether it is worth buying for them.
 - Reference colouring, proportion or fit when the client's details allow it.
+- Talk about how the clothes work with the client's colouring and proportions, never criticise the body itself.
 - Every line under 140 characters, second person, no markdown, no emoji.`;
 
 /** Writes the short styling lines shown under a rendered fit. Best-effort. */
 export async function writeFitNote(input: {
   pieces: FitNotePiece[];
   brief: string;
+  /** The rendered try-on as a data URL - lets the stylist score the look as worn. */
+  resultImage?: string | null;
 }): Promise<FitNote | null> {
   if (input.pieces.length === 0) return null;
   try {
@@ -52,11 +58,19 @@ export async function writeFitNote(input: {
       { role: "system", content: SYSTEM },
       {
         role: "user",
-        content: `Client: ${input.brief || "no measurements on file"}.\nPieces in this fit:\n${listing}\n\nGive the JSON object only.`,
+        content: [
+          {
+            type: "text",
+            text: `Client: ${input.brief || "no details on file"}.\nPieces in this fit:\n${listing}\n\n${input.resultImage ? "The client wearing this fit is attached - score it." : "No image - set score to null."}\nGive the JSON object only.`,
+          },
+          ...(input.resultImage
+            ? [{ type: "image_url", image_url: { url: input.resultImage } }]
+            : []),
+        ],
       },
     ]);
 
-    const parsed = JSON.parse(raw) as { overall?: unknown; pieces?: Record<string, unknown> };
+    const parsed = JSON.parse(raw) as { score?: unknown; overall?: unknown; pieces?: Record<string, unknown> };
     const line = (value: unknown) =>
       typeof value === "string" && value.trim() ? value.trim().slice(0, 200) : null;
 
@@ -67,7 +81,12 @@ export async function writeFitNote(input: {
     }
     const overall = line(parsed.overall);
     if (!overall && Object.keys(pieces).length === 0) return null;
-    return { overall, pieces };
+    const score = Number(parsed.score);
+    return {
+      score: input.resultImage && score >= 1 ? Math.min(10, Math.round(score)) : null,
+      overall,
+      pieces,
+    };
   } catch {
     // A missing key or a rate limit must never fail the render itself.
     return null;
@@ -79,8 +98,8 @@ export function parseFitNote(raw: string | null): FitNote | null {
   try {
     const value = JSON.parse(raw) as FitNote;
     if (!value || typeof value !== "object") return null;
-    return { overall: value.overall ?? null, pieces: value.pieces ?? {} };
+    return { score: value.score ?? null, overall: value.overall ?? null, pieces: value.pieces ?? {} };
   } catch {
-    return { overall: raw, pieces: {} };
+    return { score: null, overall: raw, pieces: {} };
   }
 }

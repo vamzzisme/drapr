@@ -294,6 +294,32 @@ export const getStylistAdvice = createServerFn({ method: "POST" }).handler(async
   return getStyleAdvice();
 });
 
+export const rateMyOutfit = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        imageDataUrl: z.string().max(9_000_000).refine((v) => v.startsWith("data:image/")),
+        note: z.string().max(300).default(""),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { rateOutfit } = await import("./rate-outfit.server");
+    return rateOutfit(data.imageDataUrl, data.note);
+  });
+
+export const getOutfitRatings = createServerFn({ method: "GET" }).handler(async () => {
+  const { listOutfitRatings } = await import("./rate-outfit.server");
+  return listOutfitRatings();
+});
+
+export const removeOutfitRating = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { deleteOutfitRating } = await import("./rate-outfit.server");
+    return deleteOutfitRating(data.id);
+  });
+
 export const getComboFeedback = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z.object({ garmentIds: z.array(z.string().uuid()).min(2).max(20) }).parse(input),

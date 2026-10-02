@@ -434,6 +434,44 @@ export type Database = {
         }
         Relationships: []
       }
+      outfit_ratings: {
+        Row: {
+          closet_id: string
+          created_at: string
+          id: string
+          image_key: string | null
+          note: string | null
+          payload: Json
+          score: number
+        }
+        Insert: {
+          closet_id: string
+          created_at?: string
+          id?: string
+          image_key?: string | null
+          note?: string | null
+          payload: Json
+          score: number
+        }
+        Update: {
+          closet_id?: string
+          created_at?: string
+          id?: string
+          image_key?: string | null
+          note?: string | null
+          payload?: Json
+          score?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outfit_ratings_closet_id_fkey"
+            columns: ["closet_id"]
+            isOneToOne: false
+            referencedRelation: "closets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stylist_reports: {
         Row: {
           closet_id: string

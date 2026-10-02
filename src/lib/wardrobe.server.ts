@@ -35,6 +35,8 @@ export type TryOnJob = Omit<TryOnJobRow, "result_key"> & {
   garmentImage: string | null;
   pieces: TryOnPieceDetail[];
   noteOverall: string | null;
+  /** 1-10 for how the render suits the wearer; null for older or unrated jobs. */
+  noteScore: number | null;
 };
 
 export type GarmentInput = {
@@ -73,7 +75,7 @@ function commerceFields(input: GarmentInput) {
   };
 }
 
-async function storeImage(prefix: string, dataUrl: string): Promise<string> {
+export async function storeImage(prefix: string, dataUrl: string): Promise<string> {
   const { bytes, contentType } = decodeDataUrl(dataUrl);
   const ext = (contentType.split("/")[1] ?? "png").replace("+xml", "");
   const key = `${prefix}/${crypto.randomUUID()}.${ext}`;
