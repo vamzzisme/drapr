@@ -11,15 +11,63 @@ const LINE = "#d3cfc7";
 const WIDTH = 1200;
 const HEIGHT = 630;
 
-/** Satori reads only PNG and JPEG; anything else is skipped rather than breaking the card. */
+/** PNG and JPEG under this size go straight into the card; anything else is re-encoded. */
+const PASS_THROUGH_BYTES = 1_500_000;
+/** Long edge for re-encoded images - the card never draws anything bigger than 630px. */
+const MAX_EDGE = 900;
+
+function sniff(bytes: Uint8Array): "png" | "jpeg" | null {
+  if (bytes[0] === 0x89 && bytes[1] === 0x50) return "png";
+  if (bytes[0] === 0xff && bytes[1] === 0xd8) return "jpeg";
+  return null;
+}
+
+function toBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 8192) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  }
+  return btoa(binary);
+}
+
+/**
+ * Fetches an image as a data URL the card can draw. Satori/resvg only decode
+ * PNG and JPEG, but uploads are saved as WebP (image-compress.ts) - so WebP,
+ * AVIF and oversized files are decoded with photon and re-encoded as JPEG.
+ * Small PNGs pass through untouched, which keeps cut-out garments transparent.
+ */
 async function inline(src: string | null): Promise<string | null> {
   if (!src) return null;
   try {
     const response = await fetch(src);
     if (!response.ok) return null;
-    const { toDataUrl } = await import("@/lib/import-garment.server");
-    const dataUrl = await toDataUrl(response);
-    return /^data:image\/(png|jpeg);/.test(dataUrl) ? dataUrl : null;
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const type = sniff(bytes);
+    if (type && bytes.byteLength <= PASS_THROUGH_BYTES) {
+      return `data:image/${type};base64,${toBase64(bytes)}`;
+    }
+
+    const { PhotonImage, resize, SamplingFilter } = await import("@cf-wasm/photon");
+    const image = PhotonImage.new_from_byteslice(bytes);
+    try {
+      const scale = Math.min(1, MAX_EDGE / Math.max(image.get_width(), image.get_height()));
+      if (scale < 1) {
+        const smaller = resize(
+          image,
+          Math.round(image.get_width() * scale),
+          Math.round(image.get_height() * scale),
+          SamplingFilter.Lanczos3,
+        );
+        try {
+          return `data:image/jpeg;base64,${toBase64(smaller.get_bytes_jpeg(85))}`;
+        } finally {
+          smaller.free();
+        }
+      }
+      return `data:image/jpeg;base64,${toBase64(image.get_bytes_jpeg(85))}`;
+    } finally {
+      image.free();
+    }
   } catch {
     return null;
   }

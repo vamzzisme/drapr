@@ -6,6 +6,9 @@ import { pretty } from "@/lib/queries";
 import type { SharedLook } from "@/lib/share.server";
 import { getSharedLook } from "@/lib/wardrobe.functions";
 
+/** Cache-buster for the preview card (v2: WebP renders now drawn instead of left blank). */
+const OG_VERSION = 2;
+
 export const Route = createFileRoute("/look/$slug")({
   // Loaded on the server so link previews (WhatsApp, iMessage, X, Slack) see this look's tags.
   loader: ({ params }) => getSharedLook({ data: { slug: params.slug } }),
@@ -19,7 +22,8 @@ export const Route = createFileRoute("/look/$slug")({
     const description =
       look.notes?.trim() ||
       `${look.pieces.length} pieces: ${look.pieces.map((piece) => piece.name).join(", ")}. Styled in Drapr.`;
-    const image = `${origin}/api/og/look/${params.slug}`;
+    // Bump OG_VERSION when the card design changes: CDNs and chat apps cache by image URL.
+    const image = `${origin}/api/og/look/${params.slug}?v=${OG_VERSION}`;
     const url = `${origin}/look/${params.slug}`;
     return {
       meta: [
