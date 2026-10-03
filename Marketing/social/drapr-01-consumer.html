@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Drapr 01 Consumer</title>
+<link rel="stylesheet" href="kit.css" />
+<style>
+  .hero { position: absolute; left: 64px; top: 130px; font-size: 178px; z-index: 5; }
+  .hero i { display: block; padding-left: 120px; }
+
+  .phone {
+    position: absolute;
+    right: -70px;
+    top: 610px;
+    width: 500px;
+    transform: rotate(8deg);
+    filter: drop-shadow(-30px 40px 40px oklch(0 0 0 / 0.25));
+    z-index: 4;
+  }
+
+  .lede { position: absolute; left: 64px; top: 720px; width: 420px; font-size: 30px; line-height: 1.3; z-index: 5; }
+
+  .loupe {
+    left: 64px;
+    top: 900px;
+    width: 260px;
+    height: 260px;
+    background-image: url("../WhatsApp Image 2026-08-13 at 18.07.48.jpeg");
+    background-size: 1300px auto;
+    background-position: 0 -557px;
+  }
+  .fig { position: absolute; left: 380px; top: 1000px; width: 200px; z-index: 6; }
+  .leader { left: 336px; top: 1030px; width: 36px; }
+
+
+  .tag { right: 300px; top: 60px; transform: rotate(-7deg); transform-origin: top center; }
+
+  .tape { left: -20px; right: -20px; bottom: 120px; transform: rotate(-2.5deg); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="rail top">
+    <span class="micro">VXMZ · Field Notes</span>
+    <span class="mono">Drapr — Nº 01 / 06</span>
+  </div>
+
+  <h1 class="display hero">Wear it<i>before</i>you buy it<span class="dot">.</span></h1>
+
+  <p class="lede">Photograph what you own. Drape any piece over your own body shot. Free, in your browser.</p>
+
+  <div class="loupe"></div>
+  <div class="leader"></div>
+  <p class="fig mono">Fig. A<br />One free render.<br />No account.</p>
+
+  <img class="phone" src="../WhatsApp Image 2026-08-13 at 18.05.21-portrait.png" alt="" />
+
+  <div class="tag">
+    <p class="display">Drapr<span class="dot">.</span></p>
+    <hr />
+    <p class="mono">Size: yours<br />Fit: rendered<br />Wash: never</p>
+    <hr />
+    <p class="mono">Made 04.10.26</p>
+  </div>
+
+  <div class="tape" data-start="12"></div>
+
+  <div class="rail bottom">
+    <span class="micro">A @VXMZ Product</span>
+    <span class="barcode"></span>
+    <span class="mono">Swipe →</span>
+  </div>
+</div>
+<script src="kit.js"></script>
+</body>
+</html>

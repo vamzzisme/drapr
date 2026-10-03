@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Drapr Story</title>
+<link rel="stylesheet" href="kit.css" />
+<style>
+  /* Story safe zone: keep content between y 250 and y 1670 */
+  .hero { position: absolute; left: 64px; top: 330px; font-size: 118px; z-index: 5; }
+
+  /* stacked date, echoes the earlier "13 / 08" story */
+  .date { position: absolute; right: 64px; top: 320px; text-align: right; z-index: 5; }
+  .date .display { font-size: 190px; line-height: 0.78; }
+  .date .slash { display: block; height: 1.5px; width: 150px; margin: 18px 0 18px auto; background: var(--ink); transform: rotate(-28deg); }
+  .date .mono { margin-top: 18px; color: var(--muted); }
+
+  .fan { position: absolute; left: 0; right: 0; top: 820px; height: 640px; }
+  .card {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 400px;
+    height: 560px;
+    margin-left: -200px;
+    background: #fff;
+    border: 1px solid oklch(0.16 0.004 60);
+    padding: 12px;
+    box-shadow: 0 30px 50px oklch(0 0 0 / 0.18);
+  }
+  .card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card.l { transform: translateX(-270px) translateY(40px) rotate(-11deg); }
+  .card.r { transform: translateX(270px) translateY(40px) rotate(11deg); }
+  .card.c { z-index: 3; }
+  .card .crop { height: 100%; background: url("../WhatsApp Image 2026-08-13 at 18.07.48.jpeg") -978px -174px / 1393px auto no-repeat; }
+  .card .over { position: absolute; left: 34px; bottom: 30px; font-size: 104px; color: oklch(0.966 0.008 91); }
+  .card.r .fill { height: 100%; background: var(--accent); position: relative; }
+  .card.r .fill .display { position: absolute; right: 26px; bottom: 26px; font-size: 130px; color: oklch(0.16 0.004 60); }
+  .card.r .fill .mono { text-align: right; position: absolute; right: 28px; top: 24px; color: oklch(0.16 0.004 60); }
+
+  .swatches { position: absolute; left: 64px; top: 1440px; display: flex; gap: 14px; z-index: 6; }
+  .swatches .swatch:nth-child(2) { transform: rotate(-4deg) translateY(-10px); }
+  .swatches .swatch:nth-child(3) { transform: rotate(5deg); }
+  .cta { position: absolute; right: 64px; top: 1470px; text-align: right; z-index: 6; }
+  .cta .display { font-size: 64px; }
+
+  .tape { left: -20px; right: -20px; top: 750px; transform: rotate(-3deg); }
+</style>
+</head>
+<body>
+<div class="frame story">
+  <div class="rail top">
+    <span class="micro">VXMZ · Field Notes</span>
+    <span class="mono">Drapr — Story</span>
+  </div>
+
+  <h1 class="display hero">Your<br />closet,<br /><i>rendered</i><br />on you<span class="dot">.</span></h1>
+
+  <div class="date">
+    <p class="display">04</p>
+    <span class="slash"></span>
+    <p class="display">10</p>
+    <p class="mono">Oct · 2026<br />Release 1.0</p>
+  </div>
+
+  <div class="fan">
+    <div class="card l"><img src="../WhatsApp Image 2026-08-13 at 18.05.21.jpeg" style="object-position: top" alt="" /></div>
+    <div class="card c">
+      <div class="crop"></div>
+      <p class="display over">Drape<span class="dot">.</span></p>
+    </div>
+    <div class="card r"><div class="fill"><p class="mono">Fig. B<br />Try-on</p><p class="display">Try.</p></div></div>
+  </div>
+
+  <div class="swatches">
+    <div class="swatch"><b style="background: oklch(0.966 0.008 91)"></b><p>DR-091<br />Bone</p></div>
+    <div class="swatch"><b style="background: oklch(0.16 0.004 60)"></b><p>DR-060<br />Ink</p></div>
+    <div class="swatch"><b style="background: oklch(0.83 0.2 118)"></b><p>DR-118<br />Acid</p></div>
+  </div>
+
+  <div class="cta">
+    <p class="display">Link in bio<span class="dot">.</span></p>
+    <p class="mono" style="margin-top: 12px; color: var(--muted)">One free render · no account</p>
+  </div>
+
+  <div class="tape" data-start="40"></div>
+
+  <div class="rail bottom">
+    <span class="micro">A @VXMZ Product</span>
+    <span class="barcode"></span>
+    <span class="mono">@thevxmzstudio</span>
+  </div>
+</div>
+<script src="kit.js"></script>
+</body>
+</html>
