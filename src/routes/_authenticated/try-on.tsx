@@ -29,7 +29,6 @@ import {
   optimistic,
   pretty,
   refreshColouringInBackground,
-  settingsQuery,
   tryOnJobsQuery,
   wardrobeQuery,
   type TryOnJobsData,
@@ -212,20 +211,10 @@ export const Route = createFileRoute("/_authenticated/try-on")({
   component: TryOnPage,
 });
 
-const ENGINE_LABELS: Record<string, string> = {
-  gemini_shared: "Drapr Studio",
-  lovable_ai: "Lovable AI",
-  mock: "Studio Mock",
-  hf_spaces: "Free engine",
-  openai_byok: "OpenAI (your key)",
-  gemini_byok: "Gemini (your key)",
-};
-
 /** Free spaces report the exact model they ran, so name it. */
 function TryOnPage() {
   const queryClient = useQueryClient();
   const wardrobe = useQuery(wardrobeQuery);
-  const settings = useQuery(settingsQuery);
   const jobs = useQuery({
     ...tryOnJobsQuery,
     refetchInterval: (query) =>
@@ -526,10 +515,7 @@ function TryOnPage() {
     <div className="mx-auto w-full max-w-[1600px] overflow-x-clip px-4 py-6 pb-32 sm:px-8 sm:py-8 lg:pb-8">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 border-b border-border pb-6 sm:flex sm:flex-wrap sm:justify-between">
         <div className="min-w-0">
-          <p className="micro text-muted-foreground">
-            Engine · {ENGINE_LABELS[settings.data?.preferredEngine ?? "hf_spaces"]}
-          </p>
-          <h1 className="display mt-3 text-display-lg">Fitting Room</h1>
+          <h1 className="display text-display-lg">Fitting Room</h1>
         </div>
         <button
           type="button"

@@ -372,6 +372,38 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 <CloseIcon className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
+            {account?.signedIn ? (
+              <div className="mb-2 border border-border">
+                <Link
+                  to="/account"
+                  aria-label={`Account: ${accountLabel}`}
+                  className="flex min-w-0 items-center gap-3 p-4"
+                >
+                  <Avatar className="h-10 w-10 rounded-none border border-border">
+                    {account.profile?.avatarUrl ? (
+                      <AvatarImage src={account.profile.avatarUrl} alt="" className="object-cover" />
+                    ) : null}
+                    <AvatarFallback className="micro rounded-none">{accountInitial}</AvatarFallback>
+                  </Avatar>
+                  <span className="min-w-0">
+                    <span className="micro block truncate">{accountLabel}</span>
+                    <span className="copy-sm mt-1 block truncate text-muted-foreground">
+                      {account.email}
+                    </span>
+                  </span>
+                </Link>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={signingOut}
+                  onClick={() => void signOut()}
+                  className="micro h-auto w-full justify-start rounded-none border-t border-border px-4 py-3 text-destructive hover:bg-secondary hover:text-destructive"
+                >
+                  <LogOut aria-hidden="true" />
+                  {signingOut ? "Logging out…" : "Log out"}
+                </Button>
+              </div>
+            ) : null}
             {menuItems.map((item) => {
               const active =
                 item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
@@ -407,38 +439,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 <SettingsIcon className="h-4 w-4" aria-hidden="true" />
               </Link>
             ) : null}
-            {account?.signedIn ? (
-              <div className="mt-auto border border-border">
-                <Link
-                  to="/account"
-                  aria-label={`Account: ${accountLabel}`}
-                  className="flex min-w-0 items-center gap-3 p-4"
-                >
-                  <Avatar className="h-10 w-10 rounded-none border border-border">
-                    {account.profile?.avatarUrl ? (
-                      <AvatarImage src={account.profile.avatarUrl} alt="" className="object-cover" />
-                    ) : null}
-                    <AvatarFallback className="micro rounded-none">{accountInitial}</AvatarFallback>
-                  </Avatar>
-                  <span className="min-w-0">
-                    <span className="micro block truncate">{accountLabel}</span>
-                    <span className="copy-sm mt-1 block truncate text-muted-foreground">
-                      {account.email}
-                    </span>
-                  </span>
-                </Link>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={signingOut}
-                  onClick={() => void signOut()}
-                  className="micro h-auto w-full justify-start rounded-none border-t border-border px-4 py-3 text-destructive hover:bg-secondary hover:text-destructive"
-                >
-                  <LogOut aria-hidden="true" />
-                  {signingOut ? "Logging out…" : "Log out"}
-                </Button>
-              </div>
-            ) : (
+            {account?.signedIn ? null : (
               <Button asChild variant="outline" className="ink-fill micro mt-auto h-auto w-full rounded-none border-foreground py-3 shadow-none">
                 <Link to={accountTo}>Sign in</Link>
               </Button>
@@ -519,9 +520,9 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             ))}
           </div>
         </div>
-        <div className="relative mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
-          <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 sm:gap-12 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:gap-16">
-            <div className="col-span-2 min-w-0 sm:col-span-3 lg:col-span-1">
+        <div className="relative mx-auto w-full max-w-[1600px] px-4 py-10 text-center sm:px-8 sm:py-16 sm:text-left">
+          <div className="grid grid-cols-3 gap-x-4 gap-y-10 sm:gap-12 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:gap-16">
+            <div className="col-span-3 mx-auto min-w-0 max-w-sm sm:mx-0 sm:max-w-none lg:col-span-1">
               <p className="display text-display-sm leading-[0.95]">
                 Your whole wardrobe<span className="text-accent">,</span>
                 <br />
@@ -605,7 +606,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             </div>
           </div>
 
-          <div className="mt-12 flex flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="mt-10 flex flex-col items-center gap-3 border-t border-border pt-6 sm:mt-12 sm:flex-row sm:flex-wrap sm:justify-between">
             <p className="micro text-muted-foreground">
               © {new Date().getFullYear()} Drapr &middot; a{" "}
               <span className="text-foreground">VXMZ</span> product &middot; built by{" "}

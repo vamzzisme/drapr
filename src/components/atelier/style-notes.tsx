@@ -195,7 +195,7 @@ export function StyleNotes() {
               desktopCols={2}
               keyFor={(outfit, index) => `${outfit.title}-${index}`}
               title={<h2 className="micro text-muted-foreground">Pairings from your wardrobe</h2>}
-              gridClassName="mt-4 grid gap-4 sm:grid-cols-2"
+              gridClassName="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2"
               renderItem={(outfit, index) => (
                 <OutfitSuggestionCard
                   key={`${outfit.title}-${index}`}

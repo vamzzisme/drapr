@@ -289,8 +289,7 @@ function ChatPage() {
     <section className="mx-auto flex w-full max-w-5xl flex-col px-4 py-8 sm:px-8">
       <div className="flex items-end justify-between gap-4 border-b border-border pb-5">
         <div>
-          <p className="micro text-muted-foreground">Knows your rail, colouring and fit</p>
-          <h1 className="display mt-3 text-display-lg">Your stylist</h1>
+          <h1 className="display text-display-lg">Your stylist</h1>
         </div>
         <button
           type="button"

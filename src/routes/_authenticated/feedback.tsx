@@ -77,8 +77,7 @@ function FeedbackAdminPage() {
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 md:px-8 md:py-14">
       <header className="border-b border-border pb-6">
-        <p className="micro text-muted-foreground">Admin</p>
-        <h1 className="display mt-2 text-display-lg leading-none tracking-tight">
+        <h1 className="display text-display-lg leading-none tracking-tight">
           Feedback inbox
         </h1>
         <p className="copy-sm mt-3 max-w-prose text-muted-foreground">

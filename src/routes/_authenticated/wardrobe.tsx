@@ -110,8 +110,7 @@ function WardrobePage() {
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8 sm:py-8">
       <div className="flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-6">
         <div className="min-w-0">
-          <p className="micro text-muted-foreground">{garments.length} pieces on the rail</p>
-          <h1 className="display mt-3 text-display-lg">The Wardrobe</h1>
+          <h1 className="display text-display-lg">The Wardrobe</h1>
         </div>
         <button
           onClick={() => {

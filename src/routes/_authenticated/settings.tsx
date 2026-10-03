@@ -93,12 +93,11 @@ function SettingsPage() {
   return (
     <div className="mx-auto w-full max-w-[1100px] px-4 py-10 sm:px-8 sm:py-12">
       <div className="border-b border-border pb-6">
-        <p className="micro text-muted-foreground">Account</p>
-        <h1 className="display mt-3 text-display-lg">Settings</h1>
+        <h1 className="display text-display-lg">Settings</h1>
       </div>
       <section className="py-8 sm:py-10">
 
-        <div className="mt-8 border-t border-border pt-6">
+        <div className="border-border pt-6">
           <h3 className="micro">Try-on engine</h3>
           {settings.isPending ? (
             <Skeleton className="mt-4 h-10 w-full max-w-md rounded-none" />

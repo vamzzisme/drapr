@@ -155,11 +155,10 @@ function LooksPage() {
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8 sm:py-8">
       <div className="border-b border-border pb-6">
-        <p className="micro text-muted-foreground">{outfits.length} looks composed</p>
-        <h1 className="display mt-3 text-display-lg">Looks</h1>
+        <h1 className="display text-display-lg">Looks</h1>
       </div>
 
-      <section className="grid gap-8 border-b border-border py-8 sm:gap-10 sm:py-10 lg:grid-cols-[340px_1fr]">
+      <section className="grid grid-cols-1 gap-8 border-b border-border py-8 sm:gap-10 sm:py-10 lg:grid-cols-[340px_minmax(0,1fr)]">
         <div className="space-y-4">
           <h2 className="micro">Compose a new look</h2>
           <Input
@@ -215,7 +214,7 @@ function LooksPage() {
 
       <section className="py-10">
         {isPending ? (
-          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: 3 }).map((_, index) => (
               <Skeleton key={index} className="h-[420px] rounded-none" />
             ))}
@@ -229,7 +228,7 @@ function LooksPage() {
             mobileCols={1}
             desktopCols={3}
             keyFor={(outfit) => outfit.id}
-            gridClassName="grid gap-6 sm:grid-cols-2 xl:grid-cols-3"
+            gridClassName="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3"
             renderItem={(outfit) => {
               const pieces = outfit.pieces;
               const lookKey = pieces

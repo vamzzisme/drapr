@@ -130,8 +130,7 @@ function AccountPage() {
   if (!isPending && !data?.signedIn) {
     return (
       <div className="mx-auto w-full max-w-[900px] px-4 py-16 sm:px-8 sm:py-24">
-        <p className="micro text-muted-foreground">Account</p>
-        <h1 className="display mt-4 text-display-lg">Not signed in.</h1>
+        <h1 className="display text-display-lg">Not signed in.</h1>
         <p className="copy mt-6 max-w-md text-muted-foreground">
           Your closet is currently tied to this device. Make an account and it follows you
           everywhere. The pieces you have already added come with you.
@@ -173,8 +172,7 @@ function AccountPage() {
     <div className="mx-auto w-full max-w-[1100px] px-4 py-10 sm:px-8 sm:py-12">
       <div className="flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-6">
         <div className="min-w-0">
-          <p className="micro truncate text-muted-foreground">{data?.email ?? "Account"}</p>
-          <h1 className="display mt-3 text-display-lg">Your profile</h1>
+          <h1 className="display text-display-lg">Your profile</h1>
         </div>
         <button
           type="button"
