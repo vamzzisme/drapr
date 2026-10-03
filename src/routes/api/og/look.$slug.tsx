@@ -36,13 +36,19 @@ function toBase64(bytes: Uint8Array): string {
  * AVIF and oversized files are decoded with photon and re-encoded as JPEG.
  * Small PNGs pass through untouched, which keeps cut-out garments transparent.
  */
-async function inline(src: string | null): Promise<string | null> {
-  if (!src) return null;
+async function inline(src: string | null, log: string[] = []): Promise<string | null> {
+  if (!src) {
+    log.push("no source");
+    return null;
+  }
   try {
+    log.push(`fetch ${new URL(src).host}${new URL(src).pathname}`);
     const response = await fetch(src);
+    log.push(`-> HTTP ${response.status} ${response.headers.get("content-type") ?? "?"}`);
     if (!response.ok) return null;
     const bytes = new Uint8Array(await response.arrayBuffer());
     const type = sniff(bytes);
+    log.push(`-> ${bytes.byteLength} bytes, sniffed ${type ?? "other (needs re-encode)"}`);
     if (type && bytes.byteLength <= PASS_THROUGH_BYTES) {
       return `data:image/${type};base64,${toBase64(bytes)}`;
     }
@@ -68,9 +74,49 @@ async function inline(src: string | null): Promise<string | null> {
     } finally {
       image.free();
     }
-  } catch {
+  } catch (error) {
+    log.push(`FAILED: ${error instanceof Error ? `${error.name}: ${error.message}` : String(error)}`);
     return null;
   }
+}
+
+/** A 4x4 WebP, for checking that photon can decode at all in this runtime. */
+const PROBE_WEBP =
+  "UklGRjoAAABXRUJQVlA4IC4AAACwAQCdASoEAAQAAUAmJaACdLoABDAAAP7x3I/4DdfFtMv/vYL/3YL/3YL/WwAA";
+
+/** ?debug=1 - explains, as JSON, what each image went through. */
+async function diagnose(slug: string): Promise<Response> {
+  const report: { runtime: string; photon?: string; look?: string; hero?: unknown; pieces?: unknown } = { runtime: typeof process !== "undefined" ? `node ${process.version}` : "edge" };
+  try {
+    const { PhotonImage } = await import("@cf-wasm/photon");
+    const bytes = Uint8Array.from(atob(PROBE_WEBP), (c) => c.charCodeAt(0));
+    const image = PhotonImage.new_from_byteslice(bytes);
+    report.photon = `ok - decoded ${image.get_width()}x${image.get_height()} WebP, jpeg ${image.get_bytes_jpeg(85).byteLength} bytes`;
+    image.free();
+  } catch (error) {
+    report.photon = `FAILED: ${error instanceof Error ? `${error.name}: ${error.message}\n${error.stack?.split("\n").slice(0, 4).join("\n")}` : String(error)}`;
+  }
+  try {
+    const { loadSharedLook } = await import("@/lib/share.server");
+    const look = await loadSharedLook(slug);
+    if (!look) {
+      report.look = "no shared look with this slug";
+    } else {
+      const heroLog: string[] = [];
+      const hero = await inline(look.hero, heroLog);
+      report.hero = { result: hero ? `data url, ${hero.length} chars` : null, steps: heroLog };
+      report.pieces = await Promise.all(
+        look.pieces.slice(0, 4).map(async (piece) => {
+          const steps: string[] = [];
+          const image = await inline(piece.imageSrc, steps);
+          return { name: piece.name, result: image ? `data url, ${image.length} chars` : null, steps };
+        }),
+      );
+    }
+  } catch (error) {
+    report.look = `FAILED: ${error instanceof Error ? error.message : String(error)}`;
+  }
+  return Response.json(report, { headers: { "cache-control": "no-store" } });
 }
 
 function Wordmark() {
@@ -193,7 +239,8 @@ function LookCard(props: {
 export const Route = createFileRoute("/api/og/look/$slug")({
   server: {
     handlers: {
-      GET: async ({ params }) => {
+      GET: async ({ params, request }) => {
+        if (new URL(request.url).searchParams.get("debug") === "1") return diagnose(params.slug);
         const { ImageResponse, GoogleFont } = await import("@cf-wasm/og");
         const options = {
           width: WIDTH,

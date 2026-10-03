@@ -142,6 +142,23 @@ type RpcLook = {
   }>;
 };
 
+/**
+ * Signs an image of a shared look for a visitor with no session. The normal
+ * path (R2, or storage as the signed-in user) fails for anonymous visitors on
+ * deploys without a service key, so fall back to the anon storage client - the
+ * "wardrobe shared look images" policy lets it read exactly these objects.
+ */
+async function publicImage(key: string | null, url: string | null): Promise<string | null> {
+  const resolved = await resolveImage(key, url);
+  if (resolved || !key) return resolved;
+  try {
+    const { data } = await publicReader().storage.from("wardrobe").createSignedUrl(key, 60 * 60 * 6);
+    return data?.signedUrl ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Only http(s) shop links are rendered - never javascript: or data: URLs. */
 function safeUrl(value: string | null): string | null {
   if (!value) return null;
@@ -161,7 +178,7 @@ export async function loadSharedLook(slug: string): Promise<SharedLook | null> {
   const look = data as unknown as RpcLook;
 
   const [hero, pieces] = await Promise.all([
-    look.hero ? resolveImage(look.hero.result_key, look.hero.result_url) : Promise.resolve(null),
+    look.hero ? publicImage(look.hero.result_key, look.hero.result_url) : Promise.resolve(null),
     Promise.all(
       look.pieces.map(async (piece) => ({
         id: piece.id,
@@ -169,7 +186,7 @@ export async function loadSharedLook(slug: string): Promise<SharedLook | null> {
         brand: piece.brand,
         category: piece.category,
         colour: piece.colour,
-        imageSrc: await resolveImage(piece.image_key, piece.image_url),
+        imageSrc: await publicImage(piece.image_key, piece.image_url),
         shopUrl: safeUrl(piece.source_url),
         retailer: piece.retailer,
       })),
