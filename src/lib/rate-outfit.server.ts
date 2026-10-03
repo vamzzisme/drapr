@@ -68,6 +68,8 @@ export type SavedOutfitRating = OutfitRating & {
   createdAt: string;
   note: string | null;
   imageSrc: string | null;
+  /** Storage key of the rated photo, so the chat can show it without a second upload. */
+  imageKey: string | null;
 };
 
 /** Scores the outfit in a photo and suggests changes, preferring pieces already owned. */
@@ -132,7 +134,14 @@ async function saveRating(
   imageDataUrl: string,
   note: string | null,
 ): Promise<SavedOutfitRating> {
-  const unsaved = { ...rating, id: null, createdAt: new Date().toISOString(), note, imageSrc: imageDataUrl };
+  const unsaved = {
+    ...rating,
+    id: null,
+    createdAt: new Date().toISOString(),
+    note,
+    imageSrc: imageDataUrl,
+    imageKey: null,
+  };
   try {
     const [{ requireClosetId }, { getAdmin }, { storeImage }, { resolveImage }] = await Promise.all([
       import("./closet.server"),
@@ -148,51 +157,14 @@ async function saveRating(
       .select("id, created_at")
       .single();
     if (error || !data) return unsaved;
-    return { ...unsaved, id: data.id, createdAt: data.created_at, imageSrc: await resolveImage(imageKey, null) };
+    return {
+      ...unsaved,
+      id: data.id,
+      createdAt: data.created_at,
+      imageSrc: await resolveImage(imageKey, null),
+      imageKey,
+    };
   } catch {
     return unsaved;
   }
-}
-
-/** The closet's recent ratings, newest first. */
-export async function listOutfitRatings(): Promise<SavedOutfitRating[]> {
-  const [{ requireClosetId }, { getAdmin }, { resolveImage }] = await Promise.all([
-    import("./closet.server"),
-    import("./db.server"),
-    import("./storage.server"),
-  ]);
-  const closetId = await requireClosetId();
-  const { data } = await getAdmin()
-    .from("outfit_ratings")
-    .select("id, image_key, note, payload, created_at")
-    .eq("closet_id", closetId)
-    .order("created_at", { ascending: false })
-    .limit(12);
-  return Promise.all(
-    (data ?? []).map(async (row) => ({
-      ...(row.payload as unknown as OutfitRating),
-      id: row.id,
-      createdAt: row.created_at,
-      note: row.note,
-      imageSrc: await resolveImage(row.image_key, null),
-    })),
-  );
-}
-
-export async function deleteOutfitRating(id: string): Promise<{ id: string }> {
-  const [{ requireClosetId }, { getAdmin }, { removeObject }] = await Promise.all([
-    import("./closet.server"),
-    import("./db.server"),
-    import("./storage.server"),
-  ]);
-  const closetId = await requireClosetId();
-  const { data } = await getAdmin()
-    .from("outfit_ratings")
-    .delete()
-    .eq("id", id)
-    .eq("closet_id", closetId)
-    .select("image_key")
-    .maybeSingle();
-  if (data?.image_key) await removeObject(data.image_key).catch(() => undefined);
-  return { id };
 }

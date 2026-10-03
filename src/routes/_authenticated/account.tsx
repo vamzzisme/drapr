@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { Input } from "@/components/ui/input";
 import { ExtensionTokens } from "@/components/atelier/extension-tokens";
+import { StyleNotes } from "@/components/atelier/style-notes";
 import { PhotoEditor } from "@/components/atelier/photo-editor";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -350,6 +351,8 @@ function AccountPage() {
           {save.isPending ? "Saving…" : "Save profile"}
         </button>
       </section>
+
+      <StyleNotes />
 
       <section className="border-t border-border py-8 sm:py-10">
         <h2 className="display text-display-sm">Settings</h2>

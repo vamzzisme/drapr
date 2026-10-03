@@ -2,7 +2,10 @@ import { chatStream, resolveChatTarget } from "./ai-chat.server";
 import { requireClosetId } from "./closet.server";
 import { getAdmin } from "./db.server";
 import { matchPieces } from "./match-garments";
+import type { OutfitRating } from "./rate-outfit.server";
 import { removeObject, resolveImage } from "./storage.server";
+
+export type ChatRating = OutfitRating & { imageSrc: string | null };
 
 export type ChatMessage = {
   id: string;
@@ -11,6 +14,8 @@ export type ChatMessage = {
   imageSrc: string | null;
   garmentIds: string[];
   createdAt: string;
+  /** Set on a "Rate my outfit" reply - rendered as a rating card. */
+  rating: ChatRating | null;
 };
 
 export type ChatSummary = { id: string; title: string; updatedAt: string };
@@ -29,7 +34,8 @@ Write "PIECES: none" when there are none. Never mention this line in the reply.
 - Talk about how clothes work with their colouring and proportions; never criticise the body, weight, age, ethnicity or looks.
 - Stay on style, clothes, grooming and shopping; gently steer anything else back.`;
 
-const COLUMNS = "id, role, content, image_key, garment_ids, created_at";
+const COLUMNS =
+  "id, role, content, image_key, garment_ids, created_at, rating:outfit_ratings(payload, image_key)";
 
 type Row = {
   id: string;
@@ -38,6 +44,7 @@ type Row = {
   image_key: string | null;
   garment_ids: string[];
   created_at: string;
+  rating: { payload: unknown; image_key: string | null } | null;
 };
 
 async function toMessage(row: Row): Promise<ChatMessage> {
@@ -48,6 +55,12 @@ async function toMessage(row: Row): Promise<ChatMessage> {
     imageSrc: row.image_key ? await resolveImage(row.image_key, null) : null,
     garmentIds: row.garment_ids ?? [],
     createdAt: row.created_at,
+    rating: row.rating
+      ? {
+          ...(row.rating.payload as OutfitRating),
+          imageSrc: row.rating.image_key ? await resolveImage(row.rating.image_key, null) : null,
+        }
+      : null,
   };
 }
 
@@ -196,14 +209,16 @@ function visiblePart(full: string): string {
  * Saves the client's message, then streams the stylist's reply as it is written.
  * The finished reply is saved with the wardrobe pieces it named.
  */
-export async function* streamChat(input: ChatInput): AsyncGenerator<ChatEvent> {
-  const closetId = await requireClosetId();
+/**
+ * The conversation a message goes into: the given chat (checked to be the
+ * client's own), or a new one with this title. `created` is set when new.
+ */
+async function openChat(
+  closetId: string,
+  chatId: string | null,
+  title: string,
+): Promise<{ chatId: string; created: ChatSummary | null }> {
   const admin = getAdmin();
-  const text = input.text.trim();
-  if (!text && !input.imageDataUrl) throw new Error("Say something or add a photo");
-
-  // No chat id means "start a new conversation", titled from this first message.
-  let chatId = input.chatId;
   if (chatId) {
     const { data: owned } = await admin
       .from("stylist_chats")
@@ -212,16 +227,27 @@ export async function* streamChat(input: ChatInput): AsyncGenerator<ChatEvent> {
       .eq("closet_id", closetId)
       .maybeSingle();
     if (!owned) throw new Error("That chat no longer exists");
-  } else {
-    const { data: created, error } = await admin
-      .from("stylist_chats")
-      .insert({ closet_id: closetId, title: titleFrom(text, !!input.imageDataUrl) })
-      .select("id, title, updated_at")
-      .single();
-    if (error || !created) throw new Error(NOT_SET_UP);
-    chatId = created.id;
-    yield { type: "chat", chat: { id: created.id, title: created.title, updatedAt: created.updated_at } };
+    return { chatId, created: null };
   }
+  const { data, error } = await admin
+    .from("stylist_chats")
+    .insert({ closet_id: closetId, title })
+    .select("id, title, updated_at")
+    .single();
+  if (error || !data) throw new Error(NOT_SET_UP);
+  return { chatId: data.id, created: { id: data.id, title: data.title, updatedAt: data.updated_at } };
+}
+
+export async function* streamChat(input: ChatInput): AsyncGenerator<ChatEvent> {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const text = input.text.trim();
+  if (!text && !input.imageDataUrl) throw new Error("Say something or add a photo");
+
+  // No chat id means "start a new conversation", titled from this first message.
+  const opened = await openChat(closetId, input.chatId, titleFrom(text, !!input.imageDataUrl));
+  const chatId = opened.chatId;
+  if (opened.created) yield { type: "chat", chat: opened.created };
 
   const [{ data: past, error: pastError }, ctx] = await Promise.all([
     admin
@@ -331,6 +357,74 @@ export function streamChatResponse(input: ChatInput): Response {
       "x-accel-buffering": "no",
     },
   });
+}
+
+/** The rating as plain text - what the chat model re-reads in later turns. */
+function ratingSummary(rating: OutfitRating): string {
+  return [
+    `Rated your outfit ${rating.score}/10 - ${rating.verdict}`,
+    rating.suitsYou ? `On you: ${rating.suitsYou}` : null,
+    rating.works.length ? `What works: ${rating.works.join("; ")}` : null,
+    rating.improve.length
+      ? `To improve: ${rating.improve.map((item) => item.suggestion).join("; ")}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/**
+ * "Rate my outfit" inside the chat: scores the photo against the client's
+ * colouring (rateOutfit saves it to outfit_ratings), then files the photo and
+ * a rating-card reply into the conversation so follow-ups can refer to it.
+ */
+export async function rateInChat(input: {
+  chatId: string | null;
+  imageDataUrl: string;
+  note: string;
+}): Promise<{ chat: ChatSummary | null; chatId: string; messages: ChatMessage[] }> {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const note = input.note.trim();
+  const opened = await openChat(closetId, input.chatId, "Outfit rating");
+
+  const { rateOutfit } = await import("./rate-outfit.server");
+  const rating = await rateOutfit(input.imageDataUrl, note);
+
+  const { data: userRow, error: userError } = await admin
+    .from("stylist_messages")
+    .insert({
+      closet_id: closetId,
+      chat_id: opened.chatId,
+      role: "user",
+      content: note || "Rate my outfit",
+      image_key: rating.imageKey,
+    })
+    .select(COLUMNS)
+    .single();
+  if (userError || !userRow) throw new Error(NOT_SET_UP);
+
+  const { data: botRow, error: botError } = await admin
+    .from("stylist_messages")
+    .insert({
+      closet_id: closetId,
+      chat_id: opened.chatId,
+      role: "assistant",
+      content: ratingSummary(rating),
+      rating_id: rating.id,
+    })
+    .select(COLUMNS)
+    .single();
+  if (botError || !botRow) throw new Error("The rating couldn't be saved to the chat - try again");
+  await admin
+    .from("stylist_chats")
+    .update({ updated_at: new Date().toISOString() })
+    .eq("id", opened.chatId);
+
+  const messages = await Promise.all([toMessage(userRow), toMessage(botRow)]);
+  // If the rating row couldn't be saved, still show the card from the fresh result.
+  if (!messages[1]!.rating) messages[1]!.rating = { ...rating, imageSrc: rating.imageSrc };
+  return { chat: opened.created, chatId: opened.chatId, messages };
 }
 
 /** Deletes one conversation, photos included. */

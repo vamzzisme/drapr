@@ -519,6 +519,7 @@ export type Database = {
           garment_ids: string[]
           id: string
           image_key: string | null
+          rating_id: string | null
           role: string
         }
         Insert: {
@@ -529,6 +530,7 @@ export type Database = {
           garment_ids?: string[]
           id?: string
           image_key?: string | null
+          rating_id?: string | null
           role: string
         }
         Update: {
@@ -539,9 +541,17 @@ export type Database = {
           garment_ids?: string[]
           id?: string
           image_key?: string | null
+          rating_id?: string | null
           role?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "stylist_messages_rating_id_fkey"
+            columns: ["rating_id"]
+            isOneToOne: false
+            referencedRelation: "outfit_ratings"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "stylist_messages_closet_id_fkey"
             columns: ["closet_id"]

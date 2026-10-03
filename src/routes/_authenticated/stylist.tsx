@@ -1,327 +1,531 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ImagePlus, Plus, Send, Star, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { ParallaxMedia } from "@/components/atelier/parallax-media";
-import { OutfitSuggestionCard } from "@/components/atelier/outfit-suggestion-card";
-import { PagedRail } from "@/components/atelier/paged-rail";
-import { RateOutfit } from "@/components/atelier/rate-outfit";
+import { RatingCard } from "@/components/atelier/rate-outfit";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import { fileToCompressedDataUrl } from "@/lib/image-compress";
+import { supabase } from "@/integrations/supabase/client";
 import {
-  accountQuery,
+  optimistic,
   refreshColouringInBackground,
-  stylistAdviceQuery,
+  stylistChatQuery,
+  stylistChatsQuery,
   wardrobeQuery,
+  type StylistChatData,
+  type StylistChatsData,
 } from "@/lib/queries";
-import { getStylistAdvice } from "@/lib/wardrobe.functions";
+import type { ChatEvent, ChatMessage } from "@/lib/stylist-chat.server";
+import { rateStylistOutfit, removeStylistChat } from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/_authenticated/stylist")({
+  /** ?c=<chat id> is the open conversation; none means a fresh one. */
+  validateSearch: (search: Record<string, unknown>): { c?: string | undefined } =>
+    typeof search["c"] === "string" ? { c: search["c"] } : {},
   head: () => ({
     meta: [
       { title: "Stylist - Drapr" },
       {
         name: "description",
         content:
-          "Personal styling notes built from the pieces in your wardrobe and your own measurements.",
-      },
-      { property: "og:title", content: "Stylist - Drapr" },
-      {
-        property: "og:description",
-        content: "Outfit pairings and shopping notes drawn from your wardrobe.",
+          "Your AI stylist: chat about what to wear, or send a photo and get your outfit rated.",
       },
     ],
   }),
-  component: StylistPage,
+  component: ChatPage,
 });
 
-function initialsOf(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
+const STARTERS = [
+  "What should I wear to a dinner date tonight?",
+  "Build me three work outfits from my wardrobe",
+  "Which colours suit me best?",
+  "What's missing from my wardrobe?",
+];
 
-function StylistPage() {
+function ChatPage() {
   const queryClient = useQueryClient();
   // Once per visit: make sure the colouring read matches the current photo.
   useEffect(() => refreshColouringInBackground(queryClient), [queryClient]);
-  const account = useQuery(accountQuery);
+  const navigate = useNavigate({ from: Route.fullPath });
+  const chatId = Route.useSearch().c ?? null;
+  const chats = useQuery(stylistChatsQuery);
+  const chat = useQuery({ ...stylistChatQuery(chatId ?? ""), enabled: !!chatId });
   const wardrobe = useQuery(wardrobeQuery);
-  const saved = useQuery(stylistAdviceQuery);
-  const advice = useMutation({
-    mutationFn: () => getStylistAdvice({ data: undefined }),
-    onSuccess: (report) => {
-      queryClient.setQueryData(stylistAdviceQuery.queryKey, report);
-    },
-    onError: (error: Error) => toast.error(error.message),
+  const [text, setText] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  /** Set when "Rate my outfit" opened the picker: the chosen photo is rated straight away. */
+  const rateNext = useRef(false);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  const garments = new Map((wardrobe.data?.garments ?? []).map((g) => [g.id, g]));
+  const messages = chatId ? (chat.data ?? []) : [];
+
+  const openChat = (id: string | null) => navigate({ search: id ? { c: id } : {}, replace: false });
+
+  /** The turn in flight: its chat, the client's message, the reply text so far, and the saved reply. */
+  const [turn, setTurn] = useState<{
+    chatId: string | null;
+    /** A "Rate my outfit" turn: no streaming, the reply is a rating card. */
+    rating?: boolean;
+    user: ChatMessage;
+    received: string;
+    final: ChatMessage | null;
+  } | null>(null);
+  const [shown, setShown] = useState(0);
+  const sending = turn !== null;
+
+  // Reveal the reply one word at a time; skip ahead when the stream runs far in front.
+  const received = turn?.received ?? "";
+  useEffect(() => {
+    if (shown >= received.length) return;
+    const timer = setTimeout(() => {
+      const behind = received.length - shown;
+      const words = behind > 240 ? 4 : behind > 80 ? 2 : 1;
+      let next = shown;
+      for (let i = 0; i < words && next < received.length; i += 1) {
+        const space = received.slice(next + 1).search(/\s/);
+        next = space === -1 ? received.length : next + 1 + space;
+      }
+      setShown(next);
+    }, 35);
+    return () => clearTimeout(timer);
+  }, [shown, received]);
+
+  // Once every word is on screen, file the saved reply into the conversation.
+  useEffect(() => {
+    if (!turn?.final || shown < turn.received.length) return;
+    const { user, final } = turn;
+    if (turn.chatId) {
+      queryClient.setQueryData<StylistChatData>(stylistChatQuery(turn.chatId).queryKey, (old) => [
+        ...(old ?? []),
+        user,
+        final,
+      ]);
+    }
+    setTurn(null);
+    setShown(0);
+    // The chat just moved to the top of the list.
+    void queryClient.invalidateQueries({ queryKey: stylistChatsQuery.queryKey });
+  }, [turn, shown, queryClient]);
+
+  async function send(value: string, imageDataUrl: string | null) {
+    setText("");
+    setPhoto(null);
+    setShown(0);
+    setTurn({
+      chatId,
+      user: {
+        id: "pending",
+        role: "user",
+        content: value,
+        imageSrc: imageDataUrl,
+        garmentIds: [],
+        createdAt: new Date().toISOString(),
+        rating: null,
+      },
+      received: "",
+      final: null,
+    });
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ chatId, text: value, imageDataUrl }),
+      });
+      if (!response.ok || !response.body) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(body?.error ?? "The stylist couldn't answer - try again");
+      }
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      let finished = false;
+      while (!finished) {
+        const { value: chunk, done } = await reader.read();
+        if (done) break;
+        buffer += chunk;
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const event = JSON.parse(line) as ChatEvent;
+          if (event.type === "error") throw new Error(event.message);
+          if (event.type === "chat") {
+            // A brand-new conversation: list it, seed it empty so it doesn't refetch, open it.
+            const created = event.chat;
+            queryClient.setQueryData<StylistChatsData>(stylistChatsQuery.queryKey, (old) => [
+              created,
+              ...(old ?? []),
+            ]);
+            queryClient.setQueryData<StylistChatData>(stylistChatQuery(created.id).queryKey, []);
+            setTurn((t) => (t ? { ...t, chatId: created.id } : t));
+            void navigate({ search: { c: created.id }, replace: true });
+          }
+          if (event.type === "user") setTurn((t) => (t ? { ...t, user: event.message } : t));
+          if (event.type === "delta") {
+            setTurn((t) => (t ? { ...t, received: t.received + event.text } : t));
+          }
+          if (event.type === "done") {
+            // The saved text is authoritative - it drops the hidden PIECES line.
+            setTurn((t) =>
+              t ? { ...t, received: event.message.content, final: event.message } : t,
+            );
+            finished = true;
+          }
+        }
+      }
+      if (!finished) throw new Error("The reply was cut off - try again");
+    } catch (error) {
+      setTurn(null);
+      setShown(0);
+      // Hand the draft back so nothing typed is lost.
+      setText(value);
+      setPhoto(imageDataUrl);
+      toast.error(error instanceof Error ? error.message : "The stylist couldn't answer");
+      void queryClient.invalidateQueries({ queryKey: ["stylist-chat"] });
+      void queryClient.invalidateQueries({ queryKey: stylistChatsQuery.queryKey });
+    }
+  }
+
+  const dropChat = useMutation({
+    mutationFn: (id: string) => removeStylistChat({ data: { chatId: id } }),
+    ...optimistic(queryClient, stylistChatsQuery.queryKey, (old: StylistChatsData, id: string) =>
+      old.filter((item) => item.id !== id),
+    ),
   });
 
-  const report = advice.data ?? saved.data ?? null;
-  const data = report?.advice ?? null;
-  const profile = account.data?.profile ?? null;
-  const name = profile?.displayName?.trim() || account.data?.email?.split("@")[0] || "You";
-  const garments = wardrobe.data?.garments ?? [];
-  const bodyPhotos = wardrobe.data?.bodyPhotos ?? [];
-  const heroSrc =
-    bodyPhotos.find((photo) => photo.is_primary)?.imageSrc ??
-    bodyPhotos[0]?.imageSrc ??
-    profile?.avatarUrl ??
-    null;
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages.length, sending, shown]);
 
-  const measurements = [
-    { label: "Height", value: profile?.heightCm ? `${profile.heightCm} cm` : null },
-    { label: "Weight", value: profile?.weightKg ? `${profile.weightKg} kg` : null },
-    { label: "Chest", value: profile?.chestCm ? `${profile.chestCm} cm` : null },
-    { label: "Waist", value: profile?.waistCm ? `${profile.waistCm} cm` : null },
-    { label: "Hips", value: profile?.hipsCm ? `${profile.hipsCm} cm` : null },
-    { label: "Size", value: profile?.preferredSize ?? null },
-    { label: "Shoe", value: profile?.shoeSize ?? null },
-  ].filter((row) => row.value);
+  function submit(value = text) {
+    if (sending || (!value.trim() && !photo)) return;
+    void send(value.trim(), photo);
+  }
 
-  const topCategories = Object.entries(
-    garments.reduce<Record<string, number>>((acc, garment) => {
-      const key = garment.category ?? "unfiled";
-      acc[key] = (acc[key] ?? 0) + 1;
-      return acc;
-    }, {}),
-  )
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 4);
+  /** Rates an outfit photo inside this chat; the reply arrives as a rating card. */
+  async function rate(imageDataUrl: string, note: string) {
+    setText("");
+    setPhoto(null);
+    setShown(0);
+    setTurn({
+      chatId,
+      rating: true,
+      user: {
+        id: "pending",
+        role: "user",
+        content: note || "Rate my outfit",
+        imageSrc: imageDataUrl,
+        garmentIds: [],
+        createdAt: new Date().toISOString(),
+        rating: null,
+      },
+      received: "",
+      final: null,
+    });
+    try {
+      const result = await rateStylistOutfit({ data: { chatId, imageDataUrl, note } });
+      if (result.chat) {
+        const created = result.chat;
+        queryClient.setQueryData<StylistChatsData>(stylistChatsQuery.queryKey, (old) => [
+          created,
+          ...(old ?? []),
+        ]);
+        queryClient.setQueryData<StylistChatData>(stylistChatQuery(created.id).queryKey, []);
+        void navigate({ search: { c: created.id }, replace: true });
+      }
+      // Nothing to reveal word by word, so the effect above files both messages at once.
+      setTurn((t) =>
+        t ? { ...t, chatId: result.chatId, user: result.messages[0]!, final: result.messages[1]! } : t,
+      );
+    } catch (error) {
+      setTurn(null);
+      setText(note);
+      setPhoto(imageDataUrl);
+      toast.error(error instanceof Error ? error.message : "Couldn't rate that outfit");
+    }
+  }
 
-  const colours = Array.from(
-    new Set(garments.map((garment) => garment.colour).filter((c): c is string => !!c)),
-  ).slice(0, 8);
+  /** "Rate my outfit": rate the attached photo, or pick one and rate it as soon as it's chosen. */
+  function startRating() {
+    if (sending) return;
+    if (photo) {
+      void rate(photo, text.trim());
+      return;
+    }
+    rateNext.current = true;
+    fileRef.current?.click();
+  }
 
-  const loadingProfile = account.isPending || wardrobe.isPending;
+  async function attach(file: File | undefined) {
+    if (!file) {
+      rateNext.current = false;
+      return;
+    }
+    try {
+      const dataUrl = await fileToCompressedDataUrl(file);
+      if (rateNext.current) {
+        rateNext.current = false;
+        void rate(dataUrl, text.trim());
+      } else {
+        setPhoto(dataUrl);
+      }
+    } catch (error) {
+      rateNext.current = false;
+      toast.error(error instanceof Error ? error.message : "Could not read that image");
+    }
+  }
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-5 py-12 sm:px-8">
-      <p className="micro text-muted-foreground">Styled for {name}</p>
-
-      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
-        <div className="relative">
-          {loadingProfile ? (
-            <Skeleton className="aspect-[3/4] w-full" />
-          ) : heroSrc ? (
-            <ParallaxMedia className="aspect-[3/4] w-full bg-muted" strength={10}>
-              <SmartImage
-                src={heroSrc}
-                alt={`${name} in the fitting room`}
-                loading="eager"
-              />
-            </ParallaxMedia>
-          ) : (
-            <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-4 border border-dashed border-border bg-muted/40 text-center">
-              <span className="display text-display-lg text-muted-foreground">
-                {initialsOf(name) || "D"}
-              </span>
-              <Link to="/try-on" className="micro underline-offset-4 hover:underline">
-                Add a photo of yourself
-              </Link>
-            </div>
-          )}
-        </div>
-
+    <section className="mx-auto flex w-full max-w-5xl flex-col px-4 py-8 sm:px-8">
+      <div className="flex items-end justify-between gap-4 border-b border-border pb-5">
         <div>
-          <h1 className="display text-display-lg leading-[0.9]">{name}</h1>
-          <p className="mt-4 max-w-md text-sm text-muted-foreground">
-            {garments.length
-              ? `${garments.length} pieces on your rail. Everything below is written against your own measurements and the colours you already wear.`
-              : "Your rail is empty for now. Hang a few pieces and this page starts writing for you."}
-          </p>
-
-          {measurements.length ? (
-            <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-              {measurements.map((row) => (
-                <div key={row.label}>
-                  <dt className="micro text-muted-foreground">{row.label}</dt>
-                  <dd className="ui-label mt-1">{row.value}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p className="mt-8 text-sm text-muted-foreground">
-              <Link to="/account" className="underline underline-offset-4">
-                Add your measurements
-              </Link>{" "}
-              and the fit notes get a lot sharper.
-            </p>
-          )}
-
-          {topCategories.length ? (
-            <ul className="mt-8 flex flex-wrap gap-2">
-              {topCategories.map(([category, count]) => (
-                <li key={category} className="micro border border-border px-3 py-1.5 capitalize">
-                  {category.replace(/_/g, " ")} · {count}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-
-          {colours.length ? (
-            <p className="mt-4 text-sm text-muted-foreground">
-              Colours you already own: <span className="text-foreground">{colours.join(", ")}</span>
-            </p>
-          ) : null}
-
-          <button
-            type="button"
-            onClick={() => advice.mutate()}
-            disabled={advice.isPending}
-            className="micro mt-8 w-full border border-foreground px-6 py-3 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground sm:w-auto"
-          >
-            {advice.isPending
-              ? "Reading your wardrobe…"
-              : data
-                ? "Refresh my notes"
-                : `Style ${name.split(" ")[0]}`}
-          </button>
+          <p className="micro text-muted-foreground">Knows your rail, colouring and fit</p>
+          <h1 className="display mt-3 text-display-lg">Your stylist</h1>
         </div>
+        <button
+          type="button"
+          onClick={() => openChat(null)}
+          disabled={sending}
+          className="micro inline-flex items-center gap-2 border border-foreground px-4 py-2 ink-fill disabled:opacity-40"
+        >
+          <Plus className="h-3.5 w-3.5" /> New chat
+        </button>
       </div>
 
-      <RateOutfit />
+      <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+        {/* Phones: a scrolling row of chats. Desktop: a sidebar. */}
+        <nav aria-label="Your chats" className="pt-5 lg:pt-6">
+          <ul className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-0 lg:overflow-visible">
+            {(chats.data ?? []).map((item) => (
+              <li key={item.id} className="group flex shrink-0 items-center lg:shrink">
+                <button
+                  type="button"
+                  onClick={() => openChat(item.id)}
+                  disabled={sending}
+                  aria-current={item.id === chatId ? "page" : undefined}
+                  className={`copy-sm max-w-48 truncate px-3 py-2 text-left disabled:opacity-60 lg:w-full lg:max-w-none ${
+                    item.id === chatId
+                      ? "bg-secondary text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {item.title}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (item.id === chatId) openChat(null);
+                    dropChat.mutate(item.id);
+                  }}
+                  disabled={sending}
+                  aria-label={`Delete chat: ${item.title}`}
+                  className="p-2 text-muted-foreground hover:text-foreground lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-      <div className="mt-14 flex flex-wrap items-baseline justify-between gap-3 border-t border-border pt-8">
-        <h2 className="display text-display-sm">Notes for you</h2>
-        {report ? (
-          <p className="micro text-muted-foreground">
-            Saved {new Date(report.createdAt).toLocaleDateString()}
-          </p>
-        ) : null}
-      </div>
-
-      {advice.isPending || (saved.isPending && !data) ? (
-        <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <Skeleton key={index} className="h-40 w-full" />
-          ))}
-        </div>
-      ) : null}
-
-      {!advice.isPending && !saved.isPending && !data ? (
-        <p className="mt-6 max-w-md text-sm text-muted-foreground">
-          Nothing written yet. Press the button above and your stylist reads the rail, your colours
-          and your measurements before answering.
-        </p>
-      ) : null}
-
-      {data ? (
-        <div className="mt-10 space-y-12">
-          {data.complexion ? (
-            <div className="border border-border p-6 sm:p-8">
-              <h2 className="micro text-muted-foreground">Your colouring</h2>
-              <p className="copy mt-4 max-w-2xl text-base leading-relaxed">
-                {data.complexion.read}
-              </p>
-              <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
-                {[
-                  { label: "Undertone", value: data.complexion.undertone },
-                  { label: "Depth", value: data.complexion.depth },
-                  { label: "Contrast", value: data.complexion.contrast },
-                ]
-                  .filter((row) => row.value)
-                  .map((row) => (
-                    <div key={row.label}>
-                      <dt className="micro text-muted-foreground">{row.label}</dt>
-                      <dd className="ui-label mt-1 capitalize">{row.value}</dd>
-                    </div>
-                  ))}
-              </dl>
-              <div className="mt-6 grid gap-6 sm:grid-cols-2">
-                {data.complexion.flatter.length ? (
-                  <div>
-                    <p className="micro text-muted-foreground">Colours that lift you</p>
-                    <ul className="mt-3 flex flex-wrap gap-2">
-                      {data.complexion.flatter.map((colour) => (
-                        <li key={colour} className="micro border border-foreground px-3 py-1.5 capitalize">
-                          {colour}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-                {data.complexion.avoid.length ? (
-                  <div>
-                    <p className="micro text-muted-foreground">Colours that flatten you</p>
-                    <ul className="mt-3 flex flex-wrap gap-2">
-                      {data.complexion.avoid.map((colour) => (
-                        <li
-                          key={colour}
-                          className="micro border border-dashed border-border px-3 py-1.5 capitalize text-muted-foreground"
-                        >
-                          {colour}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
+        <div className="flex min-w-0 flex-col">
+          <div className="flex-1 space-y-5 py-6" aria-live="polite">
+            {chatId && chat.isPending ? (
+              <div className="space-y-3">
+                <Skeleton className="h-16 w-2/3" />
+                <Skeleton className="ml-auto h-10 w-1/2" />
               </div>
-            </div>
-          ) : heroSrc ? null : (
-            <p className="border-l-2 border-accent pl-4 text-sm text-muted-foreground">
-              Add a photo of yourself in the fitting room and the stylist reads your colouring too.
-            </p>
-          )}
-
-          {data.palette.length ? (
-            <div>
-              <h2 className="micro text-muted-foreground">Your palette</h2>
-              <ul className="mt-3 flex flex-wrap gap-2">
-                {data.palette.map((colour) => (
-                  <li key={colour} className="micro border border-border px-3 py-1.5 capitalize">
-                    {colour}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          {data.outfits.length ? (
-            <PagedRail
-              items={data.outfits}
-              rows={1}
-              mobileCols={1}
-              desktopCols={2}
-              keyFor={(outfit, index) => `${outfit.title}-${index}`}
-              title={<h2 className="micro text-muted-foreground">Pairings from your wardrobe</h2>}
-              gridClassName="mt-4 grid gap-4 sm:grid-cols-2"
-              renderItem={(outfit, index) => (
-                <OutfitSuggestionCard
-                  key={`${outfit.title}-${index}`}
-                  outfit={outfit}
-                  garments={garments}
-                  bodyShot={heroSrc}
-                />
-              )}
-            />
-          ) : null}
-
-          {data.shopping.length ? (
-            <div>
-              <h2 className="micro text-muted-foreground">Worth adding next</h2>
-              <ul className="mt-4 divide-y divide-border border-y border-border">
-                {data.shopping.map((buy) => (
-                  <li key={buy.item} className="flex flex-col gap-1 py-4 sm:flex-row sm:gap-6">
-                    <p className="ui-label w-56 shrink-0">
-                      {buy.item}
-                      {buy.colour ? <span className="text-muted-foreground"> · {buy.colour}</span> : null}
+            ) : messages.length === 0 && !turn ? (
+              <div className="py-6">
+                <p className="copy text-muted-foreground">
+                  Ask anything about what to wear - or send a photo of your outfit for a rating.
+                </p>
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={startRating}
+                    className="micro inline-flex items-center gap-1.5 border border-foreground px-3 py-2 text-left ink-fill"
+                  >
+                    <Star className="h-3 w-3" /> Rate my outfit
+                  </button>
+                  {STARTERS.map((starter) => (
+                    <button
+                      key={starter}
+                      type="button"
+                      onClick={() => submit(starter)}
+                      className="micro border border-border px-3 py-2 text-left hover:border-foreground"
+                    >
+                      {starter}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              messages.map((message) => (
+                <div
+                  key={message.id}
+                  className={
+                    message.role === "user" ? "ml-auto max-w-[85%]" : "mr-auto max-w-[92%]"
+                  }
+                >
+                  {message.imageSrc ? (
+                    <div className="mb-2 ml-auto h-48 w-36 overflow-hidden border border-border">
+                      <SmartImage src={message.imageSrc} alt="Photo you sent" />
+                    </div>
+                  ) : null}
+                  {message.rating ? (
+                    <RatingCard rating={message.rating} />
+                  ) : message.content ? (
+                    <p
+                      className={`copy-sm whitespace-pre-wrap px-4 py-3 ${
+                        message.role === "user"
+                          ? "bg-foreground text-background"
+                          : "border border-border"
+                      }`}
+                    >
+                      {message.content}
                     </p>
-                    <p className="text-sm text-muted-foreground">{buy.why}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
+                  ) : null}
+                  {message.garmentIds.length ? (
+                    <ul className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                      {message.garmentIds.map((id) => {
+                        const garment = garments.get(id);
+                        if (!garment) return null;
+                        return (
+                          <li key={id} className="w-20 shrink-0">
+                            <Link
+                              to="/try-on"
+                              search={{ pieces: message.garmentIds.join(",") }}
+                              aria-label={`Try on ${garment.name}`}
+                            >
+                              <div className="aspect-[3/4] border border-border">
+                                <SmartImage src={garment.imageSrc} alt={garment.name} />
+                              </div>
+                              <p className="micro mt-1 truncate">{garment.name}</p>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : null}
+                </div>
+              ))
+            )}
+            {turn ? (
+              <>
+                <div className="ml-auto max-w-[85%]">
+                  {turn.user.imageSrc ? (
+                    <div className="mb-2 ml-auto h-48 w-36 overflow-hidden border border-border">
+                      <SmartImage src={turn.user.imageSrc} alt="Photo you sent" />
+                    </div>
+                  ) : null}
+                  {turn.user.content ? (
+                    <p className="copy-sm whitespace-pre-wrap bg-foreground px-4 py-3 text-background">
+                      {turn.user.content}
+                    </p>
+                  ) : null}
+                </div>
+                {shown > 0 ? (
+                  <p className="copy-sm mr-auto max-w-[92%] whitespace-pre-wrap border border-border px-4 py-3">
+                    {received.slice(0, shown)}
+                  </p>
+                ) : (
+                  <p className="micro mr-auto text-muted-foreground">
+                    {turn.rating
+                      ? "Looking you over - colours, fit and proportion…"
+                      : "Your stylist is typing…"}
+                  </p>
+                )}
+              </>
+            ) : null}
+            <div ref={endRef} />
+          </div>
 
-          {data.note ? (
-            <p className="border-l-2 border-accent pl-4 text-sm text-muted-foreground">{data.note}</p>
-          ) : null}
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              submit();
+            }}
+            className="sticky bottom-20 border border-border bg-background p-3 lg:bottom-4"
+          >
+            {photo ? (
+              <div className="relative mb-3 h-24 w-18">
+                <img src={photo} alt="Attached outfit" className="h-24 w-18 object-cover" />
+                <button
+                  type="button"
+                  onClick={() => setPhoto(null)}
+                  aria-label="Remove photo"
+                  className="absolute -right-2 -top-2 rounded-full border border-border bg-background p-1"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ) : null}
+            <div className="flex items-end gap-2">
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                aria-label="Attach a photo"
+                className="shrink-0 border border-border p-2.5 hover:border-foreground"
+              >
+                <ImagePlus className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={startRating}
+                disabled={sending}
+                aria-label="Rate my outfit"
+                title="Rate my outfit"
+                className="shrink-0 border border-border p-2.5 hover:border-foreground disabled:opacity-40"
+              >
+                <Star className="h-4 w-4" />
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(event) => {
+                  void attach(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+              />
+              <Textarea
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    submit();
+                  }
+                }}
+                placeholder={photo ? "Ask about this outfit (optional)" : "Ask your stylist…"}
+                rows={1}
+                maxLength={2000}
+                className="min-h-10 resize-none"
+              />
+              <button
+                type="submit"
+                disabled={sending || (!text.trim() && !photo)}
+                aria-label="Send"
+                className="shrink-0 bg-foreground p-2.5 text-background disabled:opacity-40"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </div>
+          </form>
         </div>
-      ) : null}
+      </div>
     </section>
   );
 }

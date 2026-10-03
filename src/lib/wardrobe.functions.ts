@@ -327,23 +327,26 @@ export const getStylistChat = createServerFn({ method: "GET" })
     return listChat(data.chatId);
   });
 
+export const rateStylistOutfit = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        chatId: z.string().uuid().nullable().default(null),
+        imageDataUrl: z.string().max(9_000_000).refine((v) => v.startsWith("data:image/")),
+        note: z.string().max(300).default(""),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { rateInChat } = await import("./stylist-chat.server");
+    return rateInChat(data);
+  });
+
 export const removeStylistChat = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ chatId: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     const { deleteChat } = await import("./stylist-chat.server");
     return deleteChat(data.chatId);
-  });
-
-export const getOutfitRatings = createServerFn({ method: "GET" }).handler(async () => {
-  const { listOutfitRatings } = await import("./rate-outfit.server");
-  return listOutfitRatings();
-});
-
-export const removeOutfitRating = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
-  .handler(async ({ data }) => {
-    const { deleteOutfitRating } = await import("./rate-outfit.server");
-    return deleteOutfitRating(data.id);
   });
 
 export const rateSavedLook = createServerFn({ method: "POST" })
