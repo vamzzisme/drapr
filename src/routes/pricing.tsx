@@ -7,13 +7,13 @@ export const Route = createFileRoute("/pricing")({
     const seo = pageSeo("/pricing");
     return {
       meta: [
-        { title: "Pricing - Drapr" },
+        { title: "Pricing · Drapr" },
         {
           name: "description",
           content:
             "Drapr is free while it finds its feet: catalogue your wardrobe, drape fits on your own photo and save looks. A Pro tier is on the way.",
         },
-        { property: "og:title", content: "Pricing - Drapr" },
+        { property: "og:title", content: "Pricing · Drapr" },
         {
           property: "og:description",
           content: "Free today, Pro coming soon.",
@@ -37,7 +37,7 @@ const FREE = [
 ];
 
 const PRO = [
-  "Renders included - no key of your own needed",
+  "Drapes included, no key of your own needed",
   "Higher quality draping for jewellery and detail",
   "Priority queue when the studio is busy",
   "Batch drapes across a whole outfit set",
@@ -83,7 +83,7 @@ function PricingPage() {
             </span>
           </div>
           <p className="display mt-3 text-display-sm">TBA</p>
-          <p className="copy-sm mt-2 text-muted-foreground">Renders on us, at a fair monthly rate.</p>
+          <p className="copy-sm mt-2 text-muted-foreground">Drapes on us, at a fair monthly rate.</p>
           <ul className="mt-6 space-y-3">
             {PRO.map((item) => (
               <li key={item} className="copy-sm flex gap-3 text-muted-foreground">

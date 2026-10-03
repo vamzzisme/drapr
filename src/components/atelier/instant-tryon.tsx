@@ -131,9 +131,9 @@ export function InstantTryOn() {
       setResult(output.imageDataUrl);
       localStorage.setItem(USED_KEY, "1");
       setUsed(true);
-      toast.success("Draped. That was your free render.");
+      toast.success("Draped. That was your free drape.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "The render failed");
+      toast.error(error instanceof Error ? error.message : "The drape failed");
     } finally {
       setPending(false);
     }
@@ -172,7 +172,7 @@ export function InstantTryOn() {
             value={note}
             onChange={(event) => setNote(event.target.value)}
             maxLength={120}
-            placeholder="Describe the piece - e.g. oversized black wool coat"
+            placeholder="Describe the piece, e.g. oversized black wool coat"
             className="copy-sm w-full border border-border bg-background px-3 py-2 outline-none transition-colors focus:border-foreground"
           />
           <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -187,7 +187,7 @@ export function InstantTryOn() {
                 <Loader2 className="h-3.5 w-3.5 animate-spin" /> Draping
               </>
             ) : used ? (
-              "Free render used"
+              "Free drape used"
             ) : (
               <>
                 <Sparkles className="h-3.5 w-3.5" /> Drape it

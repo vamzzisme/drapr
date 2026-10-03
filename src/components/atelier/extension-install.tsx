@@ -3,7 +3,7 @@ import { useState } from "react";
 export const ZIP_PATH = "/drapr-extension.zip";
 
 export const CHROME_STEPS = [
-  "Download the Drapr extension zip and unzip it into a folder you will keep - the browser loads it from that folder every launch.",
+  "Download the Drapr extension zip and unzip it into a folder you will keep. The browser loads it from that folder every launch.",
   "Open chrome://extensions in Chrome, or edge://extensions in Edge.",
   "Turn on Developer mode, top right.",
   "Click “Load unpacked” and pick the unzipped folder (the one holding manifest.json).",
@@ -14,7 +14,7 @@ export const CHROME_STEPS = [
 export const EXTENSION_HELP = [
   {
     q: "The popup says “Invalid or revoked token”",
-    a: "The token is shown once, at creation. If you closed that dialog before copying, or revoked it later, it will not work again - generate a fresh one on your profile page and paste the whole string, including the drapr_ prefix and no spaces.",
+    a: "The token is shown once, at creation. If you closed that dialog before copying, or revoked it later, it will not work again. Generate a fresh one on your profile page and paste the whole string, including the drapr_ prefix and no spaces.",
   },
   {
     q: "Verify fails with a network or CORS error",
@@ -29,16 +29,16 @@ export const EXTENSION_HELP = [
     a: "Tabs opened before you installed the extension do not have the detector running. Reload the tab once. Browsers also block extensions on chrome://, edge:// and the Web Store, by design.",
   },
   {
-    q: "It asks for access to all sites - why?",
+    q: "Why does it ask for access to all sites?",
     a: "The detector has to read the product image and title on whichever store you happen to be on, and there is no way to list every fashion retailer in advance. It only reads a page when you open the popup, and only that page is ever sent to Drapr.",
   },
   {
     q: "“You have hit the hourly drape limit”",
-    a: "Extension drapes are capped at twelve an hour per account so the free render engines stay available to everyone. Wait for the window to roll over, or drape from the fitting room.",
+    a: "Extension drapes are capped at twelve an hour per account so the free try-on engines stay available to everyone. Wait for the window to roll over, or drape from the fitting room.",
   },
   {
     q: "The drape returns but looks wrong",
-    a: "Add a clean, front-on, full-body photo in Drapr first - the extension drapes onto your primary body shot. Without one, the render has nothing accurate to work from.",
+    a: "Add a clean, front-on, full-body photo in Drapr first: the extension drapes onto your primary body shot. Without one, the drape has nothing accurate to work from.",
   },
 ];
 

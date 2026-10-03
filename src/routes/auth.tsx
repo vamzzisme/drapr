@@ -14,13 +14,13 @@ export const Route = createFileRoute("/auth")({
     const seo = pageSeo("/auth");
     return {
       meta: [
-        { title: "Sign in - Drapr" },
+        { title: "Sign in · Drapr" },
         {
           name: "description",
           content:
             "Create a Drapr account to keep your wardrobe, body shots and saved looks across every device.",
         },
-        { property: "og:title", content: "Sign in - Drapr" },
+        { property: "og:title", content: "Sign in · Drapr" },
         {
           property: "og:description",
           content: "Keep your digital wardrobe with you on every device.",
@@ -165,13 +165,14 @@ function AuthPage() {
           <form onSubmit={submit} className="space-y-4 pt-6">
             {mode === "signup" ? (
               <div className="space-y-1.5">
-                <Label className="micro">Name</Label>
-                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
+                <Label className="micro" htmlFor="auth-name">Name</Label>
+                <Input id="auth-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
               </div>
             ) : null}
             <div className="space-y-1.5">
-              <Label className="micro">Email</Label>
+              <Label className="micro" htmlFor="auth-email">Email</Label>
               <Input
+                id="auth-email"
                 type="email"
                 required
                 value={email}
@@ -180,8 +181,9 @@ function AuthPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="micro">Password</Label>
+              <Label className="micro" htmlFor="auth-password">Password</Label>
               <Input
+                id="auth-password"
                 type="password"
                 required
                 minLength={8}

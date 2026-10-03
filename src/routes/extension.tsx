@@ -18,13 +18,13 @@ export const Route = createFileRoute("/extension")({
     const seo = pageSeo("/extension");
     return {
       meta: [
-        { title: "Drapr Browser Extension - Drape Any Product You Find" },
+        { title: "Browser Extension · Drapr" },
         {
           name: "description",
           content:
             "Install the Drapr MV3 extension in Chrome or Edge and drape any fashion product you find online onto your own photo. Setup steps and troubleshooting.",
         },
-        { property: "og:title", content: "Drapr Browser Extension - Drape Any Product You Find" },
+        { property: "og:title", content: "Browser Extension · Drapr" },
         {
           property: "og:description",
           content: "Install the Drapr extension in Chrome or Edge in under two minutes.",
@@ -53,7 +53,7 @@ function ExtensionPage() {
         </h1>
         <p className="copy-lg mt-6 max-w-2xl text-muted-foreground">
           The Drapr extension reads the product you are looking at on any fashion store, files it
-          into your closet and drapes it on your own body shot - without leaving the tab.
+          into your closet and drapes it on your own body shot, without leaving the tab.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <ExtensionDownloadButton />

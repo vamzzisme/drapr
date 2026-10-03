@@ -16,7 +16,7 @@ export async function shareLink(slug: string, title: string) {
   }
   try {
     await navigator.clipboard.writeText(url);
-    toast.success("Link copied - paste it anywhere for a preview card");
+    toast.success("Link copied. Paste it anywhere for a preview card.");
   } catch {
     toast.success(`Public link: ${url}`);
   }

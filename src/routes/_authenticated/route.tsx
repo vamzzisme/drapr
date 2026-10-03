@@ -1,8 +1,16 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  Outlet,
+  redirect,
+  useRouter,
+  type ErrorComponentProps,
+} from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
+import { reportLovableError } from "@/lib/lovable-error-reporting";
 import { makeMissingThumbnails } from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -15,7 +23,47 @@ export const Route = createFileRoute("/_authenticated")({
     return { user: data.session.user };
   },
   component: SignedInLayout,
+  errorComponent: PageError,
 });
+
+/**
+ * A signed-in page failed: show it inside the normal header, nav and tab bar,
+ * so the rest of the app stays one tap away instead of a blank error screen.
+ */
+function PageError({ error, reset }: ErrorComponentProps) {
+  const router = useRouter();
+  useEffect(() => {
+    console.error(error);
+    reportLovableError(error, { boundary: "authenticated_route" });
+  }, [error]);
+
+  return (
+    <div className="mx-auto w-full max-w-[900px] px-4 py-16 sm:px-8 sm:py-24">
+      <h1 className="display text-display-sm">This page didn't load.</h1>
+      <p className="copy mt-4 max-w-md text-muted-foreground">
+        Something on our side failed. Try again, or open another part of Drapr in the meantime.
+      </p>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            void router.invalidate();
+            reset();
+          }}
+          className="micro border border-foreground px-6 py-3 ink-fill"
+        >
+          Try again
+        </button>
+        <Link
+          to="/studio"
+          className="micro border border-border px-6 py-3 transition-colors hover:border-foreground"
+        >
+          Go to Home
+        </Link>
+      </div>
+    </div>
+  );
+}
 
 /** Batches of 20; enough for a large closet in one visit without hammering the server. */
 const MAX_BACKFILL_ROUNDS = 10;

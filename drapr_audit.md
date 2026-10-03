@@ -6,10 +6,11 @@ _Audited 2026-10-03 against the current `main`. Every finding below was checked 
 
 ## 1. Copy
 
+Copy is clean: no dash habit (sentences are split or use a colon), one vocabulary for the core action ("drape" for the action, "fit" for the result), "wardrobe" instead of "rail", real-example placeholders, and plain error messages.
+
 | ID | Finding | Where | Fix |
 |---|---|---|---|
-| C1 | Spaced hyphens (`" - "`) used as mid-sentence dashes in about 40 user-facing strings | e.g. [terms.tsx:60](src/routes/terms.tsx#L60), [privacy.tsx:173-179](src/routes/privacy.tsx#L173-L179), [rate-outfit.tsx:162](src/components/atelier/rate-outfit.tsx#L162), plus server error toasts like [ai-chat.server.ts:73](src/lib/ai-chat.server.ts#L73) | Split into sentences, or use a colon or comma |
-| C5 | drape / render / try-on all used for the same thing; the tab says "Try on", the page says "Fitting Room" | [studio.tsx](src/routes/_authenticated/studio.tsx), [try-on.tsx](src/routes/_authenticated/try-on.tsx), [looks.tsx:134](src/routes/_authenticated/looks.tsx#L134) | One verb for the action, one noun for the result |
+| C9 | The bottom tab says "Try on" while the page is titled "Fitting Room" | [site-chrome.tsx](src/components/atelier/site-chrome.tsx) `NAV` | Pick one name for both |
 
 ---
 
@@ -17,7 +18,6 @@ _Audited 2026-10-03 against the current `main`. Every finding below was checked 
 
 ### 2.1 Visual Design — **8.5 / 10**
 - **V1** The landing hero is a greyscale photo, so it doesn't show a try-on result ([index.tsx:172](src/routes/index.tsx#L172)).
-- **V2** The boot curtain holds at least 900ms plus a 720ms exit on first visit ([boot-curtain.tsx:15](src/components/atelier/boot-curtain.tsx#L15)).
 
 ### 2.2 UI/UX Design — **7.5 / 10**
 - **UX1** The Fitting Room puts the body strip, two layer rails, accessories, the stylist check, the run button, the results grid, a mobile sheet and two dialogs on one page ([try-on.tsx](src/routes/_authenticated/try-on.tsx)).
@@ -27,39 +27,32 @@ _Audited 2026-10-03 against the current `main`. Every finding below was checked 
 - **UX6** Body shots are managed from a small avatar strip with a "+" dialog.
 - **UX7** No undo after delete. Revoking an extension token has no confirmation ([extension-tokens.tsx:86](src/components/atelier/extension-tokens.tsx#L86)).
 
-### 2.3 Content / Copywriting — **7.5 / 10**
+### 2.3 Content / Copywriting — **8.5 / 10**
 See section 1.
 
-### 2.4 Architecture / Code Quality — **8.5 / 10**
-Strengths: a sharp server/client boundary, Zod at the boundaries, a storage abstraction, generated thumbnails, and `ponytail:` markers on known shortcuts.
-- **A1** `try-on.tsx` is **998 lines**.
-- **A2** Only `look.$slug` has a route error boundary. Signed-in routes fall through to the full-screen root error page and lose the site chrome.
-- **A3** The boot curtain is 287 lines: 120ms polling, image scanning and font waits.
+### 2.4 Architecture / Code Quality — **9 / 10**
+Strengths: a sharp server/client boundary, Zod at the boundaries, a storage abstraction, generated thumbnails, `ponytail:` markers on known shortcuts, and an in-chrome error boundary for every signed-in route ([_authenticated/route.tsx](src/routes/_authenticated/route.tsx)).
+- **A1** `try-on.tsx` is 864 lines after moving the garment pickers ([garment-rails.tsx](src/components/atelier/garment-rails.tsx)), fit details ([fit-details.tsx](src/components/atelier/fit-details.tsx)) and helpers ([tryon-format.ts](src/lib/tryon-format.ts)) out. The stage, results grid and body-shot dialog could follow.
+- **A3** The boot curtain is still 280+ lines of signal-watching (120ms polling, image scanning, font waits) for what is now a sub-second screen.
 
-### 2.5 Accessibility — **7.0 / 10**
-- **AX1** 22 of 25 `<Label>`s have no `htmlFor`, e.g. [auth.tsx:162](src/routes/auth.tsx#L162) and [settings.tsx:188](src/routes/_authenticated/settings.tsx#L188).
-- **AX2** No skip-to-content link, though `<main tabIndex=-1>` already exists ([site-chrome.tsx](src/components/atelier/site-chrome.tsx)).
-- **AX3** The footer marquee has no pause control and no reduced-motion rule, and isn't `aria-hidden`, so it's read twice ([styles.css:417](src/styles.css#L417), [site-chrome.tsx:500](src/components/atelier/site-chrome.tsx#L500)). `reveal` and `rise` also ignore reduced motion.
-- **AX4** The boot curtain swallows every keydown, Tab included ([boot-curtain.tsx:198](src/components/atelier/boot-curtain.tsx#L198)).
-- **AX5** `user-select: none` is on `body`, and the `.selectable` opt-out isn't used anywhere ([styles.css:571](src/styles.css#L571)).
-- **AX6** Raw `<select>`s use browser styling ([garment-dialog.tsx:545](src/components/atelier/garment-dialog.tsx#L545), [settings.tsx:107](src/routes/_authenticated/settings.tsx#L107)).
-- **AX7** The auth page renders two `<h1>`s, swapped by breakpoint ([auth.tsx:120](src/routes/auth.tsx#L120), [:130](src/routes/auth.tsx#L130)).
+### 2.5 Accessibility — **8.5 / 10**
+Strengths: every form label is linked to its control, a skip-to-content link, the footer ticker can be paused (and stops for reduced motion and on hover) and is hidden from screen readers, `reveal` / `rise` respect reduced motion, the boot curtain no longer swallows keys, text is selectable everywhere (only controls are `user-select: none`), and selects are styled to match inputs.
+- **AX8** No automated a11y check (axe / Lighthouse) runs anywhere, so regressions go unnoticed.
 
-### 2.6 Performance — **7.0 / 10**
-Strengths: client-side compression, 480px thumbnails, background removal lazy-loaded and off by default.
-- **PF1** **4 font families**: Boska with 8 styles from Fontshare, plus Bodoni Moda (used only for the "DRAPR." wordmark), Outfit and Familjen Grotesk from Google ([__root.tsx:106-117](src/routes/__root.tsx#L106-L117)).
-- **PF2** No `srcSet`, and full images load in small slots ([try-on.tsx:951](src/routes/_authenticated/try-on.tsx#L951), [look.$slug.tsx:122](src/routes/look.$slug.tsx#L122)).
-- **PF3** The boot curtain blocks input, with 6–8s ceilings ([boot-curtain.tsx:106-146](src/components/atelier/boot-curtain.tsx#L106-L146)).
+### 2.6 Performance — **8 / 10**
+Strengths: client-side compression, 480px thumbnails used in grids, try-on piece tiles and shared-look tiles (signed in parallel), background removal lazy-loaded and off by default, fonts trimmed (Boska to 4 styles, no Familjen italics, Outfit 400–600, the Bodoni wordmark loaded as just the glyphs "DRAPR."), and the boot curtain capped at 2.5–3.5s per stage with a 400ms minimum.
+- **PF4** No `srcSet`: large slots (hero, lightbox) always load the original.
+- **PF5** Fonts still come from two third-party CDNs; self-hosting would remove two connections (also privacy P21).
 
 ### 2.7 SEO — **9 / 10**
 - Dynamic `sitemap.xml` and `robots.txt` (with the `Sitemap:` line and the signed-in app disallowed), built for whichever host serves them (`src/routes/sitemap[.]xml.ts`, `src/routes/robots[.]txt.ts`).
 - Canonical links, `og:url` and a default 1200×630 preview card ([api/og/site.tsx](src/routes/api/og/site.tsx)) on every public page, via [seo.ts](src/lib/seo.ts). `WebApplication` JSON-LD on the landing page.
 - **S5** Only the landing page has structured data; FAQ content on `/` could also carry `FAQPage` JSON-LD.
 
-### 2.8 Mobile Experience — **7.5 / 10**
-- **M1** About 8rem of fixed chrome in the Fitting Room: the stage sheet plus the tab bar.
-- **M2** The Fitting Room is a very long scroll.
-- **M3** No haptics on save/delete (`navigator.vibrate`).
+### 2.8 Mobile Experience — **8.5 / 10**
+- The Fitting Room's mobile stage bar only appears once something is picked or rendering, is slimmer, and carries the Run button, so the outfit never needs a scroll back up. Accessories swipe in a row like the layer rails.
+- Haptic taps on run, render done, save, favourite and delete (Android; iOS Safari ignores vibration).
+- **M4** The Fitting Room is still one long page on phones (outfit picker, then results). A two-tab split (Pick / Results) would shorten it.
 
 ---
 
@@ -77,7 +70,6 @@ Drapr holds full-body and face photos, measurements, AI-inferred colouring, face
 
 | ID | Finding | Evidence | Suggested fix |
 |---|---|---|---|
-| P7 | AI keys are stored in plaintext, and the `"ai keys own"` RLS policy lets the signed-in browser read them back, though the policy says they're never sent back | [20260806192710_*.sql:4-7](supabase/migrations/20260806192710_182ab98b-af4c-41bd-83de-71a8aee27dc9.sql#L4-L7) | Encrypt at rest; drop the authenticated policy |
 | P8 | The link preview card is CDN-cached for 24h, so it outlives a revoked share | [api/og/look.$slug.tsx:252](src/routes/api/og/look.$slug.tsx#L252) | `s-maxage=300` plus a version in the URL |
 | P9 | Live shared looks can be indexed by search engines: `noindex` is only set on unavailable looks, and `robots.txt` doesn't block `/look/` | [look.$slug.tsx:18](src/routes/look.$slug.tsx#L18), `src/routes/robots[.]txt.ts` | `noindex` on all `/look/*`; `Disallow: /look/` |
 | P10 | `?debug=1` on the preview endpoint is public and reveals storage hosts and paths | [api/og/look.$slug.tsx:243](src/routes/api/og/look.$slug.tsx#L243) | Admin-only |
@@ -111,6 +103,7 @@ Drapr holds full-body and face photos, measurements, AI-inferred colouring, face
 - Share pages never show measurements or email. The try-on photo and the owner's name are opt-in per share, and new accounts never get the email username as a display name.
 - Nothing fails while any engine works: own key first, then the free Spaces and Drapr's keys. When a user's own key fails, they're told in Settings, the Stylist and the Fitting Room, with links to get a new key. The policy explains the fallback order.
 - Account deletion in Settings removes every file and row, plus the sign-in itself.
+- Users' AI keys are encrypted at rest (AES-256-GCM, `KEY_ENCRYPTION_SECRET`); older plaintext keys are sealed the first time they're read. Stored photos rely on Supabase Storage / R2 at-rest encryption.
 
 ---
 
@@ -120,14 +113,14 @@ Drapr holds full-body and face photos, measurements, AI-inferred colouring, face
 |---|---|
 | Visual Design | **8.5** |
 | UI/UX Design | **7.5** |
-| Content / Copy | **7.5** |
-| Architecture / Code | **8.5** |
-| Accessibility | **7.0** |
-| Performance | **7.0** |
+| Content / Copy | **8.5** |
+| Architecture / Code | **9.0** |
+| Accessibility | **8.5** |
+| Performance | **8.0** |
 | SEO | **9.0** |
-| Mobile | **7.5** |
+| Mobile | **8.5** |
 | Privacy | **6.5** |
-| **Overall** | **7.7** |
+| **Overall** | **8.2** |
 
 > [!IMPORTANT]
 > Highest impact next: **P6** (deleted data that stays behind), **P7** (AI keys readable from the browser), **P8–P10** (share-link preview cache, indexing, public debug endpoint), then **P12–P13** (make the appearance read and measurements opt-in).

@@ -39,7 +39,7 @@ export async function deleteAccount(): Promise<{ deleted: true }> {
   const files = await closetFiles(closetId);
   const results = await Promise.allSettled(files.map((key) => removeObject(key)));
   const stuck = results.filter((result) => result.status === "rejected").length;
-  if (stuck) throw new Error(`Couldn't remove ${stuck} of your files - nothing was deleted, try again`);
+  if (stuck) throw new Error(`Couldn't remove ${stuck} of your files. Nothing was deleted; try again.`);
 
   const admin = getAdmin();
   const { error } = process.env["SUPABASE_SERVICE_ROLE_KEY"]

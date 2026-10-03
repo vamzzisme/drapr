@@ -384,8 +384,8 @@ export async function importGarmentFromUrl(
     return {
       imageDataUrl: null,
       imageError: pageError
-        ? `${brand} blocks automated downloads - paste or upload the photo to finish`
-        : "No product image found on that page - paste or upload the photo to finish",
+        ? `${brand} blocks automated downloads. Paste or upload the photo to finish.`
+        : "No product image found on that page. Paste or upload the photo to finish.",
       sourceUrl: url.toString(),
       commerce,
       tags: metadataTags(title, brand),

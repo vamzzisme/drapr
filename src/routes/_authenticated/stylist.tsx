@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_authenticated/stylist")({
     typeof search["c"] === "string" ? { c: search["c"] } : {},
   head: () => ({
     meta: [
-      { title: "Stylist - Drapr" },
+      { title: "Stylist · Drapr" },
       {
         name: "description",
         content:
@@ -146,7 +146,7 @@ function ChatPage() {
       });
       if (!response.ok || !response.body) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error ?? "The stylist couldn't answer - try again");
+        throw new Error(body?.error ?? "The stylist couldn't answer. Try again.");
       }
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
       let buffer = "";
@@ -185,7 +185,7 @@ function ChatPage() {
           }
         }
       }
-      if (!finished) throw new Error("The reply was cut off - try again");
+      if (!finished) throw new Error("The reply was cut off. Try again.");
       // A failed own key is recorded server-side; refresh so the notice shows.
       void queryClient.invalidateQueries({ queryKey: ["settings"] });
     } catch (error) {
@@ -360,7 +360,7 @@ function ChatPage() {
             ) : messages.length === 0 && !turn ? (
               <div className="py-6">
                 <p className="copy text-muted-foreground">
-                  Ask anything about what to wear - or send a photo of your outfit for a rating.
+                  Ask anything about what to wear, or send a photo of your outfit for a rating.
                 </p>
                 <div className="mt-5 flex flex-wrap gap-2">
                   <button
@@ -458,7 +458,7 @@ function ChatPage() {
                 ) : (
                   <p className="micro mr-auto text-muted-foreground">
                     {turn.rating
-                      ? "Looking you over - colours, fit and proportion…"
+                      ? "Looking you over: colours, fit and proportion…"
                       : "Your stylist is typing…"}
                   </p>
                 )}

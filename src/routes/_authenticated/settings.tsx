@@ -19,7 +19,7 @@ import { deleteMyAccount, updateSettings } from "@/lib/wardrobe.functions";
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
     meta: [
-      { title: "Settings - Drapr" },
+      { title: "Settings · Drapr" },
       {
         name: "description",
         content:
@@ -41,7 +41,7 @@ const ENGINES = [
     id: "hf_spaces" as const,
     name: "Free engine (no key needed)",
     blurb:
-      "WeShopAI and other public Spaces render the drape at no cost. Slower, and can queue - Drapr Studio picks up if they are all down.",
+      "WeShopAI and other public Spaces render the drape at no cost. Slower, and can queue. Drapr Studio picks up if they are all down.",
   },
   {
     id: "gemini_byok" as const,
@@ -209,8 +209,9 @@ function SettingsPage() {
           </p>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
             <div className="w-full min-w-0 space-y-1.5 sm:w-auto sm:min-w-[280px] sm:flex-1">
-              <Label className="micro">API key</Label>
+              <Label className="micro" htmlFor="settings-api-key">API key</Label>
               <Input
+                id="settings-api-key"
                 type="password"
                 value={geminiKey}
                 onChange={(event) => setGeminiKey(event.target.value)}
@@ -250,8 +251,9 @@ function SettingsPage() {
           </p>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
             <div className="w-full min-w-0 space-y-1.5 sm:w-auto sm:min-w-[280px] sm:flex-1">
-              <Label className="micro">Secret key</Label>
+              <Label className="micro" htmlFor="settings-secret-key">Secret key</Label>
               <Input
+                id="settings-secret-key"
                 type="password"
                 value={openaiKey}
                 onChange={(event) => setOpenaiKey(event.target.value)}

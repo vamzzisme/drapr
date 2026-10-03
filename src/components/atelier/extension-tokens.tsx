@@ -28,7 +28,7 @@ export function ExtensionTokens() {
     onSuccess: (result) => {
       setFresh(result.token);
       void client.invalidateQueries({ queryKey: ["extension-tokens"] });
-      toast.success("Token created - copy it now, it is shown once");
+      toast.success("Token created. Copy it now: it is shown only once.");
     },
     onError: (error: Error) => toast.error(error.message),
   });

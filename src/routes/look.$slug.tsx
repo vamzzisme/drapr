@@ -15,7 +15,7 @@ export const Route = createFileRoute("/look/$slug")({
   head: ({ loaderData, params }) => {
     const look = loaderData?.look;
     if (!look) {
-      return { meta: [{ title: "Look unavailable - Drapr" }, { name: "robots", content: "noindex" }] };
+      return { meta: [{ title: "Look unavailable · Drapr" }, { name: "robots", content: "noindex" }] };
     }
     const origin = loaderData.origin;
     const title = look.owner.name ? `${look.name} · styled by ${look.owner.name}` : look.name;
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/look/$slug")({
     const url = `${origin}/look/${params.slug}`;
     return {
       meta: [
-        { title: `${title} - Drapr` },
+        { title: `${title} · Drapr` },
         { name: "description", content: description },
         { property: "og:type", content: "article" },
         { property: "og:site_name", content: "Drapr" },
@@ -55,7 +55,7 @@ function LoadFailed() {
   return (
     <Notice
       title="Couldn't load this look"
-      body="Something went wrong on our side - the link itself is fine."
+      body="Something went wrong on our side. The link itself is fine."
       action={
         <button
           type="button"
@@ -179,7 +179,7 @@ function SharedLookPage() {
           {look.pieces.map((piece) => (
             <li key={piece.id} className="min-w-0">
               <div className="aspect-[3/4] overflow-hidden border border-border bg-secondary">
-                <SmartImage src={piece.imageSrc} alt={piece.name} fallback={piece.name} imgClassName="object-contain" />
+                <SmartImage src={piece.thumbSrc} alt={piece.name} fallback={piece.name} imgClassName="object-contain" />
               </div>
               <p className="copy-sm mt-3 truncate">{piece.name}</p>
               <p className="micro mt-1 truncate text-muted-foreground">

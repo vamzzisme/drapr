@@ -228,7 +228,7 @@ const lovableProvider: TryOnProvider = {
 
     if (!res.ok) {
       if (res.status === 429)
-        throw new Error("Try-on is rate limited right now - try again shortly");
+        throw new Error("Try-on is busy right now. Try again shortly.");
       if (res.status === 402) throw new Error("AI credits are exhausted for this workspace");
       throw new Error(`Lovable AI rejected the try-on (${res.status})`);
     }
@@ -416,7 +416,7 @@ async function hfReadEvent(space: SpaceConfig, eventId: string): Promise<unknown
         detail = (detail || "").replace(/^"|"$/g, "").slice(0, 220);
         if (/gpu|quota|zerogpu/i.test(detail)) {
           throw new Error(
-            "Free GPU quota is used up on this space - add an HF_TOKEN (free Hugging Face account) for a bigger quota, or retry later",
+            "Free GPU quota is used up on this space. Add an HF_TOKEN (free Hugging Face account) for a bigger quota, or retry later.",
           );
         }
         throw new Error(
@@ -671,7 +671,7 @@ async function runGemini(key: string, input: TryOnInput): Promise<TryOnOutput> {
     // means billing is off on that project - no other model id will fare better.
     if (attempt.status === 429 && /limit:\s*0/.test(lastError)) {
       throw new Error(
-        "Gemini image generation needs billing enabled on the Google Cloud project - the free tier allows zero image requests",
+        "Gemini image generation needs billing enabled on the Google Cloud project; the free tier allows no image requests.",
       );
     }
     // Only a missing/retired model is worth retrying with another id.
@@ -748,7 +748,7 @@ const openaiProvider: TryOnProvider = {
     );
     if (unsupported) {
       throw new Error(
-        "OpenAI cannot read AVIF/HEIC images - re-upload that piece as JPEG, PNG or WebP",
+        "OpenAI cannot read AVIF/HEIC images. Re-upload that piece as JPEG, PNG or WebP.",
       );
     }
     form.append("image[]", personBlob!, "person.png");

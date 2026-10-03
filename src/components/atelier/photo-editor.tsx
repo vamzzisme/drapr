@@ -138,7 +138,7 @@ export function PhotoEditor({ file, onCancel, onConfirm }: Props) {
         <DialogHeader>
           <DialogTitle className="copy">Crop &amp; rotate</DialogTitle>
           <DialogDescription className="micro">
-            Drag on the photo to crop. Optional - skip it to keep the whole frame.
+            Drag on the photo to crop. Optional: skip it to keep the whole frame.
           </DialogDescription>
         </DialogHeader>
 

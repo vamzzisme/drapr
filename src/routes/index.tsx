@@ -42,7 +42,7 @@ const HOW_IT_WORKS = [
   },
   {
     title: "Drape it on your body",
-    body: "Pick a piece, pick your body shot. The render redraws the garment on you, fall and shadow included.",
+    body: "Pick a piece, pick your body shot. The drape redraws the garment on you, fall and shadow included.",
   },
   {
     title: "Compose and keep looks",
@@ -52,12 +52,12 @@ const HOW_IT_WORKS = [
 
 const FAQS = [
   {
-    q: "What exactly does the free render do?",
+    q: "What exactly does the free drape do?",
     a: "You give it a photo of yourself and a photo of a garment. The model redraws your photo with that piece actually draped on your body, including fabric fall, shadows and fit. It is not a sticker pasted on top.",
   },
   {
     q: "Do I need an account?",
-    a: "Not for the first render. Sign in when you want to keep results, catalogue what you own, compose looks and get styling reads on your colouring.",
+    a: "Not for the first drape. Sign in when you want to keep results, catalogue what you own, compose looks and get styling reads on your colouring.",
   },
   {
     q: "What photo works best?",
@@ -65,7 +65,7 @@ const FAQS = [
   },
   {
     q: "Where do my photos go?",
-    a: "They are sent to the render engine and returned to your screen. The free demo keeps nothing on your device beyond the current page, and signed-in wardrobes are locked to your account only.",
+    a: "They are sent to the try-on engine and returned to your screen. The free demo keeps nothing on your device beyond the current page, and signed-in wardrobes are locked to your account only.",
   },
   {
     q: "Does it cost anything?",
@@ -82,13 +82,13 @@ export const Route = createFileRoute("/")({
     const seo = pageSeo("/");
     return {
       meta: [
-        { title: "Drapr - AI Virtual Try-On & Digital Wardrobe" },
+        { title: "Drapr · AI Virtual Try-On & Digital Wardrobe" },
         {
           name: "description",
           content:
             "Catalogue every piece you own, compose looks, and see clothes on your own photo with free AI try-on. No account required.",
         },
-        { property: "og:title", content: "Drapr - AI Virtual Try-On & Digital Wardrobe" },
+        { property: "og:title", content: "Drapr · AI Virtual Try-On & Digital Wardrobe" },
         {
           property: "og:description",
           content: "A digital wardrobe and AI fitting room for everything you own.",
@@ -138,7 +138,7 @@ function HomePage() {
 
             <p className="rise copy-lg mt-8 max-w-lg text-muted-foreground">
               Photograph what you own, compose looks from it, then drape any piece over your own
-              body shot - free, in your browser.
+              body shot. Free, in your browser.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
@@ -217,7 +217,7 @@ function HomePage() {
         className="mx-auto w-full max-w-[1600px] scroll-mt-24 px-4 py-12 sm:px-8 sm:py-16"
       >
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
-          <h2 className="display text-display-sm">One free render. No account.</h2>
+          <h2 className="display text-display-sm">One free drape. No account.</h2>
           <p className="micro text-muted-foreground">Two photos in, one fit out</p>
         </div>
         <div className="mt-8">

@@ -139,6 +139,8 @@ export type SharedPiece = {
   category: string;
   colour: string | null;
   imageSrc: string | null;
+  /** Small copy for grid tiles; falls back to the full image. */
+  thumbSrc: string | null;
   /** Shop link for pieces imported from a store. */
   shopUrl: string | null;
   retailer: string | null;
@@ -167,6 +169,7 @@ type RpcLook = {
     category: string;
     colour: string | null;
     image_key: string | null;
+    thumb_key?: string | null;
     image_url: string | null;
     source_url: string | null;
     retailer: string | null;
@@ -211,16 +214,23 @@ export async function loadSharedLook(slug: string): Promise<SharedLook | null> {
   const [hero, pieces] = await Promise.all([
     look.hero ? publicImage(look.hero.result_key, look.hero.result_url) : Promise.resolve(null),
     Promise.all(
-      look.pieces.map(async (piece) => ({
-        id: piece.id,
-        name: piece.name,
-        brand: piece.brand,
-        category: piece.category,
-        colour: piece.colour,
-        imageSrc: await publicImage(piece.image_key, piece.image_url),
-        shopUrl: safeUrl(piece.source_url),
-        retailer: piece.retailer,
-      })),
+      look.pieces.map(async (piece) => {
+        const [imageSrc, thumbSrc] = await Promise.all([
+          publicImage(piece.image_key, piece.image_url),
+          piece.thumb_key ? publicImage(piece.thumb_key, null) : Promise.resolve(null),
+        ]);
+        return {
+          id: piece.id,
+          name: piece.name,
+          brand: piece.brand,
+          category: piece.category,
+          colour: piece.colour,
+          imageSrc,
+          thumbSrc: thumbSrc ?? imageSrc,
+          shopUrl: safeUrl(piece.source_url),
+          retailer: piece.retailer,
+        };
+      }),
     ),
   ]);
 

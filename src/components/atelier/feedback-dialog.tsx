@@ -45,7 +45,7 @@ export function FeedbackDialog({ trigger }: { trigger?: React.ReactNode }) {
         },
       }),
     onSuccess: () => {
-      toast.success("Thank you - feedback received");
+      toast.success("Thank you, feedback received");
       setMessage("");
       setEmail("");
       setKind("bug");

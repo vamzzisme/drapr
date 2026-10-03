@@ -59,7 +59,7 @@ export function ImageField({
           const { removeBackground } = await import("@/lib/background-removal");
           onChange(await removeBackground(compressed));
         } catch {
-          toast.info("Kept the original photo - the cutout couldn't run on this device");
+          toast.info("Kept the original photo. The cutout couldn't run on this device.");
         }
       }
     } catch (error) {

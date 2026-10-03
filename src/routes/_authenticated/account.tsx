@@ -17,13 +17,13 @@ import { saveAccountProfile } from "@/lib/wardrobe.functions";
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({
     meta: [
-      { title: "Your account - Drapr" },
+      { title: "Your account · Drapr" },
       {
         name: "description",
         content:
           "Manage your Drapr profile: display name, portrait and the measurements that guide fit and try-on.",
       },
-      { property: "og:title", content: "Your account - Drapr" },
+      { property: "og:title", content: "Your account · Drapr" },
       { property: "og:description", content: "Name, portrait and measurements." },
       { property: "og:type", content: "profile" },
       { name: "twitter:card", content: "summary" },
@@ -228,8 +228,9 @@ function AccountPage() {
             />
           </div>
           <div className="w-full max-w-md space-y-1.5">
-            <Label className="micro">Display name</Label>
+            <Label className="micro" htmlFor="profile-display-name">Display name</Label>
             <Input
+              id="profile-display-name"
               value={draft.displayName}
               onChange={(e) => setDraft((prev) => ({ ...prev, displayName: e.target.value }))}
               placeholder="How you'd like to be addressed"
@@ -252,8 +253,11 @@ function AccountPage() {
         <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
           {MEASUREMENTS.map((field) => (
             <div key={field.key} className="space-y-1.5">
-              <Label className="micro">{field.label}</Label>
+              <Label className="micro" htmlFor={`profile-${field.key}`}>
+                {field.label}
+              </Label>
               <Input
+                id={`profile-${field.key}`}
                 inputMode="decimal"
                 value={draft[field.key]}
                 onChange={(e) => setDraft((prev) => ({ ...prev, [field.key]: e.target.value }))}
@@ -262,16 +266,18 @@ function AccountPage() {
             </div>
           ))}
           <div className="space-y-1.5">
-            <Label className="micro">Shoe size</Label>
+            <Label className="micro" htmlFor="profile-shoe-size">Shoe size</Label>
             <Input
+              id="profile-shoe-size"
               value={draft.shoeSize}
               onChange={(e) => setDraft((prev) => ({ ...prev, shoeSize: e.target.value }))}
               placeholder="UK 9"
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="micro">Preferred size</Label>
+            <Label className="micro" htmlFor="profile-preferred-size">Preferred size</Label>
             <Input
+              id="profile-preferred-size"
               value={draft.preferredSize}
               onChange={(e) => setDraft((prev) => ({ ...prev, preferredSize: e.target.value }))}
               placeholder="M"

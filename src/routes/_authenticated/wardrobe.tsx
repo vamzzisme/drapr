@@ -15,6 +15,7 @@ import { CATEGORIES, optimistic, pretty, wardrobeQuery, type WardrobeData } from
 import { repairUnsupportedGarments } from "@/lib/avif-repair";
 import { favouriteGarment, removeGarment } from "@/lib/wardrobe.functions";
 import type { Garment } from "@/lib/wardrobe.server";
+import { haptic } from "@/lib/haptics";
 
 export const Route = createFileRoute("/_authenticated/wardrobe")({
   // Starts this page's data as soon as its nav link is hovered or touched
@@ -25,13 +26,13 @@ export const Route = createFileRoute("/_authenticated/wardrobe")({
   },
   head: () => ({
     meta: [
-      { title: "Wardrobe - Drapr" },
+      { title: "Wardrobe · Drapr" },
       {
         name: "description",
         content:
           "Catalogue every garment you own with brand, colour, season and occasion, and keep the photos in one private closet.",
       },
-      { property: "og:title", content: "Wardrobe - Drapr" },
+      { property: "og:title", content: "Wardrobe · Drapr" },
       {
         property: "og:description",
         content: "Your full digital closet: photograph, tag and organise everything you own.",
@@ -199,7 +200,10 @@ function WardrobePage() {
                   <TooltipTrigger asChild>
                     <button
                       type="button"
-                      onClick={() => favourite.mutate(garment.id)}
+                      onClick={() => {
+                        haptic();
+                        favourite.mutate(garment.id);
+                      }}
                       aria-label={garment.is_favourite ? "Remove from favourites" : "Add to favourites"}
                       className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
                     >

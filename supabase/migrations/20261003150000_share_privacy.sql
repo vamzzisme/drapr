@@ -7,6 +7,7 @@
 --    and the avatar only when it is a real URL (uploads are stored as base64
 --    data URLs - a face photo anyone could pull from the RPC).
 -- 3. New accounts no longer get the email's local part as a display name.
+-- 4. Piece thumbnails are shared too, so the page's small tiles load small files.
 
 ALTER TABLE public.outfits
   ADD COLUMN IF NOT EXISTS show_owner boolean NOT NULL DEFAULT false;
@@ -26,7 +27,7 @@ AS $$
   ),
   pieces AS (
     SELECT op.position, g.id, g.name, g.brand, g.category, g.colour,
-           g.image_key, g.image_url, g.source_url, g.retailer
+           g.image_key, g.thumb_key, g.image_url, g.source_url, g.retailer
     FROM look
     JOIN outfit_pieces op ON op.outfit_id = look.id
     JOIN garments g ON g.id = op.garment_id
@@ -80,7 +81,7 @@ AS $$
       FROM garments g
       JOIN outfit_pieces op ON op.garment_id = g.id
       JOIN outfits o ON o.id = op.outfit_id
-      WHERE g.image_key = p_name AND o.share_slug IS NOT NULL
+      WHERE (g.image_key = p_name OR g.thumb_key = p_name) AND o.share_slug IS NOT NULL
     )
     OR
     EXISTS (

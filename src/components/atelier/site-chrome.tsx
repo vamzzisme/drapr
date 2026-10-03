@@ -10,6 +10,8 @@ import {
   LogOut,
   Menu,
   MessageCircle,
+  Pause,
+  Play,
   Settings as SettingsIcon,
   Shirt,
   Sparkles,
@@ -78,6 +80,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [tickerPaused, setTickerPaused] = useState(false);
   const drawerRef = useRef<HTMLElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
@@ -227,6 +230,12 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         showTabBar ? "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0" : ""
       }`}
     >
+      <a
+        href="#main"
+        className="micro sr-only z-[300] bg-foreground px-4 py-3 text-background focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Skip to content
+      </a>
       <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
         <div className="mx-auto grid w-full max-w-[1600px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 sm:px-6 md:flex md:justify-between md:gap-6 md:px-8 md:py-4">
           <Link
@@ -484,7 +493,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         </nav>
       ) : null}
 
-      <main ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
+      <main id="main" ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
         {children}
       </main>
 
@@ -497,28 +506,40 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           aria-hidden
           className="cut-circle -bottom-56 -right-32 size-[26rem] sm:size-[34rem]"
         />
-        <div className="overflow-hidden border-b border-border py-3">
-          <div className="marquee-track micro relative text-muted-foreground">
-            {Array.from({ length: 2 }).map((_, i) => (
-              <span key={i} className="flex shrink-0">
-                {MARQUEE.map((line, j) => (
-                  <span key={`${i}-${j}`} className="flex items-center px-4 sm:px-6">
-                    {line.split(" ").map((word, k) => (
-                      <span key={`${i}-${j}-${k}`} className="flex items-center">
-                        {k > 0 ? (
-                          <span className="mx-1.5 inline-flex items-center justify-center text-accent">
-                            <span className="block h-1 w-1 rounded-full bg-current" />
-                          </span>
-                        ) : null}
-                        {word}
-                      </span>
-                    ))}
-                    <span className="ml-3 text-accent">·</span>
-                  </span>
-                ))}
-              </span>
-            ))}
+        <div
+          className={`relative flex items-center border-b border-border ${tickerPaused ? "marquee-paused" : ""}`}
+        >
+          <div aria-hidden className="min-w-0 flex-1 overflow-hidden py-3">
+            <div className="marquee-track micro relative text-muted-foreground">
+              {Array.from({ length: 2 }).map((_, i) => (
+                <span key={i} className="flex shrink-0">
+                  {MARQUEE.map((line, j) => (
+                    <span key={`${i}-${j}`} className="flex items-center px-4 sm:px-6">
+                      {line.split(" ").map((word, k) => (
+                        <span key={`${i}-${j}-${k}`} className="flex items-center">
+                          {k > 0 ? (
+                            <span className="mx-1.5 inline-flex items-center justify-center text-accent">
+                              <span className="block h-1 w-1 rounded-full bg-current" />
+                            </span>
+                          ) : null}
+                          {word}
+                        </span>
+                      ))}
+                      <span className="ml-3 text-accent">·</span>
+                    </span>
+                  ))}
+                </span>
+              ))}
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setTickerPaused((paused) => !paused)}
+            aria-label={tickerPaused ? "Play the scrolling ticker" : "Pause the scrolling ticker"}
+            className="shrink-0 border-l border-border px-3 py-3 text-muted-foreground transition-colors hover:text-foreground"
+          >
+            {tickerPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+          </button>
         </div>
         <div className="relative mx-auto w-full max-w-[1600px] px-4 py-10 text-center sm:px-8 sm:py-16 sm:text-left">
           <div className="grid grid-cols-3 gap-x-4 gap-y-10 sm:gap-12 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:gap-16">

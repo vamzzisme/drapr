@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
+import { haptic } from "@/lib/haptics";
 
 /**
  * Asks before anything is deleted. `children` renders the existing trigger and
@@ -59,7 +60,10 @@ export function ConfirmDelete({
             <AlertDialogCancel className="micro rounded-none">Cancel</AlertDialogCancel>
             <AlertDialogAction
               disabled={locked}
-              onClick={onConfirm}
+              onClick={() => {
+                haptic(20);
+                onConfirm();
+              }}
               className="micro rounded-none bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Delete

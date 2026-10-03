@@ -69,7 +69,7 @@ async function toMessage(row: Row): Promise<ChatMessage> {
   };
 }
 
-const NOT_SET_UP = "The chat isn't set up yet - apply the stylist chat migrations";
+const NOT_SET_UP = "The chat isn't set up yet. Apply the stylist chat migrations.";
 
 /** This closet's conversations, most recently active first. */
 export async function listChats(): Promise<ChatSummary[]> {
@@ -311,7 +311,7 @@ export async function* streamChat(input: ChatInput): AsyncGenerator<ChatEvent> {
   const at = full.indexOf(MARKER);
   const reply =
     (at === -1 ? full : full.slice(0, at)).trim().slice(0, 4000) ||
-    "Sorry - I lost my train of thought. Could you ask that again?";
+    "Sorry, I lost my train of thought. Could you ask that again?";
   const names =
     at === -1
       ? []
@@ -331,7 +331,7 @@ export async function* streamChat(input: ChatInput): AsyncGenerator<ChatEvent> {
     .insert({ closet_id: closetId, chat_id: chatId, role: "assistant", content: reply, garment_ids: garmentIds })
     .select(COLUMNS)
     .single();
-  if (botError || !botRow) throw new Error("The reply couldn't be saved - try again");
+  if (botError || !botRow) throw new Error("The reply couldn't be saved. Try again.");
   // Bump the chat to the top of the list.
   await admin.from("stylist_chats").update({ updated_at: new Date().toISOString() }).eq("id", chatId);
   yield { type: "done", message: await toMessage(botRow) };
@@ -420,7 +420,7 @@ export async function rateInChat(input: {
     })
     .select(COLUMNS)
     .single();
-  if (botError || !botRow) throw new Error("The rating couldn't be saved to the chat - try again");
+  if (botError || !botRow) throw new Error("The rating couldn't be saved to the chat. Try again.");
   await admin
     .from("stylist_chats")
     .update({ updated_at: new Date().toISOString() })

@@ -11,13 +11,13 @@ export const Route = createFileRoute("/privacy")({
     const seo = pageSeo("/privacy");
     return {
       meta: [
-        { title: "Privacy policy - Drapr" },
+        { title: "Privacy policy · Drapr" },
         {
           name: "description",
           content:
             "What Drapr collects, how your photos are processed by AI, who it is shared with, how long it is kept and how to delete it.",
         },
-        { property: "og:title", content: "Privacy policy - Drapr" },
+        { property: "og:title", content: "Privacy policy · Drapr" },
         { property: "og:description", content: "How Drapr handles your photos, wardrobe and AI processing." },
         { property: "og:type", content: "article" },
         { name: "twitter:card", content: "summary_large_image" },
@@ -49,7 +49,7 @@ const SECTIONS: LegalSection[] = [
       <>
         <p>
           <strong>Account details.</strong> Your email address and a password (handled by our
-          authentication provider - we never see it in plain text), or your Google account name and
+          authentication provider; we never see it in plain text), or your Google account name and
           email if you sign in with Google.
         </p>
         <p>
@@ -134,7 +134,7 @@ const SECTIONS: LegalSection[] = [
           </li>
         </ul>
         <p>
-          Some providers' own terms allow them to use inputs to improve their services - for
+          Some providers' own terms allow them to use inputs to improve their services. For
           example, Google may do so for requests made on Gemini's free tier. If that matters to
           you, add your own paid key in Settings, which applies that provider's paid-tier terms
           while your key works. Requests that fall back to Drapr's keys follow the terms of those
@@ -158,7 +158,7 @@ const SECTIONS: LegalSection[] = [
         <p>
           We do <strong>not</strong> perform facial recognition, identify you from your face, or
           create biometric templates. Ratings and notes are written about how clothes work with
-          your colouring and proportions - never to judge your body, age or appearance.
+          your colouring and proportions, never to judge your body, age or appearance.
         </p>
       </>
     ),
@@ -246,8 +246,10 @@ const SECTIONS: LegalSection[] = [
     title: "Security",
     body: (
       <p>
-        Data is encrypted in transit. Photos are served through short-lived signed links, AI keys
-        never leave our servers, and each closet's data is isolated by access rules in the database.
+        Data is encrypted in transit (HTTPS) and at rest: our storage providers encrypt every
+        stored photo and database row, and the AI keys you save are additionally encrypted by Drapr
+        (AES-256-GCM) before they are stored. Photos are served through short-lived signed links,
+        and each closet's data is isolated by access rules in the database.
         No system is perfectly secure, so we cannot guarantee absolute security.
       </p>
     ),
@@ -308,7 +310,7 @@ function PrivacyPage() {
         <p>
           Drapr is a digital wardrobe with AI try-on and styling. This policy explains what we
           collect, how AI processes your photos, who we share data with and the choices you have.
-          Plain language, no small print - your closet is yours.
+          Plain language, no small print. Your closet is yours.
         </p>
       }
       sections={SECTIONS}

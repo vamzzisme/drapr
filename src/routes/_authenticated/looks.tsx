@@ -39,13 +39,13 @@ export const Route = createFileRoute("/_authenticated/looks")({
   }),
   head: () => ({
     meta: [
-      { title: "Looks - Drapr" },
+      { title: "Looks · Drapr" },
       {
         name: "description",
         content:
           "Compose outfits from the pieces in your digital wardrobe and keep every look saved for later.",
       },
-      { property: "og:title", content: "Looks - Drapr" },
+      { property: "og:title", content: "Looks · Drapr" },
       {
         property: "og:description",
         content: "Outfit composer for your digital wardrobe.",
@@ -132,7 +132,7 @@ function LooksPage() {
       setRenderingId(null);
       void queryClient.invalidateQueries({ queryKey: ["tryon-jobs"] });
     },
-    onSuccess: () => toast.success("Look rendered"),
+    onSuccess: () => toast.success("Look draped"),
     onError: (error: Error) => toast.error(error.message),
   });
 
@@ -155,7 +155,7 @@ function LooksPage() {
     onSuccess: async (result, input) => {
       void invalidate();
       if (!result.shared || !result.slug) {
-        toast.success("Sharing stopped - the link no longer works");
+        toast.success("Sharing stopped. The link no longer works.");
         return;
       }
       await shareLink(result.slug, input.name ?? "My look");
@@ -275,7 +275,7 @@ function LooksPage() {
                   <div className="flex gap-px bg-border">
                     <div className="relative aspect-[3/4] w-2/3 shrink-0 overflow-hidden bg-secondary">
                       <ParallaxMedia className="h-full w-full" strength={10}>
-                        <SmartImage src={anchor} alt={outfit.name} fallback="No render yet" />
+                        <SmartImage src={anchor} alt={outfit.name} fallback="Not draped yet" />
                       </ParallaxMedia>
                       {busy ? (
                         <div
@@ -391,7 +391,7 @@ function LooksPage() {
                         </IconAction>
                       ) : null}
                       <IconAction
-                        tip={exact ? "Render this look again" : "Render this whole look"}
+                        tip={exact ? "Drape this look again" : "Drape this whole look"}
                         disabled={busy || renderLook.isPending || !primaryPhoto}
                         onClick={() => renderLook.mutate(outfit)}
                         className="text-muted-foreground hover:border-foreground hover:text-foreground"

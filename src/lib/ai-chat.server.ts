@@ -47,7 +47,20 @@ export async function resolveChatTarget(tier: ChatTier = "smart"): Promise<ChatT
         .select("openai_key, gemini_key, key_issue")
         .eq("closet_id", closetId)
         .maybeSingle();
-      return result.data ? { ...result.data, closetId } : null;
+      if (!result.data) return null;
+      const { decryptSecret, encryptSecret, needsSealing } = await import("./secret-box.server");
+      const [gemini_key, openai_key] = await Promise.all([
+        decryptSecret(result.data.gemini_key),
+        decryptSecret(result.data.openai_key),
+      ]);
+      // Keys saved before encryption existed get sealed the first time they're read.
+      if (needsSealing(result.data.gemini_key) || needsSealing(result.data.openai_key)) {
+        const patch: { gemini_key?: string; openai_key?: string } = {};
+        if (needsSealing(result.data.gemini_key)) patch.gemini_key = await encryptSecret(result.data.gemini_key);
+        if (needsSealing(result.data.openai_key)) patch.openai_key = await encryptSecret(result.data.openai_key);
+        void getAdmin().from("closet_ai_keys").update(patch).eq("closet_id", closetId).then(() => undefined);
+      }
+      return { ...result.data, gemini_key, openai_key, closetId };
     } catch {
       return null;
     }
@@ -76,7 +89,7 @@ export async function resolveChatTarget(tier: ChatTier = "smart"): Promise<ChatT
     .filter((target, index, all) => target.apiKey && all.findIndex((t) => t.apiKey === target.apiKey) === index);
 
   const [first, ...fallbacks] = candidates;
-  if (!first) throw new Error("This needs a key - add your Gemini or OpenAI key in Settings");
+  if (!first) throw new Error("This needs a key. Add your Gemini or OpenAI key in Settings.");
   return { ...first, fallbacks };
 }
 
@@ -155,11 +168,11 @@ async function openCompletion(
   }
 
   if (last.status === 402) throw new Error("AI credits are exhausted for this workspace");
-  if (last.status === 429) throw new Error("The model is rate limited - try again shortly");
+  if (last.status === 429) throw new Error("The model is busy right now. Try again shortly.");
   if (isRejectedKey(last.status, last.detail)) {
-    throw new Error("The AI key was rejected - check the Gemini key in Settings or on the server");
+    throw new Error("The AI key was rejected. Check the key in Settings.");
   }
-  throw new Error(`The model failed (${last.status}) - ${last.detail.slice(0, 180) || "no detail"}`);
+  throw new Error(`The model failed (${last.status}): ${last.detail.slice(0, 180) || "no detail"}`);
 }
 
 export async function chatJson(

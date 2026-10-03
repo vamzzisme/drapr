@@ -114,7 +114,7 @@ export function throttle(key: string): void {
   const now = Date.now();
   const recent = (hits.get(key) ?? []).filter((at) => now - at < WINDOW_MS);
   if (recent.length >= MAX_PER_WINDOW) {
-    throw new Error("You have hit the hourly drape limit - try again a little later");
+    throw new Error("You have hit the hourly drape limit. Try again a little later.");
   }
   recent.push(now);
   hits.set(key, recent);

@@ -420,6 +420,20 @@ button:hover > .arrow-nudge-x {
   animation: marquee 32s linear infinite;
 }
 
+/* The footer ticker pauses on hover, on its pause button, and for reduced motion. */
+.marquee-track:hover,
+.marquee-paused .marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track,
+  .reveal,
+  .rise {
+    animation: none;
+  }
+}
+
 /* Film-grain wash laid over editorial imagery. */
 @utility hero-grain {
   opacity: 0.28;
@@ -568,7 +582,11 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
-body {
+/* App-like feel on controls only; every piece of text stays selectable. */
+button,
+[role="button"],
+nav,
+img {
   -webkit-user-select: none;
   user-select: none;
 }

@@ -164,8 +164,10 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
             shoeSize: profile.shoeSize,
           }
         : null,
-      openaiKey: settings?.openai_key ?? null,
-      geminiKey: settings?.gemini_key ?? null,
+      ...(await import("./secret-box.server").then(async ({ decryptSecret }) => ({
+        openaiKey: await decryptSecret(settings?.openai_key),
+        geminiKey: await decryptSecret(settings?.gemini_key),
+      }))),
     });
 
     // The owner's key failed and another engine covered: ask them for a new key.
@@ -291,21 +293,25 @@ export async function listTryOnJobs(): Promise<TryOnJob[]> {
     ? await getAdmin()
         .from("garments")
         .select(
-          "id, name, brand, colour, category, image_key, image_url, source_url, retailer, price, currency, size, acquisition",
+          "id, name, brand, colour, category, image_key, thumb_key, image_url, source_url, retailer, price, currency, size, acquisition",
         )
         .eq("closet_id", closetId)
         .in("id", allIds)
     : { data: [] as never[] };
 
+  // Signed in parallel, and as thumbnails: these only ever fill small tiles.
+  const pieceImages = await Promise.all(
+    (garmentRows ?? []).map((row) => resolveImage(row.thumb_key ?? row.image_key, row.image_url)),
+  );
   const pieceById = new Map<string, TryOnPieceDetail>();
-  for (const row of garmentRows ?? []) {
+  for (const [index, row] of (garmentRows ?? []).entries()) {
     pieceById.set(row.id, {
       id: row.id,
       name: row.name,
       brand: row.brand,
       colour: row.colour,
       category: row.category,
-      imageSrc: await resolveImage(row.image_key, row.image_url),
+      imageSrc: pieceImages[index] ?? null,
       sourceUrl: row.source_url,
       retailer: row.retailer,
       price: row.price,
@@ -426,7 +432,7 @@ export async function rateTryOnJob(jobId: string) {
     resultImage: await toDataUrl(response),
     pieces: (rows ?? []).map((row) => ({ ...row, acquisition: row.acquisition ?? "owned" })),
   });
-  if (!note?.score) throw new Error("The stylist couldn't rate this one - try again shortly");
+  if (!note?.score) throw new Error("The stylist couldn't rate this one. Try again shortly.");
 
   await admin
     .from("tryon_jobs")

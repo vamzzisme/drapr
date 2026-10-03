@@ -235,7 +235,7 @@ export function GarmentDialog({
         occasion: tags.occasion,
         notes: tags.notes ?? prev.notes,
       }));
-      toast.success("Tagged - edit anything that looks off");
+      toast.success("Tagged. Edit anything that looks off.");
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -275,7 +275,7 @@ export function GarmentDialog({
           picked: true,
         })),
       );
-      toast.success(`Read ${pieces.length} pieces - untick anything you don't own`);
+      toast.success(`Found ${pieces.length} pieces. Untick anything you don't own.`);
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -334,7 +334,7 @@ export function GarmentDialog({
         acquisition: "wishlist",
       }));
       if (imageDataUrl) {
-        toast.success("Pulled it in - edit anything that looks off");
+        toast.success("Imported. Edit anything that looks off.");
         setLink("");
       } else {
         toast.info(imageError ?? "Add the photo and the rest is ready");
@@ -359,8 +359,9 @@ export function GarmentDialog({
           <div className="mx-auto w-full max-w-[240px] space-y-4 sm:mx-0 sm:max-w-none">
             {garment ? null : (
               <div className="space-y-1.5">
-                <Label className="micro">Product link</Label>
+                <Label className="micro" htmlFor="piece-product-link">Product link</Label>
                 <Input
+                  id="piece-product-link"
                   value={link}
                   onChange={(event) => setLink(event.target.value)}
                   placeholder="https://shop.com/item"
@@ -386,7 +387,7 @@ export function GarmentDialog({
             />
             {needsPhoto && !preview ? (
               <p className="micro -mt-2 text-muted-foreground">
-                That shop blocks downloads. Paste a screenshot (⌘V), drop a file, or pick one - the
+                That shop blocks downloads. Paste a screenshot (⌘V), drop a file, or pick one. The
                 rest is already filled in.
               </p>
             ) : null}
@@ -510,8 +511,9 @@ export function GarmentDialog({
             ) : null}
 
             <div className="space-y-1.5">
-              <Label className="micro">Name</Label>
+              <Label className="micro" htmlFor="piece-name">Name</Label>
               <Input
+                id="piece-name"
                 value={draft.name}
                 onChange={(event) => setDraft((prev) => ({ ...prev, name: event.target.value }))}
                 placeholder="Oversized wool blazer"
@@ -520,16 +522,18 @@ export function GarmentDialog({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label className="micro">Brand</Label>
+                <Label className="micro" htmlFor="piece-brand">Brand</Label>
                 <Input
+                  id="piece-brand"
                   value={draft.brand}
                   onChange={(event) => setDraft((prev) => ({ ...prev, brand: event.target.value }))}
                   placeholder="e.g. Uniqlo"
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="micro">Colour</Label>
+                <Label className="micro" htmlFor="piece-colour">Colour</Label>
                 <Input
+                  id="piece-colour"
                   value={draft.colour}
                   onChange={(event) =>
                     setDraft((prev) => ({ ...prev, colour: event.target.value }))
@@ -541,8 +545,9 @@ export function GarmentDialog({
 
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-1.5">
-                <Label className="micro">Category</Label>
+                <Label className="micro" htmlFor="piece-category">Category</Label>
                 <select
+                  id="piece-category"
                   className={selectClass()}
                   value={draft.category}
                   onChange={(event) =>
@@ -560,8 +565,9 @@ export function GarmentDialog({
                 </select>
               </div>
               <div className="space-y-1.5">
-                <Label className="micro">Season</Label>
+                <Label className="micro" htmlFor="piece-season">Season</Label>
                 <select
+                  id="piece-season"
                   className={selectClass()}
                   value={draft.season}
                   onChange={(event) =>
@@ -576,8 +582,9 @@ export function GarmentDialog({
                 </select>
               </div>
               <div className="space-y-1.5">
-                <Label className="micro">Occasion</Label>
+                <Label className="micro" htmlFor="piece-occasion">Occasion</Label>
                 <select
+                  id="piece-occasion"
                   className={selectClass()}
                   value={draft.occasion}
                   onChange={(event) =>
@@ -597,8 +604,9 @@ export function GarmentDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="micro">Notes</Label>
+              <Label className="micro" htmlFor="piece-notes">Notes</Label>
               <Textarea
+                id="piece-notes"
                 rows={3}
                 value={draft.notes}
                 onChange={(event) => setDraft((prev) => ({ ...prev, notes: event.target.value }))}
@@ -631,8 +639,9 @@ export function GarmentDialog({
 
               <div className="mt-3 space-y-4">
                 <div className="space-y-1.5">
-                  <Label className="micro">Product link</Label>
+                  <Label className="micro" htmlFor="piece-product-link-2">Product link</Label>
                   <Input
+                    id="piece-product-link-2"
                     value={draft.sourceUrl}
                     onChange={(event) =>
                       setDraft((prev) => ({ ...prev, sourceUrl: event.target.value }))
@@ -643,8 +652,9 @@ export function GarmentDialog({
                 </div>
                 <div className="grid gap-4 sm:grid-cols-4">
                   <div className="space-y-1.5 sm:col-span-2">
-                    <Label className="micro">Retailer</Label>
+                    <Label className="micro" htmlFor="piece-retailer">Retailer</Label>
                     <Input
+                      id="piece-retailer"
                       value={draft.retailer}
                       onChange={(event) =>
                         setDraft((prev) => ({ ...prev, retailer: event.target.value }))
@@ -653,8 +663,9 @@ export function GarmentDialog({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="micro">Price</Label>
+                    <Label className="micro" htmlFor="piece-price">Price</Label>
                     <Input
+                      id="piece-price"
                       value={draft.price}
                       onChange={(event) =>
                         setDraft((prev) => ({
@@ -667,8 +678,9 @@ export function GarmentDialog({
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="micro">Currency</Label>
+                    <Label className="micro" htmlFor="piece-currency">Currency</Label>
                     <Input
+                      id="piece-currency"
                       value={draft.currency}
                       onChange={(event) =>
                         setDraft((prev) => ({
@@ -681,8 +693,9 @@ export function GarmentDialog({
                   </div>
                 </div>
                 <div className="space-y-1.5 sm:w-1/3">
-                  <Label className="micro">Size</Label>
+                  <Label className="micro" htmlFor="piece-size">Size</Label>
                   <Input
+                    id="piece-size"
                     value={draft.size}
                     onChange={(event) =>
                       setDraft((prev) => ({ ...prev, size: event.target.value }))

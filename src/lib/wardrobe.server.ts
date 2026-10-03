@@ -211,11 +211,12 @@ export async function saveSettings(input: {
     preferred_engine: input.preferredEngine,
     updated_at: new Date().toISOString(),
   };
+  const { encryptSecret } = await import("./secret-box.server");
   if (input.openaiKey !== undefined) {
-    payload.openai_key = input.openaiKey ? input.openaiKey.trim() : null;
+    payload.openai_key = input.openaiKey ? await encryptSecret(input.openaiKey.trim()) : null;
   }
   if (input.geminiKey !== undefined) {
-    payload.gemini_key = input.geminiKey ? input.geminiKey.trim() : null;
+    payload.gemini_key = input.geminiKey ? await encryptSecret(input.geminiKey.trim()) : null;
   }
   // A new or removed key starts with a clean slate.
   if (input.openaiKey !== undefined || input.geminiKey !== undefined) {

@@ -10,12 +10,12 @@ import { getFeedbackList } from "@/lib/wardrobe.functions";
 export const Route = createFileRoute("/_authenticated/feedback")({
   head: () => ({
     meta: [
-      { title: "Feedback inbox - Drapr" },
+      { title: "Feedback inbox · Drapr" },
       {
         name: "description",
         content: "Admin-only inbox for reviewing and searching feedback submitted through Drapr.",
       },
-      { property: "og:title", content: "Feedback inbox - Drapr" },
+      { property: "og:title", content: "Feedback inbox · Drapr" },
       { property: "og:description", content: "Review submitted Drapr feedback." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

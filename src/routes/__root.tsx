@@ -85,7 +85,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Drapr - AI Virtual Try-On & Digital Wardrobe" },
+      { title: "Drapr · AI Virtual Try-On & Digital Wardrobe" },
       {
         name: "description",
         content:
@@ -114,11 +114,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://cdn.fontshare.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://api.fontshare.com/v2/css?f[]=boska@300,400,500,700,301,401,501,701&display=swap",
+        // Only the styles the type scale uses: display 500 (+ its italic), 400 and 700.
+        href: "https://api.fontshare.com/v2/css?f[]=boska@400,500,700,501&display=swap",
       },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400..900&family=Outfit:wght@200..800&family=Familjen+Grotesk:ital,wght@0,400..700;1,400..700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Outfit:wght@400..600&family=Familjen+Grotesk:wght@400..700&display=swap",
+      },
+      {
+        // The didone face only ever draws the wordmark, so fetch just those glyphs.
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500&text=DRAPR.&display=swap",
       },
     ],
   }),

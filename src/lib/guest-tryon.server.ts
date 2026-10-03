@@ -25,7 +25,7 @@ function throttle(key: string) {
   const now = Date.now();
   const recent = (hits.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
   if (recent.length >= MAX_PER_WINDOW) {
-    throw new Error("The free demo is busy right now - sign in to keep rendering.");
+    throw new Error("The free demo is busy right now. Sign in to keep going.");
   }
   recent.push(now);
   hits.set(key, recent);

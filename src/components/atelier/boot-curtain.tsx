@@ -12,7 +12,12 @@ const STAGES: Stage[] = [
   { key: "load", label: "Almost ready", weight: 0.15 },
 ];
 
-const MIN_VISIBLE_MS = 900;
+const MIN_VISIBLE_MS = 400;
+/** Upper bounds per stage: a slow network shortens the wait instead of holding the screen. */
+const DATA_CEILING_MS = 3000;
+const MEDIA_CEILING_MS = 2500;
+const LOAD_CEILING_MS = 3500;
+const EXIT_MS = 400;
 
 /**
  * First-paint curtain. Progress is derived from real browser signals -
@@ -103,7 +108,7 @@ export function BootCurtain() {
       dataIdleTicks += 1;
       if (dataIdleTicks >= 3) mark("data");
     }, 120);
-    const dataCeiling = window.setTimeout(() => mark("data"), 7000);
+    const dataCeiling = window.setTimeout(() => mark("data"), DATA_CEILING_MS);
 
     // Imagery: rescanned continuously because route content mounts images
     // after the first frame, and each one is awaited until it decodes.
@@ -135,7 +140,7 @@ export function BootCurtain() {
     };
     const mediaTimer = window.setInterval(scanMedia, 120);
     // Never hold the curtain hostage to a slow remote image.
-    const mediaCeiling = window.setTimeout(() => mark("media"), 6000);
+    const mediaCeiling = window.setTimeout(() => mark("media"), MEDIA_CEILING_MS);
 
     // Window load
     if (document.readyState === "complete") {
@@ -143,7 +148,7 @@ export function BootCurtain() {
     } else {
       window.addEventListener("load", () => !cancelled && mark("load"), { once: true });
     }
-    const loadCeiling = window.setTimeout(() => mark("load"), 8000);
+    const loadCeiling = window.setTimeout(() => mark("load"), LOAD_CEILING_MS);
 
     const tick = () => {
       const target = targetRef.current;
@@ -159,7 +164,7 @@ export function BootCurtain() {
           if (cancelled) return;
           window.sessionStorage.setItem("drapr:booted", "1");
           setDone(true);
-        }, 720);
+        }, EXIT_MS);
         return;
       }
       raf = requestAnimationFrame(tick);
@@ -179,7 +184,8 @@ export function BootCurtain() {
 
   const active = mounted && !done;
 
-  // Lock every interaction while the curtain is up.
+  // Lock scrolling while the curtain is up. Keys stay live, so keyboard and
+  // screen-reader users are never trapped.
   useEffect(() => {
     if (!active) return;
     const { body, documentElement } = document;
@@ -195,13 +201,11 @@ export function BootCurtain() {
     const opts = { capture: true, passive: false } as const;
     window.addEventListener("wheel", block, opts);
     window.addEventListener("touchmove", block, opts);
-    window.addEventListener("keydown", block, { capture: true });
     return () => {
       body.style.overflow = prevBody;
       documentElement.style.overflow = prevHtml;
       window.removeEventListener("wheel", block, { capture: true });
       window.removeEventListener("touchmove", block, { capture: true });
-      window.removeEventListener("keydown", block, { capture: true });
     };
   }, [active]);
 
@@ -218,7 +222,7 @@ export function BootCurtain() {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
-      className={`fixed inset-0 z-[200] flex flex-col justify-between overflow-hidden bg-background px-6 py-8 transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] sm:px-10 sm:py-12 ${
+      className={`fixed inset-0 z-[200] flex flex-col justify-between overflow-hidden bg-background px-6 py-8 transition-[opacity,transform] duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] sm:px-10 sm:py-12 ${
         leaving ? "pointer-events-none -translate-y-2 opacity-0" : "opacity-100"
       }`}
     >

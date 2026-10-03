@@ -18,13 +18,13 @@ export const Route = createFileRoute("/_authenticated/studio")({
   },
   head: () => ({
     meta: [
-      { title: "Studio - Your Drapr closet at a glance" },
+      { title: "Home · Drapr" },
       {
         name: "description",
         content:
           "Your private Drapr studio: recent drapes, pieces you have not tried yet and suggested pairs from your own wardrobe.",
       },
-      { property: "og:title", content: "Studio - Your Drapr closet at a glance" },
+      { property: "og:title", content: "Home · Drapr" },
       {
         property: "og:description",
         content: "Recent drapes, untried pieces and suggested pairs from your wardrobe.",
@@ -106,7 +106,7 @@ function StudioPage() {
                 <div className="aspect-[3/4] overflow-hidden bg-secondary">
                   <img
                     src={job.resultThumb ?? ""}
-                    alt={job.pieces.map((piece) => piece.name).join(", ") || "Rendered fit"}
+                    alt={job.pieces.map((piece) => piece.name).join(", ") || "Draped fit"}
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />

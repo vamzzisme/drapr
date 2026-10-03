@@ -6,7 +6,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
-  ExternalLink,
   Layers,
   Plus,
   Share2,
@@ -20,8 +19,11 @@ import { toast } from "sonner";
 import { ImageField } from "@/components/atelier/image-field";
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
 import { ConfirmDelete } from "@/components/atelier/confirm-delete";
+import { FitDetails } from "@/components/atelier/fit-details";
+import { GarmentBento, GarmentRail } from "@/components/atelier/garment-rails";
 import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
 import { ShareDialog } from "@/components/atelier/share-dialog";
+import { haptic } from "@/lib/haptics";
 import { IconAction } from "@/components/atelier/icon-action";
 import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
 import { SmartImage } from "@/components/atelier/smart-image";
@@ -38,6 +40,7 @@ import {
   type WardrobeData,
 } from "@/lib/queries";
 import { useFittingRoomSelection } from "@/lib/preferences";
+import { downloadResult, formatMoney } from "@/lib/tryon-format";
 import { shareLink } from "@/lib/share-link";
 import type { Garment, TryOnJob } from "@/lib/wardrobe.server";
 import {
@@ -54,135 +57,8 @@ import {
   shareTryOn,
 } from "@/lib/wardrobe.functions";
 
-/** Downloads a rendered try-on. Works for both data URLs and signed storage URLs. */
-async function downloadResult(src: string, name: string) {
-  const safe = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "try-on";
-  const response = await fetch(src);
-  const blob = await response.blob();
-  const href = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = href;
-  anchor.download = `drapr-${safe}.png`;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(href);
-}
-
-type RailGarment = { id: string; name: string; thumbSrc: string | null; category: string };
-
-/** Prices only exist on link-imported pieces, so this is always optional UI. */
-export function formatMoney(value: number, currency: string | null): string {
-  try {
-    return new Intl.NumberFormat(undefined, {
-      style: "currency",
-      currency: currency || "INR",
-      maximumFractionDigits: 0,
-    }).format(value);
-  } catch {
-    return `${currency ?? ""} ${Math.round(value)}`.trim();
-  }
-}
-
-type RailProps = {
-  title: string;
-  hint?: string | undefined;
-  empty: string;
-  garments: RailGarment[];
-  isSelected: (id: string) => boolean;
-  onPick: (id: string) => void;
-};
-
-function GarmentTile({
-  garment,
-  selected,
-  onPick,
-  className = "",
-}: {
-  garment: RailGarment;
-  selected: boolean;
-  onPick: (id: string) => void;
-  className?: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => onPick(garment.id)}
-      aria-pressed={selected}
-      className={`border border-border bg-background p-2 text-left transition-colors hover:bg-secondary ${
-        selected ? "bg-secondary" : ""
-      } ${className}`}
-    >
-      <div
-        className={`aspect-[3/4] overflow-hidden border-2 bg-secondary ${
-          selected ? "border-foreground" : "border-transparent"
-        }`}
-      >
-        <SmartImage src={garment.thumbSrc} alt={garment.name} fallback={garment.name} />
-      </div>
-      <p className="copy-sm mt-2 truncate">{garment.name}</p>
-    </button>
-  );
-}
-
-function RailHeader({ title, hint }: { title: string; hint?: string | undefined }) {
-  return (
-    <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <h3 className="copy-sm uppercase tracking-[0.18em]">{title}</h3>
-      {hint ? <p className="micro text-muted-foreground">{hint}</p> : null}
-    </div>
-  );
-}
-
-/** Horizontally scrollable single-select rail for a garment layer. */
-function GarmentRail({ title, hint, empty, garments, isSelected, onPick }: RailProps) {
-  return (
-    <div>
-      <RailHeader title={title} hint={hint} />
-      {garments.length === 0 ? (
-        <p className="copy-sm mt-3 text-muted-foreground">{empty}</p>
-      ) : (
-        <div className="mt-3 w-full max-w-full overflow-hidden">
-          <div className="flex w-full snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-2">
-          {garments.map((garment) => (
-            <GarmentTile
-              key={garment.id}
-              garment={garment}
-              selected={isSelected(garment.id)}
-              onPick={onPick}
-              className="w-36 shrink-0 snap-start xs:w-40 sm:w-44"
-            />
-          ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Multi-select bento grid, used for accessories. */
-function GarmentBento({ title, hint, empty, garments, isSelected, onPick }: RailProps) {
-  return (
-    <div>
-      <RailHeader title={title} hint={hint} />
-      {garments.length === 0 ? (
-        <p className="copy-sm mt-3 text-muted-foreground">{empty}</p>
-      ) : (
-        <div className="mt-3 grid grid-cols-2 gap-2 xs:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
-          {garments.map((garment, index) => (
-            <GarmentTile
-              key={garment.id}
-              garment={garment}
-              selected={isSelected(garment.id)}
-              onPick={onPick}
-              className={index % 7 === 0 ? "sm:col-span-2 sm:row-span-2" : ""}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
+/** Stable empty list, so effects keyed on `garments` don't re-run every render while loading. */
+const NO_GARMENTS: Garment[] = [];
 
 export const Route = createFileRoute("/_authenticated/try-on")({
   // Starts this page's data as soon as its nav link is hovered or touched
@@ -198,13 +74,13 @@ export const Route = createFileRoute("/_authenticated/try-on")({
     typeof search["pieces"] === "string" ? { pieces: search["pieces"] } : {},
   head: () => ({
     meta: [
-      { title: "Fitting Room - Drapr" },
+      { title: "Fitting Room · Drapr" },
       {
         name: "description",
         content:
-          "Drop any garment from your wardrobe onto your own photo and let the AI try-on engine render the fit.",
+          "Drop any garment from your wardrobe onto your own photo and let the AI try-on engine drape the fit.",
       },
-      { property: "og:title", content: "Fitting Room - Drapr" },
+      { property: "og:title", content: "Fitting Room · Drapr" },
       {
         property: "og:description",
         content: "Drape any piece from your wardrobe onto your own photo and see the fit before you wear it.",
@@ -246,7 +122,7 @@ function TryOnPage() {
 
   const bodyPhotos = wardrobe.data?.bodyPhotos ?? [];
   const previewJob = (jobs.data ?? []).find((job) => job.id === previewId) ?? null;
-  const garments = wardrobe.data?.garments ?? [];
+  const garments = wardrobe.data?.garments ?? NO_GARMENTS;
   const activePhoto = selectedPhoto ?? bodyPhotos.find((p) => p.is_primary)?.id ?? bodyPhotos[0]?.id ?? null;
   const activePhotoSrc = bodyPhotos.find((photo) => photo.id === activePhoto)?.imageSrc ?? null;
   const allJobs = jobs.data ?? [];
@@ -361,10 +237,11 @@ function TryOnPage() {
     },
     onSuccess: (result) => {
       void invalidateJobs();
+      haptic(result.status === "failed" ? [30, 60, 30] : [15, 40, 15]);
       // A failed own key is recorded server-side; refresh so the notice shows.
       void queryClient.invalidateQueries({ queryKey: ["settings"] });
       if (result.status === "failed") toast.error(result.error ?? "The try-on failed");
-      else toast.success("Fit rendered");
+      else toast.success("Fit ready");
     },
     onError: (error: Error) => {
       void invalidateJobs();
@@ -377,12 +254,13 @@ function TryOnPage() {
     if (existingRender && confirmedPair !== pairKey) {
       setConfirmedPair(pairKey);
       setSheetOpen(true);
-      toast.info("You've already rendered this combination", {
-        description: "It's showing on the stage. Press Run try-on again to re-render.",
+      toast.info("You've already draped this combination", {
+        description: "It's showing on the stage. Press Drape again to make a new one.",
       });
       return;
     }
     setSheetOpen(true);
+    haptic();
     run.mutate();
   }
 
@@ -431,6 +309,7 @@ function TryOnPage() {
   /** One save action: saves the fit and, first time, files it as a look too. */
   function saveJob(job: TryOnJob) {
     const next = !job.is_saved;
+    haptic();
     toggleSaved.mutate({ id: job.id, isSaved: next });
     const ids = job.garment_ids?.length ? job.garment_ids : job.garment_id ? [job.garment_id] : [];
     if (next && ids.length) {
@@ -511,7 +390,7 @@ function TryOnPage() {
                 </IconAction>
               )}
             </ConfirmDelete>
-            <p className="micro ml-auto text-muted-foreground">Already rendered</p>
+            <p className="micro ml-auto text-muted-foreground">Already draped</p>
           </div>
         </div>
       );
@@ -530,8 +409,14 @@ function TryOnPage() {
     );
   }
 
+  const showStageBar = run.isPending || Boolean(existingRender) || selectedIds.length > 0;
+
   return (
-    <div className="mx-auto w-full max-w-[1600px] overflow-x-clip px-4 py-6 pb-32 sm:px-8 sm:py-8 lg:pb-8">
+    <div
+      className={`mx-auto w-full max-w-[1600px] overflow-x-clip px-4 py-6 sm:px-8 sm:py-8 lg:pb-8 ${
+        showStageBar ? "pb-20" : ""
+      }`}
+    >
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 border-b border-border pb-6 sm:flex sm:flex-wrap sm:justify-between">
         <div className="min-w-0">
           <h1 className="display text-display-lg">Fitting Room</h1>
@@ -654,14 +539,14 @@ function TryOnPage() {
           >
             <Sparkles className="h-4 w-4" />
             {run.isPending
-              ? "Rendering the fit…"
+              ? "Draping the fit…"
               : existingRender
-                ? "Re-run try-on"
-                : "Run try-on"}
+                ? "Drape again"
+                : "Drape it"}
           </button>
           {existingRender ? (
             <p className="micro mt-3 text-muted-foreground">
-              This combination is already rendered. Re-running costs another render.
+              This combination is already draped. Draping again uses another try-on.
             </p>
           ) : null}
         </section>
@@ -708,7 +593,7 @@ function TryOnPage() {
         ) : jobs.error ? (
           <p className="copy py-10 text-destructive">{(jobs.error as Error).message}</p>
         ) : (jobs.data ?? []).length === 0 ? (
-          <p className="copy py-10 text-muted-foreground">No fits rendered yet.</p>
+          <p className="copy py-10 text-muted-foreground">No fits draped yet.</p>
         ) : (
           <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {pagedJobs.map((job) => (
@@ -801,34 +686,55 @@ function TryOnPage() {
         )}
       </section>
 
-      {/* Mobile: the stage lives in a sticky sheet that peeks above the fold. */}
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-border bg-background md:bottom-0 lg:hidden">
-        <button
-          type="button"
-          onClick={() => setSheetOpen((open) => !open)}
-          aria-expanded={sheetOpen}
-          className="flex w-full items-center gap-3 px-4 py-3 text-left"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden border border-border bg-secondary">
-            {existingRender?.resultSrc && !run.isPending ? (
-              <SmartImage src={existingRender.resultThumb} alt="" fallback="" />
-            ) : (
-              <Sparkles className="h-4 w-4 text-muted-foreground" />
-            )}
-          </span>
-          <span className="micro min-w-0 flex-1 truncate">
-            {run.isPending ? "Rendering the fit…" : existingRender ? "Your fit" : "The stage"}
-          </span>
-          <ChevronDown
-            className={`h-4 w-4 shrink-0 transition-transform ${sheetOpen ? "" : "rotate-180"}`}
-          />
-        </button>
-        {sheetOpen ? (
-          <div className="max-h-[70vh] overflow-y-auto border-t border-border px-4 pb-6 pt-4">
-            {stage()}
+      {/* Mobile: one slim bar above the tab bar - only once there is something
+          to run or show - with Run built in, so the outfit never needs a scroll
+          back up. Tapping the left side opens the stage. */}
+      {showStageBar ? (
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-border bg-background/95 backdrop-blur md:bottom-0 lg:hidden">
+          <div className="flex items-center gap-2 px-3 py-2">
+            <button
+              type="button"
+              onClick={() => setSheetOpen((open) => !open)}
+              aria-expanded={sheetOpen}
+              className="flex min-w-0 flex-1 items-center gap-3 text-left"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden border border-border bg-secondary">
+                {existingRender?.resultSrc && !run.isPending ? (
+                  <SmartImage src={existingRender.resultThumb} alt="" fallback="" />
+                ) : (
+                  <Sparkles className="h-4 w-4 text-muted-foreground" />
+                )}
+              </span>
+              <span className="micro min-w-0 flex-1 truncate">
+                {run.isPending
+                  ? "Draping the fit…"
+                  : existingRender
+                    ? "Your fit"
+                    : `${selectedIds.length} ${selectedIds.length === 1 ? "piece" : "pieces"} picked`}
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 transition-transform ${sheetOpen ? "" : "rotate-180"}`}
+              />
+            </button>
+            {!run.isPending && selectedIds.length ? (
+              <button
+                type="button"
+                onClick={handleRun}
+                disabled={!activePhoto}
+                className="micro inline-flex shrink-0 items-center gap-1.5 bg-foreground px-4 py-2.5 text-background disabled:opacity-40"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {existingRender ? "Again" : "Drape"}
+              </button>
+            ) : null}
           </div>
-        ) : null}
-      </div>
+          {sheetOpen ? (
+            <div className="max-h-[70vh] overflow-y-auto border-t border-border px-4 pb-6 pt-4">
+              {stage()}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* Body shots: upload and manage, kept out of the main flow. */}
       <Dialog open={photoOpen} onOpenChange={setPhotoOpen}>
@@ -947,75 +853,11 @@ function TryOnPage() {
                   </button>
                 </div>
               </div>
-              <div className="min-w-0 space-y-4">
-                {previewJob.noteScore ? (
-                  <p className="display text-display-sm leading-none">
-                    {previewJob.noteScore}
-                    <span className="text-muted-foreground">/10</span>
-                  </p>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => rateJob.mutate(previewJob.id)}
-                    disabled={rateJob.isPending && rateJob.variables === previewJob.id}
-                    className="micro border border-foreground px-4 py-2 ink-fill disabled:opacity-40"
-                  >
-                    {rateJob.isPending && rateJob.variables === previewJob.id
-                      ? "Rating…"
-                      : "Rate this fit"}
-                  </button>
-                )}
-                {previewJob.noteOverall ? (
-                  <p className="copy-sm border-l-2 border-foreground pl-3">
-                    {previewJob.noteOverall}
-                  </p>
-                ) : null}
-                {previewJob.pieces.length ? (
-                  <ul className="divide-y divide-border border-y border-border">
-                    {previewJob.pieces.map((piece) => (
-                      <li key={piece.id} className="flex gap-3 py-3">
-                        <span className="h-16 w-12 shrink-0 overflow-hidden bg-secondary">
-                          <SmartImage src={piece.imageSrc} alt="" fallback="" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="copy-sm truncate">{piece.name}</p>
-                          <p className="micro mt-0.5 truncate text-muted-foreground">
-                            {[piece.brand, piece.colour, pretty(piece.category)]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </p>
-                          {piece.price ? (
-                            <p className="micro mt-1">
-                              {formatMoney(piece.price, piece.currency)}
-                              {piece.retailer ? ` · ${piece.retailer}` : ""}
-                              {piece.size ? ` · size ${piece.size}` : ""}
-                            </p>
-                          ) : (
-                            <p className="micro mt-1 text-muted-foreground">In your wardrobe</p>
-                          )}
-                          {piece.sourceUrl ? (
-                            <a
-                              href={piece.sourceUrl}
-                              target="_blank"
-                              rel="noreferrer noopener"
-                              className="micro mt-1 inline-flex items-center gap-1 underline underline-offset-4"
-                            >
-                              View product <ExternalLink className="h-3 w-3" />
-                            </a>
-                          ) : null}
-                          {piece.note ? (
-                            <p className="copy-sm mt-2 text-muted-foreground">{piece.note}</p>
-                          ) : null}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="micro text-muted-foreground">
-                    The pieces used in this fit are no longer in your wardrobe.
-                  </p>
-                )}
-              </div>
+              <FitDetails
+                job={previewJob}
+                rating={rateJob.isPending && rateJob.variables === previewJob.id}
+                onRate={() => rateJob.mutate(previewJob.id)}
+              />
             </div>
           ) : null}
         </DialogContent>

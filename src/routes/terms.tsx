@@ -11,12 +11,12 @@ export const Route = createFileRoute("/terms")({
     const seo = pageSeo("/terms");
     return {
       meta: [
-        { title: "Terms of use - Drapr" },
+        { title: "Terms of use · Drapr" },
         {
           name: "description",
           content: "The terms for using Drapr: your content, AI-generated results, sharing, and acceptable use.",
         },
-        { property: "og:title", content: "Terms of use - Drapr" },
+        { property: "og:title", content: "Terms of use · Drapr" },
         { property: "og:type", content: "article" },
         { name: "twitter:card", content: "summary_large_image" },
         ...seo.meta,
@@ -40,7 +40,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         These terms apply to Drapr, a product of the VXMZ studio ("we", "us"). By creating an account
-        or using Drapr - including as a guest or through the browser extension - you agree to them.
+        or using Drapr (including as a guest or through the browser extension), you agree to them.
         If you do not agree, please do not use Drapr.
       </p>
     ),
@@ -63,7 +63,7 @@ const SECTIONS: LegalSection[] = [
       <ul>
         <li>Keep your sign-in details secure; you are responsible for activity on your account.</li>
         <li>Give accurate information when you sign up.</li>
-        <li>A guest closet lives in your browser only and can be lost if you clear it - sign in to keep it.</li>
+        <li>A guest closet lives in your browser only and can be lost if you clear it. Sign in to keep it.</li>
       </ul>
     ),
   },
@@ -74,7 +74,7 @@ const SECTIONS: LegalSection[] = [
       <>
         <p>
           You keep ownership of the photos and content you upload. You give us a limited licence to
-          store, process and display them - including sending them to the AI providers described in
+          store, process and display them, including sending them to the AI providers described in
           our {privacyLink} - only to provide Drapr to you, and to show a look publicly when you
           choose to share it.
         </p>
@@ -167,7 +167,7 @@ const SECTIONS: LegalSection[] = [
       <>
         <p>
           Drapr is provided "as is" and "as available", without warranties of any kind. We do not
-          guarantee it will be uninterrupted, error-free, or that data will never be lost - keep
+          guarantee it will be uninterrupted, error-free, or that data will never be lost. Keep
           your own copies of photos that matter to you.
         </p>
         <p>
