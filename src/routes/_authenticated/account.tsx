@@ -5,18 +5,14 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Input } from "@/components/ui/input";
-import { ExtensionTokens } from "@/components/atelier/extension-tokens";
 import { StyleNotes } from "@/components/atelier/style-notes";
 import { PhotoEditor } from "@/components/atelier/photo-editor";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { fileToCompressedDataUrl } from "@/lib/image-compress";
-import { useBgRemoval } from "@/lib/preferences";
-import { accountQuery, settingsQuery } from "@/lib/queries";
-import type { TryOnEngine } from "@/lib/tryon/types";
-import { saveAccountProfile, updateSettings } from "@/lib/wardrobe.functions";
+import { accountQuery } from "@/lib/queries";
+import { saveAccountProfile } from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({
@@ -35,36 +31,6 @@ export const Route = createFileRoute("/_authenticated/account")({
   }),
   component: AccountPage,
 });
-
-const ENGINES = [
-  {
-    id: "gemini_shared" as const,
-    name: "Drapr Studio - included",
-    blurb:
-      "Drapr's own image model. Sharpest results; the free Spaces pick up if it is unavailable.",
-  },
-  {
-    id: "hf_spaces" as const,
-    name: "Free engine - no key needed",
-    blurb:
-      "WeShopAI and other public Spaces render the drape at no cost. Slower, and can queue - Drapr Studio picks up if they are all down.",
-  },
-  {
-    id: "gemini_byok" as const,
-    name: "Gemini - your key (free tier)",
-    blurb: "Same image model, billed to your own Google AI Studio key.",
-  },
-  {
-    id: "openai_byok" as const,
-    name: "OpenAI - your key",
-    blurb: "Highest quality, billed to your own OpenAI account.",
-  },
-  {
-    id: "mock" as const,
-    name: "Studio Mock - instant",
-    blurb: "Composites the garment over your photo. Useful for testing the flow offline.",
-  },
-];
 
 const MEASUREMENTS = [
   { key: "heightCm", label: "Height (cm)" },
@@ -100,15 +66,11 @@ const EMPTY: Draft = {
 
 function AccountPage() {
   const { data, isPending } = useQuery(accountQuery);
-  const settings = useQuery(settingsQuery);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const avatarInput = useRef<HTMLInputElement>(null);
   const [pendingPortrait, setPendingPortrait] = useState<File | null>(null);
-  const [openaiKey, setOpenaiKey] = useState("");
-  const [geminiKey, setGeminiKey] = useState("");
-  const [cutout, setCutout] = useBgRemoval();
 
   useEffect(() => {
     const profile = data?.profile;
@@ -147,32 +109,6 @@ function AccountPage() {
     },
     onError: (error: Error) => toast.error(error.message),
   });
-
-  const saveSettings = useMutation({
-    mutationFn: (input: {
-      preferredEngine: TryOnEngine;
-      openaiKey?: string | null;
-      geminiKey?: string | null;
-    }) => updateSettings({ data: input }),
-    onSuccess: () => {
-      setOpenaiKey("");
-      setGeminiKey("");
-      void queryClient.invalidateQueries({ queryKey: ["settings"] });
-      toast.success("Settings saved");
-    },
-    onError: (error: Error) => toast.error(error.message),
-  });
-
-  const engine = settings.data?.preferredEngine ?? "gemini_shared";
-  const savedAt = settings.data?.keysUpdatedAt
-    ? new Date(settings.data.keysUpdatedAt).toLocaleString(undefined, {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : null;
 
   async function pickAvatar(file: File | undefined) {
     if (!file) return;
@@ -254,7 +190,11 @@ function AccountPage() {
           <div className="relative shrink-0">
             <span className="flex size-24 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary">
               {draft.avatarUrl ? (
-                <img src={draft.avatarUrl} alt="Your portrait" className="h-full w-full object-cover" />
+                <img
+                  src={draft.avatarUrl}
+                  alt="Your portrait"
+                  className="h-full w-full object-cover"
+                />
               ) : (
                 <span className="display text-2xl text-muted-foreground">
                   {(draft.displayName || data?.email || "D").slice(0, 1).toUpperCase()}
@@ -312,35 +252,33 @@ function AccountPage() {
       <section className="border-t border-border py-8 sm:py-10">
         <h2 className="micro border-b border-border pb-3">Measurements</h2>
         <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-              {MEASUREMENTS.map((field) => (
-                <div key={field.key} className="space-y-1.5">
-                  <Label className="micro">{field.label}</Label>
-                  <Input
-                    inputMode="decimal"
-                    value={draft[field.key]}
-                    onChange={(e) =>
-                      setDraft((prev) => ({ ...prev, [field.key]: e.target.value }))
-                    }
-                    placeholder="-"
-                  />
-                </div>
-              ))}
-              <div className="space-y-1.5">
-                <Label className="micro">Shoe size</Label>
-                <Input
-                  value={draft.shoeSize}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, shoeSize: e.target.value }))}
-                  placeholder="UK 9"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="micro">Preferred size</Label>
-                <Input
-                  value={draft.preferredSize}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, preferredSize: e.target.value }))}
-                  placeholder="M"
-                />
-              </div>
+          {MEASUREMENTS.map((field) => (
+            <div key={field.key} className="space-y-1.5">
+              <Label className="micro">{field.label}</Label>
+              <Input
+                inputMode="decimal"
+                value={draft[field.key]}
+                onChange={(e) => setDraft((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                placeholder="-"
+              />
+            </div>
+          ))}
+          <div className="space-y-1.5">
+            <Label className="micro">Shoe size</Label>
+            <Input
+              value={draft.shoeSize}
+              onChange={(e) => setDraft((prev) => ({ ...prev, shoeSize: e.target.value }))}
+              placeholder="UK 9"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="micro">Preferred size</Label>
+            <Input
+              value={draft.preferredSize}
+              onChange={(e) => setDraft((prev) => ({ ...prev, preferredSize: e.target.value }))}
+              placeholder="M"
+            />
+          </div>
         </div>
         <button
           type="button"
@@ -353,143 +291,6 @@ function AccountPage() {
       </section>
 
       <StyleNotes />
-
-      <section className="border-t border-border py-8 sm:py-10">
-        <h2 className="display text-display-sm">Settings</h2>
-        <p className="copy-sm mt-2 text-muted-foreground">
-          Images are stored on {settings.data?.backend === "r2" ? "Cloudflare R2" : "Drapr cloud storage"}.
-        </p>
-
-        <div className="mt-8 border-t border-border pt-6">
-          <h3 className="micro">Try-on engine</h3>
-          {settings.isPending ? (
-            <Skeleton className="mt-4 h-10 w-full max-w-md rounded-none" />
-          ) : (
-            <div className="mt-4 max-w-md space-y-2">
-              <select
-                id="engine"
-                aria-label="Try-on engine"
-                value={engine}
-                onChange={(event) =>
-                  saveSettings.mutate({ preferredEngine: event.target.value as TryOnEngine })
-                }
-                disabled={saveSettings.isPending}
-                className="h-10 w-full border border-input bg-background px-3 text-sm outline-none focus-visible:border-foreground disabled:opacity-50"
-              >
-                {ENGINES.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.name}
-                  </option>
-                ))}
-              </select>
-              <p className="copy-sm text-muted-foreground">
-                {ENGINES.find((option) => option.id === engine)?.blurb}
-              </p>
-            </div>
-          )}
-        </div>
-
-        <div className="mt-8 border-t border-border pt-6">
-          <h3 className="micro">Garment cutouts</h3>
-          <div className="mt-4 flex max-w-2xl items-start justify-between gap-6">
-            <div className="min-w-0">
-              <Label className="micro" htmlFor="cutout">
-                Background removal
-              </Label>
-              <p className="copy-sm mt-2 text-muted-foreground">
-                Cuts the background out of garment photos in your browser. Off by default; the
-                first cutout downloads a small model once.
-              </p>
-            </div>
-            <Switch id="cutout" checked={cutout} onCheckedChange={setCutout} />
-          </div>
-        </div>
-
-        <div className="mt-8 border-t border-border pt-6">
-          <h3 className="micro">
-            Gemini key
-            <span className="ml-2 border border-border px-1.5 py-0.5 text-accent">Beta</span>
-          </h3>
-          {savedAt && settings.data?.hasGeminiKey ? (
-            <p className="micro mt-2 text-muted-foreground">Keys updated {savedAt}</p>
-          ) : null}
-          <p className="copy-sm mt-3 max-w-2xl text-muted-foreground">
-            Free from Google AI Studio. Powers draping and auto-tagging. Stored server-side and
-            never sent back to the browser.{" "}
-            {settings.data?.hasGeminiKey ? "A key is saved." : "No key saved yet."}
-          </p>
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-            <div className="w-full min-w-0 space-y-1.5 sm:w-auto sm:min-w-[280px] sm:flex-1">
-              <Label className="micro">API key</Label>
-              <Input
-                type="password"
-                value={geminiKey}
-                onChange={(event) => setGeminiKey(event.target.value)}
-                placeholder="AIza..."
-                autoComplete="off"
-              />
-            </div>
-            <button
-              onClick={() => saveSettings.mutate({ preferredEngine: engine, geminiKey })}
-              disabled={!geminiKey.trim() || saveSettings.isPending}
-              className="micro w-full bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:w-auto"
-            >
-              Save key
-            </button>
-            {settings.data?.hasGeminiKey ? (
-              <button
-                onClick={() => saveSettings.mutate({ preferredEngine: engine, geminiKey: null })}
-                className="micro w-full border border-border px-6 py-3 hover:border-destructive hover:text-destructive sm:w-auto"
-              >
-                Remove key
-              </button>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="mt-8 border-t border-border pt-6">
-          <h3 className="micro">
-            OpenAI key
-            <span className="ml-2 border border-border px-1.5 py-0.5 text-accent">Beta</span>
-          </h3>
-          {savedAt && settings.data?.hasOpenAiKey ? (
-            <p className="micro mt-2 text-muted-foreground">Keys updated {savedAt}</p>
-          ) : null}
-          <p className="copy-sm mt-3 max-w-2xl text-muted-foreground">
-            Optional. Stored server-side and never sent back to the browser.{" "}
-            {settings.data?.hasOpenAiKey ? "A key is saved." : "No key saved yet."}
-          </p>
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-            <div className="w-full min-w-0 space-y-1.5 sm:w-auto sm:min-w-[280px] sm:flex-1">
-              <Label className="micro">Secret key</Label>
-              <Input
-                type="password"
-                value={openaiKey}
-                onChange={(event) => setOpenaiKey(event.target.value)}
-                placeholder="sk-..."
-                autoComplete="off"
-              />
-            </div>
-            <button
-              onClick={() => saveSettings.mutate({ preferredEngine: engine, openaiKey })}
-              disabled={!openaiKey.trim() || saveSettings.isPending}
-              className="micro w-full bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:w-auto"
-            >
-              Save key
-            </button>
-            {settings.data?.hasOpenAiKey ? (
-              <button
-                onClick={() => saveSettings.mutate({ preferredEngine: engine, openaiKey: null })}
-                className="micro w-full border border-border px-6 py-3 hover:border-destructive hover:text-destructive sm:w-auto"
-              >
-                Remove key
-              </button>
-            ) : null}
-          </div>
-        </div>
-
-        <ExtensionTokens />
-      </section>
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ExtensionRouteImport } from './routes/extension'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
 import { Route as AuthenticatedFeedbackRouteImport } from './routes/_authenticated/feedback'
@@ -59,6 +60,11 @@ const PricingRoute = PricingRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
@@ -149,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/extension': typeof ExtensionRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
   '/chat': typeof AuthenticatedChatRoute
   '/feedback': typeof AuthenticatedFeedbackRoute
@@ -172,6 +179,7 @@ export interface FileRoutesByTo {
   '/extension': typeof ExtensionRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
   '/chat': typeof AuthenticatedChatRoute
   '/feedback': typeof AuthenticatedFeedbackRoute
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/extension': typeof ExtensionRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/chat': typeof AuthenticatedChatRoute
   '/_authenticated/feedback': typeof AuthenticatedFeedbackRoute
@@ -222,6 +231,7 @@ export interface FileRouteTypes {
     | '/extension'
     | '/pricing'
     | '/privacy'
+    | '/terms'
     | '/account'
     | '/chat'
     | '/feedback'
@@ -245,6 +255,7 @@ export interface FileRouteTypes {
     | '/extension'
     | '/pricing'
     | '/privacy'
+    | '/terms'
     | '/account'
     | '/chat'
     | '/feedback'
@@ -269,6 +280,7 @@ export interface FileRouteTypes {
     | '/extension'
     | '/pricing'
     | '/privacy'
+    | '/terms'
     | '/_authenticated/account'
     | '/_authenticated/chat'
     | '/_authenticated/feedback'
@@ -294,6 +306,7 @@ export interface RootRouteChildren {
   ExtensionRoute: typeof ExtensionRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
   ApiChatRoute: typeof ApiChatRoute
   LookSlugRoute: typeof LookSlugRoute
   ApiOgLookSlugRoute: typeof ApiOgLookSlugRoute
@@ -344,6 +357,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/account': {
@@ -497,6 +517,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExtensionRoute: ExtensionRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
   ApiChatRoute: ApiChatRoute,
   LookSlugRoute: LookSlugRoute,
   ApiOgLookSlugRoute: ApiOgLookSlugRoute,

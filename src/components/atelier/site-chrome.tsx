@@ -1,6 +1,16 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { ArrowUpRight, ChevronDown, Github, Instagram, LogOut, Menu, UserRound, X as CloseIcon } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChevronDown,
+  Github,
+  Instagram,
+  LogOut,
+  Menu,
+  Settings as SettingsIcon,
+  UserRound,
+  X as CloseIcon,
+} from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
@@ -33,12 +43,18 @@ const NAV = [
   { to: "/stylist", label: "Stylist" },
 ] as const;
 
-/** Footer-only links - deliberately kept out of the navbar. */
-const FOOTER_LINKS = [
+/** Footer-only product links - deliberately kept out of the navbar. */
+const FOOTER_PRODUCT = [
   { to: "/extension", label: "Extension" },
   { to: "/pricing", label: "Pricing" },
-  { to: "/privacy", label: "Privacy" },
 ] as const;
+
+const FOOTER_SUPPORT = [
+  { to: "/privacy", label: "Privacy" },
+  { to: "/terms", label: "Terms" },
+] as const;
+
+const STUDIO_URL = "https://thevxmzstudio.vercel.app";
 
 const MARQUEE = [
   "Every piece you own, catalogued",
@@ -253,6 +269,12 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                       Profile & measurements
                     </Link>
                   </DropdownMenuItem>
+                  <DropdownMenuItem asChild className="rounded-none px-4 py-3 focus:bg-secondary">
+                    <Link to="/settings" className="ui-label cursor-pointer">
+                      <SettingsIcon aria-hidden="true" />
+                      Settings
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator className="m-0 bg-border" />
                   <Button
                     type="button"
@@ -354,6 +376,16 @@ export function SiteChrome({ children }: { children: ReactNode }) {
               );
             })}
             {account?.signedIn ? (
+              <Link
+                to="/settings"
+                onClick={() => setMenuOpen(false)}
+                className="display flex items-center justify-between border-b border-border py-3 text-display-xs text-muted-foreground"
+              >
+                Settings
+                <SettingsIcon className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            ) : null}
+            {account?.signedIn ? (
               <div className="mt-auto border border-border">
                 <Link
                   to="/account"
@@ -430,8 +462,8 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div className="relative mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
-          <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:gap-12 lg:grid-cols-[1.5fr_1fr_1fr] lg:gap-16">
-            <div className="min-w-0 sm:col-span-2 lg:col-span-1">
+          <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 sm:gap-12 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:gap-16">
+            <div className="col-span-2 min-w-0 sm:col-span-3 lg:col-span-1">
               <p className="display text-display-sm leading-[0.95]">
                 Your whole wardrobe<span className="text-accent">,</span>
                 <br />
@@ -460,22 +492,12 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                   </Link>
                 </div>
               )}
-              <div className="mt-6">
-                <FeedbackDialog />
-              </div>
             </div>
 
             <div className="min-w-0">
-              <p className="micro text-muted-foreground">Index</p>
+              <p className="micro text-muted-foreground">Product</p>
               <ul className="mt-4 space-y-2">
-                {NAV.map((item) => (
-                  <li key={item.to}>
-                    <Link to={item.to} className="micro nav-underline relative inline-block">
-                      <RollText text={item.label} />
-                    </Link>
-                  </li>
-                ))}
-                {FOOTER_LINKS.map((item) => (
+                {[...NAV, ...FOOTER_PRODUCT].map((item) => (
                   <li key={item.to}>
                     <Link to={item.to} className="micro nav-underline relative inline-block">
                       <RollText text={item.label} />
@@ -486,28 +508,52 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             </div>
 
             <div className="min-w-0">
-              <p className="micro text-muted-foreground">Status</p>
-              <p className="micro mt-4 flex items-center gap-2">
-                <span className="inline-block size-1.5 rounded-full bg-accent" />
-                All systems online
-              </p>
-              <p className="copy mt-3 max-w-xs text-muted-foreground">
-                The fitting room runs on your own AI keys.
-              </p>
+              <p className="micro text-muted-foreground">Company</p>
+              <ul className="mt-4 space-y-2">
+                <li>
+                  <a
+                    href={STUDIO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="micro nav-underline relative inline-flex items-center gap-1"
+                  >
+                    <RollText text="VXMZ Studio" />
+                    <ArrowUpRight className="size-3" aria-hidden="true" />
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div className="min-w-0">
+              <p className="micro text-muted-foreground">Support</p>
+              <ul className="mt-4 space-y-2">
+                <li>
+                  <FeedbackDialog
+                    trigger={
+                      <button type="button" className="micro nav-underline relative inline-block">
+                        <RollText text="Feedback" />
+                      </button>
+                    }
+                  />
+                </li>
+                {FOOTER_SUPPORT.map((item) => (
+                  <li key={item.to}>
+                    <Link to={item.to} className="micro nav-underline relative inline-block">
+                      <RollText text={item.label} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
 
           <div className="mt-12 flex flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <p className="micro text-muted-foreground">
-              © {new Date().getFullYear()} Drapr
-            </p>
-            <p className="micro text-muted-foreground">
-              All garments belong to their owners
+              © {new Date().getFullYear()} Drapr &middot; a{" "}
+              <span className="text-foreground">VXMZ</span> product &middot; built by{" "}
+              <span className="text-foreground">@heyvxmz</span>
             </p>
             <div className="flex items-center gap-3">
-              <p className="micro text-muted-foreground">
-                a <span className="text-foreground">VXMZ</span> product &middot; built by <span className="text-foreground">@heyvxmz</span>
-              </p>
               <div className="flex items-center gap-1">
                 <a
                   href="https://instagram.com/thevxmzstudio"
