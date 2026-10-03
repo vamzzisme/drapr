@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Pencil } from "lucide-react";
+import { LogOut, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -171,62 +171,73 @@ function AccountPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1100px] px-4 py-10 sm:px-8 sm:py-12">
-      <div className="flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-6">
-        <div className="min-w-0">
-          <h1 className="display text-display-lg">Your profile</h1>
-        </div>
-        <button
-          type="button"
-          onClick={() => void signOut()}
-          className="micro w-full border border-border px-6 py-3 transition-colors hover:border-foreground sm:w-auto"
-        >
-          Sign out
-        </button>
+      <div className="border-b border-border pb-6">
+        <h1 className="display text-display-lg">Your profile</h1>
       </div>
 
       <section className="py-8 sm:py-10">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-          <div className="relative shrink-0">
-            <span className="flex size-24 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary">
-              {draft.avatarUrl ? (
-                <img
-                  src={draft.avatarUrl}
-                  alt="Your portrait"
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span className="display text-2xl text-muted-foreground">
-                  {(draft.displayName || data?.email || "D").slice(0, 1).toUpperCase()}
-                </span>
-              )}
-            </span>
-            <button
-              type="button"
-              onClick={() => avatarInput.current?.click()}
-              aria-label="Change portrait"
-              className="absolute -bottom-1 -right-1 rounded-full border border-border bg-background p-2 transition-colors hover:border-foreground"
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+          {/* Phones: portrait centred with Log out right below it. */}
+          <div className="flex shrink-0 flex-col items-center gap-4 self-center sm:self-start">
+            <div className="relative shrink-0">
+              <span className="flex size-24 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary">
+                {draft.avatarUrl ? (
+                  <img
+                    src={draft.avatarUrl}
+                    alt="Your portrait"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span className="display text-2xl text-muted-foreground">
+                    {(draft.displayName || data?.email || "D").slice(0, 1).toUpperCase()}
+                  </span>
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={() => avatarInput.current?.click()}
+                aria-label="Change portrait"
+                className="absolute -bottom-1 -right-1 rounded-full border border-border bg-background p-2 transition-colors hover:border-foreground"
+              >
+                <Pencil className="size-3.5" />
+              </button>
+              <input
+                ref={avatarInput}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) setPendingPortrait(file);
+                  event.target.value = "";
+                }}
+              />
+              <PhotoEditor
+                file={pendingPortrait}
+                onCancel={() => setPendingPortrait(null)}
+                onConfirm={(file) => {
+                  setPendingPortrait(null);
+                  void pickAvatar(file);
+                }}
+              />
+            </div>
+            <ConfirmDelete
+              title="Log out of Drapr?"
+              description="Your wardrobe stays saved to your account. Sign back in any time to pick up where you left off."
+              actionLabel="Log out"
+              onConfirm={() => void signOut()}
             >
-              <Pencil className="size-3.5" />
-            </button>
-            <input
-              ref={avatarInput}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) setPendingPortrait(file);
-                event.target.value = "";
-              }}
-            />
-            <PhotoEditor
-              file={pendingPortrait}
-              onCancel={() => setPendingPortrait(null)}
-              onConfirm={(file) => {
-                setPendingPortrait(null);
-                void pickAvatar(file);
-              }}
-            />
+              {(ask) => (
+                <button
+                  type="button"
+                  onClick={ask}
+                  className="micro inline-flex items-center gap-2 border border-border px-4 py-2 text-destructive transition-colors hover:border-destructive"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  Log out
+                </button>
+              )}
+            </ConfirmDelete>
           </div>
           <div className="w-full max-w-md space-y-1.5">
             <Label className="micro" htmlFor="profile-display-name">Display name</Label>
