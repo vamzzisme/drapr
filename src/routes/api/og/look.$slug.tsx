@@ -1,0 +1,184 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+/** Site palette as hex - satori can't read the oklch() tokens in styles.css. */
+const INK = "#0f0d0c";
+const PAPER = "#f6f4ee";
+const STONE = "#e6e3db";
+const MUTED = "#5e5a56";
+const LIME = "#bdd700";
+const LINE = "#d3cfc7";
+
+const WIDTH = 1200;
+const HEIGHT = 630;
+
+/** Satori reads only PNG and JPEG; anything else is skipped rather than breaking the card. */
+async function inline(src: string | null): Promise<string | null> {
+  if (!src) return null;
+  try {
+    const response = await fetch(src);
+    if (!response.ok) return null;
+    const { toDataUrl } = await import("@/lib/import-garment.server");
+    const dataUrl = await toDataUrl(response);
+    return /^data:image\/(png|jpeg);/.test(dataUrl) ? dataUrl : null;
+  } catch {
+    return null;
+  }
+}
+
+function Wordmark() {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+      <div style={{ width: 14, height: 14, borderRadius: 7, background: LIME }} />
+      <div style={{ fontFamily: "Bodoni Moda", fontSize: 30, letterSpacing: 6, color: INK }}>DRAPR</div>
+    </div>
+  );
+}
+
+/** The generic card - for dead links and for any rendering failure. */
+function FallbackCard() {
+  return (
+    <div
+      style={{
+        width: WIDTH,
+        height: HEIGHT,
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        padding: 72,
+        background: PAPER,
+        fontFamily: "Outfit",
+      }}
+    >
+      <Wordmark />
+      <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+        <div style={{ fontFamily: "Bodoni Moda", fontSize: 76, lineHeight: 1, color: INK }}>
+          Every piece you own, ready to drape.
+        </div>
+        <div style={{ fontSize: 28, color: MUTED }}>Your digital wardrobe and AI stylist.</div>
+      </div>
+    </div>
+  );
+}
+
+function LookCard(props: {
+  name: string;
+  owner: string | null;
+  hero: string | null;
+  pieces: Array<{ name: string; image: string | null }>;
+}) {
+  const thumbs = props.pieces.filter((piece) => piece.image).slice(0, 4);
+  return (
+    <div style={{ width: WIDTH, height: HEIGHT, display: "flex", background: PAPER, fontFamily: "Outfit" }}>
+      {/* Left: the render, or a grid of the pieces when the look was never rendered. */}
+      <div style={{ width: 472, height: HEIGHT, display: "flex", flexWrap: "wrap", background: STONE }}>
+        {props.hero ? (
+          <img src={props.hero} width={472} height={HEIGHT} style={{ objectFit: "cover" }} />
+        ) : (
+          thumbs.map((piece, index) => (
+            <img
+              key={index}
+              src={piece.image!}
+              width={thumbs.length === 1 ? 472 : 236}
+              height={thumbs.length <= 2 ? HEIGHT : HEIGHT / 2}
+              style={{ objectFit: "cover", background: PAPER }}
+            />
+          ))
+        )}
+      </div>
+
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          padding: "56px 64px",
+          borderLeft: `1px solid ${LINE}`,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <Wordmark />
+          <div style={{ fontSize: 20, letterSpacing: 4, color: MUTED }}>SHARED LOOK</div>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <div
+            style={{
+              fontFamily: "Bodoni Moda",
+              fontSize: props.name.length > 28 ? 58 : 72,
+              lineHeight: 1.02,
+              color: INK,
+            }}
+          >
+            {props.name}
+          </div>
+          {props.owner ? (
+            <div style={{ fontSize: 26, color: MUTED }}>{`Styled by ${props.owner}`}</div>
+          ) : null}
+        </div>
+
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", gap: 14 }}>
+            {(props.hero ? thumbs : []).map((piece, index) => (
+              <img
+                key={index}
+                src={piece.image!}
+                width={92}
+                height={118}
+                style={{ objectFit: "cover", background: STONE, border: `1px solid ${LINE}` }}
+              />
+            ))}
+          </div>
+          <div style={{ fontSize: 22, color: INK }}>
+            {`${props.pieces.length} ${props.pieces.length === 1 ? "piece" : "pieces"}`}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The 1200x630 link-preview card for a shared look (og:image). Always answers
+ * with a PNG - a dead or broken link gets the generic Drapr card instead.
+ */
+export const Route = createFileRoute("/api/og/look/$slug")({
+  server: {
+    handlers: {
+      GET: async ({ params }) => {
+        const { ImageResponse, GoogleFont } = await import("@cf-wasm/og");
+        const options = {
+          width: WIDTH,
+          height: HEIGHT,
+          fonts: [
+            new GoogleFont("Bodoni Moda", { weight: 500 }),
+            new GoogleFont("Outfit", { weight: 400 }),
+          ],
+          headers: { "cache-control": "public, max-age=3600, s-maxage=86400" },
+        };
+
+        try {
+          const { loadSharedLook } = await import("@/lib/share.server");
+          const look = await loadSharedLook(params.slug);
+          if (!look) return ImageResponse.async(<FallbackCard />, options);
+
+          const [hero, ...images] = await Promise.all([
+            inline(look.hero),
+            ...look.pieces.slice(0, 4).map((piece) => inline(piece.imageSrc)),
+          ]);
+          return await ImageResponse.async(
+            <LookCard
+              name={look.name}
+              owner={look.owner.name}
+              hero={hero}
+              pieces={look.pieces.map((piece, index) => ({ name: piece.name, image: images[index] ?? null }))}
+            />,
+            options,
+          );
+        } catch {
+          return ImageResponse.async(<FallbackCard />, options);
+        }
+      },
+    },
+  },
+});

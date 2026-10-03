@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Link2, Sparkles, Trash2 } from "lucide-react";
+import { Link2, Link2Off, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -128,17 +128,27 @@ function LooksPage() {
   });
 
   const share = useMutation({
-    mutationFn: (input: { id: string; shared: boolean }) => shareLook({ data: input }),
-    onSuccess: async (result) => {
-      await invalidate();
+    mutationFn: (input: { id: string; shared: boolean; name?: string }) =>
+      shareLook({ data: { id: input.id, shared: input.shared } }),
+    onSuccess: async (result, input) => {
+      void invalidate();
       if (!result.shared || !result.slug) {
-        toast.success("Link switched off");
+        toast.success("Sharing stopped - the link no longer works");
         return;
       }
       const url = `${window.location.origin}/look/${result.slug}`;
+      // Phones get the native share sheet (WhatsApp, Messages...); desktops copy the link.
+      if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+        try {
+          await navigator.share({ title: input.name ?? "My look", text: "A look I put together in Drapr", url });
+          return;
+        } catch (error) {
+          if (error instanceof DOMException && error.name === "AbortError") return;
+        }
+      }
       try {
         await navigator.clipboard.writeText(url);
-        toast.success("Public link copied");
+        toast.success("Link copied - paste it anywhere for a preview card");
       } catch {
         toast.success(`Public link: ${url}`);
       }
@@ -292,7 +302,14 @@ function LooksPage() {
 
                   <div className="flex items-start justify-between gap-4 p-4">
                     <div className="min-w-0">
-                      <h3 className="display truncate text-display-xs">{outfit.name}</h3>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <h3 className="display truncate text-display-xs">{outfit.name}</h3>
+                        {outfit.share_slug ? (
+                          <span className="micro shrink-0 border border-border px-1.5 py-0.5 text-muted-foreground">
+                            Shared
+                          </span>
+                        ) : null}
+                      </div>
                       <p className="micro mt-2 text-muted-foreground">
                         {outfit.pieces.length} pieces ·{" "}
                         {outfit.pieces.map((piece) => pretty(piece.category)).join(", ") || "empty"}
@@ -332,13 +349,23 @@ function LooksPage() {
                     </div>
                     <div className="flex shrink-0 gap-2">
                       <IconAction
-                        tip="Copy a shareable link"
+                        tip={outfit.share_slug ? "Share the link again" : "Share this look"}
                         disabled={share.isPending}
-                        onClick={() => share.mutate({ id: outfit.id, shared: true })}
+                        onClick={() => share.mutate({ id: outfit.id, shared: true, name: outfit.name })}
                         className="text-muted-foreground hover:border-foreground hover:text-foreground"
                       >
                         <Link2 className="h-4 w-4" />
                       </IconAction>
+                      {outfit.share_slug ? (
+                        <IconAction
+                          tip="Stop sharing"
+                          disabled={share.isPending}
+                          onClick={() => share.mutate({ id: outfit.id, shared: false })}
+                          className="text-muted-foreground hover:border-foreground hover:text-foreground"
+                        >
+                          <Link2Off className="h-4 w-4" />
+                        </IconAction>
+                      ) : null}
                       <IconAction
                         tip={exact ? "Render this look again" : "Render this whole look"}
                         disabled={busy || renderLook.isPending || !primaryPhoto}

@@ -401,6 +401,14 @@ export const shareLook = createServerFn({ method: "POST" })
 export const getSharedLook = createServerFn({ method: "GET" })
   .inputValidator((input) => z.object({ slug: z.string().min(4).max(40) }).parse(input))
   .handler(async ({ data }) => {
-    const { loadSharedLook } = await import("./share.server");
-    return loadSharedLook(data.slug);
+    const [{ loadSharedLook }, { getRequest }] = await Promise.all([
+      import("./share.server"),
+      import("@tanstack/react-start/server"),
+    ]);
+    // Link previews need absolute URLs; take the host the visitor actually used.
+    const request = getRequest();
+    const url = new URL(request.url);
+    const host = request.headers.get("x-forwarded-host") ?? url.host;
+    const proto = request.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
+    return { look: await loadSharedLook(data.slug), origin: `${proto}://${host}` };
   });

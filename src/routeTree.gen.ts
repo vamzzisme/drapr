@@ -27,6 +27,7 @@ import { Route as AuthenticatedTryOnRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedWardrobeRouteImport } from './routes/_authenticated/wardrobe'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as LookSlugRouteImport } from './routes/look.$slug'
+import { Route as ApiOgLookSlugRouteImport } from './routes/api/og/look.$slug'
 import { Route as ApiPublicExtensionDrapeRouteImport } from './routes/api/public/extension/drape'
 import { Route as ApiPublicExtensionSaveRouteImport } from './routes/api/public/extension/save'
 import { Route as ApiPublicExtensionVerifyRouteImport } from './routes/api/public/extension/verify'
@@ -120,6 +121,11 @@ const LookSlugRoute = LookSlugRouteImport.update({
   path: '/look/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiOgLookSlugRoute = ApiOgLookSlugRouteImport.update({
+  id: '/api/og/look/$slug',
+  path: '/api/og/look/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicExtensionDrapeRoute = ApiPublicExtensionDrapeRouteImport.update({
   id: '/api/public/extension/drape',
   path: '/api/public/extension/drape',
@@ -155,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/wardrobe': typeof AuthenticatedWardrobeRoute
   '/api/chat': typeof ApiChatRoute
   '/look/$slug': typeof LookSlugRoute
+  '/api/og/look/$slug': typeof ApiOgLookSlugRoute
   '/api/public/extension/drape': typeof ApiPublicExtensionDrapeRoute
   '/api/public/extension/save': typeof ApiPublicExtensionSaveRoute
   '/api/public/extension/verify': typeof ApiPublicExtensionVerifyRoute
@@ -177,6 +184,7 @@ export interface FileRoutesByTo {
   '/wardrobe': typeof AuthenticatedWardrobeRoute
   '/api/chat': typeof ApiChatRoute
   '/look/$slug': typeof LookSlugRoute
+  '/api/og/look/$slug': typeof ApiOgLookSlugRoute
   '/api/public/extension/drape': typeof ApiPublicExtensionDrapeRoute
   '/api/public/extension/save': typeof ApiPublicExtensionSaveRoute
   '/api/public/extension/verify': typeof ApiPublicExtensionVerifyRoute
@@ -201,6 +209,7 @@ export interface FileRoutesById {
   '/_authenticated/wardrobe': typeof AuthenticatedWardrobeRoute
   '/api/chat': typeof ApiChatRoute
   '/look/$slug': typeof LookSlugRoute
+  '/api/og/look/$slug': typeof ApiOgLookSlugRoute
   '/api/public/extension/drape': typeof ApiPublicExtensionDrapeRoute
   '/api/public/extension/save': typeof ApiPublicExtensionSaveRoute
   '/api/public/extension/verify': typeof ApiPublicExtensionVerifyRoute
@@ -225,6 +234,7 @@ export interface FileRouteTypes {
     | '/wardrobe'
     | '/api/chat'
     | '/look/$slug'
+    | '/api/og/look/$slug'
     | '/api/public/extension/drape'
     | '/api/public/extension/save'
     | '/api/public/extension/verify'
@@ -247,6 +257,7 @@ export interface FileRouteTypes {
     | '/wardrobe'
     | '/api/chat'
     | '/look/$slug'
+    | '/api/og/look/$slug'
     | '/api/public/extension/drape'
     | '/api/public/extension/save'
     | '/api/public/extension/verify'
@@ -270,6 +281,7 @@ export interface FileRouteTypes {
     | '/_authenticated/wardrobe'
     | '/api/chat'
     | '/look/$slug'
+    | '/api/og/look/$slug'
     | '/api/public/extension/drape'
     | '/api/public/extension/save'
     | '/api/public/extension/verify'
@@ -284,6 +296,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ApiChatRoute: typeof ApiChatRoute
   LookSlugRoute: typeof LookSlugRoute
+  ApiOgLookSlugRoute: typeof ApiOgLookSlugRoute
   ApiPublicExtensionDrapeRoute: typeof ApiPublicExtensionDrapeRoute
   ApiPublicExtensionSaveRoute: typeof ApiPublicExtensionSaveRoute
   ApiPublicExtensionVerifyRoute: typeof ApiPublicExtensionVerifyRoute
@@ -417,6 +430,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LookSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/og/look/$slug': {
+      id: '/api/og/look/$slug'
+      path: '/api/og/look/$slug'
+      fullPath: '/api/og/look/$slug'
+      preLoaderRoute: typeof ApiOgLookSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/extension/drape': {
       id: '/api/public/extension/drape'
       path: '/api/public/extension/drape'
@@ -479,6 +499,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ApiChatRoute: ApiChatRoute,
   LookSlugRoute: LookSlugRoute,
+  ApiOgLookSlugRoute: ApiOgLookSlugRoute,
   ApiPublicExtensionDrapeRoute: ApiPublicExtensionDrapeRoute,
   ApiPublicExtensionSaveRoute: ApiPublicExtensionSaveRoute,
   ApiPublicExtensionVerifyRoute: ApiPublicExtensionVerifyRoute,
