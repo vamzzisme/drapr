@@ -22,6 +22,9 @@ export function ConfirmDelete({
   title,
   description = "This can't be undone.",
   confirmText,
+  actionLabel = "Delete",
+  open: controlledOpen,
+  onOpenChange,
   onConfirm,
   children,
 }: {
@@ -29,15 +32,22 @@ export function ConfirmDelete({
   description?: string;
   /** For irreversible actions: the word the user must type before Delete unlocks. */
   confirmText?: string;
+  /** Text on the confirm button; defaults to "Delete". */
+  actionLabel?: string;
+  /** Controlled mode, for triggers that unmount (menu items). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   onConfirm: () => void;
-  children: (ask: () => void) => ReactNode;
+  children?: (ask: () => void) => ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = controlledOpen ?? ownOpen;
+  const setOpen = onOpenChange ?? setOwnOpen;
   const [typed, setTyped] = useState("");
   const locked = Boolean(confirmText) && typed.trim() !== confirmText;
   return (
     <>
-      {children(() => {
+      {children?.(() => {
         setTyped("");
         setOpen(true);
       })}
@@ -66,7 +76,7 @@ export function ConfirmDelete({
               }}
               className="micro rounded-none bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Delete
+              {actionLabel}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

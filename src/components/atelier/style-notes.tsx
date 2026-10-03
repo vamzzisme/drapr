@@ -7,13 +7,8 @@ import { PagedRail } from "@/components/atelier/paged-rail";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isPendingId, accountQuery, refreshColouringInBackground, stylistAdviceQuery, wardrobeQuery } from "@/lib/queries";
 import { getStylistAdvice } from "@/lib/wardrobe.functions";
-import {
-  ShadeChip,
-  SwatchStack,
-  hexesOf,
-  parseShade,
-  undertoneShades,
-} from "@/components/atelier/colour-swatches";
+import { ShadeChip, SwatchStack } from "@/components/atelier/colour-swatches";
+import { hexesOf, parseShade, undertoneShades } from "@/lib/colour-shades";
 
 /**
  * The stylist's written report - colouring, palette, pairings from the rail,

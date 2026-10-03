@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
 import { RollText } from "@/components/atelier/roll-text";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -107,6 +108,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   const [signingOut, setSigningOut] = useState(false);
   const [tickerPaused, setTickerPaused] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const drawerRef = useRef<HTMLElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
@@ -336,16 +338,15 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="m-0 bg-border" />
-                  <Button
-                    type="button"
-                    variant="ghost"
+                  <DropdownMenuItem
                     disabled={signingOut}
-                    onClick={() => void signOut()}
-                    className="micro h-auto w-full justify-start rounded-none px-4 py-3 text-destructive hover:bg-secondary hover:text-destructive"
+                    // Wait for the menu to finish closing before the dialog takes focus.
+                    onSelect={() => window.setTimeout(() => setConfirmSignOut(true), 0)}
+                    className="micro cursor-pointer gap-2 rounded-none px-4 py-3 text-destructive focus:bg-secondary focus:text-destructive"
                   >
-                    <LogOut aria-hidden="true" />
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
                     {signingOut ? "Logging out…" : "Log out"}
-                  </Button>
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
@@ -411,35 +412,35 @@ export function SiteChrome({ children }: { children: ReactNode }) {
               </button>
             </div>
             {account?.signedIn ? (
-              <div className="mb-2 border border-border">
+              <div className="mb-2 flex flex-col items-center border border-border px-4 py-5 text-center">
                 <Link
                   to="/account"
                   aria-label={`Account: ${accountLabel}`}
-                  className="flex min-w-0 items-center gap-3 p-4"
+                  className="flex min-w-0 max-w-full flex-col items-center"
                 >
-                  <Avatar className="h-10 w-10 rounded-none border border-border">
+                  <Avatar className="h-16 w-16 rounded-full border border-border">
                     {account.profile?.avatarUrl ? (
                       <AvatarImage src={account.profile.avatarUrl} alt="" className="object-cover" />
                     ) : null}
-                    <AvatarFallback className="micro rounded-none">{accountInitial}</AvatarFallback>
+                    <AvatarFallback className="micro rounded-full">{accountInitial}</AvatarFallback>
                   </Avatar>
-                  <span className="min-w-0">
-                    <span className="micro block truncate">{accountLabel}</span>
-                    <span className="copy-sm mt-1 block truncate text-muted-foreground">
-                      {account.email}
-                    </span>
+                  <span className="micro mt-3 block max-w-full truncate">{accountLabel}</span>
+                  <span className="copy-sm mt-1 block max-w-full truncate text-muted-foreground">
+                    {account.email}
                   </span>
                 </Link>
-                <Button
+                <button
                   type="button"
-                  variant="ghost"
                   disabled={signingOut}
-                  onClick={() => void signOut()}
-                  className="micro h-auto w-full justify-start rounded-none border-t border-border px-4 py-3 text-destructive hover:bg-secondary hover:text-destructive"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setConfirmSignOut(true);
+                  }}
+                  className="micro mt-4 inline-flex items-center gap-2 border border-border px-4 py-2 text-destructive transition-colors hover:border-destructive disabled:opacity-40"
                 >
-                  <LogOut aria-hidden="true" />
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   {signingOut ? "Logging out…" : "Log out"}
-                </Button>
+                </button>
               </div>
             ) : null}
             {menuItems.map((item) => {
@@ -515,6 +516,14 @@ export function SiteChrome({ children }: { children: ReactNode }) {
 
       {/* Opened from the mobile menu, rendered outside it so the menu's focus trap can't fight it. */}
       <FeedbackDialog trigger={null} open={feedbackOpen} onOpenChange={setFeedbackOpen} />
+      <ConfirmDelete
+        title="Log out of Drapr?"
+        description="Your wardrobe stays saved to your account. Sign back in any time to pick up where you left off."
+        actionLabel="Log out"
+        open={confirmSignOut}
+        onOpenChange={setConfirmSignOut}
+        onConfirm={() => void signOut()}
+      />
 
       {/* Phones: app-style tab bar for the five main places. */}
       {showTabBar ? (

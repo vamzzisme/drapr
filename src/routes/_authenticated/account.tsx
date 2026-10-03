@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { fileToCompressedDataUrl } from "@/lib/image-compress";
 import { accountQuery } from "@/lib/queries";
 import { saveAccountProfile } from "@/lib/wardrobe.functions";
+import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({
@@ -236,13 +237,22 @@ function AccountPage() {
               placeholder="How you'd like to be addressed"
             />
             {draft.avatarUrl ? (
-              <button
-                type="button"
-                onClick={() => setDraft((prev) => ({ ...prev, avatarUrl: null }))}
-                className="micro text-muted-foreground transition-colors hover:text-foreground"
+              <ConfirmDelete
+                title="Remove your portrait?"
+                description="It disappears from your profile once you save. The stylist then reads your colouring from your body shot instead."
+                actionLabel="Remove"
+                onConfirm={() => setDraft((prev) => ({ ...prev, avatarUrl: null }))}
               >
-                Remove portrait
-              </button>
+                {(ask) => (
+                  <button
+                    type="button"
+                    onClick={ask}
+                    className="micro text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    Remove portrait
+                  </button>
+                )}
+              </ConfirmDelete>
             ) : null}
           </div>
         </div>
