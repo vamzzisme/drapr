@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       body_photos: {
         Row: {
+          thumb_key: string | null
           closet_id: string
           created_at: string
           id: string
@@ -26,6 +27,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          thumb_key?: string | null
           closet_id: string
           created_at?: string
           id?: string
@@ -36,6 +38,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          thumb_key?: string | null
           closet_id?: string
           created_at?: string
           id?: string
@@ -225,6 +228,7 @@ export type Database = {
       }
       garments: {
         Row: {
+          thumb_key: string | null
           acquisition: string
           brand: string | null
           category: Database["public"]["Enums"]["garment_category"]
@@ -248,6 +252,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          thumb_key?: string | null
           acquisition?: string
           brand?: string | null
           category?: Database["public"]["Enums"]["garment_category"]
@@ -271,6 +276,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          thumb_key?: string | null
           acquisition?: string
           brand?: string | null
           category?: Database["public"]["Enums"]["garment_category"]
@@ -592,6 +598,7 @@ export type Database = {
       }
       tryon_jobs: {
         Row: {
+          thumb_key: string | null
           ai_note: string | null
           attempted_engines: string[]
           body_photo_id: string | null
@@ -612,6 +619,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          thumb_key?: string | null
           ai_note?: string | null
           attempted_engines?: string[]
           body_photo_id?: string | null
@@ -632,6 +640,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          thumb_key?: string | null
           ai_note?: string | null
           attempted_engines?: string[]
           body_photo_id?: string | null

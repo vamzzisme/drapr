@@ -18,7 +18,6 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ImageField } from "@/components/atelier/image-field";
-import { ClosetTabs } from "@/components/atelier/closet-tabs";
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
 import { IconAction } from "@/components/atelier/icon-action";
 import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
@@ -68,7 +67,7 @@ async function downloadResult(src: string, name: string) {
   URL.revokeObjectURL(href);
 }
 
-type RailGarment = { id: string; name: string; imageSrc: string | null; category: string };
+type RailGarment = { id: string; name: string; thumbSrc: string | null; category: string };
 
 /** Prices only exist on link-imported pieces, so this is always optional UI. */
 export function formatMoney(value: number, currency: string | null): string {
@@ -117,7 +116,7 @@ function GarmentTile({
           selected ? "border-foreground" : "border-transparent"
         }`}
       >
-        <SmartImage src={garment.imageSrc} alt={garment.name} fallback={garment.name} />
+        <SmartImage src={garment.thumbSrc} alt={garment.name} fallback={garment.name} />
       </div>
       <p className="copy-sm mt-2 truncate">{garment.name}</p>
     </button>
@@ -184,6 +183,13 @@ function GarmentBento({ title, hint, empty, garments, isSelected, onPick }: Rail
 }
 
 export const Route = createFileRoute("/_authenticated/try-on")({
+  // Starts this page's data as soon as its nav link is hovered or touched
+  // (router defaultPreload: "intent"). Not awaited: the page opens at once
+  // with its own loading states instead of waiting on the old page.
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery(wardrobeQuery);
+    void context.queryClient.prefetchQuery(tryOnJobsQuery);
+  },
   validateSearch: (
     search: Record<string, unknown>,
   ): { pieces?: string | undefined } =>
@@ -518,7 +524,6 @@ function TryOnPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1600px] overflow-x-clip px-4 py-6 pb-32 sm:px-8 sm:py-8 lg:pb-8">
-      <ClosetTabs />
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 border-b border-border pb-6 sm:flex sm:flex-wrap sm:justify-between">
         <div className="min-w-0">
           <p className="micro text-muted-foreground">
@@ -551,7 +556,7 @@ function TryOnPage() {
                   activePhoto === photo.id ? "border-foreground" : "border-transparent opacity-60"
                 }`}
               >
-                <SmartImage src={photo.imageSrc} alt="" fallback="" loading="eager" />
+                <SmartImage src={photo.thumbSrc} alt="" fallback="" loading="eager" />
               </button>
             ))}
             <button
@@ -715,7 +720,7 @@ function TryOnPage() {
                       className="h-full w-full"
                     >
                       <SmartImage
-                        src={job.resultSrc}
+                        src={job.resultThumb}
                         alt="Try-on result"
                         fallback="Result unavailable"
                         imgClassName="transition-transform duration-500 group-hover:scale-[1.03]"
@@ -788,7 +793,7 @@ function TryOnPage() {
       </section>
 
       {/* Mobile: the stage lives in a sticky sheet that peeks above the fold. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background lg:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-border bg-background md:bottom-0 lg:hidden">
         <button
           type="button"
           onClick={() => setSheetOpen((open) => !open)}
@@ -797,7 +802,7 @@ function TryOnPage() {
         >
           <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden border border-border bg-secondary">
             {existingRender?.resultSrc && !run.isPending ? (
-              <SmartImage src={existingRender.resultSrc} alt="" fallback="" />
+              <SmartImage src={existingRender.resultThumb} alt="" fallback="" />
             ) : (
               <Sparkles className="h-4 w-4 text-muted-foreground" />
             )}
@@ -840,7 +845,7 @@ function TryOnPage() {
                       activePhoto === photo.id ? "border-foreground" : "border-transparent"
                     }`}
                   >
-                    <SmartImage src={photo.imageSrc} alt="Body shot" fallback="No photo" />
+                    <SmartImage src={photo.thumbSrc} alt="Body shot" fallback="No photo" />
                   </button>
                   <div className="absolute right-1 top-1 flex gap-1">
                     <IconAction

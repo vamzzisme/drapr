@@ -1,6 +1,6 @@
 import { requireClosetId } from "./closet.server";
 import { getAdmin } from "./db.server";
-import { putObject, removeObject, resolveImage } from "./storage.server";
+import { putObject, resolveImage } from "./storage.server";
 import { runChain } from "./tryon/providers.server";
 import type { TryOnEngine, TryOnPiece } from "./tryon/types";
 import type { TryOnJob, TryOnPieceDetail } from "./wardrobe.server";
@@ -47,11 +47,7 @@ export async function createTryOnJobForCloset(
       .eq("id", input.bodyPhotoId)
       .eq("closet_id", closetId)
       .maybeSingle(),
-    admin
-      .from("garments")
-      .select("id, category")
-      .in("id", ids)
-      .eq("closet_id", closetId),
+    admin.from("garments").select("id, category").in("id", ids).eq("closet_id", closetId),
   ]);
   if (!ownedPhoto) throw new Error("That body photo is not in your closet");
   if ((ownedGarments ?? []).length !== ids.length) {
@@ -108,32 +104,38 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
         ? [job.garment_id]
         : [];
 
-    const [{ data: photo }, { data: garmentRows }, { data: settings }, account] = await Promise.all([
-      admin
-        .from("body_photos")
-        .select("image_key, image_url")
-        .eq("id", job.body_photo_id ?? "")
-        .eq("closet_id", closetId)
-        .maybeSingle(),
-      admin
-        .from("garments")
-        .select("id, name, brand, colour, category, image_key, image_url, acquisition, price, currency")
-        .in("id", garmentIds.length ? garmentIds : ["00000000-0000-0000-0000-000000000000"])
-        .eq("closet_id", closetId),
-      admin
-        .from("closet_ai_keys")
-        .select("preferred_engine, openai_key, gemini_key")
-        .eq("closet_id", closetId)
-        .maybeSingle(),
-      import("./account.server").then((module) => module.loadAccount()),
-    ]);
+    const [{ data: photo }, { data: garmentRows }, { data: settings }, account] = await Promise.all(
+      [
+        admin
+          .from("body_photos")
+          .select("image_key, image_url")
+          .eq("id", job.body_photo_id ?? "")
+          .eq("closet_id", closetId)
+          .maybeSingle(),
+        admin
+          .from("garments")
+          .select(
+            "id, name, brand, colour, category, image_key, image_url, acquisition, price, currency",
+          )
+          .in("id", garmentIds.length ? garmentIds : ["00000000-0000-0000-0000-000000000000"])
+          .eq("closet_id", closetId),
+        admin
+          .from("closet_ai_keys")
+          .select("preferred_engine, openai_key, gemini_key")
+          .eq("closet_id", closetId)
+          .maybeSingle(),
+        import("./account.server").then((module) => module.loadAccount()),
+      ],
+    );
 
     if (!photo) throw new Error("Pick a body photo first");
     if (!garmentRows?.length) throw new Error("Those pieces are no longer in your closet");
 
     // Preserve the layering order chosen when the job was queued.
     const byId = new Map(garmentRows.map((row) => [row.id, row]));
-    const rows = garmentIds.map((id) => byId.get(id)).filter((row): row is NonNullable<typeof row> => !!row);
+    const rows = garmentIds
+      .map((id) => byId.get(id))
+      .filter((row): row is NonNullable<typeof row> => !!row);
 
     const personUrl = await absoluteSource(photo.image_key, photo.image_url);
     const pieces: TryOnPiece[] = await Promise.all(
@@ -170,7 +172,14 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
       ? "svg"
       : result.output.contentType.split("/")[1] || "png";
     const key = `tryon/${job.id}.${ext}`;
-    await putObject(key, result.output.bytes, result.output.contentType);
+    const [, thumbKey] = await Promise.all([
+      putObject(key, result.output.bytes, result.output.contentType),
+      ext === "svg"
+        ? Promise.resolve(null)
+        : import("./thumbnail.server").then(({ storeThumbnail }) =>
+            storeThumbnail(key, result.output.bytes),
+          ),
+    ]);
 
     // One styling note per result, written once and stored with the job.
     // ...and scored from the render itself, so every try-on gets a rating.
@@ -210,6 +219,7 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
         engine_detail: result.output.detail ?? null,
         attempted_engines: result.attempted,
         result_key: key,
+        thumb_key: thumbKey,
         ai_note: note ? JSON.stringify(note) : null,
         // Engine fallbacks are an operator concern, not something the wearer
         // should read under their outfit - they are filed as feedback instead.
@@ -291,31 +301,45 @@ export async function listTryOnJobs(): Promise<TryOnJob[]> {
 
   const { parseFitNote } = await import("./tryon-note.server");
 
-  const jobs: TryOnJob[] = [];
-  for (const row of data ?? []) {
-    const { result_key: resultKey, garments, ...rest } = row as (typeof data)[number] & {
-      garments: { name: string; image_key: string | null; image_url: string | null } | null;
-    };
-    const ids = rest.garment_ids?.length ? rest.garment_ids : rest.garment_id ? [rest.garment_id] : [];
-    const note = parseFitNote(rest.ai_note);
-    const pieces = ids
-      .map((id) => pieceById.get(id))
-      .filter((piece): piece is TryOnPieceDetail => Boolean(piece))
-      .map((piece) => ({ ...piece, note: note?.pieces[piece.id] ?? null }));
+  // Built in parallel - each job signs its render and thumbnail.
+  return Promise.all(
+    (data ?? []).map(async (row): Promise<TryOnJob> => {
+      const {
+        result_key: resultKey,
+        thumb_key: thumbKey,
+        garments,
+        ...rest
+      } = row as (typeof data)[number] & {
+        garments: { name: string; image_key: string | null; image_url: string | null } | null;
+      };
+      const ids = rest.garment_ids?.length
+        ? rest.garment_ids
+        : rest.garment_id
+          ? [rest.garment_id]
+          : [];
+      const note = parseFitNote(rest.ai_note);
+      const pieces = ids
+        .map((id) => pieceById.get(id))
+        .filter((piece): piece is TryOnPieceDetail => Boolean(piece))
+        .map((piece) => ({ ...piece, note: note?.pieces[piece.id] ?? null }));
 
-    jobs.push({
-      ...rest,
-      resultSrc: await resolveImage(resultKey, rest.result_url),
-      garmentName: garments?.name ?? null,
-      garmentImage: garments
-        ? await resolveImage(garments.image_key, garments.image_url)
-        : null,
-      pieces,
-      noteOverall: note?.overall ?? null,
-      noteScore: note?.score ?? null,
-    });
-  }
-  return jobs;
+      const [resultSrc, resultThumb, garmentImage] = await Promise.all([
+        resolveImage(resultKey, rest.result_url),
+        thumbKey ? resolveImage(thumbKey, null) : Promise.resolve(null),
+        garments ? resolveImage(garments.image_key, garments.image_url) : Promise.resolve(null),
+      ]);
+      return {
+        ...rest,
+        resultSrc,
+        resultThumb: resultThumb ?? resultSrc,
+        garmentName: garments?.name ?? null,
+        garmentImage,
+        pieces,
+        noteOverall: note?.overall ?? null,
+        noteScore: note?.score ?? null,
+      };
+    }),
+  );
 }
 
 export async function deleteTryOnJob(id: string) {
@@ -323,19 +347,16 @@ export async function deleteTryOnJob(id: string) {
   const admin = getAdmin();
   const { data } = await admin
     .from("tryon_jobs")
-    .select("result_key")
+    .select("result_key, thumb_key")
     .eq("id", id)
     .eq("closet_id", closetId)
     .maybeSingle();
 
-  const { error } = await admin
-    .from("tryon_jobs")
-    .delete()
-    .eq("id", id)
-    .eq("closet_id", closetId);
+  const { error } = await admin.from("tryon_jobs").delete().eq("id", id).eq("closet_id", closetId);
   if (error) throw new Error(error.message);
 
-  if (data?.result_key) await removeObject(data.result_key).catch(() => undefined);
+  const { removeObjects } = await import("./wardrobe.server");
+  await removeObjects(data?.result_key, data?.thumb_key);
   return { id };
 }
 
@@ -366,17 +387,19 @@ export async function rateTryOnJob(jobId: string) {
   if (!job || job.status !== "succeeded") throw new Error("Only finished try-ons can be rated");
 
   const ids = job.garment_ids?.length ? job.garment_ids : job.garment_id ? [job.garment_id] : [];
-  const [{ data: rows }, src, { writeFitNote }, { clientBrief }, { toDataUrl }] = await Promise.all([
-    admin
-      .from("garments")
-      .select("id, name, brand, colour, category, acquisition, price, currency")
-      .in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"])
-      .eq("closet_id", closetId),
-    resolveImage(job.result_key, job.result_url),
-    import("./tryon-note.server"),
-    import("./rate-outfit.server"),
-    import("./import-garment.server"),
-  ]);
+  const [{ data: rows }, src, { writeFitNote }, { clientBrief }, { toDataUrl }] = await Promise.all(
+    [
+      admin
+        .from("garments")
+        .select("id, name, brand, colour, category, acquisition, price, currency")
+        .in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"])
+        .eq("closet_id", closetId),
+      resolveImage(job.result_key, job.result_url),
+      import("./tryon-note.server"),
+      import("./rate-outfit.server"),
+      import("./import-garment.server"),
+    ],
+  );
   if (!src) throw new Error("This try-on's image is gone");
   const response = await fetch(src);
   if (!response.ok) throw new Error("Couldn't read this try-on's image");
@@ -388,6 +411,9 @@ export async function rateTryOnJob(jobId: string) {
   });
   if (!note?.score) throw new Error("The stylist couldn't rate this one - try again shortly");
 
-  await admin.from("tryon_jobs").update({ ai_note: JSON.stringify(note) }).eq("id", job.id);
+  await admin
+    .from("tryon_jobs")
+    .update({ ai_note: JSON.stringify(note) })
+    .eq("id", job.id);
   return { id: job.id, score: note.score, overall: note.overall };
 }

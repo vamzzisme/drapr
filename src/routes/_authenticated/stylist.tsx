@@ -409,7 +409,7 @@ function ChatPage() {
                               aria-label={`Try on ${garment.name}`}
                             >
                               <div className="aspect-[3/4] border border-border">
-                                <SmartImage src={garment.imageSrc} alt={garment.name} />
+                                <SmartImage src={garment.thumbSrc} alt={garment.name} />
                               </div>
                               <p className="micro mt-1 truncate">{garment.name}</p>
                             </Link>
@@ -456,7 +456,7 @@ function ChatPage() {
               event.preventDefault();
               submit();
             }}
-            className="sticky bottom-20 border border-border bg-background p-3 lg:bottom-4"
+            className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] border border-border bg-background p-3 md:bottom-4"
           >
             {photo ? (
               <div className="relative mb-3 h-24 w-18">

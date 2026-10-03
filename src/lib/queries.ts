@@ -74,25 +74,25 @@ export type StylistChatData = Awaited<ReturnType<typeof getStylistChat>>;
 export const wardrobeQuery = queryOptions({
   queryKey: ["wardrobe"],
   queryFn: () => getWardrobe(),
-  staleTime: 15_000,
+  staleTime: 5 * 60_000,
 });
 
 export const settingsQuery = queryOptions({
   queryKey: ["settings"],
   queryFn: () => getSettings(),
-  staleTime: 60_000,
+  staleTime: 5 * 60_000,
 });
 
 export const tryOnJobsQuery = queryOptions({
   queryKey: ["tryon-jobs"],
   queryFn: () => getTryOnJobs(),
-  staleTime: 10_000,
+  staleTime: 60_000,
 });
 
 export const accountQuery = queryOptions({
   queryKey: ["account"],
   queryFn: () => getAccount(),
-  staleTime: 30_000,
+  staleTime: 5 * 60_000,
 });
 
 export const stylistAdviceQuery = queryOptions({

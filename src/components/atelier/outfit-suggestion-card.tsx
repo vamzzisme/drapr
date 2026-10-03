@@ -44,7 +44,7 @@ export function OutfitSuggestionCard({ outfit, garments, bodyShot = null }: Prop
           {matched.slice(0, 3).map((piece, index) => (
             <PieceThumb
               key={`${piece.label}-${index}`}
-              src={piece.garment?.imageSrc ?? null}
+              src={piece.garment?.thumbSrc ?? null}
               label={piece.label}
             />
           ))}
@@ -103,7 +103,7 @@ export function OutfitSuggestionCard({ outfit, garments, bodyShot = null }: Prop
               {matched.map((piece, index) => (
                 <PieceThumb
                   key={`${piece.label}-${index}`}
-                  src={piece.garment?.imageSrc ?? null}
+                  src={piece.garment?.thumbSrc ?? null}
                   label={piece.label}
                 />
               ))}

@@ -1,7 +1,7 @@
 import { getAdmin } from "./db.server";
 import { requireViewer } from "./auth.server";
 import type { ImportHint } from "./import-garment.server";
-import { decodeDataUrl, putObject, resolveImage } from "./storage.server";
+import { resolveImage } from "./storage.server";
 import { createTryOnJobForCloset, runTryOnJobForCloset } from "./tryon.server";
 
 /* --------------------------- token helpers --------------------------- */
@@ -161,10 +161,8 @@ export async function drapeProductUrl(
     throw new Error(imported.imageError ?? "No product image found on that page");
   }
 
-  const { bytes, contentType } = decodeDataUrl(imported.imageDataUrl);
-  const ext = (contentType.split("/")[1] ?? "png").replace("+xml", "");
-  const imageKey = `garments/${crypto.randomUUID()}.${ext}`;
-  await putObject(imageKey, bytes, contentType);
+  const { storeImageWithThumb } = await import("./wardrobe.server");
+  const stored = await storeImageWithThumb("garments", imported.imageDataUrl);
 
   const { data: garment, error } = await admin
     .from("garments")
@@ -177,7 +175,8 @@ export async function drapeProductUrl(
       season: imported.tags.season,
       occasion: imported.tags.occasion,
       notes: imported.tags.notes,
-      image_key: imageKey,
+      image_key: stored.key,
+      thumb_key: stored.thumbKey,
       source_url: imported.commerce.sourceUrl,
       retailer: imported.commerce.retailer,
       price: imported.commerce.price,

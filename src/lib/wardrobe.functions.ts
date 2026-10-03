@@ -370,6 +370,11 @@ export const syncColouring = createServerFn({ method: "POST" }).handler(async ()
   return refreshColouring();
 });
 
+export const makeMissingThumbnails = createServerFn({ method: "POST" }).handler(async () => {
+  const { backfillThumbnails } = await import("./thumbnail.server");
+  return backfillThumbnails();
+});
+
 export const getSavedStylistAdvice = createServerFn({ method: "GET" }).handler(async () => {
   const { loadSavedAdvice } = await import("./stylist.server");
   return loadSavedAdvice();

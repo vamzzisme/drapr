@@ -10,8 +10,15 @@ export type BodyPhotoRow = Tables["body_photos"]["Row"];
 export type OutfitRow = Tables["outfits"]["Row"];
 export type TryOnJobRow = Tables["tryon_jobs"]["Row"];
 
-export type Garment = Omit<GarmentRow, "image_key"> & { imageSrc: string | null };
-export type BodyPhoto = Omit<BodyPhotoRow, "image_key"> & { imageSrc: string | null };
+/** `thumbSrc` is a small copy for grids and rails; it falls back to the full image. */
+export type Garment = Omit<GarmentRow, "image_key" | "thumb_key"> & {
+  imageSrc: string | null;
+  thumbSrc: string | null;
+};
+export type BodyPhoto = Omit<BodyPhotoRow, "image_key" | "thumb_key"> & {
+  imageSrc: string | null;
+  thumbSrc: string | null;
+};
 export type Outfit = OutfitRow & { pieces: Garment[] };
 /** The pieces used in a render, with their optional shopping details. */
 export type TryOnPieceDetail = {
@@ -29,8 +36,10 @@ export type TryOnPieceDetail = {
   acquisition: string;
   note: string | null;
 };
-export type TryOnJob = Omit<TryOnJobRow, "result_key"> & {
+export type TryOnJob = Omit<TryOnJobRow, "result_key" | "thumb_key"> & {
   resultSrc: string | null;
+  /** Small copy of the render for cards; falls back to the full render. */
+  resultThumb: string | null;
   garmentName: string | null;
   garmentImage: string | null;
   pieces: TryOnPieceDetail[];
@@ -76,11 +85,32 @@ function commerceFields(input: GarmentInput) {
 }
 
 export async function storeImage(prefix: string, dataUrl: string): Promise<string> {
+  return (await storeImageWithThumb(prefix, dataUrl, false)).key;
+}
+
+/** Stores an image and, for anything shown in grids, a small thumbnail beside it. */
+export async function storeImageWithThumb(
+  prefix: string,
+  dataUrl: string,
+  withThumb = true,
+): Promise<{ key: string; thumbKey: string | null }> {
   const { bytes, contentType } = decodeDataUrl(dataUrl);
   const ext = (contentType.split("/")[1] ?? "png").replace("+xml", "");
   const key = `${prefix}/${crypto.randomUUID()}.${ext}`;
-  await putObject(key, bytes, contentType);
-  return key;
+  const [, thumbKey] = await Promise.all([
+    putObject(key, bytes, contentType),
+    withThumb
+      ? import("./thumbnail.server").then(({ storeThumbnail }) => storeThumbnail(key, bytes))
+      : Promise.resolve(null),
+  ]);
+  return { key, thumbKey };
+}
+
+/** Removes stored files (an image and its thumbnail); a missing file is not an error. */
+export async function removeObjects(...keys: Array<string | null | undefined>) {
+  await Promise.all(
+    keys.filter((key): key is string => !!key).map((key) => removeObject(key).catch(() => undefined)),
+  );
 }
 
 /* ----------------------------- reads ----------------------------- */
@@ -103,32 +133,50 @@ export async function loadWardrobe() {
   if (photosRes.error) fail(photosRes.error.message, "Could not load photos");
   if (outfitsRes.error) fail(outfitsRes.error.message, "Could not load outfits");
 
-  const garments = await Promise.all((garmentsRes.data ?? []).map(toGarment));
-  const bodyPhotos = await Promise.all((photosRes.data ?? []).map(toBodyPhoto));
+  // Every image is signed once: Looks reuse the garments resolved here.
+  const [garments, bodyPhotos] = await Promise.all([
+    Promise.all((garmentsRes.data ?? []).map(toGarment)),
+    Promise.all((photosRes.data ?? []).map(toBodyPhoto)),
+  ]);
+  const byId = new Map(garments.map((garment) => [garment.id, garment]));
 
-  const outfits: Outfit[] = [];
-  for (const row of outfitsRes.data ?? []) {
-    const { outfit_pieces: pieces, ...outfit } = row as OutfitRow & {
-      outfit_pieces: Array<{ position: number; garments: GarmentRow | null }>;
-    };
-    const ordered = [...(pieces ?? [])]
-      .sort((a, b) => a.position - b.position)
-      .map((piece) => piece.garments)
-      .filter((garment): garment is GarmentRow => Boolean(garment));
-    outfits.push({ ...outfit, pieces: await Promise.all(ordered.map(toGarment)) });
-  }
+  const outfits: Outfit[] = await Promise.all(
+    (outfitsRes.data ?? []).map(async (row) => {
+      const { outfit_pieces: pieces, ...outfit } = row as OutfitRow & {
+        outfit_pieces: Array<{ position: number; garments: GarmentRow | null }>;
+      };
+      const ordered = [...(pieces ?? [])]
+        .sort((a, b) => a.position - b.position)
+        .map((piece) => piece.garments)
+        .filter((garment): garment is GarmentRow => Boolean(garment));
+      return {
+        ...outfit,
+        pieces: await Promise.all(
+          ordered.map((garment) => byId.get(garment.id) ?? toGarment(garment)),
+        ),
+      };
+    }),
+  );
 
   return { closetId, garments, bodyPhotos, outfits, backend: storageBackend() };
 }
 
 async function toGarment(row: GarmentRow): Promise<Garment> {
-  const { image_key: key, ...rest } = row;
-  return { ...rest, imageSrc: await resolveImage(key, row.image_url) };
+  const { image_key: key, thumb_key: thumbKey, ...rest } = row;
+  const [imageSrc, thumbSrc] = await Promise.all([
+    resolveImage(key, row.image_url),
+    thumbKey ? resolveImage(thumbKey, null) : Promise.resolve(null),
+  ]);
+  return { ...rest, imageSrc, thumbSrc: thumbSrc ?? imageSrc };
 }
 
 async function toBodyPhoto(row: BodyPhotoRow): Promise<BodyPhoto> {
-  const { image_key: key, ...rest } = row;
-  return { ...rest, imageSrc: await resolveImage(key, row.image_url) };
+  const { image_key: key, thumb_key: thumbKey, ...rest } = row;
+  const [imageSrc, thumbSrc] = await Promise.all([
+    resolveImage(key, row.image_url),
+    thumbKey ? resolveImage(thumbKey, null) : Promise.resolve(null),
+  ]);
+  return { ...rest, imageSrc, thumbSrc: thumbSrc ?? imageSrc };
 }
 
 export async function loadSettings() {
@@ -175,7 +223,7 @@ export async function saveSettings(input: {
 
 export async function createGarment(input: GarmentInput) {
   const closetId = await requireClosetId();
-  const imageKey = input.imageDataUrl ? await storeImage("garments", input.imageDataUrl) : null;
+  const stored = input.imageDataUrl ? await storeImageWithThumb("garments", input.imageDataUrl) : null;
 
   const { data, error } = await getAdmin()
     .from("garments")
@@ -188,7 +236,8 @@ export async function createGarment(input: GarmentInput) {
       season: input.season,
       occasion: input.occasion,
       notes: input.notes?.trim() || null,
-      image_key: imageKey,
+      image_key: stored?.key ?? null,
+      thumb_key: stored?.thumbKey ?? null,
       ...commerceFields(input),
     })
     .select("*")
@@ -203,9 +252,9 @@ export async function createGarment(input: GarmentInput) {
  */
 export async function createGarments(pieces: GarmentInput[]) {
   const closetId = await requireClosetId();
-  const keys = new Map<string, Promise<string>>();
+  const keys = new Map<string, Promise<{ key: string; thumbKey: string | null }>>();
   const keyFor = (image: string) => {
-    if (!keys.has(image)) keys.set(image, storeImage("garments", image));
+    if (!keys.has(image)) keys.set(image, storeImageWithThumb("garments", image));
     return keys.get(image)!;
   };
   const imageKeys = await Promise.all(
@@ -221,7 +270,8 @@ export async function createGarments(pieces: GarmentInput[]) {
     season: piece.season,
     occasion: piece.occasion,
     notes: piece.notes?.trim() || null,
-    image_key: imageKeys[index] ?? null,
+    image_key: imageKeys[index]?.key ?? null,
+    thumb_key: imageKeys[index]?.thumbKey ?? null,
     ...commerceFields(piece),
   }));
 
@@ -244,7 +294,11 @@ export async function updateGarment(input: GarmentInput & { id: string }) {
     updated_at: new Date().toISOString(),
     ...commerceFields(input),
   };
-  if (input.imageDataUrl) patch.image_key = await storeImage("garments", input.imageDataUrl);
+  if (input.imageDataUrl) {
+    const stored = await storeImageWithThumb("garments", input.imageDataUrl);
+    patch.image_key = stored.key;
+    patch.thumb_key = stored.thumbKey;
+  }
 
   const { data, error } = await admin
     .from("garments")
@@ -286,10 +340,10 @@ export async function deleteGarment(id: string) {
 /** Re-stores a piece's image without touching its metadata. */
 export async function swapGarmentImage(id: string, imageDataUrl: string) {
   const closetId = await requireClosetId();
-  const image_key = await storeImage("garments", imageDataUrl);
+  const stored = await storeImageWithThumb("garments", imageDataUrl);
   const { data, error } = await getAdmin()
     .from("garments")
-    .update({ image_key, updated_at: new Date().toISOString() })
+    .update({ image_key: stored.key, thumb_key: stored.thumbKey, updated_at: new Date().toISOString() })
     .eq("id", id)
     .eq("closet_id", closetId)
     .select("*")
@@ -303,13 +357,13 @@ async function deleteGarmentRow(id: string) {
   const admin = getAdmin();
   const { data } = await admin
     .from("garments")
-    .select("image_key")
+    .select("image_key, thumb_key")
     .eq("id", id)
     .eq("closet_id", closetId)
     .maybeSingle();
   const { error } = await admin.from("garments").delete().eq("id", id).eq("closet_id", closetId);
   if (error) fail(error.message, "Could not remove this piece");
-  if (data?.image_key) await removeObject(data.image_key).catch(() => undefined);
+  await removeObjects(data?.image_key, data?.thumb_key);
   return { id };
 }
 
@@ -321,7 +375,7 @@ export async function addBodyPhoto(input: {
 }) {
   const closetId = await requireClosetId();
   const admin = getAdmin();
-  const imageKey = await storeImage("body", input.imageDataUrl);
+  const stored = await storeImageWithThumb("body", input.imageDataUrl);
 
   const { count } = await admin
     .from("body_photos")
@@ -333,7 +387,8 @@ export async function addBodyPhoto(input: {
     .insert({
       closet_id: closetId,
       label: input.label?.trim() || null,
-      image_key: imageKey,
+      image_key: stored.key,
+      thumb_key: stored.thumbKey,
       is_primary: (count ?? 0) === 0,
     })
     .select("*")
@@ -360,13 +415,13 @@ export async function deleteBodyPhoto(id: string) {
   const admin = getAdmin();
   const { data } = await admin
     .from("body_photos")
-    .select("image_key")
+    .select("image_key, thumb_key")
     .eq("id", id)
     .eq("closet_id", closetId)
     .maybeSingle();
   const { error } = await admin.from("body_photos").delete().eq("id", id).eq("closet_id", closetId);
   if (error) fail(error.message, "Could not remove this photo");
-  if (data?.image_key) await removeObject(data.image_key).catch(() => undefined);
+  await removeObjects(data?.image_key, data?.thumb_key);
   return { id };
 }
 

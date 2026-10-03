@@ -49,11 +49,21 @@ async function readSession(): Promise<Session> {
  *               visitor built before making an account is lost.
  * Signed out -> the closet id in the encrypted, http-only device cookie.
  */
+/**
+ * A signed-in user's closet never changes once it exists, so it is looked up
+ * once per server instance instead of on every call.
+ * ponytail: per-instance memory; a shared cache only if instances multiply.
+ */
+const closetByUser = new Map<string, string>();
+
 export async function requireClosetId(): Promise<string> {
+  const viewer = await getViewer();
+  const known = viewer ? closetByUser.get(viewer.userId) : undefined;
+  if (known) return known;
+
   const admin = getAdmin();
   const session = await readSession();
   const cookieClosetId = session.data.closetId;
-  const viewer = await getViewer();
 
   if (viewer) {
     const { data: owned } = await admin
@@ -63,6 +73,7 @@ export async function requireClosetId(): Promise<string> {
       .maybeSingle();
     if (owned?.id) {
       if (cookieClosetId !== owned.id) await session.update({ closetId: owned.id });
+      closetByUser.set(viewer.userId, owned.id);
       return owned.id;
     }
 

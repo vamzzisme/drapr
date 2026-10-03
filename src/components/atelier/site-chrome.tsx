@@ -4,10 +4,15 @@ import {
   ArrowUpRight,
   ChevronDown,
   Github,
+  House,
   Instagram,
+  Layers,
   LogOut,
   Menu,
+  MessageCircle,
   Settings as SettingsIcon,
+  Shirt,
+  Sparkles,
   UserRound,
   X as CloseIcon,
 } from "lucide-react";
@@ -36,11 +41,13 @@ function XLogo({ className }: { className?: string }) {
   );
 }
 
+/** The five places a signed-in user lives - one level, no inner tabs. Home is the studio dashboard. */
 const NAV = [
-  { to: "/", label: "Home" },
-  { to: "/studio", label: "Studio" },
-  { to: "/wardrobe", label: "Wardrobe" },
-  { to: "/stylist", label: "Stylist" },
+  { to: "/studio", label: "Home", icon: House },
+  { to: "/wardrobe", label: "Wardrobe", icon: Shirt },
+  { to: "/try-on", label: "Fitting Room", short: "Try on", icon: Sparkles },
+  { to: "/looks", label: "Looks", icon: Layers },
+  { to: "/stylist", label: "Stylist", icon: MessageCircle },
 ] as const;
 
 /** Footer-only product links - deliberately kept out of the navbar. */
@@ -184,6 +191,17 @@ export function SiteChrome({ children }: { children: ReactNode }) {
     ? [...baseNav, { to: "/feedback", label: "Feedback" } as const]
     : baseNav;
 
+  // Phones: the main tabs live in the bottom bar, so the menu keeps only the rest.
+  const menuItems = account?.signedIn
+    ? [
+        ...FOOTER_PRODUCT,
+        ...(adminStatus?.isAdmin ? [{ to: "/feedback", label: "Feedback" } as const] : []),
+      ]
+    : navItems;
+
+  // The phone tab bar is for the signed-in app; shared look pages are for visitors.
+  const showTabBar = Boolean(account?.signedIn) && !pathname.startsWith("/look/");
+
   const accountLabel = account?.signedIn
     ? account.profile?.displayName || account.email || "Account"
     : "Sign in";
@@ -204,7 +222,11 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div
+      className={`flex min-h-screen flex-col bg-background ${
+        showTabBar ? "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0" : ""
+      }`}
+    >
       <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
         <div className="mx-auto grid w-full max-w-[1600px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 sm:px-6 md:flex md:justify-between md:gap-6 md:px-8 md:py-4">
           <Link
@@ -350,7 +372,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 <CloseIcon className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-            {navItems.map((item) => {
+            {menuItems.map((item) => {
               const active =
                 item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
               return (
@@ -423,6 +445,42 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             )}
           </nav>
         </div>
+      ) : null}
+
+      {/* Phones: app-style tab bar for the five main places. */}
+      {showTabBar ? (
+        <nav
+          aria-label="Main"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        >
+          <ul className="grid h-16 grid-cols-5">
+            {NAV.map((item) => {
+              const active = pathname.startsWith(item.to);
+              const Icon = item.icon;
+              return (
+                <li key={item.to}>
+                  <Link
+                    to={item.to}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex h-full flex-col items-center justify-center gap-1 transition-colors ${
+                      active ? "text-foreground" : "text-muted-foreground"
+                    }`}
+                  >
+                    <span className="relative">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                      {active ? (
+                        <span className="absolute -right-1.5 -top-1 h-1.5 w-1.5 rounded-full bg-accent" />
+                      ) : null}
+                    </span>
+                    <span className="text-[10px] font-medium uppercase tracking-wider">
+                      {"short" in item ? item.short : item.label}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
       ) : null}
 
       <main ref={mainRef} tabIndex={-1} className="flex-1 outline-none">

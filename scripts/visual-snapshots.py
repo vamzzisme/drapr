@@ -26,8 +26,8 @@ UPDATE = "--update" in sys.argv
 CASES = {
     "navbar-desktop": ("/", "header", {"width": 1280, "height": 900}),
     "navbar-mobile": ("/", "header", {"width": 390, "height": 844}),
-    "closet-tabs-desktop": ("/wardrobe", "[data-testid='closet-tabs']", {"width": 1280, "height": 900}),
-    "closet-tabs-mobile": ("/wardrobe", "[data-testid='closet-tabs']", {"width": 390, "height": 844}),
+    # The phone tab bar replaced the old closet tab strip; it only exists below md.
+    "tab-bar-mobile": ("/wardrobe", "nav[aria-label='Main']", {"width": 390, "height": 844}),
 }
 
 # Allowed fraction of differing pixels before a case is considered failing.

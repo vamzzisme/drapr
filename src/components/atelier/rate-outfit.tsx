@@ -133,7 +133,7 @@ export function RatingCard({ rating }: { rating: ChatRating }) {
                 <li key={item.suggestion} className="flex gap-4 py-4">
                   {garment ? (
                     <div className="h-20 w-16 shrink-0">
-                      <SmartImage src={garment.imageSrc} alt={garment.name} />
+                      <SmartImage src={garment.thumbSrc} alt={garment.name} />
                     </div>
                   ) : null}
                   <div className="min-w-0 flex-1">
@@ -166,7 +166,7 @@ export function RatingCard({ rating }: { rating: ChatRating }) {
                       aria-label="Open in the fitting room"
                     >
                       <SmartImage
-                        src={job.resultSrc}
+                        src={job.resultThumb}
                         alt={`You with ${garment?.name ?? "the piece"}`}
                       />
                     </Link>

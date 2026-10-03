@@ -1,13 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 
-import { ClosetTabs } from "@/components/atelier/closet-tabs";
+import { ClosetStats } from "@/components/atelier/closet-stats";
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { Skeleton } from "@/components/ui/skeleton";
 import { pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import { buildStudioFeed } from "@/lib/studio-feed";
 
 export const Route = createFileRoute("/_authenticated/studio")({
+  // Starts this page's data as soon as its nav link is hovered or touched
+  // (router defaultPreload: "intent"). Not awaited: the page opens at once
+  // with its own loading states instead of waiting on the old page.
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery(wardrobeQuery);
+    void context.queryClient.prefetchQuery(tryOnJobsQuery);
+  },
   head: () => ({
     meta: [
       { title: "Studio - Your Drapr closet at a glance" },
@@ -44,10 +51,9 @@ function StudioPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 pt-6 sm:px-8 sm:pt-8">
-      <ClosetTabs />
 
       <header className="border-b border-border pb-6">
-        <h1 className="display text-display-md">Studio</h1>
+        <h1 className="display text-display-md">Home</h1>
         <p className="copy mt-3 max-w-xl text-muted-foreground">
           Everything you own, everything you have draped, and what to try next.
         </p>
@@ -115,7 +121,7 @@ function StudioPage() {
               >
                 <div className="aspect-[3/4] overflow-hidden bg-secondary">
                   <img
-                    src={job.resultSrc ?? ""}
+                    src={job.resultThumb ?? ""}
                     alt={job.pieces.map((piece) => piece.name).join(", ") || "Rendered fit"}
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
@@ -160,9 +166,9 @@ function StudioPage() {
                 className="group -ml-px -mt-px border border-border bg-background p-2 transition-colors hover:bg-secondary sm:p-3"
               >
                 <div className="aspect-[3/4] overflow-hidden bg-secondary">
-                  {garment.imageSrc ? (
+                  {garment.thumbSrc ? (
                     <img
-                      src={garment.imageSrc}
+                      src={garment.thumbSrc}
                       alt={garment.name}
                       loading="lazy"
                       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
@@ -200,9 +206,9 @@ function StudioPage() {
                   {[pair.top, pair.bottom].map((piece, index) =>
                     piece ? (
                       <div key={piece.id} className="aspect-[3/4] overflow-hidden bg-secondary">
-                        {piece.imageSrc ? (
+                        {piece.thumbSrc ? (
                           <img
-                            src={piece.imageSrc}
+                            src={piece.thumbSrc}
                             alt={piece.name}
                             loading="lazy"
                             className="h-full w-full object-cover"
@@ -235,6 +241,8 @@ function StudioPage() {
           />
         </section>
       ) : null}
+
+      <ClosetStats />
     </div>
   );
 }

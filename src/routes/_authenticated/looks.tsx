@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { IconAction } from "@/components/atelier/icon-action";
-import { ClosetTabs } from "@/components/atelier/closet-tabs";
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import { SmartImage } from "@/components/atelier/smart-image";
@@ -25,6 +24,13 @@ import type { ComboFeedback } from "@/lib/combo-feedback.server";
 import { shareLink } from "@/lib/share-link";
 
 export const Route = createFileRoute("/_authenticated/looks")({
+  // Starts this page's data as soon as its nav link is hovered or touched
+  // (router defaultPreload: "intent"). Not awaited: the page opens at once
+  // with its own loading states instead of waiting on the old page.
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery(wardrobeQuery);
+    void context.queryClient.prefetchQuery(tryOnJobsQuery);
+  },
   validateSearch: (search: Record<string, unknown>) => ({
     pieces: typeof search['pieces'] === "string" ? search['pieces'] : undefined,
     name: typeof search['name'] === "string" ? search['name'] : undefined,
@@ -148,7 +154,6 @@ function LooksPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8 sm:py-8">
-      <ClosetTabs />
       <div className="border-b border-border pb-6">
         <p className="micro text-muted-foreground">{outfits.length} looks composed</p>
         <h1 className="display mt-3 text-display-lg">Looks</h1>
@@ -199,7 +204,7 @@ function LooksPage() {
                     picked.includes(garment.id) ? "border-accent" : "border-transparent"
                   }`}
                 >
-                  <SmartImage src={garment.imageSrc} alt={garment.name} fallback={garment.name} />
+                  <SmartImage src={garment.thumbSrc} alt={garment.name} fallback={garment.name} />
                 </div>
                 <p className="copy-sm mt-2 truncate">{garment.name}</p>
               </button>
@@ -247,7 +252,7 @@ function LooksPage() {
                       job.status === "succeeded" &&
                       job.resultSrc &&
                       pieces.some((piece) => piece.id === job.garment_id),
-                  ))?.resultSrc ?? null;
+                  ))?.resultThumb ?? null;
               const anchor = rendered ?? bodyShot;
               const busy = renderingId === outfit.id;
               return (
@@ -276,7 +281,7 @@ function LooksPage() {
                         pieces.map((piece) => (
                           <div key={piece.id} className="overflow-hidden bg-secondary">
                             <SmartImage
-                              src={piece.imageSrc}
+                              src={piece.thumbSrc}
                               alt={piece.name}
                               fallback={piece.name}
                             />

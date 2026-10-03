@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
-import { ClosetTabs } from "@/components/atelier/closet-tabs";
 import { IconAction } from "@/components/atelier/icon-action";
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { SmartImage } from "@/components/atelier/smart-image";
@@ -17,6 +16,12 @@ import { favouriteGarment, removeGarment } from "@/lib/wardrobe.functions";
 import type { Garment } from "@/lib/wardrobe.server";
 
 export const Route = createFileRoute("/_authenticated/wardrobe")({
+  // Starts this page's data as soon as its nav link is hovered or touched
+  // (router defaultPreload: "intent"). Not awaited: the page opens at once
+  // with its own loading states instead of waiting on the old page.
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery(wardrobeQuery);
+  },
   head: () => ({
     meta: [
       { title: "Wardrobe - Drapr" },
@@ -103,7 +108,6 @@ function WardrobePage() {
 
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8 sm:py-8">
-      <ClosetTabs />
       <div className="flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-6">
         <div className="min-w-0">
           <p className="micro text-muted-foreground">{garments.length} pieces on the rail</p>
@@ -176,7 +180,7 @@ function WardrobePage() {
                 className="block aspect-[3/4] w-full overflow-hidden bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
               >
                 <SmartImage
-                  src={garment.imageSrc}
+                  src={garment.thumbSrc}
                   alt={garment.name}
                   imgClassName="transition-transform duration-700 group-hover:scale-105"
                 />
