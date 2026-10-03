@@ -204,6 +204,9 @@ export function SiteChrome({ children }: { children: ReactNode }) {
 
   // The phone tab bar is for the signed-in app; shared look pages are for visitors.
   const showTabBar = Boolean(account?.signedIn) && !pathname.startsWith("/look/");
+  // The footer (and its ticker) belongs to the two home pages only: the public
+  // landing page and the signed-in Home. Everywhere else the page ends cleanly.
+  const showFooter = pathname === "/" || pathname === "/studio";
 
   const accountLabel = account?.signedIn
     ? account.profile?.displayName || account.email || "Account"
@@ -497,176 +500,178 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         {children}
       </main>
 
-      <footer className="relative mt-16 overflow-hidden border-t border-border sm:mt-24">
-        <span
-          aria-hidden
-          className="cut-circle -left-40 top-24 size-[32rem] sm:-left-32 sm:size-[42rem]"
-        />
-        <span
-          aria-hidden
-          className="cut-circle -bottom-56 -right-32 size-[26rem] sm:size-[34rem]"
-        />
-        <div
-          className={`relative flex items-center border-b border-border ${tickerPaused ? "marquee-paused" : ""}`}
-        >
-          <div aria-hidden className="min-w-0 flex-1 overflow-hidden py-3">
-            <div className="marquee-track micro relative text-muted-foreground">
-              {Array.from({ length: 2 }).map((_, i) => (
-                <span key={i} className="flex shrink-0">
-                  {MARQUEE.map((line, j) => (
-                    <span key={`${i}-${j}`} className="flex items-center px-4 sm:px-6">
-                      {line.split(" ").map((word, k) => (
-                        <span key={`${i}-${j}-${k}`} className="flex items-center">
-                          {k > 0 ? (
-                            <span className="mx-1.5 inline-flex items-center justify-center text-accent">
-                              <span className="block h-1 w-1 rounded-full bg-current" />
-                            </span>
-                          ) : null}
-                          {word}
-                        </span>
-                      ))}
-                      <span className="ml-3 text-accent">·</span>
-                    </span>
-                  ))}
-                </span>
-              ))}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setTickerPaused((paused) => !paused)}
-            aria-label={tickerPaused ? "Play the scrolling ticker" : "Pause the scrolling ticker"}
-            className="shrink-0 border-l border-border px-3 py-3 text-muted-foreground transition-colors hover:text-foreground"
+      {showFooter ? (
+        <footer className="relative mt-16 overflow-hidden border-t border-border sm:mt-24">
+          <span
+            aria-hidden
+            className="cut-circle -left-40 top-24 size-[32rem] sm:-left-32 sm:size-[42rem]"
+          />
+          <span
+            aria-hidden
+            className="cut-circle -bottom-56 -right-32 size-[26rem] sm:size-[34rem]"
+          />
+          <div
+            className={`relative flex items-center border-b border-border ${tickerPaused ? "marquee-paused" : ""}`}
           >
-            {tickerPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-          </button>
-        </div>
-        <div className="relative mx-auto w-full max-w-[1600px] px-4 py-10 text-center sm:px-8 sm:py-16 sm:text-left">
-          <div className="grid grid-cols-3 gap-x-4 gap-y-10 sm:gap-12 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:gap-16">
-            <div className="col-span-3 mx-auto min-w-0 max-w-sm sm:mx-0 sm:max-w-none lg:col-span-1">
-              <p className="display text-display-sm leading-[0.95]">
-                Your whole wardrobe<span className="text-accent">,</span>
-                <br />
-                one tap away<span className="text-accent">.</span>
-              </p>
-              {account?.signedIn ? (
-                <p className="copy mt-5 max-w-sm text-muted-foreground">
-                  Your closet is synced. Everything you upload follows you to any device
-                  you sign in from.
-                </p>
-              ) : (
-                <div className="mt-5 max-w-sm">
-                  <p className="copy text-muted-foreground">
-                    Your closet lives in this browser only. Close the tab and
-                    everything here is gone.
-                  </p>
-                  <p className="copy mt-2 text-foreground">
-                    Sign in to keep it.
-                  </p>
-                  <Link
-                    to="/auth"
-                    className="ink-fill micro mt-4 inline-flex items-center gap-2 border border-foreground px-4 py-2"
-                  >
-                    Create an account
-                    <ArrowUpRight className="arrow-nudge size-3.5" />
-                  </Link>
-                </div>
-              )}
-            </div>
-
-            <div className="min-w-0">
-              <p className="micro text-muted-foreground">Product</p>
-              <ul className="mt-4 space-y-2">
-                {[...NAV, ...FOOTER_PRODUCT].map((item) => (
-                  <li key={item.to}>
-                    <Link to={item.to} className="micro nav-underline relative inline-block">
-                      <RollText text={item.label} />
-                    </Link>
-                  </li>
+            <div aria-hidden className="min-w-0 flex-1 overflow-hidden py-3">
+              <div className="marquee-track micro relative text-muted-foreground">
+                {Array.from({ length: 2 }).map((_, i) => (
+                  <span key={i} className="flex shrink-0">
+                    {MARQUEE.map((line, j) => (
+                      <span key={`${i}-${j}`} className="flex items-center px-4 sm:px-6">
+                        {line.split(" ").map((word, k) => (
+                          <span key={`${i}-${j}-${k}`} className="flex items-center">
+                            {k > 0 ? (
+                              <span className="mx-1.5 inline-flex items-center justify-center text-accent">
+                                <span className="block h-1 w-1 rounded-full bg-current" />
+                              </span>
+                            ) : null}
+                            {word}
+                          </span>
+                        ))}
+                        <span className="ml-3 text-accent">·</span>
+                      </span>
+                    ))}
+                  </span>
                 ))}
-              </ul>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTickerPaused((paused) => !paused)}
+              aria-label={tickerPaused ? "Play the scrolling ticker" : "Pause the scrolling ticker"}
+              className="shrink-0 border-l border-border px-3 py-3 text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {tickerPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+            </button>
+          </div>
+          <div className="relative mx-auto w-full max-w-[1600px] px-4 py-10 text-center sm:px-8 sm:py-16 sm:text-left">
+            <div className="grid grid-cols-3 gap-x-4 gap-y-10 sm:gap-12 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:gap-16">
+              <div className="col-span-3 mx-auto min-w-0 max-w-sm sm:mx-0 sm:max-w-none lg:col-span-1">
+                <p className="display text-display-sm leading-[0.95]">
+                  Your whole wardrobe<span className="text-accent">,</span>
+                  <br />
+                  one tap away<span className="text-accent">.</span>
+                </p>
+                {account?.signedIn ? (
+                  <p className="copy mt-5 max-w-sm text-muted-foreground">
+                    Your closet is synced. Everything you upload follows you to any device
+                    you sign in from.
+                  </p>
+                ) : (
+                  <div className="mt-5 max-w-sm">
+                    <p className="copy text-muted-foreground">
+                      Your closet lives in this browser only. Close the tab and
+                      everything here is gone.
+                    </p>
+                    <p className="copy mt-2 text-foreground">
+                      Sign in to keep it.
+                    </p>
+                    <Link
+                      to="/auth"
+                      className="ink-fill micro mt-4 inline-flex items-center gap-2 border border-foreground px-4 py-2"
+                    >
+                      Create an account
+                      <ArrowUpRight className="arrow-nudge size-3.5" />
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              <div className="min-w-0">
+                <p className="micro text-muted-foreground">Product</p>
+                <ul className="mt-4 space-y-2">
+                  {[...NAV, ...FOOTER_PRODUCT].map((item) => (
+                    <li key={item.to}>
+                      <Link to={item.to} className="micro nav-underline relative inline-block">
+                        <RollText text={item.label} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="min-w-0">
+                <p className="micro text-muted-foreground">Company</p>
+                <ul className="mt-4 space-y-2">
+                  <li>
+                    <a
+                      href={STUDIO_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="micro nav-underline relative inline-flex items-center gap-1"
+                    >
+                      <RollText text="VXMZ Studio" />
+                      <ArrowUpRight className="size-3" aria-hidden="true" />
+                    </a>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="min-w-0">
+                <p className="micro text-muted-foreground">Support</p>
+                <ul className="mt-4 space-y-2">
+                  <li>
+                    <FeedbackDialog
+                      trigger={
+                        <button type="button" className="micro nav-underline relative inline-block">
+                          <RollText text="Feedback" />
+                        </button>
+                      }
+                    />
+                  </li>
+                  {FOOTER_SUPPORT.map((item) => (
+                    <li key={item.to}>
+                      <Link to={item.to} className="micro nav-underline relative inline-block">
+                        <RollText text={item.label} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
 
-            <div className="min-w-0">
-              <p className="micro text-muted-foreground">Company</p>
-              <ul className="mt-4 space-y-2">
-                <li>
+            <div className="mt-10 flex flex-col items-center gap-3 border-t border-border pt-6 sm:mt-12 sm:flex-row sm:flex-wrap sm:justify-between">
+              <p className="micro text-muted-foreground">
+                © {new Date().getFullYear()} Drapr &middot; a{" "}
+                <span className="text-foreground">VXMZ</span> product &middot; built by{" "}
+                <span className="text-foreground">@heyvxmz</span>
+              </p>
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1">
                   <a
-                    href={STUDIO_URL}
+                    href="https://instagram.com/thevxmzstudio"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="micro nav-underline relative inline-flex items-center gap-1"
+                    aria-label="Instagram"
+                    className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
                   >
-                    <RollText text="VXMZ Studio" />
-                    <ArrowUpRight className="size-3" aria-hidden="true" />
+                    <Instagram className="h-4 w-4" />
                   </a>
-                </li>
-              </ul>
-            </div>
-
-            <div className="min-w-0">
-              <p className="micro text-muted-foreground">Support</p>
-              <ul className="mt-4 space-y-2">
-                <li>
-                  <FeedbackDialog
-                    trigger={
-                      <button type="button" className="micro nav-underline relative inline-block">
-                        <RollText text="Feedback" />
-                      </button>
-                    }
-                  />
-                </li>
-                {FOOTER_SUPPORT.map((item) => (
-                  <li key={item.to}>
-                    <Link to={item.to} className="micro nav-underline relative inline-block">
-                      <RollText text={item.label} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          <div className="mt-10 flex flex-col items-center gap-3 border-t border-border pt-6 sm:mt-12 sm:flex-row sm:flex-wrap sm:justify-between">
-            <p className="micro text-muted-foreground">
-              © {new Date().getFullYear()} Drapr &middot; a{" "}
-              <span className="text-foreground">VXMZ</span> product &middot; built by{" "}
-              <span className="text-foreground">@heyvxmz</span>
-            </p>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1">
-                <a
-                  href="https://instagram.com/thevxmzstudio"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Instagram"
-                  className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <Instagram className="h-4 w-4" />
-                </a>
-                <a
-                  href="https://github.com/vamzzisme"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="GitHub"
-                  className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <Github className="h-4 w-4" />
-                </a>
-                <a
-                  href="https://x.com/heyvxmz"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="X"
-                  className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <XLogo className="h-3.5 w-3.5" />
-                </a>
+                  <a
+                    href="https://github.com/vamzzisme"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="GitHub"
+                    className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    <Github className="h-4 w-4" />
+                  </a>
+                  <a
+                    href="https://x.com/heyvxmz"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="X"
+                    className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    <XLogo className="h-3.5 w-3.5" />
+                  </a>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </footer>
+        </footer>
+      ) : null}
     </div>
   );
 }
