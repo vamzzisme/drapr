@@ -13,7 +13,7 @@ import { IconAction } from "@/components/atelier/icon-action";
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import { SmartImage } from "@/components/atelier/smart-image";
-import { optimistic, pretty, tryOnJobsQuery, wardrobeQuery, type WardrobeData } from "@/lib/queries";
+import { isPendingId, optimistic, pretty, tryOnJobsQuery, wardrobeQuery, type WardrobeData } from "@/lib/queries";
 import {
   addOutfit,
   processTryOn,
@@ -66,7 +66,7 @@ function LooksPage() {
     search.pieces ? search.pieces.split(",").filter(Boolean) : [],
   );
 
-  const garments = data?.garments ?? [];
+  const garments = (data?.garments ?? []).filter((garment) => !isPendingId(garment.id));
   const outfits = data?.outfits ?? [];
   const primaryPhoto =
     data?.bodyPhotos?.find((photo) => photo.is_primary) ?? data?.bodyPhotos?.[0] ?? null;

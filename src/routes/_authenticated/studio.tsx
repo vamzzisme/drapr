@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { Skeleton } from "@/components/ui/skeleton";
-import { pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
+import { isPendingId, pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import { buildStudioFeed } from "@/lib/studio-feed";
 
 export const Route = createFileRoute("/_authenticated/studio")({
@@ -39,7 +39,7 @@ export const Route = createFileRoute("/_authenticated/studio")({
 function StudioPage() {
   const { data, isPending } = useQuery(wardrobeQuery);
   const { data: jobs } = useQuery(tryOnJobsQuery);
-  const garments = data?.garments ?? [];
+  const garments = (data?.garments ?? []).filter((garment) => !isPendingId(garment.id));
   const feed = buildStudioFeed(garments, jobs ?? []);
   const steps = [
     { label: "Add a full-body photo", to: "/try-on", done: (data?.bodyPhotos ?? []).length > 0 },

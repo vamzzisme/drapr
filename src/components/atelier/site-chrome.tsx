@@ -52,6 +52,31 @@ const NAV = [
   { to: "/stylist", label: "Stylist", icon: MessageCircle },
 ] as const;
 
+/** Instagram, GitHub and X, shared by the footer and the mobile menu. */
+function SocialLinks() {
+  const links = [
+    { href: "https://instagram.com/thevxmzstudio", label: "Instagram", icon: <Instagram className="h-4 w-4" /> },
+    { href: "https://github.com/vamzzisme", label: "GitHub", icon: <Github className="h-4 w-4" /> },
+    { href: "https://x.com/heyvxmz", label: "X", icon: <XLogo className="h-3.5 w-3.5" /> },
+  ];
+  return (
+    <div className="flex items-center gap-1">
+      {links.map((link) => (
+        <a
+          key={link.label}
+          href={link.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={link.label}
+          className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+        >
+          {link.icon}
+        </a>
+      ))}
+    </div>
+  );
+}
+
 /** Footer-only product links - deliberately kept out of the navbar. */
 const FOOTER_PRODUCT = [
   { to: "/extension", label: "Extension" },
@@ -81,6 +106,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [tickerPaused, setTickerPaused] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const drawerRef = useRef<HTMLElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
@@ -451,14 +477,44 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 <SettingsIcon className="h-4 w-4" aria-hidden="true" />
               </Link>
             ) : null}
-            {account?.signedIn ? null : (
-              <Button asChild variant="outline" className="ink-fill micro mt-auto h-auto w-full rounded-none border-foreground py-3 shadow-none">
-                <Link to={accountTo}>Sign in</Link>
-              </Button>
-            )}
+            <div className="mt-auto space-y-4 pt-6">
+              {account?.signedIn ? null : (
+                <Button asChild variant="outline" className="ink-fill micro h-auto w-full rounded-none border-foreground py-3 shadow-none">
+                  <Link to={accountTo}>Sign in</Link>
+                </Button>
+              )}
+              <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
+                <div className="micro flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+                  {FOOTER_SUPPORT.map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setMenuOpen(false)}
+                      className="transition-colors hover:text-foreground"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setFeedbackOpen(true);
+                    }}
+                    className="micro transition-colors hover:text-foreground"
+                  >
+                    Feedback
+                  </button>
+                </div>
+                <SocialLinks />
+              </div>
+            </div>
           </nav>
         </div>
       ) : null}
+
+      {/* Opened from the mobile menu, rendered outside it so the menu's focus trap can't fight it. */}
+      <FeedbackDialog trigger={null} open={feedbackOpen} onOpenChange={setFeedbackOpen} />
 
       {/* Phones: app-style tab bar for the five main places. */}
       {showTabBar ? (
@@ -638,35 +694,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 <span className="text-foreground">@heyvxmz</span>
               </p>
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1">
-                  <a
-                    href="https://instagram.com/thevxmzstudio"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Instagram"
-                    className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    <Instagram className="h-4 w-4" />
-                  </a>
-                  <a
-                    href="https://github.com/vamzzisme"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="GitHub"
-                    className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    <Github className="h-4 w-4" />
-                  </a>
-                  <a
-                    href="https://x.com/heyvxmz"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="X"
-                    className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    <XLogo className="h-3.5 w-3.5" />
-                  </a>
-                </div>
+                <SocialLinks />
               </div>
             </div>
           </div>

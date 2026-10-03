@@ -79,15 +79,15 @@ async function saveAdvice(advice: StylistAdvice): Promise<SavedStylistAdvice> {
 }
 
 /** What a colouring read covers - shared by the full report and the quick re-read. */
-const COMPLEXION_FIELDS = `"read" is 3-4 specific, respectful sentences to the client in second person covering skin tone, undertone, hair and eye colour, contrast, face shape and the features that matter for necklines and collars, and their build and frame. undertone: warm, cool, neutral or olive. depth: fair, light, medium, tan or deep. contrast: low, medium or high. season: their seasonal colour type (e.g. "Soft Summer", "Deep Autumn"). faceShape: oval, round, square, heart, oblong or diamond. build: slim, lean, athletic, average, broad, soft or fuller - null if the body is not visible. bodyShape: rectangle, inverted triangle, triangle, hourglass or oval - null if not visible. "flatter" and "avoid" are 4-6 precise shade names each. Never guess age, ethnicity or health.`;
+const COMPLEXION_FIELDS = `"read" is 3-4 specific, respectful sentences to the client in second person covering skin tone, undertone, hair and eye colour, contrast, face shape and the features that matter for necklines and collars, and their build and frame. undertone: warm, cool, neutral or olive. depth: fair, light, medium, tan or deep. contrast: low, medium or high. season: their seasonal colour type (e.g. "Soft Summer", "Deep Autumn"). faceShape: oval, round, square, heart, oblong or diamond. build: slim, lean, athletic, average, broad, soft or fuller - null if the body is not visible. bodyShape: rectangle, inverted triangle, triangle, hourglass or oval - null if not visible. "flatter" and "avoid" are 4-6 precise shades each, every one written as "shade name #RRGGBB" with the hex of that exact shade (e.g. "rust #B7410E"). Never guess age, ethnicity or health.`;
 
 const SYSTEM = `You are an exclusive personal stylist writing a private style report for one client.
 Reply with a single JSON object and nothing else.
 Shape: {"complexion":{"read":string,"undertone":string|null,"depth":string|null,"contrast":string|null,"season":string|null,"faceShape":string|null,"build":string|null,"bodyShape":string|null,"flatter":string[],"avoid":string[]}|null,"palette":string[],"outfits":[{"title":string,"pieces":string[],"why":string}],"shopping":[{"item":string,"colour":string|null,"why":string}],"note":string|null}
 - complexion: only when a photo of the client is provided, else null. ${COMPLEXION_FIELDS}
-- palette: 5-7 precise shade names (e.g. "rust", "ink navy", "warm ivory") chosen for their colouring and season, not generic colour words.
+- palette: 5-7 precise shades chosen for their colouring and season, not generic colour words, each written as "shade name #RRGGBB" (e.g. "ink navy #1F2A44", "warm ivory #F3EBDD").
 - outfits: 3-4 combinations built ONLY from the pieces listed, using the exact piece names. Each must suit their colouring AND their build.
-- shopping: 3-5 pieces worth buying next that fill a real gap for their colouring, build and wardrobe - type, cut, fabric and shade. No shop names or links.
+- shopping: 3-5 pieces worth buying next that fill a real gap for their colouring, build and wardrobe - type, cut, fabric and shade. "colour" is written as "shade name #RRGGBB". No shop names or links.
 - why: one sentence each naming the specific colour, proportion or fit reason it works on THIS client.
 - note: one or two lines of fit advice specific to their build and measurements (lengths, rise, shoulder, ease), or null.
 Keep every line under 180 characters. No markdown.
@@ -281,8 +281,9 @@ export async function refreshColouring(): Promise<{ updated: boolean }> {
   ]);
   if (!source) return { updated: false };
   const advice = (latest?.payload ?? null) as unknown as StylistAdvice | null;
-  // Reads from before face shape and build were captured get one fresh read.
-  if (advice?.complexion?.source === source.key && advice.complexion.build !== undefined) {
+  // Reads from before face shape, build and colour hex codes were captured get one fresh read.
+  const hasHexes = (advice?.complexion?.flatter ?? []).some((shade) => /#[0-9a-f]{3,6}\b/i.test(shade));
+  if (advice?.complexion?.source === source.key && advice.complexion.build !== undefined && hasHexes) {
     return { updated: false };
   }
 

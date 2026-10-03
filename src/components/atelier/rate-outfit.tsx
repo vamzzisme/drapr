@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import { ZoomImage } from "@/components/atelier/zoom-image";
 import { matchPieces } from "@/lib/match-garments";
-import { tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
+import { isPendingId, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import type { ChatRating } from "@/lib/stylist-chat.server";
 import { addBodyShot, processTryOn, queueTryOn } from "@/lib/wardrobe.functions";
 
@@ -63,7 +63,7 @@ export function RatingCard({ rating }: { rating: ChatRating }) {
   });
 
   // Only suggestions that name a wardrobe piece are matched; generic ones go to shopping.
-  const garments = wardrobe.data?.garments ?? [];
+  const garments = (wardrobe.data?.garments ?? []).filter((garment) => !isPendingId(garment.id));
   const named = rating.improve
     .map((item, index) => ({ index, label: item.wardrobePiece }))
     .filter((item): item is { index: number; label: string } => !!item.label);

@@ -26,9 +26,23 @@ const KINDS = [
 
 type Kind = (typeof KINDS)[number]["value"];
 
-export function FeedbackDialog({ trigger }: { trigger?: React.ReactNode }) {
+/**
+ * Feedback form. Uncontrolled with a `trigger`, or controlled with `open` +
+ * `onOpenChange` (and `trigger={null}`) when opened from elsewhere.
+ */
+export function FeedbackDialog({
+  trigger,
+  open: controlledOpen,
+  onOpenChange,
+}: {
+  trigger?: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = controlledOpen ?? ownOpen;
+  const setOpen = onOpenChange ?? setOwnOpen;
   const [kind, setKind] = useState<Kind>("bug");
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
@@ -56,14 +70,16 @@ export function FeedbackDialog({ trigger }: { trigger?: React.ReactNode }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger ?? (
-          <button className="micro inline-flex items-center gap-2 border border-border px-3 py-1.5 transition-colors hover:border-foreground">
-            <MessageSquarePlus className="h-3.5 w-3.5" />
-            Feedback
-          </button>
-        )}
-      </DialogTrigger>
+      {trigger === null ? null : (
+        <DialogTrigger asChild>
+          {trigger ?? (
+            <button className="micro inline-flex items-center gap-2 border border-border px-3 py-1.5 transition-colors hover:border-foreground">
+              <MessageSquarePlus className="h-3.5 w-3.5" />
+              Feedback
+            </button>
+          )}
+        </DialogTrigger>
+      )}
       <DialogContent className="w-[calc(100vw-1.5rem)] p-5 sm:w-full sm:max-w-md sm:p-6">
         <DialogHeader>
           <DialogTitle className="display text-display-sm">Tell us what broke</DialogTitle>

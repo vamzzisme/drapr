@@ -5,13 +5,15 @@ import { toast } from "sonner";
 import { OutfitSuggestionCard } from "@/components/atelier/outfit-suggestion-card";
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  accountQuery,
-  refreshColouringInBackground,
-  stylistAdviceQuery,
-  wardrobeQuery,
-} from "@/lib/queries";
+import { isPendingId, accountQuery, refreshColouringInBackground, stylistAdviceQuery, wardrobeQuery } from "@/lib/queries";
 import { getStylistAdvice } from "@/lib/wardrobe.functions";
+import {
+  ShadeChip,
+  SwatchStack,
+  hexesOf,
+  parseShade,
+  undertoneShades,
+} from "@/components/atelier/colour-swatches";
 
 /**
  * The stylist's written report - colouring, palette, pairings from the rail,
@@ -36,7 +38,7 @@ export function StyleNotes() {
   const data = report?.advice ?? null;
   const profile = account.data?.profile ?? null;
   const name = profile?.displayName?.trim() || account.data?.email?.split("@")[0] || "you";
-  const garments = wardrobe.data?.garments ?? [];
+  const garments = (wardrobe.data?.garments ?? []).filter((garment) => !isPendingId(garment.id));
   const bodyPhotos = wardrobe.data?.bodyPhotos ?? [];
   const heroSrc =
     bodyPhotos.find((photo) => photo.is_primary)?.imageSrc ??
@@ -135,37 +137,48 @@ export function StyleNotes() {
                   .map((row) => (
                     <div key={row.label}>
                       <dt className="micro text-muted-foreground">{row.label}</dt>
-                      <dd className="ui-label mt-1 capitalize">{row.value}</dd>
+                      <dd className="ui-label mt-1 flex items-center gap-2 capitalize">
+                        {row.value}
+                        {row.label === "Undertone" ? (
+                          <SwatchStack
+                            shades={undertoneShades(row.value)}
+                            size="h-4 w-4"
+                            label={`${row.value} undertone shades`}
+                          />
+                        ) : null}
+                      </dd>
                     </div>
                   ))}
               </dl>
               <div className="mt-6 grid gap-6 sm:grid-cols-2">
                 {data.complexion.flatter.length ? (
                   <div>
-                    <p className="micro text-muted-foreground">Colours that lift you</p>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="micro text-muted-foreground">Colours that lift you</p>
+                      <SwatchStack
+                        shades={hexesOf(data.complexion.flatter)}
+                        label="Colours that lift you"
+                      />
+                    </div>
                     <ul className="mt-3 flex flex-wrap gap-2">
                       {data.complexion.flatter.map((colour) => (
-                        <li
-                          key={colour}
-                          className="micro border border-foreground px-3 py-1.5 capitalize"
-                        >
-                          {colour}
-                        </li>
+                        <ShadeChip key={colour} raw={colour} />
                       ))}
                     </ul>
                   </div>
                 ) : null}
                 {data.complexion.avoid.length ? (
                   <div>
-                    <p className="micro text-muted-foreground">Colours that flatten you</p>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="micro text-muted-foreground">Colours that flatten you</p>
+                      <SwatchStack
+                        shades={hexesOf(data.complexion.avoid)}
+                        label="Colours that flatten you"
+                      />
+                    </div>
                     <ul className="mt-3 flex flex-wrap gap-2">
                       {data.complexion.avoid.map((colour) => (
-                        <li
-                          key={colour}
-                          className="micro border border-dashed border-border px-3 py-1.5 capitalize text-muted-foreground"
-                        >
-                          {colour}
-                        </li>
+                        <ShadeChip key={colour} raw={colour} muted />
                       ))}
                     </ul>
                   </div>
@@ -180,12 +193,13 @@ export function StyleNotes() {
 
           {data.palette.length ? (
             <div>
-              <h2 className="micro text-muted-foreground">Your palette</h2>
+              <div className="flex items-center gap-4">
+                <h2 className="micro text-muted-foreground">Your palette</h2>
+                <SwatchStack shades={hexesOf(data.palette)} size="h-9 w-9" label="Your palette" />
+              </div>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {data.palette.map((colour) => (
-                  <li key={colour} className="micro border border-border px-3 py-1.5 capitalize">
-                    {colour}
-                  </li>
+                  <ShadeChip key={colour} raw={colour} />
                 ))}
               </ul>
             </div>
@@ -213,15 +227,30 @@ export function StyleNotes() {
 
           {data.shopping.length ? (
             <div>
-              <h2 className="micro text-muted-foreground">Worth adding next</h2>
+              <div className="flex items-center gap-4">
+                <h2 className="micro text-muted-foreground">Worth adding next</h2>
+                <SwatchStack
+                  shades={hexesOf(data.shopping.map((buy) => buy.colour ?? ""))}
+                  label="Colours worth adding"
+                />
+              </div>
               <ul className="mt-4 divide-y divide-border border-y border-border">
                 {data.shopping.map((buy) => (
                   <li key={buy.item} className="flex flex-col gap-1 py-4 sm:flex-row sm:gap-6">
-                    <p className="ui-label w-56 shrink-0">
-                      {buy.item}
-                      {buy.colour ? (
-                        <span className="text-muted-foreground"> · {buy.colour}</span>
+                    <p className="ui-label flex w-56 shrink-0 items-start gap-2">
+                      {buy.colour && parseShade(buy.colour).hex ? (
+                        <span
+                          aria-hidden
+                          className="mt-0.5 h-4 w-4 shrink-0 rounded-full border border-border"
+                          style={{ background: parseShade(buy.colour).hex! }}
+                        />
                       ) : null}
+                      <span>
+                        {buy.item}
+                        {buy.colour ? (
+                          <span className="text-muted-foreground"> · {parseShade(buy.colour).name}</span>
+                        ) : null}
+                      </span>
                     </p>
                     <p className="text-sm text-muted-foreground">{buy.why}</p>
                   </li>

@@ -13,7 +13,15 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CATEGORIES, OCCASIONS, SEASONS, pretty, wardrobeQuery } from "@/lib/queries";
+import {
+  CATEGORIES,
+  OCCASIONS,
+  PENDING_PREFIX,
+  SEASONS,
+  isPendingId,
+  pretty,
+  wardrobeQuery,
+} from "@/lib/queries";
 import { DUPLICATE_THRESHOLD, distance, fingerprint } from "@/lib/image-fingerprint";
 import { getBgRemovalEnabled } from "@/lib/preferences";
 import {
@@ -43,6 +51,57 @@ type Draft = {
   size: string;
   acquisition: "owned" | "wishlist";
 };
+
+type GarmentPayload = {
+  name: string;
+  brand: string | null;
+  colour: string | null;
+  category: Draft["category"];
+  season: Draft["season"];
+  occasion: Draft["occasion"];
+  notes: string | null;
+  imageDataUrl: string | null;
+  sourceUrl?: string | null;
+  retailer?: string | null;
+  price?: number | null;
+  currency?: string | null;
+  size?: string | null;
+  acquisition?: "owned" | "wishlist";
+};
+
+/**
+ * The piece as it will look once saved, built locally so it can be shown the
+ * moment the user taps save. The local photo stands in until the stored copy
+ * and its thumbnail are ready.
+ */
+function previewGarment(payload: GarmentPayload, previous: Garment | null, id: string): Garment {
+  const now = new Date().toISOString();
+  const image = payload.imageDataUrl ?? null;
+  return {
+    closet_id: previous?.closet_id ?? "",
+    created_at: previous?.created_at ?? now,
+    updated_at: now,
+    is_favourite: previous?.is_favourite ?? false,
+    image_url: previous?.image_url ?? null,
+    last_priced_at: previous?.last_priced_at ?? null,
+    id,
+    name: payload.name.trim(),
+    brand: payload.brand,
+    colour: payload.colour,
+    category: payload.category,
+    season: payload.season,
+    occasion: payload.occasion,
+    notes: payload.notes,
+    source_url: payload.sourceUrl ?? null,
+    retailer: payload.retailer ?? null,
+    price: payload.price ?? null,
+    currency: payload.currency ?? null,
+    size: payload.size ?? null,
+    acquisition: payload.acquisition ?? "owned",
+    imageSrc: image ?? previous?.imageSrc ?? null,
+    thumbSrc: image ?? previous?.thumbSrc ?? null,
+  };
+}
 
 const EMPTY: Draft = {
   name: "",
@@ -162,9 +221,72 @@ export function GarmentDialog({
 
   const blockedByTwin = Boolean(twin) && !ignoreTwin;
 
+  /** Swaps one piece in the wardrobe cache (or drops it when `next` is null). */
+  function replaceInCache(id: string, next: Garment | null) {
+    queryClient.setQueryData(wardrobeQuery.queryKey, (old) =>
+      old
+        ? {
+            ...old,
+            garments: next
+              ? old.garments.map((item) => (item.id === id ? next : item))
+              : old.garments.filter((item) => item.id !== id),
+          }
+        : old,
+    );
+  }
+
+  /** Refetch only once nothing else is mid-upload, so other pending pieces don't vanish. */
+  function settleWardrobe() {
+    const garments = queryClient.getQueryData(wardrobeQuery.queryKey)?.garments ?? [];
+    if (!garments.some((item) => isPendingId(item.id))) {
+      void queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
+    }
+  }
+
+  // Optimistic: the dialog closes and the piece shows at once, from the local
+  // photo; the upload, thumbnail and save finish in the background.
   const save = useMutation({
-    mutationFn: async () => {
-      const payload = {
+    mutationFn: (input: { payload: GarmentPayload; editingId: string | null; tempId: string }) =>
+      input.editingId
+        ? editGarment({ data: { ...input.payload, id: input.editingId } })
+        : addGarment({ data: input.payload }),
+    onMutate: async ({ payload, editingId, tempId }) => {
+      await queryClient.cancelQueries({ queryKey: wardrobeQuery.queryKey });
+      const previous = editingId
+        ? (queryClient.getQueryData(wardrobeQuery.queryKey)?.garments.find((item) => item.id === editingId) ?? null)
+        : null;
+      const optimistic = previewGarment(payload, previous, editingId ?? tempId);
+      queryClient.setQueryData(wardrobeQuery.queryKey, (old) =>
+        old
+          ? {
+              ...old,
+              garments: editingId
+                ? old.garments.map((item) => (item.id === editingId ? optimistic : item))
+                : [optimistic, ...old.garments],
+            }
+          : old,
+      );
+      onOpenChange(false);
+      return { previous };
+    },
+    onSuccess: (saved, { editingId, tempId }) => {
+      replaceInCache(editingId ?? tempId, saved);
+      settleWardrobe();
+      toast.success(editingId ? "Piece updated" : "Piece added to the wardrobe");
+    },
+    onError: (error: Error, variables, context) => {
+      // Put things back, and keep what was typed one tap away.
+      replaceInCache(variables.editingId ?? variables.tempId, context?.previous ?? null);
+      toast.error(error.message, {
+        duration: 10_000,
+        action: { label: "Retry", onClick: () => save.mutate(variables) },
+      });
+    },
+  });
+
+  function submit() {
+    save.mutate({
+      payload: {
         name: draft.name,
         brand: draft.brand || null,
         colour: draft.colour || null,
@@ -179,29 +301,11 @@ export function GarmentDialog({
         currency: draft.currency || null,
         size: draft.size || null,
         acquisition: draft.acquisition,
-      };
-      return garment
-        ? editGarment({ data: { ...payload, id: garment.id } })
-        : addGarment({ data: payload });
-    },
-    onSuccess: (saved) => {
-      // Show the saved piece straight away; the full refetch tidies up behind it.
-      queryClient.setQueryData(wardrobeQuery.queryKey, (old) =>
-        old
-          ? {
-              ...old,
-              garments: garment
-                ? old.garments.map((item) => (item.id === saved.id ? saved : item))
-                : [saved, ...old.garments],
-            }
-          : old,
-      );
-      void queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
-      toast.success(garment ? "Piece updated" : "Piece added to the wardrobe");
-      onOpenChange(false);
-    },
-    onError: (error: Error) => toast.error(error.message),
-  });
+      },
+      editingId: garment?.id ?? null,
+      tempId: `${PENDING_PREFIX}${crypto.randomUUID()}`,
+    });
+  }
 
   const autoTag = useMutation({
     mutationFn: async () => {
@@ -280,35 +384,60 @@ export function GarmentDialog({
     onError: (error: Error) => toast.error(error.message),
   });
 
+  // Same optimistic pattern as `save`, for every piece read from an outfit photo.
   const saveLook = useMutation({
-    mutationFn: async () => {
-      const picked = look.filter((piece) => piece.picked);
-      if (picked.length === 0) throw new Error("Pick at least one piece");
-      return addGarmentBatch({
-        data: {
-          pieces: picked.map(({ picked: _picked, ...piece }) => ({
-            name: piece.name,
-            brand: piece.brand || null,
-            colour: piece.colour || null,
-            category: piece.category,
-            season: piece.season,
-            occasion: piece.occasion,
-            notes: piece.notes || null,
-            imageDataUrl: piece.imageDataUrl,
-          })),
-        },
-      });
-    },
-    onSuccess: (pieces) => {
+    mutationFn: (input: { pieces: GarmentPayload[]; tempIds: string[] }) =>
+      addGarmentBatch({ data: { pieces: input.pieces } }),
+    onMutate: async ({ pieces, tempIds }) => {
+      await queryClient.cancelQueries({ queryKey: wardrobeQuery.queryKey });
+      const previews = pieces.map((piece, index) => previewGarment(piece, null, tempIds[index]!));
       queryClient.setQueryData(wardrobeQuery.queryKey, (old) =>
-        old ? { ...old, garments: [...pieces, ...old.garments] } : old,
+        old ? { ...old, garments: [...previews, ...old.garments] } : old,
       );
-      void queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
-      toast.success(`${pieces.length} pieces added to the wardrobe`);
       onOpenChange(false);
     },
-    onError: (error: Error) => toast.error(error.message),
+    onSuccess: (saved, { tempIds }) => {
+      const pending = new Set(tempIds);
+      queryClient.setQueryData(wardrobeQuery.queryKey, (old) =>
+        old
+          ? { ...old, garments: [...saved, ...old.garments.filter((item) => !pending.has(item.id))] }
+          : old,
+      );
+      settleWardrobe();
+      toast.success(`${saved.length} pieces added to the wardrobe`);
+    },
+    onError: (error: Error, variables) => {
+      const pending = new Set(variables.tempIds);
+      queryClient.setQueryData(wardrobeQuery.queryKey, (old) =>
+        old ? { ...old, garments: old.garments.filter((item) => !pending.has(item.id)) } : old,
+      );
+      toast.error(error.message, {
+        duration: 10_000,
+        action: { label: "Retry", onClick: () => saveLook.mutate(variables) },
+      });
+    },
   });
+
+  function submitLook() {
+    const picked = look.filter((piece) => piece.picked);
+    if (picked.length === 0) {
+      toast.error("Pick at least one piece");
+      return;
+    }
+    saveLook.mutate({
+      pieces: picked.map(({ picked: _picked, ...piece }) => ({
+        name: piece.name,
+        brand: piece.brand || null,
+        colour: piece.colour || null,
+        category: piece.category,
+        season: piece.season,
+        occasion: piece.occasion,
+        notes: piece.notes || null,
+        imageDataUrl: piece.imageDataUrl,
+      })),
+      tempIds: picked.map(() => `${PENDING_PREFIX}${crypto.randomUUID()}`),
+    });
+  }
 
   const importLink = useMutation({
     mutationFn: async () => importGarmentLink({ data: { url: link.trim() } }),
@@ -491,13 +620,10 @@ export function GarmentDialog({
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    disabled={saveLook.isPending}
-                    onClick={() => saveLook.mutate()}
+                    onClick={submitLook}
                     className="micro bg-foreground px-4 py-2.5 text-background ink-fill ink-fill-invert disabled:opacity-40"
                   >
-                    {saveLook.isPending
-                      ? "Filing the look…"
-                      : `Add ${look.filter((piece) => piece.picked).length} pieces`}
+                    {`Add ${look.filter((piece) => piece.picked).length} pieces`}
                   </button>
                   <button
                     type="button"
@@ -718,17 +844,11 @@ export function GarmentDialog({
           </button>
           <button
             type="button"
-            disabled={!draft.name.trim() || save.isPending || blockedByTwin}
-            onClick={() => save.mutate()}
+            disabled={!draft.name.trim() || blockedByTwin}
+            onClick={submit}
             className="micro w-full bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:w-auto"
           >
-            {save.isPending
-              ? "Saving…"
-              : blockedByTwin
-                ? "Duplicate photo"
-                : garment
-                  ? "Save changes"
-                  : "Add piece"}
+            {blockedByTwin ? "Duplicate photo" : garment ? "Save changes" : "Add piece"}
           </button>
         </DialogFooter>
       </DialogContent>

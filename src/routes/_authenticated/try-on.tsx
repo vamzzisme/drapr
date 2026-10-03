@@ -13,7 +13,7 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ImageField } from "@/components/atelier/image-field";
@@ -30,15 +30,7 @@ import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
-import {
-  optimistic,
-  pretty,
-  refreshColouringInBackground,
-  tryOnJobsQuery,
-  wardrobeQuery,
-  type TryOnJobsData,
-  type WardrobeData,
-} from "@/lib/queries";
+import { isPendingId, optimistic, pretty, refreshColouringInBackground, tryOnJobsQuery, wardrobeQuery, type TryOnJobsData, type WardrobeData } from "@/lib/queries";
 import { useFittingRoomSelection } from "@/lib/preferences";
 import { downloadResult, formatMoney } from "@/lib/tryon-format";
 import { shareLink } from "@/lib/share-link";
@@ -122,7 +114,11 @@ function TryOnPage() {
 
   const bodyPhotos = wardrobe.data?.bodyPhotos ?? [];
   const previewJob = (jobs.data ?? []).find((job) => job.id === previewId) ?? null;
-  const garments = wardrobe.data?.garments ?? NO_GARMENTS;
+  // Pieces still uploading can't be draped yet; they join the rails once saved.
+  const garments = useMemo(
+    () => (wardrobe.data?.garments ?? NO_GARMENTS).filter((garment) => !isPendingId(garment.id)),
+    [wardrobe.data?.garments],
+  );
   const activePhoto = selectedPhoto ?? bodyPhotos.find((p) => p.is_primary)?.id ?? bodyPhotos[0]?.id ?? null;
   const activePhotoSrc = bodyPhotos.find((photo) => photo.id === activePhoto)?.imageSrc ?? null;
   const allJobs = jobs.data ?? [];

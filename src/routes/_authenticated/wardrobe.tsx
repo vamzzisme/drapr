@@ -11,7 +11,7 @@ import { PagedRail } from "@/components/atelier/paged-rail";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { CATEGORIES, optimistic, pretty, wardrobeQuery, type WardrobeData } from "@/lib/queries";
+import { isPendingId, CATEGORIES, optimistic, pretty, wardrobeQuery, type WardrobeData } from "@/lib/queries";
 import { repairUnsupportedGarments } from "@/lib/avif-repair";
 import { favouriteGarment, removeGarment } from "@/lib/wardrobe.functions";
 import type { Garment } from "@/lib/wardrobe.server";
@@ -52,7 +52,7 @@ function WardrobePage() {
   // Re-encode them to PNG in the background the first time they show up here.
   useEffect(() => {
     if (!data?.garments?.length) return;
-    void repairUnsupportedGarments(data.garments).then((changed) => {
+    void repairUnsupportedGarments(data.garments.filter((g) => !isPendingId(g.id))).then((changed) => {
       if (changed) queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
     });
   }, [data?.garments, queryClient]);
@@ -169,8 +169,15 @@ function WardrobePage() {
           renderItem={(garment) => (
             <article
               key={garment.id}
+              aria-busy={isPendingId(garment.id) || undefined}
               className="group relative -ml-px -mt-px border border-border bg-background p-2 sm:p-3"
             >
+              {/* Shown instantly from the local photo; actions unlock once it's saved. */}
+              {isPendingId(garment.id) ? (
+                <div className="absolute inset-0 z-10 flex items-end bg-background/40 p-3">
+                  <span className="micro animate-pulse bg-background px-2 py-1">Saving…</span>
+                </div>
+              ) : null}
               <button
                 type="button"
                 onClick={() => {

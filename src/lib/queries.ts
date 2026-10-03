@@ -71,6 +71,10 @@ export const stylistChatQuery = (chatId: string) =>
   });
 export type StylistChatData = Awaited<ReturnType<typeof getStylistChat>>;
 
+/** Pieces shown instantly while their upload finishes carry this id prefix. */
+export const PENDING_PREFIX = "pending-";
+export const isPendingId = (id: string) => id.startsWith(PENDING_PREFIX);
+
 export const wardrobeQuery = queryOptions({
   queryKey: ["wardrobe"],
   queryFn: () => getWardrobe(),

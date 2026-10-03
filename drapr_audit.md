@@ -1,6 +1,6 @@
 # Drapr — Design, UX, Development & Privacy Audit
 
-_Audited 2026-10-03 against the current `main`. Every finding below was checked in the code. Each has an ID so it can be picked up one at a time._
+_Audited 2026-10-04 against the current working tree. Every finding below was checked in the code. Each has an ID so it can be picked up one at a time._
 
 ---
 
@@ -26,6 +26,7 @@ Copy is clean: no dash habit (sentences are split or use a colon), one vocabular
 - **UX5** Instant Try-On only lives on `/`, so signed-in users never see it ([index.tsx:202](src/routes/index.tsx#L202)).
 - **UX6** Body shots are managed from a small avatar strip with a "+" dialog.
 - **UX7** No undo after delete. Revoking an extension token has no confirmation ([extension-tokens.tsx:86](src/components/atelier/extension-tokens.tsx#L86)).
+- **UX8** The footer, with its marquee, shows only on the landing page and the signed-in Home. On phones, Privacy, Terms, Feedback and the social links now sit at the bottom of the menu. On desktop, other pages and the sign-up form still have no route to Privacy and Terms. Fix: a "By continuing you agree to the Terms and Privacy policy" line on the auth form, and both links in the desktop user menu.
 
 ### 2.3 Content / Copywriting — **8.5 / 10**
 See section 1.
