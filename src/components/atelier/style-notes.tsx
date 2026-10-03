@@ -126,6 +126,10 @@ export function StyleNotes() {
                   { label: "Undertone", value: data.complexion.undertone },
                   { label: "Depth", value: data.complexion.depth },
                   { label: "Contrast", value: data.complexion.contrast },
+                  { label: "Colour season", value: data.complexion.season },
+                  { label: "Face shape", value: data.complexion.faceShape },
+                  { label: "Build", value: data.complexion.build },
+                  { label: "Frame", value: data.complexion.bodyShape },
                 ]
                   .filter((row) => row.value)
                   .map((row) => (

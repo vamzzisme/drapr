@@ -1,9 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { SmartImage } from "@/components/atelier/smart-image";
+import { ZoomImage } from "@/components/atelier/zoom-image";
 import { matchPieces } from "@/lib/match-garments";
 import { tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import type { ChatRating } from "@/lib/stylist-chat.server";
@@ -133,7 +132,12 @@ export function RatingCard({ rating }: { rating: ChatRating }) {
                 <li key={item.suggestion} className="flex gap-4 py-4">
                   {garment ? (
                     <div className="h-20 w-16 shrink-0">
-                      <SmartImage src={garment.thumbSrc} alt={garment.name} />
+                      <ZoomImage
+                        src={garment.thumbSrc}
+                        fullSrc={garment.imageSrc}
+                        alt={garment.name}
+                        className="h-full w-full"
+                      />
                     </div>
                   ) : null}
                   <div className="min-w-0 flex-1">
@@ -160,16 +164,12 @@ export function RatingCard({ rating }: { rating: ChatRating }) {
                     )}
                   </div>
                   {job?.resultSrc ? (
-                    <Link
-                      to="/try-on"
-                      className="block h-28 w-20 shrink-0"
-                      aria-label="Open in the fitting room"
-                    >
-                      <SmartImage
-                        src={job.resultThumb}
-                        alt={`You with ${garment?.name ?? "the piece"}`}
-                      />
-                    </Link>
+                    <ZoomImage
+                      src={job.resultThumb}
+                      fullSrc={job.resultSrc}
+                      alt={`You with ${garment?.name ?? "the piece"}`}
+                      className="h-28 w-20 shrink-0"
+                    />
                   ) : null}
                 </li>
               );

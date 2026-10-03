@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { Check, X } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -39,10 +41,20 @@ function StudioPage() {
   const { data: jobs } = useQuery(tryOnJobsQuery);
   const garments = data?.garments ?? [];
   const feed = buildStudioFeed(garments, jobs ?? []);
+  const steps = [
+    { label: "Add a full-body photo", to: "/try-on", done: (data?.bodyPhotos ?? []).length > 0 },
+    { label: "Add a few pieces", to: "/wardrobe", done: garments.length > 0 },
+    {
+      label: "Drape your first fit",
+      to: "/try-on",
+      done: (jobs ?? []).some((job) => job.status === "succeeded"),
+    },
+  ] as const;
 
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 pt-6 sm:px-8 sm:pt-8">
       <h1 className="sr-only">Home</h1>
+      {isPending || !jobs ? null : <GetStarted steps={steps} />}
       <section className="pb-12 sm:pb-16">
         {isPending ? (
           <>
@@ -214,5 +226,72 @@ function StudioPage() {
         </section>
       ) : null}
     </div>
+  );
+}
+
+const ONBOARDING_KEY = "drapr.onboarding";
+
+/** First-run checklist: hides once every step is done or the user dismisses it. */
+function GetStarted({
+  steps,
+}: {
+  steps: readonly { label: string; to: "/try-on" | "/wardrobe"; done: boolean }[];
+}) {
+  // Starts hidden so a dismissed checklist never flashes in before storage is read.
+  const [dismissed, setDismissed] = useState(true);
+  useEffect(() => {
+    try {
+      setDismissed(window.localStorage.getItem(ONBOARDING_KEY) === "dismissed");
+    } catch {
+      setDismissed(false);
+    }
+  }, []);
+
+  if (dismissed || steps.every((step) => step.done)) return null;
+
+  function dismiss() {
+    setDismissed(true);
+    try {
+      window.localStorage.setItem(ONBOARDING_KEY, "dismissed");
+    } catch {
+      // Private mode: it just comes back next visit.
+    }
+  }
+
+  return (
+    <section className="relative mb-10 border border-border p-5 sm:p-6">
+      <button
+        type="button"
+        onClick={dismiss}
+        aria-label="Dismiss getting started"
+        className="absolute right-3 top-3 p-1.5 text-muted-foreground hover:text-foreground"
+      >
+        <X className="h-4 w-4" />
+      </button>
+      <h2 className="display text-display-xs">Get started</h2>
+      <ol className="mt-5 grid gap-px bg-border sm:grid-cols-3">
+        {steps.map((step, index) => (
+          <li key={step.label} className="bg-background">
+            <Link
+              to={step.to}
+              className={`flex items-center gap-3 py-3 sm:px-4 sm:first:pl-0 ${
+                step.done ? "text-muted-foreground" : "hover:text-accent"
+              }`}
+            >
+              <span
+                className={`micro inline-flex h-7 w-7 shrink-0 items-center justify-center border ${
+                  step.done
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border"
+                }`}
+              >
+                {step.done ? <Check className="h-3.5 w-3.5" /> : index + 1}
+              </span>
+              <span className={`copy-sm ${step.done ? "line-through" : ""}`}>{step.label}</span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

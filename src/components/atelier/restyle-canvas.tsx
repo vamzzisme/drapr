@@ -103,7 +103,9 @@ export function RestyleCanvas({
 
     function seedGrain() {
       const next: Particle[] = [];
-      const count = Math.floor((w * h) / 420);
+      const count = Math.floor((w * h) / 110);
+      // Ink-coloured dots: near-black on paper, near-white in dark mode.
+      const ink = document.documentElement.classList.contains("dark") ? 235 : 24;
       for (let i = 0; i < count; i += 1) {
         const py = Math.random() * h;
         next.push({
@@ -112,9 +114,9 @@ export function RestyleCanvas({
           homeY: py,
           vx: (Math.random() - 0.5) * 0.2,
           vy: -(0.2 + Math.random() * 0.7),
-          r: 24,
-          g: 24,
-          b: 24,
+          r: ink,
+          g: ink,
+          b: ink,
           life: Math.random(),
           speed: 0.4 + Math.random() * 0.7,
         });

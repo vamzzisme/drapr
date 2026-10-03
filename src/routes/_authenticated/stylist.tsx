@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { RatingCard } from "@/components/atelier/rate-outfit";
-import { SmartImage } from "@/components/atelier/smart-image";
+import { ConfirmDelete } from "@/components/atelier/confirm-delete";
+import { ZoomImage } from "@/components/atelier/zoom-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { fileToCompressedDataUrl } from "@/lib/image-compress";
@@ -320,18 +321,25 @@ function ChatPage() {
                 >
                   {item.title}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
+                <ConfirmDelete
+                  title="Delete this chat?"
+                  onConfirm={() => {
                     if (item.id === chatId) openChat(null);
                     dropChat.mutate(item.id);
                   }}
-                  disabled={sending}
-                  aria-label={`Delete chat: ${item.title}`}
-                  className="p-2 text-muted-foreground hover:text-foreground lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                  {(ask) => (
+                    <button
+                      type="button"
+                      onClick={ask}
+                      disabled={sending}
+                      aria-label={`Delete chat: ${item.title}`}
+                      className="p-2 text-muted-foreground hover:text-foreground lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </ConfirmDelete>
               </li>
             ))}
           </ul>
@@ -379,7 +387,7 @@ function ChatPage() {
                 >
                   {message.imageSrc ? (
                     <div className="mb-2 ml-auto h-48 w-36 overflow-hidden border border-border">
-                      <SmartImage src={message.imageSrc} alt="Photo you sent" />
+                      <ZoomImage src={message.imageSrc} alt="Photo you sent" className="h-full w-full" />
                     </div>
                   ) : null}
                   {message.rating ? (
@@ -402,15 +410,19 @@ function ChatPage() {
                         if (!garment) return null;
                         return (
                           <li key={id} className="w-20 shrink-0">
+                            <ZoomImage
+                              src={garment.thumbSrc}
+                              fullSrc={garment.imageSrc}
+                              alt={garment.name}
+                              className="aspect-[3/4] w-full border border-border"
+                            />
                             <Link
                               to="/try-on"
                               search={{ pieces: message.garmentIds.join(",") }}
                               aria-label={`Try on ${garment.name}`}
+                              className="micro mt-1 block truncate hover:underline"
                             >
-                              <div className="aspect-[3/4] border border-border">
-                                <SmartImage src={garment.thumbSrc} alt={garment.name} />
-                              </div>
-                              <p className="micro mt-1 truncate">{garment.name}</p>
+                              {garment.name}
                             </Link>
                           </li>
                         );
@@ -425,7 +437,7 @@ function ChatPage() {
                 <div className="ml-auto max-w-[85%]">
                   {turn.user.imageSrc ? (
                     <div className="mb-2 ml-auto h-48 w-36 overflow-hidden border border-border">
-                      <SmartImage src={turn.user.imageSrc} alt="Photo you sent" />
+                      <ZoomImage src={turn.user.imageSrc} alt="Photo you sent" className="h-full w-full" />
                     </div>
                   ) : null}
                   {turn.user.content ? (

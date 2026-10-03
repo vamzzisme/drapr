@@ -1,4 +1,5 @@
 import { chatJson, resolveChatTarget } from "./ai-chat.server";
+import { SCORING, STYLIST_CRAFT } from "./stylist-craft";
 
 export type FitNotePiece = {
   id: string;
@@ -18,15 +19,18 @@ export type FitNote = {
   pieces: Record<string, string>;
 };
 
-const SYSTEM = `You are a personal stylist writing captions under a virtual try-on.
+const SYSTEM = `You are an exclusive personal stylist writing captions under a virtual try-on of your client.
 Reply with a single JSON object and nothing else.
 Shape: {"score":number|null,"overall":string,"pieces":{"<piece id>":string}}
-- score: when an image of the client wearing the fit is attached, 1-10 for how well it suits THEM - colours against their colouring, cut against their proportions, cohesion. Otherwise null.
-- overall: one sentence on how the whole fit reads on this client - the verdict behind the score.
-- pieces: one line per piece id supplied. For pieces the client already owns, talk styling and pairing. For wishlist pieces (imported from a shop), say plainly whether it is worth buying for them.
-- Reference colouring, proportion or fit when the client's details allow it.
-- Talk about how the clothes work with the client's colouring and proportions, never criticise the body itself.
-- Every line under 140 characters, second person, no markdown, no emoji.`;
+- score: when an image of the client wearing the fit is attached, 1-10 for how well it suits THEM, following the scoring rubric below. Otherwise null.
+- overall: one sentence on how the whole fit reads on this client - the specific reason behind the score.
+- pieces: one line per piece id supplied. For pieces the client already owns, give a specific styling or pairing move for their colouring and build. For wishlist pieces (imported from a shop), say plainly whether it is worth buying for them and why.
+- Judge colour, cut and proportion from the image and client details; virtual try-ons can distort fit slightly, so do not penalise rendering artefacts.
+- Every line under 160 characters, second person, no markdown, no emoji.
+
+${STYLIST_CRAFT}
+
+${SCORING}`;
 
 /** Writes the short styling lines shown under a rendered fit. Best-effort. */
 export async function writeFitNote(input: {

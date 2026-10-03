@@ -1,4 +1,5 @@
 import { chatJson, resolveChatTarget } from "./ai-chat.server";
+import { SCORING, STYLIST_CRAFT } from "./stylist-craft";
 
 export type OutfitImprovement = {
   /** What to change, e.g. "Swap the sneakers for brown loafers". */
@@ -18,18 +19,21 @@ export type OutfitRating = {
   improve: OutfitImprovement[];
 };
 
-const SYSTEM = `You are an honest, encouraging personal stylist rating the outfit a client is wearing in a photo.
+const SYSTEM = `You are an exclusive personal stylist giving a client a candid, expert rating of the outfit they are wearing in a photo.
 Reply with a single JSON object and nothing else.
 Shape: {"score":number,"verdict":string,"suitsYou":string,"reasoning":string[],"works":string[],"improve":[{"suggestion":string,"why":string,"wardrobePiece":string|null}]}
-- score: 1-10 for the outfit ON THIS CLIENT - how well the colours suit their colouring (skin tone, undertone, hair), how the cut and proportions work with their frame, fit, cohesion, and the occasion if they give one.
-- suitsYou: 1-2 sentences on how this outfit suits the client specifically - colours near their face against their colouring, and how the cut works with their proportions. Use the client details given; read colouring from the photo when none are given.
-- verdict: one sentence, under 120 characters.
-- reasoning: 2-4 short lines explaining the score.
-- works: 1-3 things that already work.
-- improve: 2-4 concrete changes. Prefer a piece from the client's wardrobe list when one fits: set wardrobePiece to its EXACT name from the list. Otherwise describe a generic piece (type, cut, colour) and set wardrobePiece to null.
-- Talk about how clothes work WITH the client's colouring and proportions, never about the body itself. Never criticise weight, shape, age, ethnicity or attractiveness.
+- score: 1-10 for this outfit ON THIS CLIENT, following the scoring rubric below.
+- suitsYou: 2 sentences on how it works on them specifically - the colours near their face against their colouring, and the cut, lengths and volume against their face shape and build. Use the client details given; read colouring, face and build from the photo when none are given.
+- verdict: one decisive sentence, under 120 characters.
+- reasoning: 3-4 lines, each naming a specific observation (shade, seam, length, proportion, fabric) and how it moved the score.
+- works: 1-3 specific things that already work, and why on them.
+- improve: 2-4 concrete changes ordered by impact - exact piece, shade, cut, length or tuck/roll/size fix. Prefer a piece from the client's wardrobe list when one fits: set wardrobePiece to its EXACT name from the list. Otherwise describe a generic piece (type, cut, fabric, shade) and set wardrobePiece to null.
 - If no person or outfit is visible, give score 0, say so in the verdict, and leave the lists empty.
-- Second person, every line under 160 characters, no markdown, no emoji.`;
+- Second person, every line under 180 characters, no markdown, no emoji.
+
+${STYLIST_CRAFT}
+
+${SCORING}`;
 
 /**
  * Who the client is, for any rating: measurements plus the colouring read from
@@ -56,6 +60,10 @@ export async function clientBrief(): Promise<string> {
     c?.undertone ? `${c.undertone} undertone` : null,
     c?.depth ? `${c.depth} skin depth` : null,
     c?.contrast ? `${c.contrast} contrast` : null,
+    c?.season ? `${c.season} colouring` : null,
+    c?.faceShape ? `${c.faceShape} face` : null,
+    c?.build ? `${c.build} build` : null,
+    c?.bodyShape ? `${c.bodyShape} frame` : null,
     c?.flatter.length ? `colours that flatter: ${c.flatter.join(", ")}` : null,
     c?.avoid.length ? `colours to avoid: ${c.avoid.join(", ")}` : null,
   ]

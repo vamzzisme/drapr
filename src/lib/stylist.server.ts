@@ -1,4 +1,5 @@
 import { chatJson, resolveChatTarget } from "./ai-chat.server";
+import { STYLIST_CRAFT } from "./stylist-craft";
 
 export type StylistOutfit = {
   title: string;
@@ -18,6 +19,13 @@ export type StylistComplexion = {
   undertone: string | null;
   depth: string | null;
   contrast: string | null;
+  /** Seasonal colour type, e.g. "Deep Autumn". Optional: older reads predate it. */
+  season?: string | null;
+  faceShape?: string | null;
+  /** Build in neutral stylist terms: slim, lean, athletic, average, broad, soft, fuller. */
+  build?: string | null;
+  /** Frame shape, e.g. rectangle, inverted triangle, triangle, hourglass, oval. */
+  bodyShape?: string | null;
   flatter: string[];
   avoid: string[];
   /** Which photo this was read from (body photo id or avatar URL), so a new photo triggers a re-read. */
@@ -70,16 +78,21 @@ async function saveAdvice(advice: StylistAdvice): Promise<SavedStylistAdvice> {
   return { advice, createdAt: data?.created_at ?? new Date().toISOString() };
 }
 
-const SYSTEM = `You are a personal stylist writing for one client.
+/** What a colouring read covers - shared by the full report and the quick re-read. */
+const COMPLEXION_FIELDS = `"read" is 3-4 specific, respectful sentences to the client in second person covering skin tone, undertone, hair and eye colour, contrast, face shape and the features that matter for necklines and collars, and their build and frame. undertone: warm, cool, neutral or olive. depth: fair, light, medium, tan or deep. contrast: low, medium or high. season: their seasonal colour type (e.g. "Soft Summer", "Deep Autumn"). faceShape: oval, round, square, heart, oblong or diamond. build: slim, lean, athletic, average, broad, soft or fuller - null if the body is not visible. bodyShape: rectangle, inverted triangle, triangle, hourglass or oval - null if not visible. "flatter" and "avoid" are 4-6 precise shade names each. Never guess age, ethnicity or health.`;
+
+const SYSTEM = `You are an exclusive personal stylist writing a private style report for one client.
 Reply with a single JSON object and nothing else.
-Shape: {"complexion":{"read":string,"undertone":string|null,"depth":string|null,"contrast":string|null,"flatter":string[],"avoid":string[]}|null,"palette":string[],"outfits":[{"title":string,"pieces":string[],"why":string}],"shopping":[{"item":string,"colour":string|null,"why":string}],"note":string|null}
-- complexion: only when a photo of the client is provided. Read their skin tone, undertone (warm/cool/neutral/olive), depth (fair to deep), hair and eye colour, and the contrast between them. "read" is 2-3 warm, specific, respectful sentences written to the client in second person. "flatter" and "avoid" are 3-5 colour names each. Never guess age, weight, ethnicity or health. If no photo is given, return null.
-- palette: 4-6 colour names that flatter the client's colouring and existing wardrobe.
-- outfits: 3-4 combinations built ONLY from the pieces listed. Use the exact piece names.
-- shopping: 3-5 pieces worth buying next, described generically (type, cut, colour). No shop names or links.
-- why: one sentence each, referencing proportion, colour or occasion.
-- note: one short line of fit advice for the client's measurements, or null.
-Keep every line under 160 characters. No markdown.`;
+Shape: {"complexion":{"read":string,"undertone":string|null,"depth":string|null,"contrast":string|null,"season":string|null,"faceShape":string|null,"build":string|null,"bodyShape":string|null,"flatter":string[],"avoid":string[]}|null,"palette":string[],"outfits":[{"title":string,"pieces":string[],"why":string}],"shopping":[{"item":string,"colour":string|null,"why":string}],"note":string|null}
+- complexion: only when a photo of the client is provided, else null. ${COMPLEXION_FIELDS}
+- palette: 5-7 precise shade names (e.g. "rust", "ink navy", "warm ivory") chosen for their colouring and season, not generic colour words.
+- outfits: 3-4 combinations built ONLY from the pieces listed, using the exact piece names. Each must suit their colouring AND their build.
+- shopping: 3-5 pieces worth buying next that fill a real gap for their colouring, build and wardrobe - type, cut, fabric and shade. No shop names or links.
+- why: one sentence each naming the specific colour, proportion or fit reason it works on THIS client.
+- note: one or two lines of fit advice specific to their build and measurements (lengths, rise, shoulder, ease), or null.
+Keep every line under 180 characters. No markdown.
+
+${STYLIST_CRAFT}`;
 
 /** Builds outfit and shopping advice from the wardrobe plus the client's profile. */
 export async function getStyleAdvice(): Promise<SavedStylistAdvice> {
@@ -190,6 +203,10 @@ function parseComplexion(value: unknown, source: string | null): StylistComplexi
     undertone: text(input.undertone, 40),
     depth: text(input.depth, 40),
     contrast: text(input.contrast, 40),
+    season: text(input.season, 40),
+    faceShape: text(input.faceShape, 40),
+    build: text(input.build, 40),
+    bodyShape: text(input.bodyShape, 40),
     flatter: list(input.flatter),
     avoid: list(input.avoid),
     source,
@@ -232,13 +249,13 @@ async function inlinePortrait(url: string): Promise<string | null> {
   }
 }
 
-const COMPLEXION_SYSTEM = `You are a personal stylist reading a client's colouring from a photo.
+const COMPLEXION_SYSTEM = `You are an exclusive personal stylist reading a client's colouring, face and frame from a photo.
 Reply with a single JSON object and nothing else.
-Shape: {"read":string,"undertone":string|null,"depth":string|null,"contrast":string|null,"flatter":string[],"avoid":string[]}
-- read: 2-3 warm, specific, respectful sentences to the client in second person on their skin tone, hair and eye colour and the contrast between them.
-- undertone: warm, cool, neutral or olive. depth: fair to deep. contrast: low, medium or high.
-- flatter and avoid: 3-5 colour names each.
-- Never guess age, weight, ethnicity or health. If no face is visible, reply {"read":""}.`;
+Shape: {"read":string,"undertone":string|null,"depth":string|null,"contrast":string|null,"season":string|null,"faceShape":string|null,"build":string|null,"bodyShape":string|null,"flatter":string[],"avoid":string[]}
+- ${COMPLEXION_FIELDS}
+- If no face is visible, reply {"read":""}.
+
+${STYLIST_CRAFT}`;
 
 /**
  * Keeps the colouring read in step with the client's photo: when the default
@@ -264,7 +281,10 @@ export async function refreshColouring(): Promise<{ updated: boolean }> {
   ]);
   if (!source) return { updated: false };
   const advice = (latest?.payload ?? null) as unknown as StylistAdvice | null;
-  if (advice?.complexion?.source === source.key) return { updated: false };
+  // Reads from before face shape and build were captured get one fresh read.
+  if (advice?.complexion?.source === source.key && advice.complexion.build !== undefined) {
+    return { updated: false };
+  }
 
   const portrait = await inlinePortrait(source.url);
   if (!portrait) return { updated: false };

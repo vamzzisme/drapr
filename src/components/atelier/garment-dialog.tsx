@@ -357,23 +357,25 @@ export function GarmentDialog({
 
         <div className="grid gap-6 sm:grid-cols-[240px_1fr]">
           <div className="mx-auto w-full max-w-[240px] space-y-4 sm:mx-0 sm:max-w-none">
-            <div className="space-y-1.5">
-              <Label className="micro">Product link</Label>
-              <Input
-                value={link}
-                onChange={(event) => setLink(event.target.value)}
-                placeholder="https://shop.com/item"
-                inputMode="url"
-              />
-              <button
-                type="button"
-                disabled={!link.trim() || importLink.isPending}
-                onClick={() => importLink.mutate()}
-                className="micro w-full border border-foreground px-4 py-2.5 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
-              >
-                {importLink.isPending ? "Fetching the piece…" : "Import from link"}
-              </button>
-            </div>
+            {garment ? null : (
+              <div className="space-y-1.5">
+                <Label className="micro">Product link</Label>
+                <Input
+                  value={link}
+                  onChange={(event) => setLink(event.target.value)}
+                  placeholder="https://shop.com/item"
+                  inputMode="url"
+                />
+                <button
+                  type="button"
+                  disabled={!link.trim() || importLink.isPending}
+                  onClick={() => importLink.mutate()}
+                  className="micro w-full border border-foreground px-4 py-2.5 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
+                >
+                  {importLink.isPending ? "Fetching the piece…" : "Import from link"}
+                </button>
+              </div>
+            )}
 
             <ImageField
               value={preview}

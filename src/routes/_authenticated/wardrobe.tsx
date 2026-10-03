@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
+import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { IconAction } from "@/components/atelier/icon-action";
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { SmartImage } from "@/components/atelier/smart-image";
@@ -223,13 +224,17 @@ function WardrobePage() {
                 >
                   <Pencil className="h-3 w-3" /> Edit
                 </button>
-                <IconAction
-                  tip="Delete piece"
-                  onClick={() => destroy.mutate(garment.id)}
-                  className="px-3 py-2 text-muted-foreground hover:border-destructive hover:text-destructive"
-                >
-                  <Trash2 className="h-3 w-3" />
-                </IconAction>
+                <ConfirmDelete title="Delete this piece?" onConfirm={() => destroy.mutate(garment.id)}>
+                  {(ask) => (
+                    <IconAction
+                      tip="Delete piece"
+                      onClick={ask}
+                      className="px-3 py-2 text-muted-foreground hover:border-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </IconAction>
+                  )}
+                </ConfirmDelete>
               </div>
             </article>
           )}

@@ -19,6 +19,7 @@ import { toast } from "sonner";
 
 import { ImageField } from "@/components/atelier/image-field";
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
+import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { IconAction } from "@/components/atelier/icon-action";
 import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
 import { SmartImage } from "@/components/atelier/smart-image";
@@ -83,7 +84,7 @@ export function formatMoney(value: number, currency: string | null): string {
 
 type RailProps = {
   title: string;
-  hint: string;
+  hint?: string | undefined;
   empty: string;
   garments: RailGarment[];
   isSelected: (id: string) => boolean;
@@ -122,11 +123,11 @@ function GarmentTile({
   );
 }
 
-function RailHeader({ title, hint }: { title: string; hint: string }) {
+function RailHeader({ title, hint }: { title: string; hint?: string | undefined }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <h3 className="copy-sm uppercase tracking-[0.18em]">{title}</h3>
-      <p className="micro text-muted-foreground">{hint}</p>
+      {hint ? <p className="micro text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }
@@ -489,9 +490,13 @@ function TryOnPage() {
               <Download className="h-3.5 w-3.5" />
             </IconAction>
             {shareAction(existingRender)}
-            <IconAction tip="Delete result" onClick={() => dropJob.mutate(existingRender.id)}>
-              <Trash2 className="h-3.5 w-3.5" />
-            </IconAction>
+            <ConfirmDelete title="Delete this result?" onConfirm={() => dropJob.mutate(existingRender.id)}>
+              {(ask) => (
+                <IconAction tip="Delete result" onClick={ask}>
+                  <Trash2 className="h-3.5 w-3.5" />
+                </IconAction>
+              )}
+            </ConfirmDelete>
             <p className="micro ml-auto text-muted-foreground">Already rendered</p>
           </div>
         </div>
@@ -574,7 +579,6 @@ function TryOnPage() {
             <div className="mt-5 space-y-8">
               <GarmentRail
                 title="Top layer"
-                hint="One piece (e.g. a top, dress or coat)"
                 garments={topRail}
                 empty="No tops on the rail yet."
                 isSelected={(id) => topId === id}
@@ -582,7 +586,6 @@ function TryOnPage() {
               />
               <GarmentRail
                 title="Bottom layer"
-                hint="One piece"
                 garments={bottomRail}
                 empty="No bottoms on the rail yet."
                 isSelected={(id) => bottomId === id}
@@ -768,9 +771,13 @@ function TryOnPage() {
                     </IconAction>
                   ) : null}
                   {job.status === "succeeded" && job.resultSrc ? shareAction(job) : null}
-                  <IconAction tip="Delete result" onClick={() => dropJob.mutate(job.id)}>
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </IconAction>
+                  <ConfirmDelete title="Delete this result?" onConfirm={() => dropJob.mutate(job.id)}>
+                    {(ask) => (
+                      <IconAction tip="Delete result" onClick={ask}>
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </IconAction>
+                    )}
+                  </ConfirmDelete>
                 </div>
               </article>
             ))}
@@ -843,13 +850,17 @@ function TryOnPage() {
                         className={`h-3 w-3 ${photo.is_primary ? "fill-accent text-accent" : ""}`}
                       />
                     </IconAction>
-                    <IconAction
-                      tip="Delete photo"
-                      onClick={() => dropPhoto.mutate(photo.id)}
-                      className="border-foreground bg-background p-1"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </IconAction>
+                    <ConfirmDelete title="Delete this photo?" onConfirm={() => dropPhoto.mutate(photo.id)}>
+                      {(ask) => (
+                        <IconAction
+                          tip="Delete photo"
+                          onClick={ask}
+                          className="border-foreground bg-background p-1"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </IconAction>
+                      )}
+                    </ConfirmDelete>
                   </div>
                 </div>
               ))}

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { IconAction } from "@/components/atelier/icon-action";
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
@@ -364,13 +365,17 @@ function LooksPage() {
                       >
                         <Sparkles className={`h-4 w-4 ${busy ? "animate-pulse" : ""}`} />
                       </IconAction>
-                      <IconAction
-                        tip="Delete look"
-                        onClick={() => destroy.mutate(outfit.id)}
-                        className="text-muted-foreground hover:border-destructive hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </IconAction>
+                      <ConfirmDelete title="Delete this look?" onConfirm={() => destroy.mutate(outfit.id)}>
+                        {(ask) => (
+                          <IconAction
+                            tip="Delete look"
+                            onClick={ask}
+                            className="text-muted-foreground hover:border-destructive hover:text-destructive"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </IconAction>
+                        )}
+                      </ConfirmDelete>
                     </div>
                   </div>
                 </article>

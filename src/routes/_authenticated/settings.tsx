@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { useBgRemoval } from "@/lib/preferences";
+import { useBgRemoval, useTheme } from "@/lib/preferences";
 import { settingsQuery } from "@/lib/queries";
 import type { TryOnEngine } from "@/lib/tryon/types";
 import { updateSettings } from "@/lib/wardrobe.functions";
@@ -63,6 +63,7 @@ function SettingsPage() {
   const [openaiKey, setOpenaiKey] = useState("");
   const [geminiKey, setGeminiKey] = useState("");
   const [cutout, setCutout] = useBgRemoval();
+  const [theme, setTheme] = useTheme();
 
   const saveSettings = useMutation({
     mutationFn: (input: {
@@ -140,6 +141,33 @@ function SettingsPage() {
             </div>
             <Switch id="cutout" checked={cutout} onCheckedChange={setCutout} />
           </div>
+        </div>
+
+        <div className="mt-8 border-t border-border pt-6">
+          <h3 className="micro">Appearance</h3>
+          <div
+            role="radiogroup"
+            aria-label="Theme"
+            className="mt-4 inline-flex border border-border"
+          >
+            {(["light", "dark", "system"] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={theme === value}
+                onClick={() => setTheme(value)}
+                className={`micro px-4 py-2 capitalize transition-colors ${
+                  theme === value ? "bg-foreground text-background" : "hover:bg-secondary"
+                }`}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+          <p className="copy-sm mt-2 text-muted-foreground">
+            System follows your device. Saved on this device only.
+          </p>
         </div>
 
         <div className="mt-8 border-t border-border pt-6">
