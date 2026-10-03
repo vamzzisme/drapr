@@ -398,6 +398,13 @@ export const shareLook = createServerFn({ method: "POST" })
     return setLookShared(data.id, data.shared);
   });
 
+export const shareTryOn = createServerFn({ method: "POST" })
+  .inputValidator((input) => idSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { shareTryOnJob } = await import("./share.server");
+    return shareTryOnJob(data.id);
+  });
+
 export const getSharedLook = createServerFn({ method: "GET" })
   .inputValidator((input) => z.object({ slug: z.string().min(4).max(40) }).parse(input))
   .handler(async ({ data }) => {

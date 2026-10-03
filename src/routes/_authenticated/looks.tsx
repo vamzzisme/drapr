@@ -22,6 +22,7 @@ import {
   rateSavedLook,
 } from "@/lib/wardrobe.functions";
 import type { ComboFeedback } from "@/lib/combo-feedback.server";
+import { shareLink } from "@/lib/share-link";
 
 export const Route = createFileRoute("/_authenticated/looks")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -136,22 +137,7 @@ function LooksPage() {
         toast.success("Sharing stopped - the link no longer works");
         return;
       }
-      const url = `${window.location.origin}/look/${result.slug}`;
-      // Phones get the native share sheet (WhatsApp, Messages...); desktops copy the link.
-      if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
-        try {
-          await navigator.share({ title: input.name ?? "My look", text: "A look I put together in Drapr", url });
-          return;
-        } catch (error) {
-          if (error instanceof DOMException && error.name === "AbortError") return;
-        }
-      }
-      try {
-        await navigator.clipboard.writeText(url);
-        toast.success("Link copied - paste it anywhere for a preview card");
-      } catch {
-        toast.success(`Public link: ${url}`);
-      }
+      await shareLink(result.slug, input.name ?? "My look");
     },
     onError: (error: Error) => toast.error(error.message),
   });

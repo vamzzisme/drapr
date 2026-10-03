@@ -61,6 +61,46 @@ export async function setLookShared(outfitId: string, shared: boolean) {
   return { shared: true, slug };
 }
 
+/**
+ * Shares a Fitting Room result: files its pieces as a Look (reusing one with
+ * exactly the same pieces), pins this render as the Look's hero, and turns
+ * sharing on. One link format and one preview card for looks and try-ons.
+ */
+export async function shareTryOnJob(jobId: string): Promise<{ slug: string; name: string }> {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const { data: job } = await admin
+    .from("tryon_jobs")
+    .select("id, status, garment_id, garment_ids")
+    .eq("id", jobId)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  if (!job || job.status !== "succeeded") throw new Error("Only finished try-ons can be shared");
+  const ids = job.garment_ids?.length ? job.garment_ids : job.garment_id ? [job.garment_id] : [];
+  if (!ids.length) throw new Error("This try-on has no pieces left to share");
+  const key = [...new Set(ids)].sort().join("+");
+
+  const { data: looks } = await admin
+    .from("outfits")
+    .select("id, name, outfit_pieces(garment_id)")
+    .eq("closet_id", closetId);
+  let look = (looks ?? []).find(
+    (row) => row.outfit_pieces.map((piece) => piece.garment_id).sort().join("+") === key,
+  );
+  if (!look) {
+    const { data: names } = await admin.from("garments").select("id, name").in("id", ids);
+    const byId = new Map((names ?? []).map((row) => [row.id, row.name]));
+    const name = ids.map((id) => byId.get(id)).filter(Boolean).slice(0, 3).join(" + ") || "Fitting room look";
+    const { createOutfit } = await import("./wardrobe.server");
+    const created = await createOutfit({ name, notes: "Shared from the fitting room", garmentIds: ids });
+    look = { id: created.id, name, outfit_pieces: [] };
+  }
+
+  const { slug } = await setLookShared(look.id, true);
+  await admin.from("outfits").update({ hero_job_id: job.id }).eq("id", look.id).eq("closet_id", closetId);
+  return { slug: slug!, name: look.name };
+}
+
 export type SharedPiece = {
   id: string;
   name: string;

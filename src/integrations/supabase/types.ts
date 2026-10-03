@@ -347,6 +347,7 @@ export type Database = {
           ai_rating: Json | null
           closet_id: string
           created_at: string
+          hero_job_id: string | null
           id: string
           is_favourite: boolean
           name: string
@@ -359,6 +360,7 @@ export type Database = {
           ai_rating?: Json | null
           closet_id: string
           created_at?: string
+          hero_job_id?: string | null
           id?: string
           is_favourite?: boolean
           name: string
@@ -371,6 +373,7 @@ export type Database = {
           ai_rating?: Json | null
           closet_id?: string
           created_at?: string
+          hero_job_id?: string | null
           id?: string
           is_favourite?: boolean
           name?: string

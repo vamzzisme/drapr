@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Layers,
   Plus,
+  Share2,
   Sparkles,
   Star,
   Trash2,
@@ -36,7 +37,8 @@ import {
   type WardrobeData,
 } from "@/lib/queries";
 import { useFittingRoomSelection } from "@/lib/preferences";
-import type { Garment } from "@/lib/wardrobe.server";
+import { shareLink } from "@/lib/share-link";
+import type { Garment, TryOnJob } from "@/lib/wardrobe.server";
 import {
   addBodyShot,
   addOutfit,
@@ -48,6 +50,7 @@ import {
   removeBodyShot,
   removeTryOn,
   saveTryOn,
+  shareTryOn,
 } from "@/lib/wardrobe.functions";
 
 /** Downloads a rendered try-on. Works for both data URLs and signed storage URLs. */
@@ -425,6 +428,35 @@ function TryOnPage() {
     onError: (error: Error) => toast.error(error.message),
   });
 
+  /** One save action: saves the fit and, first time, files it as a look too. */
+  function saveJob(job: TryOnJob) {
+    const next = !job.is_saved;
+    toggleSaved.mutate({ id: job.id, isSaved: next });
+    const ids = job.garment_ids?.length ? job.garment_ids : job.garment_id ? [job.garment_id] : [];
+    if (next && ids.length) {
+      saveAsLook.mutate({ garmentIds: ids, name: job.garmentName ?? "Fitting room look" });
+    }
+  }
+
+  /** Shares a render through its look's public link - same page and preview card as Looks. */
+  const shareJob = useMutation({
+    mutationFn: (id: string) => shareTryOn({ data: { id } }),
+    onSuccess: async ({ slug, name }) => {
+      void invalidateWardrobe();
+      await shareLink(slug, name);
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  function shareAction(job: TryOnJob) {
+    const busy = shareJob.isPending && shareJob.variables === job.id;
+    return (
+      <IconAction tip="Share a link" disabled={busy} onClick={() => shareJob.mutate(job.id)}>
+        <Share2 className={`h-3.5 w-3.5 ${busy ? "animate-pulse" : ""}`} />
+      </IconAction>
+    );
+  }
+
   /** The live stage: the render for the current picks, in progress, or a prompt. */
   function stage() {
     if (run.isPending) {
@@ -461,6 +493,7 @@ function TryOnPage() {
             >
               <Download className="h-3.5 w-3.5" />
             </IconAction>
+            {shareAction(existingRender)}
             <IconAction tip="Delete result" onClick={() => dropJob.mutate(existingRender.id)}>
               <Trash2 className="h-3.5 w-3.5" />
             </IconAction>
@@ -718,21 +751,7 @@ function TryOnPage() {
                   {/* One save action: saves the fit and, first time, files it as a look too. */}
                   <button
                     type="button"
-                    onClick={() => {
-                      const next = !job.is_saved;
-                      toggleSaved.mutate({ id: job.id, isSaved: next });
-                      const ids = job.garment_ids?.length
-                        ? job.garment_ids
-                        : job.garment_id
-                          ? [job.garment_id]
-                          : [];
-                      if (next && ids.length) {
-                        saveAsLook.mutate({
-                          garmentIds: ids,
-                          name: job.garmentName ?? "Fitting room look",
-                        });
-                      }
-                    }}
+                    onClick={() => saveJob(job)}
                     disabled={toggleSaved.isPending}
                     className={`micro inline-flex flex-1 items-center justify-center gap-1.5 border py-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                       job.is_saved
@@ -757,6 +776,7 @@ function TryOnPage() {
                       <Download className="h-3.5 w-3.5" />
                     </IconAction>
                   ) : null}
+                  {job.status === "succeeded" && job.resultSrc ? shareAction(job) : null}
                   <IconAction tip="Delete result" onClick={() => dropJob.mutate(job.id)}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </IconAction>
@@ -860,17 +880,43 @@ function TryOnPage() {
                   alt={previewJob.garmentName ?? "Try-on result"}
                   className="max-h-[70vh] w-full object-contain"
                 />
-                <button
-                  onClick={() =>
-                    void downloadResult(
-                      previewJob.resultSrc!,
-                      previewJob.garmentName ?? "drapr-try-on",
-                    )
-                  }
-                  className="micro inline-flex items-center justify-center gap-2 border border-border px-4 py-2 transition-colors hover:bg-secondary"
-                >
-                  <Download className="h-3.5 w-3.5" /> Download
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={() =>
+                      void downloadResult(
+                        previewJob.resultSrc!,
+                        previewJob.garmentName ?? "drapr-try-on",
+                      )
+                    }
+                    className="micro inline-flex items-center justify-center gap-2 border border-border px-4 py-2 transition-colors hover:bg-secondary"
+                  >
+                    <Download className="h-3.5 w-3.5" /> Download
+                  </button>
+                  <button
+                    onClick={() => shareJob.mutate(previewJob.id)}
+                    disabled={shareJob.isPending && shareJob.variables === previewJob.id}
+                    className="micro inline-flex items-center justify-center gap-2 border border-border px-4 py-2 transition-colors hover:bg-secondary disabled:opacity-40"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    {shareJob.isPending && shareJob.variables === previewJob.id ? "Sharing…" : "Share"}
+                  </button>
+                  <button
+                    onClick={() => saveJob(previewJob)}
+                    disabled={toggleSaved.isPending}
+                    className={`micro inline-flex items-center justify-center gap-2 border px-4 py-2 transition-colors disabled:opacity-40 ${
+                      previewJob.is_saved
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border hover:bg-secondary"
+                    }`}
+                  >
+                    {previewJob.is_saved ? (
+                      <Bookmark className="h-3.5 w-3.5 fill-current" />
+                    ) : (
+                      <Layers className="h-3.5 w-3.5" />
+                    )}
+                    {previewJob.is_saved ? "Saved" : "Save"}
+                  </button>
+                </div>
               </div>
               <div className="min-w-0 space-y-4">
                 {previewJob.noteScore ? (
