@@ -33,11 +33,11 @@ export const Route = createFileRoute("/_authenticated/account")({
 });
 
 const MEASUREMENTS = [
-  { key: "heightCm", label: "Height (cm)" },
-  { key: "weightKg", label: "Weight (kg)" },
-  { key: "chestCm", label: "Chest (cm)" },
-  { key: "waistCm", label: "Waist (cm)" },
-  { key: "hipsCm", label: "Hips (cm)" },
+  { key: "heightCm", label: "Height (cm)", example: "e.g. 172" },
+  { key: "weightKg", label: "Weight (kg)", example: "e.g. 68" },
+  { key: "chestCm", label: "Chest (cm)", example: "e.g. 96" },
+  { key: "waistCm", label: "Waist (cm)", example: "e.g. 80" },
+  { key: "hipsCm", label: "Hips (cm)", example: "e.g. 98" },
 ] as const;
 
 type Draft = {
@@ -257,7 +257,7 @@ function AccountPage() {
                 inputMode="decimal"
                 value={draft[field.key]}
                 onChange={(e) => setDraft((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                placeholder="-"
+                placeholder={field.example}
               />
             </div>
           ))}

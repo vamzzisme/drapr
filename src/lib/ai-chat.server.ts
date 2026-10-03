@@ -1,15 +1,20 @@
+import type { OwnKeyProvider } from "./key-health.server";
+
 /**
  * Picks a chat-capable endpoint for text/vision calls.
  *
- * Primary: the Lovable AI gateway (available on Lovable hosting).
- * Fallback: the closet's own Gemini or OpenAI key from Settings, which keeps
- * these features alive on self-hosted deploys.
+ * The closet's own Gemini or OpenAI key goes first, then Drapr's Gemini and
+ * OpenAI keys, then the Lovable AI gateway. Every failure moves on to the next
+ * one, so a feature only fails when all of them do. When the closet's own key
+ * is the one that failed, the reason is stored so the app can ask for a new key.
  */
 export type ChatTarget = {
   endpoint: string;
   apiKey: string;
   models: string[];
-  /** Next credentials to try if this key is rejected (revoked, deleted, mistyped). */
+  /** Set when this is the closet's own key, so a failure can be reported to them. */
+  own?: { provider: OwnKeyProvider; closetId: string; hadIssue: boolean };
+  /** Next credentials to try if this one fails for any reason. */
   fallbacks?: ChatTarget[];
 };
 
@@ -39,10 +44,10 @@ export async function resolveChatTarget(tier: ChatTier = "smart"): Promise<ChatT
       const closetId = await requireClosetId();
       const result = await getAdmin()
         .from("closet_ai_keys")
-        .select("openai_key, gemini_key")
+        .select("openai_key, gemini_key, key_issue")
         .eq("closet_id", closetId)
         .maybeSingle();
-      return result.data;
+      return result.data ? { ...result.data, closetId } : null;
     } catch {
       return null;
     }
@@ -53,12 +58,13 @@ export async function resolveChatTarget(tier: ChatTier = "smart"): Promise<ChatT
     models: tier === "fast" ? GEMINI_FAST_MODELS : GEMINI_CHAT_MODELS,
   };
   const openai = { endpoint: "https://api.openai.com/v1/chat/completions", models: ["gpt-4o-mini"] };
+  const own = (provider: OwnKeyProvider) =>
+    data ? { own: { provider, closetId: data.closetId, hadIssue: Boolean(data.key_issue) } } : {};
 
-  // The visitor's own keys come first, then the server's, then shared Lovable credits.
   const candidates: ChatTarget[] = [
-    { ...gemini, apiKey: data?.gemini_key ?? "" },
+    { ...gemini, apiKey: data?.gemini_key ?? "", ...own("gemini") },
+    { ...openai, apiKey: data?.openai_key ?? "", ...own("openai") },
     { ...gemini, apiKey: process.env["GEMINI_API_KEY"] ?? "" },
-    { ...openai, apiKey: data?.openai_key ?? "" },
     { ...openai, apiKey: process.env["OPENAI_API_KEY"] ?? "" },
     {
       endpoint: "https://ai.gateway.lovable.dev/v1/chat/completions",
@@ -84,18 +90,22 @@ function isWorthAnotherModel(status: number): boolean {
   return status === 404 || status === 429 || status === 503;
 }
 
-/**
- * Opens a chat completion, walking the model list and then the fallback keys.
- * `extra` carries the per-call options (JSON mode, streaming).
- */
-async function openCompletion(
+/** Why a key failed, in words the owner can act on. */
+function describeFailure(status: number, detail: string): string {
+  if (isRejectedKey(status, detail)) return "the key was rejected (revoked, deleted or mistyped)";
+  if (status === 402) return "the account is out of credit";
+  if (status === 429) return "the key hit its rate limit or quota";
+  return `the provider failed (${status || "no response"})`;
+}
+
+/** One credential: walks its model list and returns the response or why it failed. */
+async function tryTarget(
   target: ChatTarget,
   messages: Array<Record<string, unknown>>,
   extra: Record<string, unknown>,
-): Promise<Response> {
+): Promise<Response | { status: number; detail: string }> {
   let lastStatus = 0;
   let lastDetail = "";
-
   for (const model of target.models) {
     // One quick retry first: free-tier overload is usually a passing spike.
     for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -103,26 +113,53 @@ async function openCompletion(
         method: "POST",
         headers: { Authorization: `Bearer ${target.apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({ model, messages, ...extra }),
-      });
-      if (result.ok) return result;
-      lastStatus = result.status;
-      lastDetail = await result.text().catch(() => "");
-      // Out of credit is a billing state, not a hiccup - stop immediately.
-      if (result.status === 402) throw new Error("AI credits are exhausted for this workspace");
+      }).catch(() => null);
+      if (result?.ok) return result;
+      lastStatus = result?.status ?? 0;
+      lastDetail = result ? await result.text().catch(() => "") : "network error";
       // A retired id never recovers; only overload is worth a second attempt.
-      if (result.status !== 429 && result.status !== 503) break;
+      if (lastStatus !== 429 && lastStatus !== 503) break;
       if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 600));
     }
+    // A bad key or empty account fails every model the same way.
     if (!isWorthAnotherModel(lastStatus)) break;
   }
+  return { status: lastStatus, detail: lastDetail };
+}
 
-  if (isRejectedKey(lastStatus, lastDetail)) {
-    const [next, ...rest] = target.fallbacks ?? [];
-    if (next) return openCompletion({ ...next, fallbacks: rest }, messages, extra);
+/**
+ * Opens a chat completion: each credential in turn until one answers.
+ * `extra` carries the per-call options (JSON mode, streaming).
+ */
+async function openCompletion(
+  target: ChatTarget,
+  messages: Array<Record<string, unknown>>,
+  extra: Record<string, unknown>,
+): Promise<Response> {
+  const { clearKeyIssue, noteKeyIssue } = await import("./key-health.server");
+  const chain = [{ ...target, fallbacks: [] }, ...(target.fallbacks ?? [])];
+  let last = { status: 0, detail: "" };
+
+  for (const [index, current] of chain.entries()) {
+    const result = await tryTarget(current, messages, extra);
+    if (result instanceof Response) {
+      if (current.own?.hadIssue) void clearKeyIssue(current.own.closetId);
+      return result;
+    }
+    last = result;
+    const next = chain[index + 1];
+    // The owner's key failed but something else will cover: tell them why.
+    if (current.own && next && !next.own) {
+      void noteKeyIssue(current.own.closetId, current.own.provider, describeFailure(result.status, result.detail));
+    }
+  }
+
+  if (last.status === 402) throw new Error("AI credits are exhausted for this workspace");
+  if (last.status === 429) throw new Error("The model is rate limited - try again shortly");
+  if (isRejectedKey(last.status, last.detail)) {
     throw new Error("The AI key was rejected - check the Gemini key in Settings or on the server");
   }
-  if (lastStatus === 429) throw new Error("The model is rate limited - try again shortly");
-  throw new Error(`The model failed (${lastStatus}) - ${lastDetail.slice(0, 180) || "no detail"}`);
+  throw new Error(`The model failed (${last.status}) - ${last.detail.slice(0, 180) || "no detail"}`);
 }
 
 export async function chatJson(

@@ -400,17 +400,30 @@ export const putFittingRoom = createServerFn({ method: "POST" })
   });
 
 export const shareLook = createServerFn({ method: "POST" })
-  .inputValidator((input) => idSchema.extend({ shared: z.boolean() }).parse(input))
+  .inputValidator((input) =>
+    idSchema
+      .extend({
+        shared: z.boolean(),
+        heroJobId: z.string().uuid().nullable().optional(),
+        showOwner: z.boolean().optional(),
+      })
+      .parse(input),
+  )
   .handler(async ({ data }) => {
     const { setLookShared } = await import("./share.server");
-    return setLookShared(data.id, data.shared);
+    return setLookShared(data.id, data.shared, {
+      heroJobId: data.heroJobId ?? null,
+      showOwner: data.showOwner ?? false,
+    });
   });
 
 export const shareTryOn = createServerFn({ method: "POST" })
-  .inputValidator((input) => idSchema.parse(input))
+  .inputValidator((input) =>
+    idSchema.extend({ includeRender: z.boolean(), showOwner: z.boolean() }).parse(input),
+  )
   .handler(async ({ data }) => {
     const { shareTryOnJob } = await import("./share.server");
-    return shareTryOnJob(data.id);
+    return shareTryOnJob(data.id, data);
   });
 
 export const getSharedLook = createServerFn({ method: "GET" })
@@ -427,3 +440,8 @@ export const getSharedLook = createServerFn({ method: "GET" })
     const proto = request.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "");
     return { look: await loadSharedLook(data.slug), origin: `${proto}://${host}` };
   });
+
+export const deleteMyAccount = createServerFn({ method: "POST" }).handler(async () => {
+  const { deleteAccount } = await import("./account-data.server");
+  return deleteAccount();
+});

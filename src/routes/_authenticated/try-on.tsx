@@ -20,6 +20,8 @@ import { toast } from "sonner";
 import { ImageField } from "@/components/atelier/image-field";
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
 import { ConfirmDelete } from "@/components/atelier/confirm-delete";
+import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
+import { ShareDialog } from "@/components/atelier/share-dialog";
 import { IconAction } from "@/components/atelier/icon-action";
 import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
 import { SmartImage } from "@/components/atelier/smart-image";
@@ -205,7 +207,7 @@ export const Route = createFileRoute("/_authenticated/try-on")({
       { property: "og:title", content: "Fitting Room - Drapr" },
       {
         property: "og:description",
-        content: "Drape any piece from your rail onto your own photo and see the fit before you wear it.",
+        content: "Drape any piece from your wardrobe onto your own photo and see the fit before you wear it.",
       },
     ],
   }),
@@ -359,6 +361,8 @@ function TryOnPage() {
     },
     onSuccess: (result) => {
       void invalidateJobs();
+      // A failed own key is recorded server-side; refresh so the notice shows.
+      void queryClient.invalidateQueries({ queryKey: ["settings"] });
       if (result.status === "failed") toast.error(result.error ?? "The try-on failed");
       else toast.success("Fit rendered");
     },
@@ -436,7 +440,8 @@ function TryOnPage() {
 
   /** Shares a render through its look's public link - same page and preview card as Looks. */
   const shareJob = useMutation({
-    mutationFn: (id: string) => shareTryOn({ data: { id } }),
+    mutationFn: (input: { id: string; includeRender: boolean; showOwner: boolean }) =>
+      shareTryOn({ data: input }),
     onSuccess: async ({ slug, name }) => {
       void invalidateWardrobe();
       await shareLink(slug, name);
@@ -445,11 +450,20 @@ function TryOnPage() {
   });
 
   function shareAction(job: TryOnJob) {
-    const busy = shareJob.isPending && shareJob.variables === job.id;
+    const busy = shareJob.isPending && shareJob.variables?.id === job.id;
     return (
-      <IconAction tip="Share a link" disabled={busy} onClick={() => shareJob.mutate(job.id)}>
-        <Share2 className={`h-3.5 w-3.5 ${busy ? "animate-pulse" : ""}`} />
-      </IconAction>
+      <ShareDialog
+        title="Share this fit"
+        renderAvailable
+        initial={{ includeRender: true }}
+        onShare={(choice) => shareJob.mutate({ id: job.id, ...choice })}
+      >
+        {(ask) => (
+          <IconAction tip="Share a link" disabled={busy} onClick={ask}>
+            <Share2 className={`h-3.5 w-3.5 ${busy ? "animate-pulse" : ""}`} />
+          </IconAction>
+        )}
+      </ShareDialog>
     );
   }
 
@@ -509,7 +523,7 @@ function TryOnPage() {
           {activePhoto
             ? selectedIds.length
               ? "Run the try-on to see this fit here."
-              : "Pick a piece from your rail."
+              : "Pick a piece from your wardrobe."
             : "Add a body shot to start draping."}
         </p>
       </div>
@@ -530,6 +544,8 @@ function TryOnPage() {
           <Plus className="h-4 w-4" /> Add piece
         </button>
       </div>
+
+      <KeyIssueNotice className="mt-6" />
 
       <GarmentDialog open={addOpen} onOpenChange={setAddOpen} />
 
@@ -580,14 +596,14 @@ function TryOnPage() {
               <GarmentRail
                 title="Top layer"
                 garments={topRail}
-                empty="No tops on the rail yet."
+                empty="No tops in your wardrobe yet."
                 isSelected={(id) => topId === id}
                 onPick={(id) => setSelection({ topId: topId === id ? null : id })}
               />
               <GarmentRail
                 title="Bottom layer"
                 garments={bottomRail}
-                empty="No bottoms on the rail yet."
+                empty="No bottoms in your wardrobe yet."
                 isSelected={(id) => bottomId === id}
                 onPick={(id) => setSelection({ bottomId: bottomId === id ? null : id })}
               />
@@ -739,7 +755,7 @@ function TryOnPage() {
                   </p>
                 ) : null}
                 {job.status === "succeeded" && job.noteScore ? (
-                  <p className="micro mt-1 text-muted-foreground">Rating - {job.noteScore}/10</p>
+                  <p className="micro mt-1 text-muted-foreground">Rating · {job.noteScore}/10</p>
                 ) : null}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {/* One save action: saves the fit and, first time, files it as a look too. */}
@@ -894,14 +910,25 @@ function TryOnPage() {
                   >
                     <Download className="h-3.5 w-3.5" /> Download
                   </button>
-                  <button
-                    onClick={() => shareJob.mutate(previewJob.id)}
-                    disabled={shareJob.isPending && shareJob.variables === previewJob.id}
-                    className="micro inline-flex items-center justify-center gap-2 border border-border px-4 py-2 transition-colors hover:bg-secondary disabled:opacity-40"
+                  <ShareDialog
+                    title="Share this fit"
+                    renderAvailable
+                    initial={{ includeRender: true }}
+                    onShare={(choice) => shareJob.mutate({ id: previewJob.id, ...choice })}
                   >
-                    <Share2 className="h-3.5 w-3.5" />
-                    {shareJob.isPending && shareJob.variables === previewJob.id ? "Sharing…" : "Share"}
-                  </button>
+                    {(ask) => (
+                      <button
+                        onClick={ask}
+                        disabled={shareJob.isPending && shareJob.variables?.id === previewJob.id}
+                        className="micro inline-flex items-center justify-center gap-2 border border-border px-4 py-2 transition-colors hover:bg-secondary disabled:opacity-40"
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                        {shareJob.isPending && shareJob.variables?.id === previewJob.id
+                          ? "Sharing…"
+                          : "Share"}
+                      </button>
+                    )}
+                  </ShareDialog>
                   <button
                     onClick={() => saveJob(previewJob)}
                     disabled={toggleSaved.isPending}

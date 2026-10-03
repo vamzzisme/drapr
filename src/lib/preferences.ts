@@ -36,18 +36,18 @@ const THEME_KEY = "drapr.theme";
  * Applies the saved theme before first paint. Inlined into <head> by the root
  * shell, so it must stay self-contained - no imports, no closures.
  */
-export const THEME_BOOT_SCRIPT = `try{var t=localStorage.getItem("${THEME_KEY}");if(t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;
+export const THEME_BOOT_SCRIPT = `try{var t=localStorage.getItem("${THEME_KEY}");if(t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;
 
 function readTheme(): Theme {
   try {
     const value = window.localStorage.getItem(THEME_KEY);
-    return value === "light" || value === "dark" ? value : "system";
+    return value === "dark" || value === "system" ? value : "light";
   } catch {
-    return "system";
+    return "light";
   }
 }
 
-/** Device-scoped light / dark / system choice; "system" follows the OS live. */
+/** Device-scoped light / dark / system choice. Light unless chosen; "system" follows the OS live. */
 export function useTheme(): [Theme, (value: Theme) => void] {
   // null until storage is read, so the first render never overrides the boot script.
   const [theme, setTheme] = useState<Theme | null>(null);
@@ -79,7 +79,7 @@ export function useTheme(): [Theme, (value: Theme) => void] {
     }
   }
 
-  return [theme ?? "system", update];
+  return [theme ?? "light", update];
 }
 
 /** What the fitting room had selected last time, kept per device. */

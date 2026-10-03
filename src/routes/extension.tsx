@@ -11,25 +11,31 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { pageSeo } from "@/lib/seo";
 
 export const Route = createFileRoute("/extension")({
-  head: () => ({
-    meta: [
-      { title: "Drapr Browser Extension - Drape Any Product You Find" },
-      {
-        name: "description",
-        content:
-          "Install the Drapr MV3 extension in Chrome or Edge and drape any fashion product you find online onto your own photo. Setup steps and troubleshooting.",
-      },
-      { property: "og:title", content: "Drapr Browser Extension - Drape Any Product You Find" },
-      {
-        property: "og:description",
-        content: "Install the Drapr extension in Chrome or Edge in under two minutes.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () => {
+    const seo = pageSeo("/extension");
+    return {
+      meta: [
+        { title: "Drapr Browser Extension - Drape Any Product You Find" },
+        {
+          name: "description",
+          content:
+            "Install the Drapr MV3 extension in Chrome or Edge and drape any fashion product you find online onto your own photo. Setup steps and troubleshooting.",
+        },
+        { property: "og:title", content: "Drapr Browser Extension - Drape Any Product You Find" },
+        {
+          property: "og:description",
+          content: "Install the Drapr extension in Chrome or Edge in under two minutes.",
+        },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+        ...seo.meta,
+      ],
+      links: seo.links,
+    };
+  },
   component: ExtensionPage,
 });
 

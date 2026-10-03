@@ -57,7 +57,7 @@ export function OutfitSuggestionCard({ outfit, garments, bodyShot = null }: Prop
               <li key={`${piece.label}-${index}`} className="copy-sm flex items-baseline gap-2">
                 <span className={piece.garment ? "" : "text-muted-foreground"}>- {piece.label}</span>
                 {piece.garment ? null : (
-                  <span className="micro text-muted-foreground">not on your rail</span>
+                  <span className="micro text-muted-foreground">not in your wardrobe</span>
                 )}
               </li>
             ))}
@@ -84,7 +84,7 @@ export function OutfitSuggestionCard({ outfit, garments, bodyShot = null }: Prop
           </div>
           {ids.length === 0 ? (
             <p className="micro mt-2 text-muted-foreground">
-              None of these pieces are on your rail yet.
+              None of these pieces are in your wardrobe yet.
             </p>
           ) : null}
         </div>

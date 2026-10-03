@@ -66,7 +66,7 @@ const STUDIO_URL = "https://thevxmzstudio.vercel.app";
 const MARQUEE = [
   "Every piece you own, catalogued",
   "Drape it on your own photo",
-  "Looks built from your rail",
+  "Looks built from your wardrobe",
   "Tagged the moment you upload",
 ] as const;
 

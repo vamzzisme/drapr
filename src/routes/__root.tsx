@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import { Toaster } from "@/components/ui/sonner";
 import { THEME_BOOT_SCRIPT } from "@/lib/preferences";
+import { siteOrigin } from "@/lib/seo";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteChrome } from "@/components/atelier/site-chrome";
@@ -28,13 +29,13 @@ function NotFoundComponent() {
         <p className="micro text-muted-foreground">Error 404</p>
         <h1 className="display mt-4 text-display-md">Page not found.</h1>
         <p className="copy mt-4 max-w-sm text-muted-foreground">
-          This page doesn't exist in Drapr. Try the wardrobe instead.
+          This page doesn't exist, or its link has changed.
         </p>
         <Link
           to="/"
           className="micro mt-8 inline-flex border border-foreground px-6 py-3 ink-fill"
         >
-          Back to the studio
+          Go to the home page
         </Link>
       </div>
     </div>
@@ -54,7 +55,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <p className="micro text-muted-foreground">Something went wrong</p>
         <h1 className="display mt-4 text-display-sm">This page didn't load.</h1>
         <p className="copy mt-4 text-muted-foreground">
-          {error instanceof Error ? error.message : String(error)}
+          Something on our side failed. Try again, and if it keeps happening, head home and come
+          back in a moment.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <button
@@ -90,7 +92,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Catalogue your clothes, build looks, and see garments on your own photo with free AI try-on.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "Drapr" },
+      { property: "og:image", content: `${siteOrigin()}/api/og/site` },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: `${siteOrigin()}/api/og/site` },
       { name: "theme-color", content: "#0d0d0d" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },

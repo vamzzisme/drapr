@@ -15,6 +15,8 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ExtensionRouteImport } from './routes/extension'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
@@ -28,6 +30,7 @@ import { Route as AuthenticatedTryOnRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedWardrobeRouteImport } from './routes/_authenticated/wardrobe'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as LookSlugRouteImport } from './routes/look.$slug'
+import { Route as ApiOgSiteRouteImport } from './routes/api/og/site'
 import { Route as ApiOgLookSlugRouteImport } from './routes/api/og/look.$slug'
 import { Route as ApiPublicExtensionDrapeRouteImport } from './routes/api/public/extension/drape'
 import { Route as ApiPublicExtensionSaveRouteImport } from './routes/api/public/extension/save'
@@ -60,6 +63,16 @@ const PricingRoute = PricingRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -127,6 +140,11 @@ const LookSlugRoute = LookSlugRouteImport.update({
   path: '/look/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiOgSiteRoute = ApiOgSiteRouteImport.update({
+  id: '/api/og/site',
+  path: '/api/og/site',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOgLookSlugRoute = ApiOgLookSlugRouteImport.update({
   id: '/api/og/look/$slug',
   path: '/api/og/look/$slug',
@@ -155,6 +173,8 @@ export interface FileRoutesByFullPath {
   '/extension': typeof ExtensionRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
   '/chat': typeof AuthenticatedChatRoute
@@ -168,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/wardrobe': typeof AuthenticatedWardrobeRoute
   '/api/chat': typeof ApiChatRoute
   '/look/$slug': typeof LookSlugRoute
+  '/api/og/site': typeof ApiOgSiteRoute
   '/api/og/look/$slug': typeof ApiOgLookSlugRoute
   '/api/public/extension/drape': typeof ApiPublicExtensionDrapeRoute
   '/api/public/extension/save': typeof ApiPublicExtensionSaveRoute
@@ -179,6 +200,8 @@ export interface FileRoutesByTo {
   '/extension': typeof ExtensionRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
   '/chat': typeof AuthenticatedChatRoute
@@ -192,6 +215,7 @@ export interface FileRoutesByTo {
   '/wardrobe': typeof AuthenticatedWardrobeRoute
   '/api/chat': typeof ApiChatRoute
   '/look/$slug': typeof LookSlugRoute
+  '/api/og/site': typeof ApiOgSiteRoute
   '/api/og/look/$slug': typeof ApiOgLookSlugRoute
   '/api/public/extension/drape': typeof ApiPublicExtensionDrapeRoute
   '/api/public/extension/save': typeof ApiPublicExtensionSaveRoute
@@ -205,6 +229,8 @@ export interface FileRoutesById {
   '/extension': typeof ExtensionRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/chat': typeof AuthenticatedChatRoute
@@ -218,6 +244,7 @@ export interface FileRoutesById {
   '/_authenticated/wardrobe': typeof AuthenticatedWardrobeRoute
   '/api/chat': typeof ApiChatRoute
   '/look/$slug': typeof LookSlugRoute
+  '/api/og/site': typeof ApiOgSiteRoute
   '/api/og/look/$slug': typeof ApiOgLookSlugRoute
   '/api/public/extension/drape': typeof ApiPublicExtensionDrapeRoute
   '/api/public/extension/save': typeof ApiPublicExtensionSaveRoute
@@ -231,6 +258,8 @@ export interface FileRouteTypes {
     | '/extension'
     | '/pricing'
     | '/privacy'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/terms'
     | '/account'
     | '/chat'
@@ -244,6 +273,7 @@ export interface FileRouteTypes {
     | '/wardrobe'
     | '/api/chat'
     | '/look/$slug'
+    | '/api/og/site'
     | '/api/og/look/$slug'
     | '/api/public/extension/drape'
     | '/api/public/extension/save'
@@ -255,6 +285,8 @@ export interface FileRouteTypes {
     | '/extension'
     | '/pricing'
     | '/privacy'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/terms'
     | '/account'
     | '/chat'
@@ -268,6 +300,7 @@ export interface FileRouteTypes {
     | '/wardrobe'
     | '/api/chat'
     | '/look/$slug'
+    | '/api/og/site'
     | '/api/og/look/$slug'
     | '/api/public/extension/drape'
     | '/api/public/extension/save'
@@ -280,6 +313,8 @@ export interface FileRouteTypes {
     | '/extension'
     | '/pricing'
     | '/privacy'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/terms'
     | '/_authenticated/account'
     | '/_authenticated/chat'
@@ -293,6 +328,7 @@ export interface FileRouteTypes {
     | '/_authenticated/wardrobe'
     | '/api/chat'
     | '/look/$slug'
+    | '/api/og/site'
     | '/api/og/look/$slug'
     | '/api/public/extension/drape'
     | '/api/public/extension/save'
@@ -306,9 +342,12 @@ export interface RootRouteChildren {
   ExtensionRoute: typeof ExtensionRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   ApiChatRoute: typeof ApiChatRoute
   LookSlugRoute: typeof LookSlugRoute
+  ApiOgSiteRoute: typeof ApiOgSiteRoute
   ApiOgLookSlugRoute: typeof ApiOgLookSlugRoute
   ApiPublicExtensionDrapeRoute: typeof ApiPublicExtensionDrapeRoute
   ApiPublicExtensionSaveRoute: typeof ApiPublicExtensionSaveRoute
@@ -357,6 +396,20 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -450,6 +503,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LookSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/og/site': {
+      id: '/api/og/site'
+      path: '/api/og/site'
+      fullPath: '/api/og/site'
+      preLoaderRoute: typeof ApiOgSiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/og/look/$slug': {
       id: '/api/og/look/$slug'
       path: '/api/og/look/$slug'
@@ -517,9 +577,12 @@ const rootRouteChildren: RootRouteChildren = {
   ExtensionRoute: ExtensionRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   ApiChatRoute: ApiChatRoute,
   LookSlugRoute: LookSlugRoute,
+  ApiOgSiteRoute: ApiOgSiteRoute,
   ApiOgLookSlugRoute: ApiOgLookSlugRoute,
   ApiPublicExtensionDrapeRoute: ApiPublicExtensionDrapeRoute,
   ApiPublicExtensionSaveRoute: ApiPublicExtensionSaveRoute,

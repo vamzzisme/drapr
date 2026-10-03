@@ -159,7 +159,7 @@ export function RatingCard({ rating }: { rating: ChatRating }) {
                         rel="noreferrer"
                         className="micro mt-3 inline-block underline underline-offset-4"
                       >
-                        Not on your rail - shop it
+                        Not in your wardrobe? Shop it
                       </a>
                     )}
                   </div>

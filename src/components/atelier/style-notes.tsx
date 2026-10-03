@@ -64,7 +64,7 @@ export function StyleNotes() {
           <h2 className="display text-display-sm">Your style notes</h2>
           <p className="copy-sm mt-2 max-w-md text-muted-foreground">
             {garments.length
-              ? `Written against your measurements, your colouring and the ${garments.length} pieces on your rail.`
+              ? `Written against your measurements, your colouring and the ${garments.length} pieces in your wardrobe.`
               : "Hang a few pieces in your wardrobe and your stylist starts writing for you."}
             {report ? ` Saved ${new Date(report.createdAt).toLocaleDateString()}.` : ""}
           </p>
@@ -108,7 +108,7 @@ export function StyleNotes() {
 
       {!advice.isPending && !saved.isPending && !data ? (
         <p className="mt-6 max-w-md text-sm text-muted-foreground">
-          Nothing written yet. Press the button and your stylist reads the rail, your colours and
+          Nothing written yet. Press the button and your stylist reads your wardrobe, your colours and
           your measurements before answering.
         </p>
       ) : null}

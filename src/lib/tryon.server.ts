@@ -121,7 +121,7 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
           .eq("closet_id", closetId),
         admin
           .from("closet_ai_keys")
-          .select("preferred_engine, openai_key, gemini_key")
+          .select("preferred_engine, openai_key, gemini_key, key_issue")
           .eq("closet_id", closetId)
           .maybeSingle(),
         import("./account.server").then((module) => module.loadAccount()),
@@ -167,6 +167,23 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
       openaiKey: settings?.openai_key ?? null,
       geminiKey: settings?.gemini_key ?? null,
     });
+
+    // The owner's key failed and another engine covered: ask them for a new key.
+    const ownFailure = result.failures.find(
+      (failure) => failure.engine === "gemini_byok" || failure.engine === "openai_byok",
+    );
+    const ownWorked = result.engine === "gemini_byok" || result.engine === "openai_byok";
+    if (ownFailure && !ownWorked) {
+      const { noteKeyIssue } = await import("./key-health.server");
+      await noteKeyIssue(
+        closetId,
+        ownFailure.engine === "gemini_byok" ? "gemini" : "openai",
+        `try-on failed (${ownFailure.message.slice(0, 160)})`,
+      );
+    } else if (ownWorked && settings?.key_issue) {
+      const { clearKeyIssue } = await import("./key-health.server");
+      await clearKeyIssue(closetId);
+    }
 
     const ext = result.output.contentType.includes("svg")
       ? "svg"

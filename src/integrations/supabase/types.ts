@@ -63,6 +63,8 @@ export type Database = {
           closet_id: string
           created_at: string
           gemini_key: string | null
+          key_issue: string | null
+          key_issue_at: string | null
           openai_key: string | null
           preferred_engine: Database["public"]["Enums"]["tryon_engine"]
           updated_at: string
@@ -71,6 +73,8 @@ export type Database = {
           closet_id: string
           created_at?: string
           gemini_key?: string | null
+          key_issue?: string | null
+          key_issue_at?: string | null
           openai_key?: string | null
           preferred_engine?: Database["public"]["Enums"]["tryon_engine"]
           updated_at?: string
@@ -79,6 +83,8 @@ export type Database = {
           closet_id?: string
           created_at?: string
           gemini_key?: string | null
+          key_issue?: string | null
+          key_issue_at?: string | null
           openai_key?: string | null
           preferred_engine?: Database["public"]["Enums"]["tryon_engine"]
           updated_at?: string
@@ -360,6 +366,7 @@ export type Database = {
           notes: string | null
           share_slug: string | null
           shared_at: string | null
+          show_owner: boolean
           updated_at: string
         }
         Insert: {
@@ -373,6 +380,7 @@ export type Database = {
           notes?: string | null
           share_slug?: string | null
           shared_at?: string | null
+          show_owner?: boolean
           updated_at?: string
         }
         Update: {
@@ -386,6 +394,7 @@ export type Database = {
           notes?: string | null
           share_slug?: string | null
           shared_at?: string | null
+          show_owner?: boolean
           updated_at?: string
         }
         Relationships: [
@@ -710,6 +719,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      delete_account: {
+        Args: { p_user: string }
+        Returns: undefined
+      }
+      delete_my_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       get_shared_look: {
         Args: { p_slug: string }
         Returns: Json

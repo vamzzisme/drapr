@@ -414,11 +414,11 @@ export function GarmentDialog({
 
           <div className="space-y-4">
             {checking ? (
-              <p className="micro text-muted-foreground">Checking the rail for this photo…</p>
+              <p className="micro text-muted-foreground">Checking your wardrobe for this photo…</p>
             ) : null}
             {twin ? (
               <div className="border border-destructive p-4">
-                <p className="micro text-destructive">Already on your rail</p>
+                <p className="micro text-destructive">Already in your wardrobe</p>
                 <p className="copy-sm mt-2 text-muted-foreground">
                   This photo matches “{twin.name}”{twin.brand ? ` by ${twin.brand}` : ""}. Adding it
                   again gives you two of the same piece.
@@ -524,7 +524,7 @@ export function GarmentDialog({
                 <Input
                   value={draft.brand}
                   onChange={(event) => setDraft((prev) => ({ ...prev, brand: event.target.value }))}
-                  placeholder="Optional"
+                  placeholder="e.g. Uniqlo"
                 />
               </div>
               <div className="space-y-1.5">
@@ -649,7 +649,7 @@ export function GarmentDialog({
                       onChange={(event) =>
                         setDraft((prev) => ({ ...prev, retailer: event.target.value }))
                       }
-                      placeholder="Optional"
+                      placeholder="e.g. Myntra"
                     />
                   </div>
                   <div className="space-y-1.5">
@@ -662,7 +662,7 @@ export function GarmentDialog({
                           price: event.target.value.replace(/[^\d.]/g, ""),
                         }))
                       }
-                      placeholder="-"
+                      placeholder="e.g. 1999"
                       inputMode="decimal"
                     />
                   </div>

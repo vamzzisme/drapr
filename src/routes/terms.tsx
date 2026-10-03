@@ -2,22 +2,28 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
 import { LegalPage, type LegalSection } from "@/components/atelier/legal-page";
+import { pageSeo } from "@/lib/seo";
 
 const EFFECTIVE = "3 October 2026";
 
 export const Route = createFileRoute("/terms")({
-  head: () => ({
-    meta: [
-      { title: "Terms of use - Drapr" },
-      {
-        name: "description",
-        content: "The terms for using Drapr: your content, AI-generated results, sharing, and acceptable use.",
-      },
-      { property: "og:title", content: "Terms of use - Drapr" },
-      { property: "og:type", content: "article" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => {
+    const seo = pageSeo("/terms");
+    return {
+      meta: [
+        { title: "Terms of use - Drapr" },
+        {
+          name: "description",
+          content: "The terms for using Drapr: your content, AI-generated results, sharing, and acceptable use.",
+        },
+        { property: "og:title", content: "Terms of use - Drapr" },
+        { property: "og:type", content: "article" },
+        { name: "twitter:card", content: "summary_large_image" },
+        ...seo.meta,
+      ],
+      links: seo.links,
+    };
+  },
   component: TermsPage,
 });
 

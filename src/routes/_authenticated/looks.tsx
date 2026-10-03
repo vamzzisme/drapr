@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmDelete } from "@/components/atelier/confirm-delete";
+import { ShareDialog } from "@/components/atelier/share-dialog";
 import { IconAction } from "@/components/atelier/icon-action";
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
@@ -136,8 +137,21 @@ function LooksPage() {
   });
 
   const share = useMutation({
-    mutationFn: (input: { id: string; shared: boolean; name?: string }) =>
-      shareLook({ data: { id: input.id, shared: input.shared } }),
+    mutationFn: (input: {
+      id: string;
+      shared: boolean;
+      name?: string;
+      heroJobId?: string | null;
+      showOwner?: boolean;
+    }) =>
+      shareLook({
+        data: {
+          id: input.id,
+          shared: input.shared,
+          heroJobId: input.heroJobId ?? null,
+          showOwner: input.showOwner ?? false,
+        },
+      }),
     onSuccess: async (result, input) => {
       void invalidate();
       if (!result.shared || !result.slug) {
@@ -315,7 +329,7 @@ function LooksPage() {
                         if (rating?.score) {
                           return (
                             <div className="mt-2" title={[...rating.works, ...rating.clashes].join("\n")}>
-                              <p className="micro">Rating - {rating.score}/10</p>
+                              <p className="micro">Rating · {rating.score}/10</p>
                               {rating.verdict ? (
                                 <p className="copy-sm mt-1 line-clamp-2 text-muted-foreground">
                                   {rating.verdict}
@@ -339,14 +353,33 @@ function LooksPage() {
                       })()}
                     </div>
                     <div className="flex shrink-0 gap-2">
-                      <IconAction
-                        tip={outfit.share_slug ? "Share the link again" : "Share this look"}
-                        disabled={share.isPending}
-                        onClick={() => share.mutate({ id: outfit.id, shared: true, name: outfit.name })}
-                        className="text-muted-foreground hover:border-foreground hover:text-foreground"
+                      <ShareDialog
+                        renderAvailable={Boolean(exact)}
+                        initial={{
+                          includeRender: Boolean(outfit.hero_job_id),
+                          showOwner: outfit.show_owner,
+                        }}
+                        onShare={(choice) =>
+                          share.mutate({
+                            id: outfit.id,
+                            shared: true,
+                            name: outfit.name,
+                            heroJobId: choice.includeRender ? (exact?.id ?? null) : null,
+                            showOwner: choice.showOwner,
+                          })
+                        }
                       >
-                        <Link2 className="h-4 w-4" />
-                      </IconAction>
+                        {(ask) => (
+                          <IconAction
+                            tip={outfit.share_slug ? "Share the link again" : "Share this look"}
+                            disabled={share.isPending}
+                            onClick={ask}
+                            className="text-muted-foreground hover:border-foreground hover:text-foreground"
+                          >
+                            <Link2 className="h-4 w-4" />
+                          </IconAction>
+                        )}
+                      </ShareDialog>
                       {outfit.share_slug ? (
                         <IconAction
                           tip="Stop sharing"

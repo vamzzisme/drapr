@@ -7,25 +7,31 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
+import { pageSeo } from "@/lib/seo";
 
 export const Route = createFileRoute("/auth")({
-  head: () => ({
-    meta: [
-      { title: "Sign in - Drapr" },
-      {
-        name: "description",
-        content:
-          "Create a Drapr account to keep your wardrobe, body shots and saved looks across every device.",
-      },
-      { property: "og:title", content: "Sign in - Drapr" },
-      {
-        property: "og:description",
-        content: "Keep your digital wardrobe with you on every device.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => {
+    const seo = pageSeo("/auth");
+    return {
+      meta: [
+        { title: "Sign in - Drapr" },
+        {
+          name: "description",
+          content:
+            "Create a Drapr account to keep your wardrobe, body shots and saved looks across every device.",
+        },
+        { property: "og:title", content: "Sign in - Drapr" },
+        {
+          property: "og:description",
+          content: "Keep your digital wardrobe with you on every device.",
+        },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+        ...seo.meta,
+      ],
+      links: seo.links,
+    };
+  },
   component: AuthPage,
 });
 
@@ -41,7 +47,7 @@ function AuthPage() {
 
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => {
-      if (data.user) void navigate({ to: "/wardrobe", replace: true });
+      if (data.user) void navigate({ to: "/studio", replace: true });
     });
   }, [navigate]);
 
@@ -69,7 +75,7 @@ function AuthPage() {
       }
       await queryClient.invalidateQueries();
       toast.success("Welcome to Drapr");
-      void navigate({ to: "/wardrobe", replace: true });
+      void navigate({ to: "/studio", replace: true });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not sign you in");
     } finally {
@@ -110,7 +116,7 @@ function AuthPage() {
       return;
     }
     await queryClient.invalidateQueries();
-    void navigate({ to: "/wardrobe", replace: true });
+    void navigate({ to: "/studio", replace: true });
   }
 
   return (

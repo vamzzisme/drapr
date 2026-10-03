@@ -1,31 +1,35 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
+import { pageSeo } from "@/lib/seo";
 
 export const Route = createFileRoute("/pricing")({
-  head: () => ({
-    meta: [
-      { title: "Pricing - Drapr" },
-      {
-        name: "description",
-        content:
-          "Drapr is free while it finds its feet: catalogue your wardrobe, drape fits on your own photo and save looks. A Pro tier is on the way.",
-      },
-      { property: "og:title", content: "Pricing - Drapr" },
-      {
-        property: "og:description",
-        content: "Free today, Pro coming soon.",
-      },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://closet-alchemy-51.lovable.app/pricing" },
-      { name: "twitter:card", content: "summary" },
-    ],
-    links: [{ rel: "canonical", href: "https://closet-alchemy-51.lovable.app/pricing" }],
-  }),
+  head: () => {
+    const seo = pageSeo("/pricing");
+    return {
+      meta: [
+        { title: "Pricing - Drapr" },
+        {
+          name: "description",
+          content:
+            "Drapr is free while it finds its feet: catalogue your wardrobe, drape fits on your own photo and save looks. A Pro tier is on the way.",
+        },
+        { property: "og:title", content: "Pricing - Drapr" },
+        {
+          property: "og:description",
+          content: "Free today, Pro coming soon.",
+        },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+        ...seo.meta,
+      ],
+      links: seo.links,
+    };
+  },
   component: PricingPage,
 });
 
 const FREE = [
-  "Unlimited garments on the rail",
+  "Unlimited garments in your wardrobe",
   "AI auto-tagging on upload",
   "Drape fits with your own Gemini or OpenAI key",
   "Save looks and share them as a link",

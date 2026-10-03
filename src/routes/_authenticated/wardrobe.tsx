@@ -154,7 +154,7 @@ function WardrobePage() {
         <div className="border border-dashed border-border px-5 py-16 text-center sm:px-8 sm:py-24">
           <p className="display text-display-sm">Nothing here yet.</p>
           <p className="copy mt-3 text-muted-foreground">
-            Add a piece and it appears on the rail instantly.
+            Add a piece and it appears in your wardrobe instantly.
           </p>
         </div>
       ) : (

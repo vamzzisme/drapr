@@ -183,7 +183,7 @@ export async function loadSettings() {
   const closetId = await requireClosetId();
   const { data } = await getAdmin()
     .from("closet_ai_keys")
-    .select("preferred_engine, openai_key, gemini_key, updated_at")
+    .select("preferred_engine, openai_key, gemini_key, updated_at, key_issue, key_issue_at")
     .eq("closet_id", closetId)
     .maybeSingle();
 
@@ -192,6 +192,9 @@ export async function loadSettings() {
     hasOpenAiKey: Boolean(data?.openai_key),
     hasGeminiKey: Boolean(data?.gemini_key),
     keysUpdatedAt: data?.updated_at ?? null,
+    /** Set when the closet's own key failed and Drapr's keys covered for it. */
+    keyIssue: data?.key_issue ?? null,
+    keyIssueAt: data?.key_issue_at ?? null,
     backend: storageBackend(),
   };
 }
@@ -213,6 +216,11 @@ export async function saveSettings(input: {
   }
   if (input.geminiKey !== undefined) {
     payload.gemini_key = input.geminiKey ? input.geminiKey.trim() : null;
+  }
+  // A new or removed key starts with a clean slate.
+  if (input.openaiKey !== undefined || input.geminiKey !== undefined) {
+    payload.key_issue = null;
+    payload.key_issue_at = null;
   }
   const { error } = await admin.from("closet_ai_keys").upsert(payload, { onConflict: "closet_id" });
   if (error) fail(error.message, "Could not save settings");

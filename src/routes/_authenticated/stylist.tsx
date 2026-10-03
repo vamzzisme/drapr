@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { RatingCard } from "@/components/atelier/rate-outfit";
 import { ConfirmDelete } from "@/components/atelier/confirm-delete";
+import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
 import { ZoomImage } from "@/components/atelier/zoom-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -185,6 +186,8 @@ function ChatPage() {
         }
       }
       if (!finished) throw new Error("The reply was cut off - try again");
+      // A failed own key is recorded server-side; refresh so the notice shows.
+      void queryClient.invalidateQueries({ queryKey: ["settings"] });
     } catch (error) {
       setTurn(null);
       setShown(0);
@@ -301,6 +304,8 @@ function ChatPage() {
           <Plus className="h-3.5 w-3.5" /> New chat
         </button>
       </div>
+
+      <KeyIssueNotice className="mt-5" />
 
       <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         {/* Phones: a scrolling row of chats. Desktop: a sidebar. */}

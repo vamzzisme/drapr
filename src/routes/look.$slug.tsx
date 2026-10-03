@@ -7,7 +7,7 @@ import type { SharedLook } from "@/lib/share.server";
 import { getSharedLook } from "@/lib/wardrobe.functions";
 
 /** Cache-buster for the preview card (v3: images signed for anonymous crawlers; WebP re-encoded). */
-const OG_VERSION = 3;
+const OG_VERSION = 4;
 
 export const Route = createFileRoute("/look/$slug")({
   // Loaded on the server so link previews (WhatsApp, iMessage, X, Slack) see this look's tags.

@@ -122,3 +122,10 @@ export async function requireClosetId(): Promise<string> {
   await session.update({ closetId: data.id });
   return data.id;
 }
+
+/** Drops a deleted account's closet from this instance's cache and the device cookie. */
+export async function forgetCloset(userId: string): Promise<void> {
+  closetByUser.delete(userId);
+  const session = await readSession();
+  await session.update({});
+}

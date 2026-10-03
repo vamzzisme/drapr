@@ -13,3 +13,17 @@
 - Symptom: preview card still had an empty left panel after the WebP fix; `inline()` got `null` sources.
 - Cause: on deploys without R2 keys (and for legacy pre-R2 objects), `resolveImage` signs through Supabase Storage via `getAdmin()`. Without `SUPABASE_SERVICE_ROLE_KEY` (Vercel) that acts as the signed-in user - an anonymous request has no token, signing throws, and `resolveImage` swallows it and returns `null`. Storage policies only allowed `authenticated` reads.
 - Rule: test public features signed out. Shared-look images go through `publicImage()`, which falls back to the anon storage client; migration `20261003120000_shared_look_images.sql` lets `anon` read exactly the objects of shared looks. Debug any preview with `/api/og/look/<slug>?debug=1`.
+
+## Audit claimed the try-on chain falls back to Studio Mock
+- When: writing `drapr_audit.md` finding UX4 from a subagent's summary of `buildChain` in `src/lib/tryon/providers.server.ts`.
+- Did: stated that when every engine fails the user gets the fake "PREVIEW COMPOSITE" mock image.
+- Symptom: wrong finding in the audit; caught only when editing `buildChain` later.
+- Cause: `"mock"` is in the `order` array, but the loop skips it unless `preferred === "mock"`.
+- Rule: before an audit finding goes in the file, read the exact lines myself; subagent summaries of control flow are leads, not evidence.
+
+## Re-audit written as a diff against the old audit
+- When: user asked to "re-audit" `drapr_audit.md`.
+- Did: kept old findings with ✅/"was X" scores and the old ideas list with ticks.
+- Symptom: user saw long-gone items ("Dress the pixel", dual nav, footer status) and said the audit was stale - twice.
+- Cause: a re-audit here means a fresh snapshot of the current app, not a changelog.
+- Rule: a re-audit describes only what is true now: no fixed rows, no old scores, no references to removed things. Shipped ideas are deleted, not ticked.

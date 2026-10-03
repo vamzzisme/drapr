@@ -1,15 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-/** Site palette as hex - satori can't read the oklch() tokens in styles.css. */
-const INK = "#0f0d0c";
-const PAPER = "#f6f4ee";
-const STONE = "#e6e3db";
-const MUTED = "#5e5a56";
-const LIME = "#bdd700";
-const LINE = "#d3cfc7";
-
-const WIDTH = 1200;
-const HEIGHT = 630;
+import { FallbackCard, HEIGHT, INK, LINE, LIME, MUTED, PAPER, STONE, WIDTH, Wordmark } from "@/lib/og-card";
 
 /** PNG and JPEG under this size go straight into the card; anything else is re-encoded. */
 const PASS_THROUGH_BYTES = 1_500_000;
@@ -117,41 +108,6 @@ async function diagnose(slug: string): Promise<Response> {
     report.look = `FAILED: ${error instanceof Error ? error.message : String(error)}`;
   }
   return Response.json(report, { headers: { "cache-control": "no-store" } });
-}
-
-function Wordmark() {
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-      <div style={{ width: 14, height: 14, borderRadius: 7, background: LIME }} />
-      <div style={{ fontFamily: "Bodoni Moda", fontSize: 30, letterSpacing: 6, color: INK }}>DRAPR</div>
-    </div>
-  );
-}
-
-/** The generic card - for dead links and for any rendering failure. */
-function FallbackCard() {
-  return (
-    <div
-      style={{
-        width: WIDTH,
-        height: HEIGHT,
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        padding: 72,
-        background: PAPER,
-        fontFamily: "Outfit",
-      }}
-    >
-      <Wordmark />
-      <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-        <div style={{ fontFamily: "Bodoni Moda", fontSize: 76, lineHeight: 1, color: INK }}>
-          Every piece you own, ready to drape.
-        </div>
-        <div style={{ fontSize: 28, color: MUTED }}>Your digital wardrobe and AI stylist.</div>
-      </div>
-    </div>
-  );
 }
 
 function LookCard(props: {

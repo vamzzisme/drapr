@@ -2,24 +2,30 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
 import { LegalPage, type LegalSection } from "@/components/atelier/legal-page";
+import { pageSeo } from "@/lib/seo";
 
 const EFFECTIVE = "3 October 2026";
 
 export const Route = createFileRoute("/privacy")({
-  head: () => ({
-    meta: [
-      { title: "Privacy policy - Drapr" },
-      {
-        name: "description",
-        content:
-          "What Drapr collects, how your photos are processed by AI, who it is shared with, how long it is kept and how to delete it.",
-      },
-      { property: "og:title", content: "Privacy policy - Drapr" },
-      { property: "og:description", content: "How Drapr handles your photos, wardrobe and AI processing." },
-      { property: "og:type", content: "article" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => {
+    const seo = pageSeo("/privacy");
+    return {
+      meta: [
+        { title: "Privacy policy - Drapr" },
+        {
+          name: "description",
+          content:
+            "What Drapr collects, how your photos are processed by AI, who it is shared with, how long it is kept and how to delete it.",
+        },
+        { property: "og:title", content: "Privacy policy - Drapr" },
+        { property: "og:description", content: "How Drapr handles your photos, wardrobe and AI processing." },
+        { property: "og:type", content: "article" },
+        { name: "twitter:card", content: "summary_large_image" },
+        ...seo.meta,
+      ],
+      links: seo.links,
+    };
+  },
   component: PrivacyPage,
 });
 
@@ -102,15 +108,25 @@ const SECTIONS: LegalSection[] = [
         <p>Drapr's features are powered by AI models run by third parties. When you use them:</p>
         <ul>
           <li>
-            <strong>Try-on</strong> sends your body shot and the selected garment images to the
-            engine in your Settings: Google Gemini, OpenAI (with your key), or free public engines
-            hosted on Hugging Face Spaces.
+            <strong>Try-on</strong> sends your body shot, the selected garment images and any
+            measurements you saved to the engine in your Settings: Google Gemini, OpenAI (with your
+            key), the Lovable AI gateway, or the free engine. The free engine runs on community
+            Hugging Face Spaces operated by independent developers (WeShopAI, IDM-VTON, CatVTON,
+            OOTDiffusion).
+          </li>
+          <li>
+            <strong>Fallbacks, so nothing fails.</strong> If you saved your own Gemini or OpenAI
+            key, it is always used first. If it fails or runs out, Drapr moves on to the next
+            engine instead of stopping: for try-on the free engine, then Drapr's own engines; for
+            everything else Drapr's own Gemini or OpenAI key, then the Lovable AI gateway. When
+            that happens, the app tells you your key needs replacing, and your photos and text go
+            to whichever provider handled the request.
           </li>
           <li>
             <strong>Tagging, ratings, style notes and the Stylist chat</strong> send the relevant
-            photo and text - plus your measurements, colouring and a summary of your wardrobe - to a
-            language model (Google Gemini by default; OpenAI or the Lovable AI gateway as
-            fallbacks).
+            photo and text, plus your measurements, colouring and a summary of your wardrobe, to a
+            language model: your own key if you saved one, otherwise Drapr's Google Gemini key, with
+            OpenAI or the Lovable AI gateway as fallbacks.
           </li>
           <li>
             <strong>Background removal</strong> runs entirely in your browser. Those photos are not
@@ -120,7 +136,9 @@ const SECTIONS: LegalSection[] = [
         <p>
           Some providers' own terms allow them to use inputs to improve their services - for
           example, Google may do so for requests made on Gemini's free tier. If that matters to
-          you, add your own paid key in Settings, which applies that provider's paid-tier terms.
+          you, add your own paid key in Settings, which applies that provider's paid-tier terms
+          while your key works. Requests that fall back to Drapr's keys follow the terms of those
+          keys.
           Drapr itself does not use your photos or wardrobe to train AI models.
         </p>
       </>
@@ -132,10 +150,10 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          To suggest colours that suit you, the stylist reads your skin tone, undertone, hair and
-          eye colour from your default body shot or avatar, and stores a short written description
-          (for example, "warm undertone, medium depth"). It re-reads when you change your default
-          photo.
+          To suggest colours and cuts that suit you, the stylist reads your skin tone, undertone,
+          hair and eye colour, face shape, build and body shape from your default body shot or
+          avatar, and stores a short written description (for example, "warm undertone, medium
+          depth, oval face, athletic build"). It re-reads when you change your default photo.
         </p>
         <p>
           We do <strong>not</strong> perform facial recognition, identify you from your face, or
@@ -151,9 +169,10 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          When you share a look, anyone with the link can see it: the look's name and notes, the
-          pieces and their images, the try-on render you shared, any shop links, and your display
-          name and avatar. Messaging apps that receive the link fetch a preview image of it.
+          When you share a look, anyone with the link can see the look's name and notes, the pieces
+          and their images, and any shop links. Your try-on photo and your name and avatar are
+          only included if you switch them on when you share. Shared pages are not tied to your
+          email. Messaging apps that receive the link fetch a preview image of it.
         </p>
         <p>
           You can stop sharing any look at any time from the Looks page; the page stops working
@@ -174,9 +193,10 @@ const SECTIONS: LegalSection[] = [
           <li><strong>Cloudflare R2</strong> - file storage.</li>
           <li><strong>Vercel</strong>, <strong>Cloudflare</strong> and <strong>Lovable</strong> - hosting. When the app runs on Lovable's hosting, error reports are sent to Lovable.</li>
           <li><strong>Google</strong> - Gemini AI models and Google sign-in.</li>
-          <li><strong>OpenAI</strong> - only if you add your own OpenAI key.</li>
-          <li><strong>Hugging Face</strong> - free public try-on engines, and the background-removal model your browser downloads.</li>
-          <li><strong>Google Fonts</strong> - typefaces, loaded by your browser.</li>
+          <li><strong>OpenAI</strong>: your own OpenAI key, or Drapr's as a fallback.</li>
+          <li><strong>Lovable AI gateway</strong>: AI models (Google Gemini) as a fallback for try-on and the stylist.</li>
+          <li><strong>Hugging Face</strong> and the independent developers of the community Spaces named above: the free try-on engine, and the background-removal model your browser downloads.</li>
+          <li><strong>Google Fonts</strong> and <strong>Fontshare</strong>: typefaces, loaded by your browser.</li>
         </ul>
         <p>
           When you import a garment from a shop link, our servers fetch that page from the shop.
@@ -210,12 +230,13 @@ const SECTIONS: LegalSection[] = [
         <ul>
           <li>Edit or remove your profile, measurements and photos at any time.</li>
           <li>Delete individual items, chats and looks in the app.</li>
+          <li>Delete your whole account and everything in it from Settings, in one step.</li>
           <li>Remove your AI keys in Settings, or switch to an engine that suits you.</li>
           <li>Stop sharing a look whenever you like.</li>
         </ul>
         <p>
-          To access a copy of your data, correct it, or delete your whole account and closet, send
-          the request through <Contact />. We aim to respond within 30 days.
+          To access a copy of your data or correct it, send the request through <Contact />. We aim
+          to respond within 30 days.
         </p>
       </>
     ),

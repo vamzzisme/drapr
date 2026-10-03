@@ -789,30 +789,23 @@ export function providerLabel(engine: TryOnEngine): string {
 
 /** Ordered fallback chain, starting from the visitor's preferred engine. */
 export function buildChain(preferred: TryOnEngine, input: TryOnInput): TryOnProvider[] {
-  // Anyone who saved their own key, or explicitly picked a BYOK engine, must
-  // never silently spill onto Drapr's own paid credits: surface their real
-  // provider error instead.
-  const hasOwnKey = Boolean(input.geminiKey || input.openaiKey);
-  const byokPreferred = preferred === "gemini_byok" || preferred === "openai_byok";
-  const paidPreferred = preferred === "lovable_ai" || preferred === "gemini_shared";
-  const allowPaid = paidPreferred || (!hasOwnKey && !byokPreferred);
+  // A try-on should never fail while any engine can render it, so every
+  // available engine is in the chain; only the order changes.
+  const ownFirst =
+    Boolean(input.geminiKey || input.openaiKey) ||
+    preferred === "gemini_byok" ||
+    preferred === "openai_byok";
 
-  // Drapr's own Gemini key leads when it is configured, then Lovable's credits,
-  // then the free Spaces, then any saved BYOK keys.
-  const order: TryOnEngine[] = [
-    preferred,
-    ...(allowPaid ? (["gemini_shared", "lovable_ai"] as TryOnEngine[]) : []),
-    "hf_spaces",
-    "gemini_byok",
-    "openai_byok",
-    "mock",
-  ];
+  // Own-key users: their keys, then the free Spaces, then Drapr's engines.
+  // Everyone else: Drapr's Gemini, Lovable's credits, then the free Spaces.
+  const order: TryOnEngine[] = ownFirst
+    ? [preferred, "gemini_byok", "openai_byok", "hf_spaces", "gemini_shared", "lovable_ai"]
+    : [preferred, "gemini_shared", "lovable_ai", "hf_spaces", "gemini_byok", "openai_byok"];
   const seen = new Set<TryOnEngine>();
   const chain: TryOnProvider[] = [];
   for (const id of order) {
     if (seen.has(id)) continue;
     seen.add(id);
-    if ((id === "lovable_ai" || id === "gemini_shared") && !allowPaid) continue;
     // The mock is a flat overlay, not a real drape - only when asked for.
     if (id === "mock" && preferred !== "mock") continue;
     const provider = providers[id];

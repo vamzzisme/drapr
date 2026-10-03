@@ -12,6 +12,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { accountQuery } from "@/lib/queries";
+import { pageSeo, siteOrigin } from "@/lib/seo";
 
 const INSTALL_STEPS = [
   {
@@ -77,23 +78,44 @@ const FAQS = [
 ];
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Drapr - AI Virtual Try-On & Digital Wardrobe" },
-      {
-        name: "description",
-        content:
-          "Catalogue every piece you own, compose looks, and see clothes on your own photo with free AI try-on. No account required.",
-      },
-      { property: "og:title", content: "Drapr - AI Virtual Try-On & Digital Wardrobe" },
-      {
-        property: "og:description",
-        content: "A digital wardrobe and AI fitting room for everything you own.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () => {
+    const seo = pageSeo("/");
+    return {
+      meta: [
+        { title: "Drapr - AI Virtual Try-On & Digital Wardrobe" },
+        {
+          name: "description",
+          content:
+            "Catalogue every piece you own, compose looks, and see clothes on your own photo with free AI try-on. No account required.",
+        },
+        { property: "og:title", content: "Drapr - AI Virtual Try-On & Digital Wardrobe" },
+        {
+          property: "og:description",
+          content: "A digital wardrobe and AI fitting room for everything you own.",
+        },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+        ...seo.meta,
+      ],
+      links: seo.links,
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebApplication",
+            name: "Drapr",
+            url: siteOrigin(),
+            applicationCategory: "LifestyleApplication",
+            operatingSystem: "Web",
+            description:
+              "A digital wardrobe and AI fitting room: catalogue your clothes, build looks and try garments on your own photo.",
+            offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+          }),
+        },
+      ],
+    };
+  },
   component: HomePage,
 });
 

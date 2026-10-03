@@ -1,9 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { ConfirmDelete } from "@/components/atelier/confirm-delete";
+import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
 import { ExtensionTokens } from "@/components/atelier/extension-tokens";
+import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,7 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { useBgRemoval, useTheme } from "@/lib/preferences";
 import { settingsQuery } from "@/lib/queries";
 import type { TryOnEngine } from "@/lib/tryon/types";
-import { updateSettings } from "@/lib/wardrobe.functions";
+import { deleteMyAccount, updateSettings } from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -30,29 +33,29 @@ export const Route = createFileRoute("/_authenticated/settings")({
 const ENGINES = [
   {
     id: "gemini_shared" as const,
-    name: "Drapr Studio - included",
+    name: "Drapr Studio (included)",
     blurb:
       "Drapr's own image model. Sharpest results; the free Spaces pick up if it is unavailable.",
   },
   {
     id: "hf_spaces" as const,
-    name: "Free engine - no key needed",
+    name: "Free engine (no key needed)",
     blurb:
       "WeShopAI and other public Spaces render the drape at no cost. Slower, and can queue - Drapr Studio picks up if they are all down.",
   },
   {
     id: "gemini_byok" as const,
-    name: "Gemini - your key (free tier)",
+    name: "Gemini (your key)",
     blurb: "Same image model, billed to your own Google AI Studio key.",
   },
   {
     id: "openai_byok" as const,
-    name: "OpenAI - your key",
+    name: "OpenAI (your key)",
     blurb: "Highest quality, billed to your own OpenAI account.",
   },
   {
     id: "mock" as const,
-    name: "Studio Mock - instant",
+    name: "Studio Mock (instant preview)",
     blurb: "Composites the garment over your photo. Useful for testing the flow offline.",
   },
 ];
@@ -64,6 +67,26 @@ function SettingsPage() {
   const [geminiKey, setGeminiKey] = useState("");
   const [cutout, setCutout] = useBgRemoval();
   const [theme, setTheme] = useTheme();
+  const navigate = useNavigate();
+
+  const deleteAccount = useMutation({
+    mutationFn: () => deleteMyAccount(),
+    onSuccess: async () => {
+      queryClient.clear();
+      // Nothing of this account stays on the device either.
+      try {
+        for (const key of Object.keys(window.localStorage)) {
+          if (key.startsWith("drapr.")) window.localStorage.removeItem(key);
+        }
+      } catch {
+        // Storage blocked: nothing to clear.
+      }
+      await supabase.auth.signOut();
+      toast.success("Your account and everything in it are deleted");
+      void navigate({ to: "/", replace: true });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
 
   const saveSettings = useMutation({
     mutationFn: (input: {
@@ -97,6 +120,7 @@ function SettingsPage() {
         <h1 className="display text-display-lg">Settings</h1>
       </div>
       <section className="py-8 sm:py-10">
+        <KeyIssueNotice className="mb-6" />
 
         <div className="border-border pt-6">
           <h3 className="micro">Try-on engine</h3>
@@ -166,7 +190,7 @@ function SettingsPage() {
             ))}
           </div>
           <p className="copy-sm mt-2 text-muted-foreground">
-            System follows your device. Saved on this device only.
+            Light by default. System follows your device. Saved on this device only.
           </p>
         </div>
 
@@ -254,6 +278,31 @@ function SettingsPage() {
         </div>
 
         <ExtensionTokens />
+
+        <div className="mt-8 border-t border-border pt-6">
+          <h3 className="micro">Delete account</h3>
+          <p className="copy-sm mt-2 max-w-2xl text-muted-foreground">
+            Permanently deletes your account and everything in it: pieces, photos, try-ons, looks,
+            chats, ratings, measurements and saved keys. Shared links stop working.
+          </p>
+          <ConfirmDelete
+            title="Delete your account?"
+            description="Everything is erased for good, including every photo. This can't be undone."
+            confirmText="DELETE"
+            onConfirm={() => deleteAccount.mutate()}
+          >
+            {(ask) => (
+              <button
+                type="button"
+                onClick={ask}
+                disabled={deleteAccount.isPending}
+                className="micro mt-4 w-full border border-destructive px-6 py-3 text-destructive hover:bg-destructive hover:text-destructive-foreground disabled:opacity-40 sm:w-auto"
+              >
+                {deleteAccount.isPending ? "Deleting…" : "Delete my account"}
+              </button>
+            )}
+          </ConfirmDelete>
+        </div>
       </section>
     </div>
   );
