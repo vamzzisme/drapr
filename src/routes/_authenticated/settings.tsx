@@ -97,10 +97,6 @@ function SettingsPage() {
         <h1 className="display mt-3 text-display-lg">Settings</h1>
       </div>
       <section className="py-8 sm:py-10">
-        <p className="copy-sm mt-2 text-muted-foreground">
-          Images are stored on{" "}
-          {settings.data?.backend === "r2" ? "Cloudflare R2" : "Drapr cloud storage"}.
-        </p>
 
         <div className="mt-8 border-t border-border pt-6">
           <h3 className="micro">Try-on engine</h3>
