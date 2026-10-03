@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 
-import { ClosetStats } from "@/components/atelier/closet-stats";
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { Skeleton } from "@/components/ui/skeleton";
 import { pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
@@ -39,39 +38,12 @@ function StudioPage() {
   const { data, isPending } = useQuery(wardrobeQuery);
   const { data: jobs } = useQuery(tryOnJobsQuery);
   const garments = data?.garments ?? [];
-  const looks = data?.outfits ?? [];
-  const photos = data?.bodyPhotos ?? [];
   const feed = buildStudioFeed(garments, jobs ?? []);
-
-  const stats = [
-    { label: "Pieces catalogued", value: garments.length },
-    { label: "Looks composed", value: looks.length },
-    { label: "Body shots", value: photos.length },
-  ];
 
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 pt-6 sm:px-8 sm:pt-8">
-
-      <header className="border-b border-border pb-6">
-        <h1 className="display text-display-md">Home</h1>
-        <p className="copy mt-3 max-w-xl text-muted-foreground">
-          Everything you own, everything you have draped, and what to try next.
-        </p>
-      </header>
-
-      <section className="grid grid-cols-1 border-b border-border sm:grid-cols-3">
-        {stats.map((stat) => (
-          <div
-            key={stat.label}
-            className="border-b border-border px-0 py-8 last:border-b-0 sm:border-b-0 sm:border-r sm:px-8 sm:py-10 sm:first:pl-0 last:sm:border-r-0"
-          >
-            <p className="display text-display-md">{String(stat.value).padStart(2, "0")}</p>
-            <p className="micro mt-3 text-muted-foreground">{stat.label}</p>
-          </div>
-        ))}
-      </section>
-
-      <section className="py-12 sm:py-16">
+      <h1 className="sr-only">Home</h1>
+      <section className="pb-12 sm:pb-16">
         {isPending ? (
           <>
             <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4 sm:gap-6">
@@ -241,8 +213,6 @@ function StudioPage() {
           />
         </section>
       ) : null}
-
-      <ClosetStats />
     </div>
   );
 }
