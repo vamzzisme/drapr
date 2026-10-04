@@ -70,10 +70,13 @@ export function ImageField({
   }
 
   return (
-    <div className={`relative ${aspect} w-full border border-dashed border-border bg-secondary/40`}>
+    // Capped at half the screen so a dialog's buttons stay in view on phones.
+    <div
+      className={`relative ${aspect} max-h-[50dvh] w-full border border-dashed border-border bg-secondary/40`}
+    >
       {value ? (
         <>
-          <img src={value} alt="Selected" className="h-full w-full object-cover" />
+          <img src={value} alt="Selected" className="h-full w-full object-contain" />
           {busy ? (
             <div className="absolute inset-0 flex items-end bg-background/70 p-3">
               <p className="micro flex items-center gap-2">

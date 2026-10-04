@@ -660,34 +660,33 @@ function TryOnPage() {
                 {job.status === "succeeded" && job.noteScore ? (
                   <p className="micro mt-1 text-muted-foreground">Rating · {job.noteScore}/10</p>
                 ) : null}
-                <div className="mt-3 flex flex-wrap items-center gap-2">
+                {/* One row on phones: Save shrinks to fit, and Download lives in the
+                    full-size view there (the share sheet behind "Share image" saves too). */}
+                <div className="mt-3 flex items-center gap-1 sm:gap-2">
                   {/* One save action: saves the fit and, first time, files it as a look too. */}
                   <button
                     type="button"
                     onClick={() => saveJob(job)}
                     disabled={toggleSaved.isPending}
-                    className={`micro inline-flex flex-1 items-center justify-center gap-1.5 border py-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                    className={`micro min-w-0 flex-1 truncate border px-1 py-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                       job.is_saved
                         ? "border-foreground bg-foreground text-background"
                         : "border-border hover:bg-secondary"
                     }`}
                   >
-                    {job.is_saved ? (
-                      <Bookmark className="h-3.5 w-3.5 fill-current" />
-                    ) : (
-                      <Layers className="h-3.5 w-3.5" />
-                    )}
                     {job.is_saved ? "Saved" : "Save"}
                   </button>
                   {job.status === "succeeded" && job.resultSrc ? (
-                    <IconAction
-                      tip="Download"
-                      onClick={() =>
-                        void downloadResult(job.resultSrc!, job.garmentName ?? "drapr-try-on")
-                      }
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                    </IconAction>
+                    <span className="hidden sm:inline-flex">
+                      <IconAction
+                        tip="Download"
+                        onClick={() =>
+                          void downloadResult(job.resultSrc!, job.garmentName ?? "drapr-try-on")
+                        }
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                      </IconAction>
+                    </span>
                   ) : null}
                   {job.status === "succeeded" && job.resultSrc ? shareAction(job) : null}
                   <ConfirmDelete title="Delete this result?" onConfirm={() => dropJob.mutate(job.id)}>

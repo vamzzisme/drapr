@@ -84,6 +84,26 @@ export function RatingCard({ rating }: { rating: ChatRating }) {
         <p className="copy mt-3 text-base">{rating.verdict}</p>
       </div>
 
+      {rating.colours ? (
+        <div>
+          <h3 className="micro text-muted-foreground">Colour check</h3>
+          <dl className="mt-2 space-y-2">
+            {rating.colours.together ? (
+              <div>
+                <dt className="micro">Top with bottom</dt>
+                <dd className="copy-sm mt-1">{rating.colours.together}</dd>
+              </div>
+            ) : null}
+            {rating.colours.nearFace ? (
+              <div>
+                <dt className="micro">Near your face</dt>
+                <dd className="copy-sm mt-1">{rating.colours.nearFace}</dd>
+              </div>
+            ) : null}
+          </dl>
+        </div>
+      ) : null}
+
       {rating.suitsYou ? (
         <div>
           <h3 className="micro text-muted-foreground">On you</h3>

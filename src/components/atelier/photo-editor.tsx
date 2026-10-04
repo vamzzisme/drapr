@@ -147,7 +147,8 @@ export function PhotoEditor({ file, onCancel, onConfirm }: Props) {
           onPointerDown={startDrag}
           onPointerMove={moveDrag}
           onPointerUp={endDrag}
-          className="relative w-full touch-none select-none overflow-hidden border border-border bg-secondary"
+          // Width capped from the screen height, so the 3:4 frame plus its buttons fit on a phone.
+          className="relative mx-auto w-full max-w-[calc(55dvh*3/4)] touch-none select-none overflow-hidden border border-border bg-secondary"
           style={{ aspectRatio: "3 / 4" }}
         >
           {src ? (

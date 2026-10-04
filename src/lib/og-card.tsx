@@ -13,11 +13,11 @@ export const LINE = "#d3cfc7";
 export const WIDTH = 1200;
 export const HEIGHT = 630;
 
+/** The navbar logo: "DRAPR" with the full stop in the accent colour. */
 export function Wordmark() {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-      <div style={{ width: 14, height: 14, borderRadius: 7, background: LIME }} />
-      <div style={{ fontFamily: "Bodoni Moda", fontSize: 30, letterSpacing: 6, color: INK }}>DRAPR</div>
+    <div style={{ display: "flex", fontFamily: "Bodoni Moda", fontSize: 40, letterSpacing: -1, color: INK }}>
+      DRAPR<span style={{ color: LIME }}>.</span>
     </div>
   );
 }

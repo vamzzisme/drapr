@@ -9,9 +9,18 @@ export type OutfitImprovement = {
   wardrobePiece: string | null;
 };
 
+export type ColourCheck = {
+  /** Do the top, bottom and shoes go with each other, by name and shade. */
+  together: string;
+  /** Does the top's colour suit the client's face and colouring. */
+  nearFace: string;
+};
+
 export type OutfitRating = {
   score: number;
   verdict: string;
+  /** Optional: ratings saved before the colour check existed don't have it. */
+  colours?: ColourCheck | null;
   /** How the colours and cut suit this client's colouring and proportions. */
   suitsYou: string;
   reasoning: string[];
@@ -21,8 +30,11 @@ export type OutfitRating = {
 
 const SYSTEM = `You are an exclusive personal stylist giving a client a candid, expert rating of the outfit they are wearing in a photo.
 Reply with a single JSON object and nothing else.
-Shape: {"score":number,"verdict":string,"suitsYou":string,"reasoning":string[],"works":string[],"improve":[{"suggestion":string,"why":string,"wardrobePiece":string|null}]}
+Shape: {"score":number,"verdict":string,"colours":{"together":string,"nearFace":string},"suitsYou":string,"reasoning":string[],"works":string[],"improve":[{"suggestion":string,"why":string,"wardrobePiece":string|null}]}
 - score: 1-10 for this outfit ON THIS CLIENT, following the scoring rubric below.
+- colours.together: one sentence naming the top, bottom and shoe shades you see and whether they go with each other. If two of them clash, say so plainly and why (undertone, contrast or saturation).
+- colours.nearFace: one sentence on whether the top's shade suits their face and colouring, and why.
+- If either colour check is a miss, the FIRST improve item keeps the top and swaps the bottom: name 1-2 exact trouser/skirt shades that pair with this top and suit them, preferring a bottom from their wardrobe list.
 - suitsYou: 2 sentences on how it works on them specifically - the colours near their face against their colouring, and the cut, lengths and volume against their face shape and build. Use the client details given; read colouring, face and build from the photo when none are given.
 - verdict: one decisive sentence, under 120 characters.
 - reasoning: 3-4 lines, each naming a specific observation (shade, seam, length, proportion, fabric) and how it moved the score.
@@ -116,9 +128,12 @@ Rate the outfit in the photo. Give the JSON object only.`;
       ? value.map((item) => text(item)).filter((item): item is string => !!item).slice(0, limit)
       : [];
 
+  const together = text(parsed.colours?.together, 240);
+  const nearFace = text(parsed.colours?.nearFace, 240);
   const rating: OutfitRating = {
     score: Math.min(10, Math.max(0, Math.round(Number(parsed.score) || 0))),
     verdict: text(parsed.verdict) ?? "",
+    colours: together || nearFace ? { together: together ?? "", nearFace: nearFace ?? "" } : null,
     suitsYou: text(parsed.suitsYou, 320) ?? "",
     reasoning: lines(parsed.reasoning, 4),
     works: lines(parsed.works, 3),

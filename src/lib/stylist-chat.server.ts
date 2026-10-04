@@ -368,6 +368,8 @@ export function streamChatResponse(input: ChatInput): Response {
 function ratingSummary(rating: OutfitRating): string {
   return [
     `Rated your outfit ${rating.score}/10 - ${rating.verdict}`,
+    rating.colours?.together ? `Colours together: ${rating.colours.together}` : null,
+    rating.colours?.nearFace ? `Near your face: ${rating.colours.nearFace}` : null,
     rating.suitsYou ? `On you: ${rating.suitsYou}` : null,
     rating.works.length ? `What works: ${rating.works.join("; ")}` : null,
     rating.improve.length

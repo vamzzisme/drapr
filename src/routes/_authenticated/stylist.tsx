@@ -327,9 +327,11 @@ function ChatPage() {
 
       <KeyIssueNotice className="mt-5" />
 
-      <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+      {/* minmax(0,1fr): a grid column otherwise grows to its widest child, so the
+          chat row widened the page instead of scrolling on phones. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         {/* Phones: a scrolling row of chats. Desktop: a sidebar. */}
-        <nav aria-label="Your chats" className="pt-5 lg:pt-6">
+        <nav aria-label="Your chats" className="min-w-0 pt-5 lg:pt-6">
           <ul className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-0 lg:overflow-visible">
             {(chats.data ?? []).map((item) => (
               <li key={item.id} className="group flex shrink-0 items-center lg:shrink">

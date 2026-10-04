@@ -247,24 +247,6 @@ function AccountPage() {
               onChange={(e) => setDraft((prev) => ({ ...prev, displayName: e.target.value }))}
               placeholder="How you'd like to be addressed"
             />
-            {draft.avatarUrl ? (
-              <ConfirmDelete
-                title="Remove your portrait?"
-                description="It disappears from your profile once you save. The stylist then reads your colouring from your body shot instead."
-                actionLabel="Remove"
-                onConfirm={() => setDraft((prev) => ({ ...prev, avatarUrl: null }))}
-              >
-                {(ask) => (
-                  <button
-                    type="button"
-                    onClick={ask}
-                    className="micro text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    Remove portrait
-                  </button>
-                )}
-              </ConfirmDelete>
-            ) : null}
           </div>
         </div>
       </section>
