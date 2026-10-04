@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ImagePlus, Plus, Send, Star, Trash2, X } from "lucide-react";
+import { CloudSun, ImagePlus, Plus, Send, Star, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -23,6 +23,7 @@ import {
 } from "@/lib/queries";
 import type { ChatEvent, ChatMessage } from "@/lib/stylist-chat.server";
 import { rateStylistOutfit, removeStylistChat } from "@/lib/wardrobe.functions";
+import { todaysWeather } from "@/lib/weather";
 
 export const Route = createFileRoute("/_authenticated/stylist")({
   /** ?c=<chat id> is the open conversation; none means a fresh one. */
@@ -48,6 +49,9 @@ const STARTERS = [
   "What's missing from my wardrobe?",
 ];
 
+/** Occasions for "Dress me for today's weather" - the wardrobe's own occasion tags. */
+const OCCASIONS = ["casual", "work", "formal", "party", "sport", "travel"];
+
 function ChatPage() {
   const queryClient = useQueryClient();
   // Once per visit: make sure the colouring read matches the current photo.
@@ -59,6 +63,8 @@ function ChatPage() {
   const wardrobe = useQuery(wardrobeQuery);
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
+  const [occasion, setOccasion] = useState("casual");
+  const [readingWeather, setReadingWeather] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   /** Set when "Rate my outfit" opened the picker: the chosen photo is rated straight away. */
   const rateNext = useRef(false);
@@ -67,7 +73,7 @@ function ChatPage() {
   const garments = new Map((wardrobe.data?.garments ?? []).map((g) => [g.id, g]));
   const messages = chatId ? (chat.data ?? []) : [];
 
-  const openChat = (id: string | null) => navigate({ search: id ? { c: id } : {}, replace: false });
+  const openChat = (id: string | null) => navigate({ search: id ? { c: id } : {}, replace: false, viewTransition: false });
 
   /** The turn in flight: its chat, the client's message, the reply text so far, and the saved reply. */
   const [turn, setTurn] = useState<{
@@ -170,7 +176,7 @@ function ChatPage() {
             ]);
             queryClient.setQueryData<StylistChatData>(stylistChatQuery(created.id).queryKey, []);
             setTurn((t) => (t ? { ...t, chatId: created.id } : t));
-            void navigate({ search: { c: created.id }, replace: true });
+            void navigate({ search: { c: created.id }, replace: true, viewTransition: false });
           }
           if (event.type === "user") setTurn((t) => (t ? { ...t, user: event.message } : t));
           if (event.type === "delta") {
@@ -245,7 +251,7 @@ function ChatPage() {
           ...(old ?? []),
         ]);
         queryClient.setQueryData<StylistChatData>(stylistChatQuery(created.id).queryKey, []);
-        void navigate({ search: { c: created.id }, replace: true });
+        void navigate({ search: { c: created.id }, replace: true, viewTransition: false });
       }
       // Nothing to reveal word by word, so the effect above files both messages at once.
       setTurn((t) =>
@@ -256,6 +262,20 @@ function ChatPage() {
       setText(note);
       setPhoto(imageDataUrl);
       toast.error(error instanceof Error ? error.message : "Couldn't rate that outfit");
+    }
+  }
+
+  /** Asks the stylist for today's outfit, with the local forecast written into the question. */
+  async function dressForWeather() {
+    if (sending || readingWeather) return;
+    setReadingWeather(true);
+    try {
+      const weather = await todaysWeather();
+      submit(`Dress me from my wardrobe for today (${occasion}). The weather here: ${weather}.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't read today's weather");
+    } finally {
+      setReadingWeather(false);
     }
   }
 
@@ -370,6 +390,29 @@ function ChatPage() {
                   >
                     <Star className="h-3 w-3" /> Rate my outfit
                   </button>
+                  <span className="inline-flex border border-foreground">
+                    <button
+                      type="button"
+                      onClick={() => void dressForWeather()}
+                      disabled={readingWeather}
+                      className="micro inline-flex items-center gap-1.5 px-3 py-2 text-left ink-fill disabled:opacity-60"
+                    >
+                      <CloudSun className="h-3 w-3" />
+                      {readingWeather ? "Checking the weather…" : "Dress me for today's weather"}
+                    </button>
+                    <select
+                      value={occasion}
+                      onChange={(event) => setOccasion(event.target.value)}
+                      aria-label="Occasion"
+                      className="micro border-l border-foreground bg-background px-2 capitalize"
+                    >
+                      {OCCASIONS.map((item) => (
+                        <option key={item} value={item}>
+                          {item}
+                        </option>
+                      ))}
+                    </select>
+                  </span>
                   {STARTERS.map((starter) => (
                     <button
                       key={starter}

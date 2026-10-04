@@ -267,7 +267,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
+      <header className="sticky top-0 z-40 [view-transition-name:site-header] border-b border-border bg-background/90 backdrop-blur">
         <div className="mx-auto grid w-full max-w-[1600px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 sm:px-6 md:flex md:justify-between md:gap-6 md:px-8 md:py-4">
           <Link
             to="/"
@@ -529,7 +529,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       {showTabBar ? (
         <nav
           aria-label="Main"
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 [view-transition-name:tab-bar] border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
         >
           <ul className="grid h-16 grid-cols-5">
             {NAV.map((item) => {

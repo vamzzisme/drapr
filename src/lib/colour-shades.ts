@@ -38,3 +38,40 @@ export function undertoneShades(undertone: string | null | undefined): string[] 
 export function hexesOf(list: string[]): string[] {
   return list.map((raw) => parseShade(raw).hex).filter((hex): hex is string => Boolean(hex));
 }
+
+/**
+ * A retailer search for a piece in a shade.
+ * ponytail: plain Google Shopping search; route through an affiliate network once one is signed.
+ */
+export function shopUrl(query: string): string {
+  return `https://www.google.com/search?tbm=shop&q=${encodeURIComponent(query)}`;
+}
+
+/** What to buy next to a piece of each category, for palette-matched shop links. */
+const PAIRS_WITH: Record<string, string> = {
+  tops: "trousers",
+  bottoms: "shirt",
+  dresses: "jacket",
+  outerwear: "knit sweater",
+  footwear: "chinos",
+};
+
+/** Up to four shop searches: the piece that pairs with this one, in shades from the client's palette. */
+export function palettePairings(
+  category: string,
+  colour: string | null,
+  palette: string[],
+): Array<{ label: string; hex: string | null; href: string }> {
+  const item = PAIRS_WITH[category];
+  if (!item) return [];
+  const own = colour?.trim().toLowerCase();
+  return palette
+    .map(parseShade)
+    .filter((shade) => shade.name.toLowerCase() !== own)
+    .slice(0, 4)
+    .map((shade) => ({
+      label: `${shade.name} ${item}`,
+      hex: shade.hex,
+      href: shopUrl(`${shade.name} ${item}`),
+    }));
+}

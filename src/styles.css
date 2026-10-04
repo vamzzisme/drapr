@@ -426,7 +426,34 @@ button:hover > .arrow-nudge-x {
   animation-play-state: paused;
 }
 
+/* Page changes (router defaultViewTransition): the old page fades, the new one
+   rises in. Header and tab bar have their own names, so they hold still. */
+::view-transition-old(root) {
+  animation: 160ms ease-out both page-fade-out;
+}
+::view-transition-new(root) {
+  animation: 420ms cubic-bezier(0.16, 1, 0.3, 1) both page-rise-in;
+}
+
+@keyframes page-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
   .marquee-track,
   .reveal,
   .rise {

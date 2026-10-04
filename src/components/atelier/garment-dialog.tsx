@@ -20,8 +20,10 @@ import {
   SEASONS,
   isPendingId,
   pretty,
+  stylistAdviceQuery,
   wardrobeQuery,
 } from "@/lib/queries";
+import { palettePairings } from "@/lib/colour-shades";
 import { DUPLICATE_THRESHOLD, distance, fingerprint } from "@/lib/image-fingerprint";
 import { getBgRemovalEnabled } from "@/lib/preferences";
 import {
@@ -146,6 +148,11 @@ export function GarmentDialog({
   const [look, setLook] = useState<Array<Draft & { picked: boolean }>>([]);
   const queryClient = useQueryClient();
   const wardrobe = useQuery(wardrobeQuery);
+  const advice = useQuery({ ...stylistAdviceQuery, enabled: open && Boolean(garment) });
+  const palette = advice.data?.advice.palette.length
+    ? advice.data.advice.palette
+    : (advice.data?.advice.complexion?.flatter ?? []);
+  const pairings = garment ? palettePairings(garment.category, garment.colour, palette) : [];
 
   useEffect(() => {
     if (!open) return;
@@ -833,6 +840,33 @@ export function GarmentDialog({
             </div>
           </div>
         </div>
+
+        {pairings.length ? (
+          <div className="border-t border-border pt-4">
+            <p className="micro text-muted-foreground">Pairs with it, in your palette</p>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {pairings.map((pair) => (
+                <li key={pair.label}>
+                  <a
+                    href={pair.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="micro inline-flex items-center gap-2 border border-border px-3 py-1.5 capitalize hover:border-foreground"
+                  >
+                    {pair.hex ? (
+                      <span
+                        aria-hidden
+                        className="h-3 w-3 shrink-0 rounded-full border border-border"
+                        style={{ background: pair.hex }}
+                      />
+                    ) : null}
+                    {pair.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
 
         <DialogFooter className="flex-col gap-2 sm:flex-row">
           <button

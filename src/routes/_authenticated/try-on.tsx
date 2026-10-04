@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  ImageUp,
   Layers,
   Plus,
   Share2,
@@ -32,7 +33,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { isPendingId, optimistic, pretty, refreshColouringInBackground, tryOnJobsQuery, wardrobeQuery, type TryOnJobsData, type WardrobeData } from "@/lib/queries";
 import { useFittingRoomSelection } from "@/lib/preferences";
-import { downloadResult, formatMoney } from "@/lib/tryon-format";
+import { downloadResult, formatMoney, shareResultImage } from "@/lib/tryon-format";
 import { shareLink } from "@/lib/share-link";
 import type { Garment, TryOnJob } from "@/lib/wardrobe.server";
 import {
@@ -324,21 +325,33 @@ function TryOnPage() {
     onError: (error: Error) => toast.error(error.message),
   });
 
+  /** Shares the render itself, watermarked - for Stories and chats that want a picture. */
+  function shareImage(job: TryOnJob) {
+    void shareResultImage(job.resultSrc!, job.garmentName ?? "My Drapr fit").catch(() =>
+      toast.error("Couldn't prepare the image. Try Download instead."),
+    );
+  }
+
   function shareAction(job: TryOnJob) {
     const busy = shareJob.isPending && shareJob.variables?.id === job.id;
     return (
-      <ShareDialog
-        title="Share this fit"
-        renderAvailable
-        initial={{ includeRender: true }}
-        onShare={(choice) => shareJob.mutate({ id: job.id, ...choice })}
-      >
-        {(ask) => (
-          <IconAction tip="Share a link" disabled={busy} onClick={ask}>
-            <Share2 className={`h-3.5 w-3.5 ${busy ? "animate-pulse" : ""}`} />
-          </IconAction>
-        )}
-      </ShareDialog>
+      <>
+        <IconAction tip="Share the image" onClick={() => shareImage(job)}>
+          <ImageUp className="h-3.5 w-3.5" />
+        </IconAction>
+        <ShareDialog
+          title="Share this fit"
+          renderAvailable
+          initial={{ includeRender: true }}
+          onShare={(choice) => shareJob.mutate({ id: job.id, ...choice })}
+        >
+          {(ask) => (
+            <IconAction tip="Share a link" disabled={busy} onClick={ask}>
+              <Share2 className={`h-3.5 w-3.5 ${busy ? "animate-pulse" : ""}`} />
+            </IconAction>
+          )}
+        </ShareDialog>
+      </>
     );
   }
 
@@ -811,6 +824,12 @@ function TryOnPage() {
                     className="micro inline-flex items-center justify-center gap-2 border border-border px-4 py-2 transition-colors hover:bg-secondary"
                   >
                     <Download className="h-3.5 w-3.5" /> Download
+                  </button>
+                  <button
+                    onClick={() => shareImage(previewJob)}
+                    className="micro inline-flex items-center justify-center gap-2 border border-border px-4 py-2 transition-colors hover:bg-secondary"
+                  >
+                    <ImageUp className="h-3.5 w-3.5" /> Share image
                   </button>
                   <ShareDialog
                     title="Share this fit"

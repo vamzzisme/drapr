@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { isPendingId, accountQuery, refreshColouringInBackground, stylistAdviceQuery, wardrobeQuery } from "@/lib/queries";
 import { getStylistAdvice } from "@/lib/wardrobe.functions";
 import { ShadeChip, SwatchStack } from "@/components/atelier/colour-swatches";
-import { hexesOf, parseShade, undertoneShades } from "@/lib/colour-shades";
+import { hexesOf, parseShade, shopUrl, undertoneShades } from "@/lib/colour-shades";
 
 /**
  * The stylist's written report - colouring, palette, pairings from the rail,
@@ -247,7 +247,17 @@ export function StyleNotes() {
                         ) : null}
                       </span>
                     </p>
-                    <p className="text-sm text-muted-foreground">{buy.why}</p>
+                    <p className="flex-1 text-sm text-muted-foreground">{buy.why}</p>
+                    <a
+                      href={shopUrl(
+                        [buy.colour ? parseShade(buy.colour).name : "", buy.item].join(" ").trim(),
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="micro shrink-0 self-start underline underline-offset-4"
+                    >
+                      Shop it
+                    </a>
                   </li>
                 ))}
               </ul>

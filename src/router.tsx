@@ -19,6 +19,9 @@ export const getRouter = () => {
     defaultPreload: "intent",
     defaultPreloadDelay: 50,
     defaultPreloadStaleTime: 0,
+    // Page changes crossfade through the View Transitions API (styled in
+    // styles.css); browsers without it just swap the page.
+    defaultViewTransition: true,
   });
 
   return router;
