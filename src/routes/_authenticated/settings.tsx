@@ -14,7 +14,13 @@ import { Switch } from "@/components/ui/switch";
 import { useBgRemoval, useTheme } from "@/lib/preferences";
 import { settingsQuery } from "@/lib/queries";
 import type { TryOnEngine } from "@/lib/tryon/types";
-import { deleteMyAccount, updateSettings } from "@/lib/wardrobe.functions";
+import {
+  deleteMyAccount,
+  deleteMyChats,
+  deleteMyTryOns,
+  downloadMyData,
+  updateSettings,
+} from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({
@@ -84,6 +90,37 @@ function SettingsPage() {
       await supabase.auth.signOut();
       toast.success("Your account and everything in it are deleted");
       void navigate({ to: "/", replace: true });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const exportData = useMutation({
+    mutationFn: () => downloadMyData(),
+    onSuccess: (json) => {
+      const href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+      const anchor = document.createElement("a");
+      anchor.href = href;
+      anchor.download = `drapr-data-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.click();
+      URL.revokeObjectURL(href);
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const clearTryOns = useMutation({
+    mutationFn: () => deleteMyTryOns(),
+    onSuccess: ({ deleted }) => {
+      void queryClient.invalidateQueries();
+      toast.success(`Deleted ${deleted} try-on${deleted === 1 ? "" : "s"}`);
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const clearChats = useMutation({
+    mutationFn: () => deleteMyChats(),
+    onSuccess: ({ deleted }) => {
+      void queryClient.invalidateQueries();
+      toast.success(`Deleted ${deleted} chat${deleted === 1 ? "" : "s"} and every outfit rating`);
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -280,6 +317,56 @@ function SettingsPage() {
         </div>
 
         <ExtensionTokens />
+
+        <div className="mt-8 border-t border-border pt-6">
+          <h3 className="micro">Your data</h3>
+          <p className="copy-sm mt-2 max-w-2xl text-muted-foreground">
+            Download everything Drapr holds about you as one file, or clear whole sections at once,
+            including older items the app no longer lists.
+          </p>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <button
+              type="button"
+              onClick={() => exportData.mutate()}
+              disabled={exportData.isPending}
+              className="micro w-full border border-foreground px-6 py-3 ink-fill disabled:opacity-40 sm:w-auto"
+            >
+              {exportData.isPending ? "Preparing…" : "Download my data"}
+            </button>
+            <ConfirmDelete
+              title="Delete every try-on?"
+              description="Every render and its files are erased, saved ones included. Your photos and pieces stay. This can't be undone."
+              onConfirm={() => clearTryOns.mutate()}
+            >
+              {(ask) => (
+                <button
+                  type="button"
+                  onClick={ask}
+                  disabled={clearTryOns.isPending}
+                  className="micro w-full border border-border px-6 py-3 hover:border-destructive hover:text-destructive disabled:opacity-40 sm:w-auto"
+                >
+                  {clearTryOns.isPending ? "Deleting…" : "Delete all try-ons"}
+                </button>
+              )}
+            </ConfirmDelete>
+            <ConfirmDelete
+              title="Delete every chat and rating?"
+              description="All stylist chats, outfit ratings and the photos you sent are erased. This can't be undone."
+              onConfirm={() => clearChats.mutate()}
+            >
+              {(ask) => (
+                <button
+                  type="button"
+                  onClick={ask}
+                  disabled={clearChats.isPending}
+                  className="micro w-full border border-border px-6 py-3 hover:border-destructive hover:text-destructive disabled:opacity-40 sm:w-auto"
+                >
+                  {clearChats.isPending ? "Deleting…" : "Delete all chats and ratings"}
+                </button>
+              )}
+            </ConfirmDelete>
+          </div>
+        </div>
 
         <div className="mt-8 border-t border-border pt-6">
           <h3 className="micro">Delete account</h3>

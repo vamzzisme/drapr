@@ -6,8 +6,8 @@ import { pretty } from "@/lib/queries";
 import type { SharedLook } from "@/lib/share.server";
 import { getSharedLook } from "@/lib/wardrobe.functions";
 
-/** Cache-buster for the preview card (v3: images signed for anonymous crawlers; WebP re-encoded). */
-const OG_VERSION = 4;
+/** Cache-buster for the preview card (v5: 5-minute cache so revoked shares drop out). */
+const OG_VERSION = 5;
 
 export const Route = createFileRoute("/look/$slug")({
   // Loaded on the server so link previews (WhatsApp, iMessage, X, Slack) see this look's tags.
@@ -29,6 +29,8 @@ export const Route = createFileRoute("/look/$slug")({
       meta: [
         { title: `${title} · Drapr` },
         { name: "description", content: description },
+        // Shared by link, not published: link previews work, search engines don't list it.
+        { name: "robots", content: "noindex, nofollow" },
         { property: "og:type", content: "article" },
         { property: "og:site_name", content: "Drapr" },
         { property: "og:title", content: title },

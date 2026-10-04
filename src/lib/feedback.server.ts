@@ -29,11 +29,11 @@ export async function submitFeedback(input: {
   return { ok: true as const };
 }
 
-const OWNER_EMAIL = "pvamshikrishna369@gmail.com";
-
 /**
  * Engine fallbacks (BYOK quota, provider outages) are filed into the owner's
- * feedback inbox rather than shown to the person wearing the outfit.
+ * feedback inbox rather than shown to the person wearing the outfit. The
+ * affected person is referenced by user id only, never by email; the inbox
+ * address comes from OWNER_EMAIL so it isn't baked into the code.
  */
 export async function reportEngineFailures(input: {
   jobId: string;
@@ -49,15 +49,12 @@ export async function reportEngineFailures(input: {
     .insert({
       closet_id: closetId,
       user_id: viewer?.userId ?? null,
-      email: OWNER_EMAIL,
+      email: process.env["OWNER_EMAIL"] || null,
       kind: "bug",
       message: [
         `Engine fallback on job ${input.jobId} - rendered with ${input.engine}.`,
         ...input.failures.map((f) => `${f.engine}: ${f.message}`),
-        viewer?.email ? `Affected user: ${viewer.email}` : null,
-      ]
-        .filter(Boolean)
-        .join("\n"),
+      ].join("\n"),
       page_path: "/try-on",
       user_agent: "system:tryon-engine",
     });

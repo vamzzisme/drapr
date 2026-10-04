@@ -294,20 +294,6 @@ export const getStylistAdvice = createServerFn({ method: "POST" }).handler(async
   return getStyleAdvice();
 });
 
-export const rateMyOutfit = createServerFn({ method: "POST" })
-  .inputValidator((input) =>
-    z
-      .object({
-        imageDataUrl: z.string().max(9_000_000).refine((v) => v.startsWith("data:image/")),
-        note: z.string().max(300).default(""),
-      })
-      .parse(input),
-  )
-  .handler(async ({ data }) => {
-    const { rateOutfit } = await import("./rate-outfit.server");
-    return rateOutfit(data.imageDataUrl, data.note);
-  });
-
 export const rateTryOn = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
@@ -444,4 +430,20 @@ export const getSharedLook = createServerFn({ method: "GET" })
 export const deleteMyAccount = createServerFn({ method: "POST" }).handler(async () => {
   const { deleteAccount } = await import("./account-data.server");
   return deleteAccount();
+});
+
+export const deleteMyTryOns = createServerFn({ method: "POST" }).handler(async () => {
+  const { deleteAllTryOns } = await import("./account-data.server");
+  return deleteAllTryOns();
+});
+
+export const deleteMyChats = createServerFn({ method: "POST" }).handler(async () => {
+  const { deleteAllChats } = await import("./account-data.server");
+  return deleteAllChats();
+});
+
+export const downloadMyData = createServerFn({ method: "POST" }).handler(async () => {
+  const { exportMyData } = await import("./account-data.server");
+  // Serialised here so the client gets one plain string to save as a file.
+  return JSON.stringify(await exportMyData(), null, 2);
 });

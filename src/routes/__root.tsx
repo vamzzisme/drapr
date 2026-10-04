@@ -108,23 +108,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "preconnect", href: "https://api.fontshare.com" },
-      { rel: "preconnect", href: "https://cdn.fontshare.com", crossOrigin: "anonymous" },
+      // Self-hosted (see styles.css): preload the two faces every page paints first.
       {
-        rel: "stylesheet",
-        // Only the styles the type scale uses: display 500 (+ its italic), 400 and 700.
-        href: "https://api.fontshare.com/v2/css?f[]=boska@400,500,700,501&display=swap",
+        rel: "preload",
+        href: "/fonts/outfit-latin.woff2",
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
       },
       {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Outfit:wght@400..600&family=Familjen+Grotesk:wght@400..700&display=swap",
-      },
-      {
-        // The didone face only ever draws the wordmark, so fetch just those glyphs.
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500&text=DRAPR.&display=swap",
+        rel: "preload",
+        href: "/fonts/boska-500.woff2",
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
       },
     ],
   }),

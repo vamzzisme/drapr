@@ -101,11 +101,18 @@ export async function requireClosetId(): Promise<string> {
   if (cookieClosetId) {
     const { data } = await admin
       .from("closets")
-      .select("id")
+      .select("id, updated_at")
       .eq("id", cookieClosetId)
       .is("user_id", null)
       .maybeSingle();
-    if (data?.id) return data.id;
+    if (data?.id) {
+      // Guest closets are purged after GUEST_CLOSET_DAYS idle (retention.server.ts),
+      // so mark them used - at most once a day to keep reads cheap.
+      if (Date.now() - Date.parse(data.updated_at) > 24 * 60 * 60 * 1000) {
+        await admin.from("closets").update({ updated_at: new Date().toISOString() }).eq("id", data.id);
+      }
+      return data.id;
+    }
   }
 
   if (!sessionConfig()) {

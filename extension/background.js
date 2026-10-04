@@ -6,7 +6,11 @@ chrome.runtime.onInstalled.addListener(async () => {
   await chrome.storage.local.set({ ...DEFAULTS, ...stored });
 });
 
-/** Asks the tab for product data, injecting the script if it is not there yet. */
+/**
+ * Asks the tab for product data. Nothing runs on pages until you open the
+ * popup: clicking the toolbar icon grants activeTab for that one tab, and the
+ * detector is injected then.
+ */
 async function extract(tabId) {
   try {
     return await chrome.tabs.sendMessage(tabId, { type: "DRAPR_EXTRACT" });

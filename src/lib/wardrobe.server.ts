@@ -303,6 +303,7 @@ export async function updateGarment(input: GarmentInput & { id: string }) {
     updated_at: new Date().toISOString(),
     ...commerceFields(input),
   };
+  const previous = input.imageDataUrl ? await garmentKeys(input.id, closetId) : null;
   if (input.imageDataUrl) {
     const stored = await storeImageWithThumb("garments", input.imageDataUrl);
     patch.image_key = stored.key;
@@ -317,7 +318,31 @@ export async function updateGarment(input: GarmentInput & { id: string }) {
     .select("*")
     .single();
   if (error || !data) fail(error?.message, "Could not update this piece");
+  await removeReplaced(previous, data);
   return toGarment(data);
+}
+
+/** A garment's current photo keys, read before a replace so the old files can go. */
+async function garmentKeys(id: string, closetId: string) {
+  const { data } = await getAdmin()
+    .from("garments")
+    .select("image_key, thumb_key")
+    .eq("id", id)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  return data;
+}
+
+/** Removes the files a photo replace left behind (only ones the row no longer names). */
+async function removeReplaced(
+  previous: { image_key: string | null; thumb_key: string | null } | null,
+  current: { image_key: string | null; thumb_key: string | null },
+) {
+  if (!previous) return;
+  const keep = new Set([current.image_key, current.thumb_key]);
+  await removeObjects(
+    ...[previous.image_key, previous.thumb_key].filter((key) => key && !keep.has(key)),
+  );
 }
 
 export async function toggleGarmentFavourite(id: string) {
@@ -349,6 +374,7 @@ export async function deleteGarment(id: string) {
 /** Re-stores a piece's image without touching its metadata. */
 export async function swapGarmentImage(id: string, imageDataUrl: string) {
   const closetId = await requireClosetId();
+  const previous = await garmentKeys(id, closetId);
   const stored = await storeImageWithThumb("garments", imageDataUrl);
   const { data, error } = await getAdmin()
     .from("garments")
@@ -358,6 +384,7 @@ export async function swapGarmentImage(id: string, imageDataUrl: string) {
     .select("*")
     .single();
   if (error || !data) fail(error?.message, "Could not update this image");
+  await removeReplaced(previous, data);
   return toGarment(data);
 }
 
@@ -428,9 +455,25 @@ export async function deleteBodyPhoto(id: string) {
     .eq("id", id)
     .eq("closet_id", closetId)
     .maybeSingle();
+  // Renders made from this photo show the same body, so they go with it.
+  const { data: renders } = await admin
+    .from("tryon_jobs")
+    .select("result_key, thumb_key")
+    .eq("body_photo_id", id)
+    .eq("closet_id", closetId);
+  const { error: rendersError } = await admin
+    .from("tryon_jobs")
+    .delete()
+    .eq("body_photo_id", id)
+    .eq("closet_id", closetId);
+  if (rendersError) fail(rendersError.message, "Could not remove the try-ons made from this photo");
   const { error } = await admin.from("body_photos").delete().eq("id", id).eq("closet_id", closetId);
   if (error) fail(error.message, "Could not remove this photo");
-  await removeObjects(data?.image_key, data?.thumb_key);
+  await removeObjects(
+    data?.image_key,
+    data?.thumb_key,
+    ...(renders ?? []).flatMap((row) => [row.result_key, row.thumb_key]),
+  );
   return { id };
 }
 

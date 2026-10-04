@@ -12,7 +12,7 @@
 - Did: fixed only the WebP decoding and assumed signing worked, because images loaded fine while I was signed in.
 - Symptom: preview card still had an empty left panel after the WebP fix; `inline()` got `null` sources.
 - Cause: on deploys without R2 keys (and for legacy pre-R2 objects), `resolveImage` signs through Supabase Storage via `getAdmin()`. Without `SUPABASE_SERVICE_ROLE_KEY` (Vercel) that acts as the signed-in user - an anonymous request has no token, signing throws, and `resolveImage` swallows it and returns `null`. Storage policies only allowed `authenticated` reads.
-- Rule: test public features signed out. Shared-look images go through `publicImage()`, which falls back to the anon storage client; migration `20261003120000_shared_look_images.sql` lets `anon` read exactly the objects of shared looks. Debug any preview with `/api/og/look/<slug>?debug=1`.
+- Rule: test public features signed out. Shared-look images go through `publicImage()`, which falls back to the anon storage client; migration `20261003120000_shared_look_images.sql` lets `anon` read exactly the objects of shared looks. Debug any preview with `/api/og/look/<slug>?debug=1`, sent with an admin's access token as `Authorization: Bearer <token>` (it 404s for everyone else).
 
 ## Audit claimed the try-on chain falls back to Studio Mock
 - When: writing `drapr_audit.md` finding UX4 from a subagent's summary of `buildChain` in `src/lib/tryon/providers.server.ts`.

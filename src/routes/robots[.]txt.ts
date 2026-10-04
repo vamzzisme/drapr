@@ -3,8 +3,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { siteOrigin } from "@/lib/seo";
 
 /**
- * robots.txt: public pages and shared looks are crawlable, the signed-in app
- * and the API are not. Served as a route so the Sitemap line carries the real host.
+ * robots.txt: public pages are crawlable, the signed-in app and the API are not.
+ * Shared looks stay crawlable on purpose so chat apps can fetch their preview;
+ * they carry `noindex` so search engines never list them.
+ * Served as a route so the Sitemap line carries the real host.
  */
 export const Route = createFileRoute("/robots.txt")({
   server: {

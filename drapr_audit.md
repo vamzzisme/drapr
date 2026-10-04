@@ -61,35 +61,19 @@ Strengths: client-side compression, 480px thumbnails used in grids, try-on piece
 
 Drapr holds full-body and face photos, measurements, AI-inferred colouring, face shape and build, outfit-rating photos and chats.
 
-### 🔴 High
-
-| ID | Finding | Evidence | Suggested fix |
-|---|---|---|---|
-| P6 | **Deleted data that stays behind:** <br>• replacing a garment photo never removes the old file and thumbnail; <br>• outfit ratings and their photos can't be deleted at all; <br>• deleting a chat keeps its ratings; <br>• "Visualise on me" copies the rated photo into a body shot; <br>• deleting a body photo keeps the renders made from it; <br>• lists stop at 24 try-ons, 100 chats and 80 messages, so older items can't be reached to delete | [wardrobe.server.ts:297-352](src/lib/wardrobe.server.ts#L297-L352), [stylist-chat.server.ts](src/lib/stylist-chat.server.ts), [rate-outfit.tsx:49](src/components/atelier/rate-outfit.tsx#L49), [tryon.server.ts:262](src/lib/tryon.server.ts#L262) | Remove old files on replace; rating delete; cascade deletes; bulk delete in Settings |
-
 ### 🟠 Medium
 
 | ID | Finding | Evidence | Suggested fix |
 |---|---|---|---|
-| P8 | The link preview card is CDN-cached for 24h, so it outlives a revoked share | [api/og/look.$slug.tsx:252](src/routes/api/og/look.$slug.tsx#L252) | `s-maxage=300` plus a version in the URL |
-| P9 | Live shared looks can be indexed by search engines: `noindex` is only set on unavailable looks, and `robots.txt` doesn't block `/look/` | [look.$slug.tsx:18](src/routes/look.$slug.tsx#L18), `src/routes/robots[.]txt.ts` | `noindex` on all `/look/*`; `Disallow: /look/` |
-| P10 | `?debug=1` on the preview endpoint is public and reveals storage hosts and paths | [api/og/look.$slug.tsx:243](src/routes/api/og/look.$slug.tsx#L243) | Admin-only |
 | P12 | The face shape, build and body-shape read runs automatically, with no way to opt out. A new report row is added each time | [style-notes.tsx:23](src/components/atelier/style-notes.tsx#L23), [stylist.server.ts:73-76](src/lib/stylist.server.ts#L73-L76) | Opt-in toggle, "forget my read" button, one row per closet |
 | P13 | Measurements (height, weight, chest, waist, hips) always go to try-on engines (now disclosed in the policy) | [providers.server.ts:33-44](src/lib/tryon/providers.server.ts#L33-L44) | Opt-in toggle |
-| P14 | Guest Instant Try-On has no provider notice or privacy link | [instant-tryon.tsx](src/components/atelier/instant-tryon.tsx) | One line under the upload |
-| P15 | Engine-failure reports write the user's email into the feedback inbox, and the owner's email is hard-coded | [feedback.server.ts:32](src/lib/feedback.server.ts#L32), [:57](src/lib/feedback.server.ts#L57) | Store `user_id`; env var for the owner email |
-| P16 | No data export | n/a | "Download my data" |
-| P17 | No retention: guest closets last a year via the cookie and are never purged; unsaved extension renders and failed jobs pile up | [closet.server.ts:19](src/lib/closet.server.ts#L19) | Scheduled purge, with the periods stated in the policy |
-| P18 | The extension asks for `https://*/*` plus a content script on every page, even though `activeTab` + `scripting` are enough | [extension/manifest.json:6-18](extension/manifest.json) | Inject on click only |
 
 ### 🟡 Low
 
 | ID | Finding | Suggested fix |
 |---|---|---|
 | P19 | EXIF/GPS is only stripped in the browser, so a direct server call stores the original ([storage.server.ts](src/lib/storage.server.ts)) | Re-encode on the server (photon is already a dependency) |
-| P21 | Fonts load from Google and Fontshare, which sends visitor IPs to third parties | Self-host the fonts |
 | P22 | Sign-out leaves the fitting-room selections in localStorage, which matters on shared devices | Clear `drapr.*` keys on sign-out |
-| P23 | The only contact channel is the feedback dialog | Add a contact email to the policy |
 
 **Already solid:**
 - Signed URLs only; no public storage URLs.
@@ -124,7 +108,7 @@ Drapr holds full-body and face photos, measurements, AI-inferred colouring, face
 | **Overall** | **8.2** |
 
 > [!IMPORTANT]
-> Highest impact next: **P6** (deleted data that stays behind), **P7** (AI keys readable from the browser), **P8–P10** (share-link preview cache, indexing, public debug endpoint), then **P12–P13** (make the appearance read and measurements opt-in).
+> Highest impact next: **P12–P13** (make the appearance read and measurements opt-in), then **P19** and **P22**.
 
 ---
 

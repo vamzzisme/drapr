@@ -439,13 +439,22 @@ export async function deleteChat(chatId: string): Promise<{ id: string }> {
   // Collect the photos first: the cascade removes the message rows that name them.
   const { data } = await admin
     .from("stylist_messages")
-    .select("image_key")
+    .select("image_key, rating_id")
     .eq("chat_id", chatId)
     .eq("closet_id", closetId);
-  await admin.from("stylist_chats").delete().eq("id", chatId).eq("closet_id", closetId);
+  const ratingIds = (data ?? []).map((row) => row.rating_id).filter((id): id is string => !!id);
+  // The chat's outfit ratings go with it, photos included.
+  const { data: ratings } = ratingIds.length
+    ? await admin.from("outfit_ratings").select("image_key").in("id", ratingIds).eq("closet_id", closetId)
+    : { data: [] };
+  const { error } = await admin.from("stylist_chats").delete().eq("id", chatId).eq("closet_id", closetId);
+  if (error) throw new Error("Couldn't delete this chat. Try again.");
+  if (ratingIds.length) {
+    await admin.from("outfit_ratings").delete().in("id", ratingIds).eq("closet_id", closetId);
+  }
+  const keys = [...(data ?? []), ...(ratings ?? [])].map((row) => row.image_key);
   await Promise.all(
-    (data ?? [])
-      .map((row) => row.image_key)
+    [...new Set(keys)]
       .filter((key): key is string => !!key)
       .map((key) => removeObject(key).catch(() => undefined)),
   );

@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Camera, Download, ImagePlus, Loader2, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -200,6 +201,13 @@ export function InstantTryOn() {
               : "No account, no card. One render per browser."}
             </p>
           </div>
+          <p className="micro mt-3 text-muted-foreground">
+            Both photos go to an AI provider (Google Gemini, the Lovable AI gateway or a free Hugging
+            Face Space) to make the render. Drapr doesn't keep them.{" "}
+            <Link to="/privacy" hash="ai" className="underline underline-offset-4">
+              Privacy policy
+            </Link>
+          </p>
       </div>
     </div>
   );

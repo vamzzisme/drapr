@@ -25,12 +25,12 @@ export const EXTENSION_HELP = [
     a: "You are probably on a listing or search page. Open the individual product page and reopen the popup. Some stores lazy-load their gallery, so let the main image render first.",
   },
   {
-    q: "Nothing happens on a tab I already had open",
-    a: "Tabs opened before you installed the extension do not have the detector running. Reload the tab once. Browsers also block extensions on chrome://, edge:// and the Web Store, by design.",
+    q: "Nothing happens on this tab",
+    a: "Browsers block extensions on chrome://, edge:// and the Web Store, by design. On a store page, reload the tab once and reopen the popup.",
   },
   {
-    q: "Why does it ask for access to all sites?",
-    a: "The detector has to read the product image and title on whichever store you happen to be on, and there is no way to list every fashion retailer in advance. It only reads a page when you open the popup, and only that page is ever sent to Drapr.",
+    q: "What can the extension see?",
+    a: "Nothing until you click its icon. That click lets it read the one tab you're on, once, to find the product image, title and price; only those go to Drapr. It has no access to any other site or tab.",
   },
   {
     q: "“You have hit the hourly drape limit”",

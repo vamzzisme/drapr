@@ -219,7 +219,11 @@ function TryOnPage() {
       bodyPhotos: old.bodyPhotos.filter((photo) => photo.id !== id),
     })),
     // Deleting the default shot promotes another one - its colouring may differ.
-    onSuccess: () => refreshColouringInBackground(queryClient),
+    // Its renders were deleted with it.
+    onSuccess: () => {
+      refreshColouringInBackground(queryClient);
+      void queryClient.invalidateQueries({ queryKey: tryOnJobsQuery.queryKey });
+    },
   });
 
   const run = useMutation({
@@ -571,7 +575,12 @@ function TryOnPage() {
 
       <section className="border-t border-border pt-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <h2 className="display text-display-sm">Outfits</h2>
+          <div>
+            <h2 className="display text-display-sm">Outfits</h2>
+            <p className="micro mt-2 text-muted-foreground">
+              Unsaved try-ons are deleted after 30 days. Save the ones you want to keep.
+            </p>
+          </div>
           {pageCount > 1 ? (
             <div className="flex items-center gap-3">
               <span className="micro text-muted-foreground">
@@ -781,7 +790,7 @@ function TryOnPage() {
                         className={`h-3 w-3 ${photo.is_primary ? "fill-accent text-accent" : ""}`}
                       />
                     </IconAction>
-                    <ConfirmDelete title="Delete this photo?" onConfirm={() => dropPhoto.mutate(photo.id)}>
+                    <ConfirmDelete title="Delete this photo?" description="Every try-on made from this photo is deleted with it. This can't be undone." onConfirm={() => dropPhoto.mutate(photo.id)}>
                       {(ask) => (
                         <IconAction
                           tip="Delete photo"

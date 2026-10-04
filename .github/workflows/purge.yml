@@ -1,0 +1,16 @@
+# Deletes data past its retention period (see src/lib/retention.server.ts).
+# Needs repo secrets DRAPR_URL (e.g. https://drapr.lovable.app) and CRON_SECRET,
+# and the same CRON_SECRET set on the deploy.
+name: Retention purge
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl --fail-with-body -sS -X POST \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.DRAPR_URL }}/api/public/cron/purge"

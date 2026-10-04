@@ -196,7 +196,12 @@ export const Route = createFileRoute("/api/og/look/$slug")({
   server: {
     handlers: {
       GET: async ({ params, request }) => {
-        if (new URL(request.url).searchParams.get("debug") === "1") return diagnose(params.slug);
+        if (new URL(request.url).searchParams.get("debug") === "1") {
+          // Storage hosts and paths are internal: admins only (send your access token as a Bearer header).
+          const { viewerIsAdmin } = await import("@/lib/admin.server");
+          if (!(await viewerIsAdmin())) return new Response("Not found", { status: 404 });
+          return diagnose(params.slug);
+        }
         const { ImageResponse, GoogleFont } = await import("@cf-wasm/og");
         const options = {
           width: WIDTH,
@@ -205,7 +210,11 @@ export const Route = createFileRoute("/api/og/look/$slug")({
             new GoogleFont("Bodoni Moda", { weight: 500 }),
             new GoogleFont("Outfit", { weight: 400 }),
           ],
-          headers: { "cache-control": "public, max-age=3600, s-maxage=86400" },
+          // Short-lived so a revoked share's card disappears within minutes.
+          headers: {
+            "cache-control": "public, max-age=300, s-maxage=300",
+            "x-robots-tag": "noindex",
+          },
         };
 
         try {

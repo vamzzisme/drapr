@@ -32,6 +32,7 @@ import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as LookSlugRouteImport } from './routes/look.$slug'
 import { Route as ApiOgSiteRouteImport } from './routes/api/og/site'
 import { Route as ApiOgLookSlugRouteImport } from './routes/api/og/look.$slug'
+import { Route as ApiPublicCronPurgeRouteImport } from './routes/api/public/cron/purge'
 import { Route as ApiPublicExtensionDrapeRouteImport } from './routes/api/public/extension/drape'
 import { Route as ApiPublicExtensionSaveRouteImport } from './routes/api/public/extension/save'
 import { Route as ApiPublicExtensionVerifyRouteImport } from './routes/api/public/extension/verify'
@@ -150,6 +151,11 @@ const ApiOgLookSlugRoute = ApiOgLookSlugRouteImport.update({
   path: '/api/og/look/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCronPurgeRoute = ApiPublicCronPurgeRouteImport.update({
+  id: '/api/public/cron/purge',
+  path: '/api/public/cron/purge',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicExtensionDrapeRoute = ApiPublicExtensionDrapeRouteImport.update({
   id: '/api/public/extension/drape',
   path: '/api/public/extension/drape',
@@ -190,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/look/$slug': typeof LookSlugRoute
   '/api/og/site': typeof ApiOgSiteRoute
   '/api/og/look/$slug': typeof ApiOgLookSlugRoute
+  '/api/public/cron/purge': typeof ApiPublicCronPurgeRoute
   '/api/public/extension/drape': typeof ApiPublicExtensionDrapeRoute
   '/api/public/extension/save': typeof ApiPublicExtensionSaveRoute
   '/api/public/extension/verify': typeof ApiPublicExtensionVerifyRoute
@@ -217,6 +224,7 @@ export interface FileRoutesByTo {
   '/look/$slug': typeof LookSlugRoute
   '/api/og/site': typeof ApiOgSiteRoute
   '/api/og/look/$slug': typeof ApiOgLookSlugRoute
+  '/api/public/cron/purge': typeof ApiPublicCronPurgeRoute
   '/api/public/extension/drape': typeof ApiPublicExtensionDrapeRoute
   '/api/public/extension/save': typeof ApiPublicExtensionSaveRoute
   '/api/public/extension/verify': typeof ApiPublicExtensionVerifyRoute
@@ -246,6 +254,7 @@ export interface FileRoutesById {
   '/look/$slug': typeof LookSlugRoute
   '/api/og/site': typeof ApiOgSiteRoute
   '/api/og/look/$slug': typeof ApiOgLookSlugRoute
+  '/api/public/cron/purge': typeof ApiPublicCronPurgeRoute
   '/api/public/extension/drape': typeof ApiPublicExtensionDrapeRoute
   '/api/public/extension/save': typeof ApiPublicExtensionSaveRoute
   '/api/public/extension/verify': typeof ApiPublicExtensionVerifyRoute
@@ -275,6 +284,7 @@ export interface FileRouteTypes {
     | '/look/$slug'
     | '/api/og/site'
     | '/api/og/look/$slug'
+    | '/api/public/cron/purge'
     | '/api/public/extension/drape'
     | '/api/public/extension/save'
     | '/api/public/extension/verify'
@@ -302,6 +312,7 @@ export interface FileRouteTypes {
     | '/look/$slug'
     | '/api/og/site'
     | '/api/og/look/$slug'
+    | '/api/public/cron/purge'
     | '/api/public/extension/drape'
     | '/api/public/extension/save'
     | '/api/public/extension/verify'
@@ -330,6 +341,7 @@ export interface FileRouteTypes {
     | '/look/$slug'
     | '/api/og/site'
     | '/api/og/look/$slug'
+    | '/api/public/cron/purge'
     | '/api/public/extension/drape'
     | '/api/public/extension/save'
     | '/api/public/extension/verify'
@@ -349,6 +361,7 @@ export interface RootRouteChildren {
   LookSlugRoute: typeof LookSlugRoute
   ApiOgSiteRoute: typeof ApiOgSiteRoute
   ApiOgLookSlugRoute: typeof ApiOgLookSlugRoute
+  ApiPublicCronPurgeRoute: typeof ApiPublicCronPurgeRoute
   ApiPublicExtensionDrapeRoute: typeof ApiPublicExtensionDrapeRoute
   ApiPublicExtensionSaveRoute: typeof ApiPublicExtensionSaveRoute
   ApiPublicExtensionVerifyRoute: typeof ApiPublicExtensionVerifyRoute
@@ -517,6 +530,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOgLookSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/purge': {
+      id: '/api/public/cron/purge'
+      path: '/api/public/cron/purge'
+      fullPath: '/api/public/cron/purge'
+      preLoaderRoute: typeof ApiPublicCronPurgeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/extension/drape': {
       id: '/api/public/extension/drape'
       path: '/api/public/extension/drape'
@@ -584,6 +604,7 @@ const rootRouteChildren: RootRouteChildren = {
   LookSlugRoute: LookSlugRoute,
   ApiOgSiteRoute: ApiOgSiteRoute,
   ApiOgLookSlugRoute: ApiOgLookSlugRoute,
+  ApiPublicCronPurgeRoute: ApiPublicCronPurgeRoute,
   ApiPublicExtensionDrapeRoute: ApiPublicExtensionDrapeRoute,
   ApiPublicExtensionSaveRoute: ApiPublicExtensionSaveRoute,
   ApiPublicExtensionVerifyRoute: ApiPublicExtensionVerifyRoute,

@@ -4,7 +4,8 @@ import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
 import { LegalPage, type LegalSection } from "@/components/atelier/legal-page";
 import { pageSeo } from "@/lib/seo";
 
-const EFFECTIVE = "3 October 2026";
+const EFFECTIVE = "4 October 2026";
+const CONTACT_EMAIL = "pvamshikrishna369@gmail.com";
 
 export const Route = createFileRoute("/privacy")({
   head: () => {
@@ -28,6 +29,14 @@ export const Route = createFileRoute("/privacy")({
   },
   component: PrivacyPage,
 });
+
+function Email() {
+  return (
+    <a href={`mailto:${CONTACT_EMAIL}`} className="text-foreground underline underline-offset-4">
+      {CONTACT_EMAIL}
+    </a>
+  );
+}
 
 function Contact() {
   return (
@@ -75,13 +84,28 @@ const SECTIONS: LegalSection[] = [
           create.
         </p>
         <p>
+          <strong>Engine error logs.</strong> When an AI engine fails during your try-on, we log the
+          error with your account ID (never your email) so we can fix it.
+        </p>
+        <p>
+          <strong>Browser extension.</strong> The extension does nothing until you click its icon.
+          Then it reads the one tab you're on to find the product image, title, brand and price,
+          and sends only those to Drapr. It can't see other tabs or sites.
+        </p>
+        <p>
           <strong>Device storage.</strong> A sign-in session, a device cookie that ties a guest
           closet to your browser, and a few local preferences (your fitting-room selection, the
           background-removal setting and guest try-on counters).
         </p>
         <p>
-          We do <strong>not</strong> use advertising or analytics trackers, and we do not collect
-          your location.
+          <strong>Location, only for weather.</strong> If you press "Dress me for today's weather"
+          in the Stylist, your browser asks for your location and sends rounded coordinates
+          straight to Open-Meteo to get the forecast. Your location never reaches Drapr's servers
+          and is not stored. The forecast (for example "18°C, rainy") is written into your chat
+          message.
+        </p>
+        <p>
+          We do <strong>not</strong> use advertising or analytics trackers.
         </p>
       </>
     ),
@@ -129,6 +153,11 @@ const SECTIONS: LegalSection[] = [
             OpenAI or the Lovable AI gateway as fallbacks.
           </li>
           <li>
+            <strong>The free try-on on the home page</strong>, without an account, sends your
+            photo and the garment photo to Google Gemini, the Lovable AI gateway or the free
+            engine. Drapr doesn't store either photo or the result.
+          </li>
+          <li>
             <strong>Background removal</strong> runs entirely in your browser. Those photos are not
             sent anywhere for that step.
           </li>
@@ -172,12 +201,18 @@ const SECTIONS: LegalSection[] = [
           When you share a look, anyone with the link can see the look's name and notes, the pieces
           and their images, and any shop links. Your try-on photo and your name and avatar are
           only included if you switch them on when you share. Shared pages are not tied to your
-          email. Messaging apps that receive the link fetch a preview image of it.
+          email. Messaging apps that receive the link fetch a preview image of it. Shared pages
+          ask search engines not to list them.
         </p>
         <p>
           You can stop sharing any look at any time from the Looks page; the page stops working
-          immediately. Apps that already showed a preview may keep their copy, and previously
-          opened image links can keep working for a few hours.
+          immediately and its preview image within 5 minutes. Apps that already showed a preview
+          may keep their copy, and previously opened image links can keep working for a few hours.
+        </p>
+        <p>
+          <strong>Sharing an image.</strong> "Share image" in the Fitting Room makes a copy of a
+          try-on with a small Drapr mark, on your device, and hands it to your phone's share sheet
+          or downloads it. Where it goes from there is up to you; Drapr doesn't see it.
         </p>
       </>
     ),
@@ -196,11 +231,13 @@ const SECTIONS: LegalSection[] = [
           <li><strong>OpenAI</strong>: your own OpenAI key, or Drapr's as a fallback.</li>
           <li><strong>Lovable AI gateway</strong>: AI models (Google Gemini) as a fallback for try-on and the stylist.</li>
           <li><strong>Hugging Face</strong> and the independent developers of the community Spaces named above: the free try-on engine, and the background-removal model your browser downloads.</li>
-          <li><strong>Google Fonts</strong> and <strong>Fontshare</strong>: typefaces, loaded by your browser.</li>
+          <li><strong>Open-Meteo</strong>: weather forecasts, only when you ask the Stylist to dress you for the weather (see above).</li>
         </ul>
         <p>
           When you import a garment from a shop link, our servers fetch that page from the shop.
-          We do not sell your personal information or share it for advertising.
+          "Shop it" links open a Google Shopping search in a new tab; Drapr sends nothing with
+          them. Our fonts are served from Drapr itself. We do not sell your personal information
+          or share it for advertising.
         </p>
       </>
     ),
@@ -211,10 +248,29 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          Your wardrobe, photos, try-ons, ratings, chats and profile are kept until you delete them
-          or your account. Delete any garment, body shot, try-on, look or chat in the app and it is
-          removed from our storage.
+          Your wardrobe, photos, saved try-ons, looks, ratings, chats and profile are kept until you
+          delete them or your account. When you delete something in the app, its files are removed
+          from our storage too:
         </p>
+        <ul>
+          <li>Replacing a garment's photo deletes the old photo.</li>
+          <li>Deleting a body shot deletes every try-on made from it.</li>
+          <li>Deleting a Stylist chat deletes its outfit ratings and the photos you sent.</li>
+          <li>
+            "Visualise on me" on an outfit rating saves that photo as a body shot. It stays until
+            you delete it from your body shots.
+          </li>
+        </ul>
+        <p>Some things are deleted automatically:</p>
+        <ul>
+          <li>Try-ons that failed: after 7 days.</li>
+          <li>Try-ons you didn't save: after 30 days, unless a look you're sharing shows them.</li>
+          <li>
+            Guest closets (used without an account): after 30 days without use, with everything in
+            them. Sign in to keep yours; your guest closet moves into your account.
+          </li>
+          <li>Engine error logs: after 30 days.</li>
+        </ul>
         <p>
           A guest closet is tied to your browser; clear your browser data and you lose access to it.
           Feedback is kept as long as it is useful for improving Drapr.
@@ -230,13 +286,20 @@ const SECTIONS: LegalSection[] = [
         <ul>
           <li>Edit or remove your profile, measurements and photos at any time.</li>
           <li>Delete individual items, chats and looks in the app.</li>
+          <li>
+            Delete all your try-ons, or all your chats and ratings, at once from Settings,
+            including older ones the app no longer lists.
+          </li>
+          <li>
+            Download a copy of everything Drapr holds about you from Settings ("Download my data").
+          </li>
           <li>Delete your whole account and everything in it from Settings, in one step.</li>
           <li>Remove your AI keys in Settings, or switch to an engine that suits you.</li>
           <li>Stop sharing a look whenever you like.</li>
         </ul>
         <p>
-          To access a copy of your data or correct it, send the request through <Contact />. We aim
-          to respond within 30 days.
+          For anything else, such as correcting your data or a question about how it's used,
+          email <Email /> or use <Contact />. We aim to respond within 30 days.
         </p>
       </>
     ),
@@ -270,8 +333,8 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         Drapr is not directed at children under 13, and we do not knowingly collect their data. Do
-        not upload photos of anyone under 13. If you believe a child has used Drapr, contact us and
-        we will delete the information.
+        not upload photos of anyone under 13. If you believe a child has used Drapr, email{" "}
+        <Email /> and we will delete the information.
       </p>
     ),
   },
@@ -290,8 +353,8 @@ const SECTIONS: LegalSection[] = [
     title: "Contact",
     body: (
       <p>
-        Drapr is a product of the VXMZ studio. For privacy questions or requests, reach us through{" "}
-        <Contact />. See also our{" "}
+        Drapr is a product of the VXMZ studio. For privacy questions or requests, email <Email />{" "}
+        or use <Contact />. See also our{" "}
         <Link to="/terms" className="text-foreground underline underline-offset-4">
           terms of use
         </Link>
