@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { FallbackCard, HEIGHT, INK, LINE, LIME, MUTED, PAPER, STONE, WIDTH, Wordmark } from "@/lib/og-card";
+import { FallbackCard, HEIGHT, INK, LINE, LIME, MUTED, PAPER, STONE, WIDTH, Watermarked, Wordmark } from "@/lib/og-card";
 
 /** PNG and JPEG under this size go straight into the card; anything else is re-encoded. */
 const PASS_THROUGH_BYTES = 1_500_000;
@@ -122,7 +122,7 @@ function LookCard(props: {
       {/* Left: the render, or a grid of the pieces when the look was never rendered. */}
       <div style={{ width: 472, height: HEIGHT, display: "flex", flexWrap: "wrap", background: STONE }}>
         {props.hero ? (
-          <img src={props.hero} width={472} height={HEIGHT} style={{ objectFit: "cover" }} />
+          <Watermarked src={props.hero} width={472} height={HEIGHT} />
         ) : (
           thumbs.map((piece, index) => (
             <img

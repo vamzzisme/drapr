@@ -6,8 +6,8 @@ import { pretty } from "@/lib/queries";
 import type { SharedLook } from "@/lib/share.server";
 import { getSharedLook } from "@/lib/wardrobe.functions";
 
-/** Cache-buster for the preview card (v5: 5-minute cache so revoked shares drop out). */
-const OG_VERSION = 5;
+/** Cache-buster for the preview card and hero (v6: "DRAPR." mark on the try-on). */
+const OG_VERSION = 6;
 
 export const Route = createFileRoute("/look/$slug")({
   // Loaded on the server so link previews (WhatsApp, iMessage, X, Slack) see this look's tags.
@@ -107,12 +107,20 @@ function TryCta({ className = "" }: { className?: string }) {
   );
 }
 
-/** The hero: the render of this exact look, or a collage of its pieces when there isn't one. */
-function Hero({ look }: { look: SharedLook }) {
+/**
+ * The hero: the render of this exact look, served watermarked (the same image
+ * "Share image" makes), or a collage of its pieces when there isn't one.
+ */
+function Hero({ look, slug }: { look: SharedLook; slug: string }) {
   if (look.hero) {
     return (
       <div className="aspect-[3/4] w-full overflow-hidden bg-secondary">
-        <SmartImage src={look.hero} alt={`${look.name}, worn`} loading="eager" />
+        <SmartImage
+          src={`/api/og/look-hero/${slug}?v=${OG_VERSION}`}
+          alt={`${look.name}, worn`}
+          loading="eager"
+          imgClassName="object-contain"
+        />
       </div>
     );
   }
@@ -130,6 +138,7 @@ function Hero({ look }: { look: SharedLook }) {
 
 function SharedLookPage() {
   const { look } = Route.useLoaderData();
+  const { slug } = Route.useParams();
   if (!look) {
     return (
       <Notice
@@ -146,7 +155,7 @@ function SharedLookPage() {
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 pb-32 pt-8 sm:px-8 lg:pb-16">
       <section className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-end lg:gap-14">
-        <Hero look={look} />
+        <Hero look={look} slug={slug} />
 
         <div className="lg:pb-4">
           <div className="flex items-center gap-3">
