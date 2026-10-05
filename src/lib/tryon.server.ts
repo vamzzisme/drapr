@@ -12,18 +12,21 @@ async function absoluteSource(key: string | null, url: string | null): Promise<s
 }
 
 /** Where a garment category sits on the body, for layering in the prompt. */
-function slotFor(category: string): TryOnPiece["slot"] {
+export function slotFor(category: string): TryOnPiece["slot"] {
   if (category === "dresses") return "full";
-  if (category === "tops" || category === "outerwear") return "top";
+  if (category === "tops") return "top";
+  if (category === "outerwear") return "outer";
   if (category === "bottoms") return "bottom";
   return "accessory";
 }
 
-const SLOT_ORDER: Record<TryOnPiece["slot"], number> = {
+/** Draping order: what's worn underneath goes on first. */
+export const SLOT_ORDER: Record<TryOnPiece["slot"], number> = {
   full: 0,
   top: 1,
   bottom: 2,
-  accessory: 3,
+  outer: 3,
+  accessory: 4,
 };
 
 export async function createTryOnJob(input: { bodyPhotoId: string; garmentIds: string[] }) {
@@ -140,6 +143,7 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
     const personUrl = await absoluteSource(photo.image_key, photo.image_url);
     const pieces: TryOnPiece[] = await Promise.all(
       rows.map(async (row) => ({
+        id: row.id,
         url: await absoluteSource(row.image_key, row.image_url),
         description: [row.colour, row.brand, row.name, row.category].filter(Boolean).join(" "),
         slot: slotFor(row.category),
@@ -215,10 +219,12 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
               headers: { "content-type": result.output.contentType },
             }),
           ).catch(() => null);
+    // Only pieces actually in the image get a note; skipped ones are added later or not at all.
+    const skipped = new Set(result.output.skipped ?? []);
     const note = await writeFitNote({
       brief: await clientBrief().catch(() => ""),
       resultImage,
-      pieces: rows.map((row) => ({
+      pieces: rows.filter((row) => !skipped.has(row.id)).map((row) => ({
         id: row.id,
         name: row.name,
         brand: row.brand,
@@ -240,6 +246,7 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
         result_key: key,
         thumb_key: thumbKey,
         ai_note: note ? JSON.stringify(note) : null,
+        skipped_garment_ids: [...skipped],
         // Engine fallbacks are an operator concern, not something the wearer
         // should read under their outfit - they are filed as feedback instead.
         error_message: null,
@@ -363,6 +370,106 @@ export async function listTryOnJobs(): Promise<TryOnJob[]> {
       };
     }),
   );
+}
+
+/** A piece the browser edit pass can add on top of a finished render. */
+export type EditPassItem = {
+  id: string;
+  slot: "outer" | "accessory";
+  category: string;
+  description: string;
+  imageDataUrl: string;
+};
+
+/**
+ * What the in-browser edit pass needs for a finished try-on: the render so far
+ * and every skipped outer layer or accessory, read here on the server.
+ * Empty `items` when there's nothing left to add.
+ */
+export async function editPassInputs(
+  jobId: string,
+): Promise<{ person: string | null; items: EditPassItem[] }> {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const { data: job } = await admin
+    .from("tryon_jobs")
+    .select("status, result_key, result_url, skipped_garment_ids")
+    .eq("id", jobId)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  const skipped = job?.status === "succeeded" ? (job.skipped_garment_ids ?? []) : [];
+  if (!job || skipped.length === 0) return { person: null, items: [] };
+
+  const { data: rows } = await admin
+    .from("garments")
+    .select("id, name, brand, colour, category, image_key, image_url")
+    .in("id", skipped)
+    .eq("closet_id", closetId);
+  const { storedDataUrl } = await import("./storage.server");
+  const editable = (rows ?? []).filter((row) => {
+    const slot = slotFor(row.category);
+    return slot === "outer" || slot === "accessory";
+  });
+  if (editable.length === 0) return { person: null, items: [] };
+
+  const [person, ...images] = await Promise.all([
+    storedDataUrl(job.result_key, job.result_url ?? null),
+    ...editable.map((row) => storedDataUrl(row.image_key, row.image_url ?? null)),
+  ]);
+  const items = editable.flatMap((row, index) => {
+    const imageDataUrl = images[index];
+    if (!imageDataUrl) return [];
+    return [
+      {
+        id: row.id,
+        slot: slotFor(row.category) as EditPassItem["slot"],
+        category: row.category,
+        description: [row.colour, row.brand, row.name].filter(Boolean).join(" "),
+        imageDataUrl,
+      },
+    ];
+  });
+  return { person, items };
+}
+
+/**
+ * Saves the image the browser edit pass made: it replaces the render (old files
+ * removed) and the added pieces come off the skipped list.
+ */
+export async function saveEditPass(input: {
+  jobId: string;
+  imageDataUrl: string;
+  addedIds: string[];
+}): Promise<{ id: string }> {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const { data: job } = await admin
+    .from("tryon_jobs")
+    .select("result_key, thumb_key, skipped_garment_ids")
+    .eq("id", input.jobId)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  if (!job) throw new Error("That try-on no longer exists");
+
+  const { storeImageWithThumb, removeObjects } = await import("./wardrobe.server");
+  const stored = await storeImageWithThumb("tryon", input.imageDataUrl);
+  const added = new Set(input.addedIds);
+  const { error } = await admin
+    .from("tryon_jobs")
+    .update({
+      result_key: stored.key,
+      thumb_key: stored.thumbKey,
+      skipped_garment_ids: (job.skipped_garment_ids ?? []).filter((id) => !added.has(id)),
+      engine_detail: "free engine + in-browser edit pass",
+    })
+    .eq("id", input.jobId)
+    .eq("closet_id", closetId);
+  if (error) {
+    await removeObjects(stored.key, stored.thumbKey);
+    throw new Error("Couldn't save the updated try-on. Try again.");
+  }
+  await removeObjects(job.result_key, job.thumb_key);
+  return { id: input.jobId };
 }
 
 /**

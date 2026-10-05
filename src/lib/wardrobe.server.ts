@@ -555,6 +555,8 @@ export type FittingRoomState = {
   photoId: string | null;
   topId: string | null;
   bottomId: string | null;
+  /** Jacket or coat worn over the top. */
+  outerId: string | null;
   accessoryIds: string[];
 };
 
@@ -562,6 +564,7 @@ const EMPTY_FITTING_ROOM: FittingRoomState = {
   photoId: null,
   topId: null,
   bottomId: null,
+  outerId: null,
   accessoryIds: [],
 };
 
@@ -570,7 +573,7 @@ export async function loadFittingRoom(): Promise<FittingRoomState> {
   const closetId = await requireClosetId();
   const { data } = await getAdmin()
     .from("fitting_room_state")
-    .select("photo_id, top_id, bottom_id, accessory_ids")
+    .select("photo_id, top_id, bottom_id, outer_id, accessory_ids")
     .eq("closet_id", closetId)
     .maybeSingle();
   if (!data) return EMPTY_FITTING_ROOM;
@@ -578,6 +581,7 @@ export async function loadFittingRoom(): Promise<FittingRoomState> {
     photoId: data.photo_id ?? null,
     topId: data.top_id ?? null,
     bottomId: data.bottom_id ?? null,
+    outerId: data.outer_id ?? null,
     accessoryIds: data.accessory_ids ?? [],
   };
 }
@@ -590,6 +594,7 @@ export async function saveFittingRoom(input: FittingRoomState): Promise<FittingR
       photo_id: input.photoId,
       top_id: input.topId,
       bottom_id: input.bottomId,
+      outer_id: input.outerId,
       accessory_ids: input.accessoryIds,
       updated_at: new Date().toISOString(),
     },

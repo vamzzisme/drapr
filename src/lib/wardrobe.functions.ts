@@ -334,6 +334,28 @@ export const getStylistChat = createServerFn({ method: "GET" })
     return listChat(data.chatId);
   });
 
+export const getEditPassInputs = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ jobId: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { editPassInputs } = await import("./tryon.server");
+    return editPassInputs(data.jobId);
+  });
+
+export const saveEditedTryOn = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        jobId: z.string().uuid(),
+        imageDataUrl: z.string().max(12_000_000).refine((v) => v.startsWith("data:image/")),
+        addedIds: z.array(z.string().uuid()).min(1).max(20),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { saveEditPass } = await import("./tryon.server");
+    return saveEditPass(data);
+  });
+
 export const downloadTryOn = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
@@ -412,6 +434,7 @@ const fittingRoomSchema = z.object({
   photoId: z.string().uuid().nullable(),
   topId: z.string().uuid().nullable(),
   bottomId: z.string().uuid().nullable(),
+  outerId: z.string().uuid().nullable().default(null),
   accessoryIds: z.array(z.string().uuid()).max(20),
 });
 

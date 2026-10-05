@@ -87,6 +87,7 @@ export type FittingRoomSelection = {
   photoId: string | null;
   topId: string | null;
   bottomId: string | null;
+  outerId: string | null;
   accessoryIds: string[];
 };
 
@@ -94,6 +95,7 @@ const EMPTY_SELECTION: FittingRoomSelection = {
   photoId: null,
   topId: null,
   bottomId: null,
+  outerId: null,
   accessoryIds: [],
 };
 
@@ -124,6 +126,7 @@ export function useFittingRoomSelection(): [
         photoId: parsed.photoId ?? null,
         topId: parsed.topId ?? null,
         bottomId: parsed.bottomId ?? null,
+        outerId: parsed.outerId ?? null,
         accessoryIds: Array.isArray(parsed.accessoryIds) ? parsed.accessoryIds : [],
       };
       localRef.current = local;
@@ -139,7 +142,7 @@ export function useFittingRoomSelection(): [
     if (!remote || hydratedRef.current) return;
     hydratedRef.current = true;
     const remoteHasLook =
-      Boolean(remote.photoId || remote.topId || remote.bottomId) ||
+      Boolean(remote.photoId || remote.topId || remote.bottomId || remote.outerId) ||
       remote.accessoryIds.length > 0;
     if (remoteHasLook) {
       setSelection(remote);
@@ -152,7 +155,8 @@ export function useFittingRoomSelection(): [
     }
     const local = localRef.current;
     const localHasLook =
-      Boolean(local.photoId || local.topId || local.bottomId) || local.accessoryIds.length > 0;
+      Boolean(local.photoId || local.topId || local.bottomId || local.outerId) ||
+      local.accessoryIds.length > 0;
     if (localHasLook) void push(local);
   }, [remote]);
 

@@ -202,6 +202,7 @@ export type Database = {
       }
       fitting_room_state: {
         Row: {
+          outer_id: string | null
           accessory_ids: string[]
           bottom_id: string | null
           closet_id: string
@@ -210,6 +211,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          outer_id?: string | null
           accessory_ids?: string[]
           bottom_id?: string | null
           closet_id: string
@@ -218,6 +220,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          outer_id?: string | null
           accessory_ids?: string[]
           bottom_id?: string | null
           closet_id?: string
@@ -610,6 +613,7 @@ export type Database = {
       }
       tryon_jobs: {
         Row: {
+          skipped_garment_ids: string[]
           thumb_key: string | null
           ai_note: string | null
           attempted_engines: string[]
@@ -631,6 +635,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          skipped_garment_ids?: string[]
           thumb_key?: string | null
           ai_note?: string | null
           attempted_engines?: string[]
@@ -652,6 +657,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          skipped_garment_ids?: string[]
           thumb_key?: string | null
           ai_note?: string | null
           attempted_engines?: string[]

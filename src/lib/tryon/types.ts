@@ -3,11 +3,13 @@ export type TryOnEngine =
 
 /** One piece being draped, in layering order. */
 export type TryOnPiece = {
+  /** The garment's id, so a piece an engine couldn't drape can be reported. */
+  id: string;
   url: string;
   /** Human description, e.g. "charcoal wool blazer". */
   description: string;
-  /** Where it sits: top, bottom, full-body or accessory. */
-  slot: "top" | "bottom" | "full" | "accessory";
+  /** Where it sits: top, bottom, full-body, an outer layer over the top, or accessory. */
+  slot: "top" | "bottom" | "full" | "outer" | "accessory";
 };
 
 /** Body measurements used to size the drape correctly. */
@@ -37,6 +39,8 @@ export type TryOnOutput = {
   contentType: string;
   /** Which concrete model/space produced this image, when known. */
   detail?: string;
+  /** Ids of pieces this engine left out (it can't drape them, or that step failed). */
+  skipped?: string[];
 };
 
 export type TryOnProvider = {

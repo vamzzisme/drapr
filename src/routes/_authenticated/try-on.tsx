@@ -35,6 +35,8 @@ import {
   addBodyShot,
   addOutfit,
   askAboutTryOn,
+  getEditPassInputs,
+  saveEditedTryOn,
   getComboFeedback,
   makeBodyShotPrimary,
   processTryOn,
@@ -99,7 +101,7 @@ function TryOnPage() {
   const [photoDraft, setPhotoDraft] = useState<string | null>(null);
   /** One top layer, one bottom layer, any number of accessories - kept between visits. */
   const [selection, setSelection] = useFittingRoomSelection();
-  const { photoId: selectedPhoto, topId, bottomId, accessoryIds } = selection;
+  const { photoId: selectedPhoto, topId, bottomId, outerId, accessoryIds } = selection;
   const setSelectedPhoto = (photoId: string | null) => setSelection({ photoId });
   const [previewId, setPreviewId] = useState<string | null>(null);
   /** Set when the user has been warned this pair was already rendered. */
@@ -128,9 +130,9 @@ function TryOnPage() {
   const safePage = Math.min(page, pageCount - 1);
   const pagedJobs = allJobs.slice(safePage * pageSize, safePage * pageSize + pageSize);
 
-  const topRail = garments.filter((garment) =>
-    ["tops", "dresses", "outerwear"].includes(garment.category),
-  );
+  const topRail = garments.filter((garment) => ["tops", "dresses"].includes(garment.category));
+  /** Jackets and coats layer over the top instead of replacing it. */
+  const outerRail = garments.filter((garment) => garment.category === "outerwear");
   const bottomRail = garments.filter((garment) => garment.category === "bottoms");
   const accessoryRail = garments.filter(
     (garment) =>
@@ -150,7 +152,8 @@ function TryOnPage() {
       .filter((garment: Garment | undefined): garment is Garment => Boolean(garment));
     if (picked.length === 0) return;
     setSelection({
-      topId: picked.find((g: Garment) => ["tops", "dresses", "outerwear"].includes(g.category))?.id ?? null,
+      topId: picked.find((g: Garment) => ["tops", "dresses"].includes(g.category))?.id ?? null,
+      outerId: picked.find((g: Garment) => g.category === "outerwear")?.id ?? null,
       bottomId: picked.find((g: Garment) => g.category === "bottoms")?.id ?? null,
       accessoryIds: picked
         .filter((g: Garment) => !["tops", "dresses", "outerwear", "bottoms"].includes(g.category))
@@ -158,7 +161,9 @@ function TryOnPage() {
     });
   }, [stagedParam, garments, setSelection]);
 
-  const selectedIds = [topId, bottomId, ...accessoryIds].filter((id): id is string => !!id);
+  const selectedIds = [topId, bottomId, outerId, ...accessoryIds].filter(
+    (id): id is string => !!id,
+  );
   const selectionKey = selectedIds.slice().sort().join("+");
   const pairKey = activePhoto && selectionKey ? `${activePhoto}::${selectionKey}` : null;
   const existingRender = (jobs.data ?? []).find((job) => {
@@ -228,6 +233,43 @@ function TryOnPage() {
     },
   });
 
+  /**
+   * The free engine drapes clothes only; the outer layer and accessories are
+   * added here, in the browser, so each user spends their own free GPU quota.
+   * A no-op when nothing was skipped.
+   */
+  const addPieces = useMutation({
+    mutationFn: async (jobId: string) => {
+      const { person, items } = await getEditPassInputs({ data: { jobId } });
+      if (!person || items.length === 0) return null;
+      const { runEditPass } = await import("@/lib/edit-pass");
+      const outcome = await runEditPass(person, items);
+      if (outcome.added.length) {
+        await saveEditedTryOn({
+          data: { jobId, imageDataUrl: outcome.image, addedIds: outcome.added },
+        });
+      }
+      return outcome;
+    },
+    onSuccess: (outcome) => {
+      void invalidateJobs();
+      if (!outcome) return;
+      if (outcome.quota) {
+        toast.error("Couldn't add everything: the free AI editor's daily limit is used up", {
+          description: "Your outfit is saved. Try adding the rest again tomorrow.",
+        });
+      } else if (outcome.failed.length) {
+        toast.error("Some pieces couldn't be added. Try again from the result.");
+      } else {
+        toast.success("Outer layer and accessories added");
+      }
+    },
+    onError: (error: Error) => {
+      void invalidateJobs();
+      toast.error(error.message);
+    },
+  });
+
   const run = useMutation({
     mutationFn: async () => {
       if (!activePhoto) throw new Error("Add a body photo first");
@@ -243,8 +285,12 @@ function TryOnPage() {
       haptic(result.status === "failed" ? [30, 60, 30] : [15, 40, 15]);
       // A failed own key is recorded server-side; refresh so the notice shows.
       void queryClient.invalidateQueries({ queryKey: ["settings"] });
-      if (result.status === "failed") toast.error(result.error ?? "The try-on failed");
-      else toast.success("Fit ready");
+      if (result.status === "failed") {
+        toast.error(result.error ?? "The try-on failed");
+        return;
+      }
+      toast.success("Fit ready");
+      addPieces.mutate(result.id);
     },
     onError: (error: Error) => {
       void invalidateJobs();
@@ -395,13 +441,15 @@ function TryOnPage() {
   /** The live stage: the render for the current picks, in progress, or a prompt. */
   const stage = (
     <Stage
-      draping={run.isPending}
+      draping={run.isPending || addPieces.isPending}
+      drapingLabel={addPieces.isPending ? "Adding the outer layer and accessories" : undefined}
       photoSrc={activePhotoSrc}
       render={existingRender?.resultSrc ? existingRender : null}
       onOpen={(id) => setPreviewId(id)}
       onDownload={saveImage}
       actions={existingRender ? shareAction(existingRender) : null}
       onDelete={dropResult}
+      onAddMissing={addPieces.isPending ? undefined : (id) => addPieces.mutate(id)}
       emptyHint={
         activePhoto
           ? selectedIds.length
@@ -534,9 +582,16 @@ function TryOnPage() {
                 isSelected={(id) => bottomId === id}
                 onPick={(id) => setSelection({ bottomId: bottomId === id ? null : id })}
               />
+              <GarmentRail
+                title="Outer layer"
+                garments={outerRail}
+                empty="No jackets or coats in your wardrobe yet."
+                isSelected={(id) => outerId === id}
+                onPick={(id) => setSelection({ outerId: outerId === id ? null : id })}
+              />
               <GarmentBento
                 title="Accessories"
-                hint="Pick as many as you like"
+                hint="Pick as many as you like. The outer layer and accessories go on after the clothes, which takes a little longer."
                 garments={accessoryRail}
                 empty="No accessories catalogued yet."
                 isSelected={(id) => accessoryIds.includes(id)}
@@ -656,6 +711,8 @@ function TryOnPage() {
                 onDownload={() => saveImage(job.id)}
                 actions={shareAction(job)}
                 onDelete={() => dropResult(job.id)}
+                adding={addPieces.isPending && addPieces.variables === job.id}
+                onAddMissing={addPieces.isPending ? undefined : () => addPieces.mutate(job.id)}
               />
             ))}
           </div>
@@ -666,7 +723,7 @@ function TryOnPage() {
         <StageBar
           open={sheetOpen}
           onToggle={() => setSheetOpen((open) => !open)}
-          draping={run.isPending}
+          draping={run.isPending || addPieces.isPending}
           render={existingRender ?? null}
           picked={selectedIds.length}
           canRun={Boolean(activePhoto)}

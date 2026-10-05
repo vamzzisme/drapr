@@ -32,6 +32,10 @@ mock.module("../../src/lib/storage.server", () => ({
 const { purgeExpired } = await import("../../src/lib/retention.server");
 const { deleteBodyPhoto } = await import("../../src/lib/wardrobe.server");
 const { deleteAllChats } = await import("../../src/lib/account-data.server");
+const { slotFor, SLOT_ORDER } = await import("../../src/lib/tryon.server");
+const { configuredSpaces, runChain, spacesFor, splitPasses } = await import(
+  "../../src/lib/tryon/providers.server"
+);
 
 const OLD = "2020-01-01T00:00:00.000Z";
 const NOW = new Date().toISOString();
@@ -142,5 +146,68 @@ describe("delete cascades", () => {
     expect(ids(db.tables["stylist_messages"])).toEqual(["m2"]);
     expect(ids(db.tables["outfit_ratings"])).toEqual(["r2"]);
     expect(removed.sort()).toEqual(["chat/1", "ratings/1"]);
+  });
+});
+
+describe("multi-piece try-on", () => {
+  test("outerwear is its own layer, draped after the top and bottom", () => {
+    expect(["tops", "outerwear", "bottoms", "dresses", "watches"].map(slotFor)).toEqual([
+      "top",
+      "outer",
+      "bottom",
+      "full",
+      "accessory",
+    ]);
+    expect(SLOT_ORDER.top).toBeLessThan(SLOT_ORDER.bottom);
+    expect(SLOT_ORDER.bottom).toBeLessThan(SLOT_ORDER.outer);
+    expect(SLOT_ORDER.outer).toBeLessThan(SLOT_ORDER.accessory);
+  });
+
+  test("the free engine drapes garments and leaves outer layers and accessories to the edit pass", () => {
+    const piece = (id: string, slot: "top" | "bottom" | "outer" | "accessory") => ({
+      id,
+      slot,
+      url: "",
+      description: id,
+    });
+    const { garments, edits } = splitPasses([
+      piece("shirt", "top"),
+      piece("jacket", "outer"),
+      piece("chinos", "bottom"),
+      piece("watch", "accessory"),
+    ]);
+    expect(garments.map((p) => p.id)).toEqual(["shirt", "chinos"]);
+    expect(edits.map((p) => p.id)).toEqual(["jacket", "watch"]);
+  });
+
+  test("trousers never go to a whole-outfit space, so the chosen shirt survives", () => {
+    delete process.env["HF_SPACE_ID"];
+    const ids = (category: "upper" | "lower" | "overall", layered: boolean) =>
+      spacesFor(configuredSpaces(), category, layered).map((space) => space.id);
+    // First layer, a top: WeShopAI (best quality) may lead.
+    expect(ids("upper", false)[0]).toBe("WeShopAI/WeShopAI-Virtual-Try-On");
+    // Trousers, first or layered: only spaces that repaint the lower body.
+    expect(ids("lower", false)).toEqual(["zhengchong/CatVTON", "levihsu/OOTDiffusion"]);
+    expect(ids("lower", true)).toEqual(["zhengchong/CatVTON", "levihsu/OOTDiffusion"]);
+    // Anything after the first layer: no whole-outfit space.
+    expect(ids("upper", true)).not.toContain("WeShopAI/WeShopAI-Virtual-Try-On");
+  });
+
+  test("accessories only: the free engine returns the photo itself, every piece marked skipped", async () => {
+    delete process.env["GEMINI_IMAGE_API_KEY"];
+    delete process.env["LOVABLE_API_KEY"];
+    const person = "data:image/jpeg;base64,/9j/AA==";
+    const result = await runChain("hf_spaces", {
+      personUrl: person,
+      garmentUrl: "",
+      garmentDescription: "",
+      pieces: [
+        { id: "watch", slot: "accessory", url: "", description: "watch" },
+        { id: "jacket", slot: "outer", url: "", description: "jacket" },
+      ],
+    });
+    expect(result.engine).toBe("hf_spaces");
+    expect(result.output.skipped).toEqual(["watch", "jacket"]);
+    expect(Buffer.from(result.output.bytes).toString("base64")).toBe("/9j/AA==");
   });
 });

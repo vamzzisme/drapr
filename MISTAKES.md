@@ -34,3 +34,10 @@
 - Symptom: user reported "download image is not working" - no file, no error.
 - Cause: a cross-origin `fetch()` of an R2/Supabase signed URL needs a CORS rule on the bucket, which is not something this repo controls or can see; and revoking the object URL synchronously after `click()` cancels the download in some browsers. R2 also doesn't document `response-content-disposition`, so a "download" signed link isn't an option.
 - Rule: browser code never `fetch()`es storage URLs for their bytes. Go through the server (`downloadTryOn` server fn -> `tryOnDownload()` in `src/lib/tryon.server.ts`), revoke object URLs on a timeout, and never `void` a user-triggered promise without a `.catch` that shows a toast.
+
+## Free engine draped the trousers photo's shirt over the chosen shirt
+- When: `hfProvider.run` in `src/lib/tryon/providers.server.ts`, chaining one garment per call through `HF_SPACES` (WeShopAI first).
+- Did: treated every try-on space as "drapes the garment you give it", so a shirt + trousers outfit fed the trousers step to WeShopAI too. I also described this chaining as working in the multi-garment plan without checking what each space changes.
+- Symptom: user saw the shirt from the trousers product photo (a model wearing it) on the render; the shirt they picked was gone.
+- Cause: WeShopAI has no garment-type input - it re-dresses the whole body from the garment photo. Only CatVTON/OOTDiffusion (upper/lower/overall) and IDM-VTON (upper) repaint one masked region.
+- Rule: every `SpaceConfig` declares `drapes` and `wholeOutfit`; garments pick spaces through `spacesFor()` (whole-outfit spaces only for a first top/dress, never trousers). The test "trousers never go to a whole-outfit space" in `tests/unit/server.test.ts` guards it. Before adding a space, check whether it takes a category or re-dresses everything.

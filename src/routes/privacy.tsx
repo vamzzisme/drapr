@@ -4,7 +4,7 @@ import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
 import { LegalPage, type LegalSection } from "@/components/atelier/legal-page";
 import { pageSeo } from "@/lib/seo";
 
-const EFFECTIVE = "5 October 2026";
+const EFFECTIVE = "6 October 2026";
 const CONTACT_EMAIL = "pvamshikrishna369@gmail.com";
 
 export const Route = createFileRoute("/privacy")({
@@ -139,6 +139,15 @@ const SECTIONS: LegalSection[] = [
             OOTDiffusion).
           </li>
           <li>
+            <strong>Jackets, coats and accessories on the free engine</strong> are added in a
+            second step that runs in your browser: it sends the try-on image and the photos of
+            those pieces straight from your browser to a public Hugging Face Space running the
+            Qwen Image Edit model (operated by an independent developer), never through Drapr's
+            servers. The finished image is then saved to your account like any try-on. This uses
+            Hugging Face's free daily allowance for your connection; when it runs out, the try-on
+            says which pieces weren't added.
+          </li>
+          <li>
             <strong>Fallbacks, so nothing fails.</strong> If you saved your own Gemini or OpenAI
             key, it is always used first. If it fails or runs out, Drapr moves on to the next
             engine instead of stopping: for try-on the free engine, then Drapr's own engines; for
@@ -228,7 +237,7 @@ const SECTIONS: LegalSection[] = [
           <li><strong>Google</strong> - Gemini AI models and Google sign-in.</li>
           <li><strong>OpenAI</strong>: your own OpenAI key, or Drapr's as a fallback.</li>
           <li><strong>Lovable AI gateway</strong>: AI models (Google Gemini) as a fallback for try-on and the stylist.</li>
-          <li><strong>Hugging Face</strong> and the independent developers of the community Spaces named above: the free try-on engine, and the background-removal model your browser downloads.</li>
+          <li><strong>Hugging Face</strong> and the independent developers of the community Spaces named above: the free try-on engine, the Qwen Image Edit Space that adds jackets and accessories from your browser, and the background-removal model your browser downloads.</li>
           <li><strong>Open-Meteo</strong>: weather forecasts, only when you ask the Stylist to dress you for the weather (see above).</li>
         </ul>
         <p>

@@ -13,6 +13,52 @@ import type { BodyPhoto, TryOnJob } from "@/lib/wardrobe.server";
 
 /* Pieces of the Try on page that hold no state of their own, kept here so the page stays readable. */
 
+/** Outer layers and accessories the browser edit pass can still add. */
+const ADDABLE = new Set([
+  "outerwear",
+  "footwear",
+  "caps",
+  "eyewear",
+  "bags",
+  "jewellery",
+  "watches",
+  "accessories",
+]);
+
+/** Names the pieces a try-on left out, so a partial outfit never passes as complete. */
+function NotDraped({
+  job,
+  adding,
+  onAddMissing,
+}: {
+  job: TryOnJob;
+  adding?: boolean;
+  onAddMissing?: (() => void) | undefined;
+}) {
+  const skipped = new Set(job.skipped_garment_ids ?? []);
+  const missing = job.pieces.filter((piece) => skipped.has(piece.id));
+  if (job.status !== "succeeded" || missing.length === 0) return null;
+  const canAdd = missing.some((piece) => ADDABLE.has(piece.category));
+  return (
+    <p className="micro mt-1 text-muted-foreground">
+      {adding ? "Adding " : "Not draped: "}
+      {missing.map((piece) => piece.name).join(", ")}
+      {canAdd && onAddMissing && !adding ? (
+        <>
+          {" · "}
+          <button
+            type="button"
+            onClick={onAddMissing}
+            className="underline underline-offset-4 hover:text-foreground"
+          >
+            Add them
+          </button>
+        </>
+      ) : null}
+    </p>
+  );
+}
+
 /** One draped fit in the Results grid. */
 export function ResultCard({
   job,
@@ -22,8 +68,13 @@ export function ResultCard({
   onDownload,
   actions,
   onDelete,
+  adding = false,
+  onAddMissing,
 }: {
   job: TryOnJob;
+  adding?: boolean;
+  /** Runs the in-browser edit pass for the skipped outer layer / accessories. */
+  onAddMissing?: (() => void) | undefined;
   onOpen: () => void;
   onSave: () => void;
   saving: boolean;
@@ -68,6 +119,7 @@ export function ResultCard({
       {job.status === "succeeded" && job.noteScore ? (
         <p className="micro mt-1 text-muted-foreground">Rating · {job.noteScore}/10</p>
       ) : null}
+      <NotDraped job={job} adding={adding} onAddMissing={onAddMissing} />
       {/* One row on phones: Save shrinks to fit, and Download lives in the
           full-size view there. */}
       <div className="mt-3 flex items-center gap-1 sm:gap-2">
@@ -197,8 +249,13 @@ export function Stage({
   actions,
   onDelete,
   emptyHint,
+  drapingLabel = "Draping the garment",
+  onAddMissing,
 }: {
   draping: boolean;
+  /** What the canvas says while working, e.g. while the edit pass adds accessories. */
+  drapingLabel?: string | undefined;
+  onAddMissing?: ((id: string) => void) | undefined;
   photoSrc: string | null;
   /** This pick's finished render, if there is one. */
   render: TryOnJob | null;
@@ -211,7 +268,8 @@ export function Stage({
   if (draping) {
     return (
       <div className="aspect-[3/4] w-full border border-border">
-        <RestyleCanvas src={photoSrc} label="Draping the garment" />
+        {/* The edit pass works on the render, so show that rather than the bare photo. */}
+        <RestyleCanvas src={render?.resultSrc ?? photoSrc} label={drapingLabel} />
       </div>
     );
   }
@@ -236,6 +294,7 @@ export function Stage({
           </IconAction>
           <p className="micro ml-auto text-muted-foreground">Already draped</p>
         </div>
+        <NotDraped job={render} onAddMissing={onAddMissing && (() => onAddMissing(render.id))} />
       </div>
     );
   }

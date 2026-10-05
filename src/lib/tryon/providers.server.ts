@@ -16,6 +16,7 @@ export function pieceList(input: TryOnInput): TryOnPiece[] {
   if (input.pieces?.length) return input.pieces;
   return [
     {
+      id: "",
       url: input.garmentUrl,
       description: input.garmentDescription || "clothing item",
       slot: "top",
@@ -27,6 +28,7 @@ const SLOT_WORDS: Record<TryOnPiece["slot"], string> = {
   top: "upper body (replace the existing top layer)",
   bottom: "lower body (replace the existing trousers, skirt or shorts)",
   full: "whole body as a single full-length garment",
+  outer: "over the top layer as an outer layer (jacket or coat), keeping the top visible where it would show",
   accessory: "as an accessory, placed where that kind of item is normally worn",
 };
 
@@ -249,7 +251,32 @@ type SpaceConfig = {
   /** Queue protocol only: which dependency to fire, from the space's /config. */
   fnIndex?: number;
   triggerId?: number;
+  /** Garment kinds this space can drape. */
+  drapes: Array<"upper" | "lower" | "overall">;
+  /**
+   * Re-dresses the whole body from the garment photo instead of repainting one
+   * masked region - so a trousers photo of a model in another shirt brings that
+   * shirt along. Safe only when nothing has been draped yet.
+   */
+  wholeOutfit?: boolean;
 };
+
+/**
+ * The spaces that can drape this garment without undoing earlier layers:
+ * whole-outfit spaces only for the first layer, and only for tops and dresses
+ * (a trousers photo usually shows a top too); every later layer goes to a
+ * space that repaints just its own region.
+ */
+export function spacesFor<T extends Pick<SpaceConfig, "drapes" | "wholeOutfit">>(
+  spaces: T[],
+  category: "upper" | "lower" | "overall",
+  layered: boolean,
+): T[] {
+  return spaces.filter(
+    (space) =>
+      space.drapes.includes(category) && !(space.wholeOutfit && (layered || category === "lower")),
+  );
+}
 
 function hfCategory(input: TryOnInput): "upper" | "lower" | "overall" {
   const slot = pieceList(input)[0]?.slot ?? "top";
@@ -280,10 +307,15 @@ const HF_SPACES: SpaceConfig[] = [
     triggerId: 15,
     // Third argument is the space's `did` state, which it fills in itself.
     build: (person, garment) => [garment, person, null],
+    // No garment-type input: it dresses the person in whatever the photo shows.
+    drapes: ["upper", "overall"],
+    wholeOutfit: true,
   },
   {
     id: "yisol/IDM-VTON",
     host: "yisol-idm-vton.hf.space",
+    // The public space auto-masks the upper body only.
+    drapes: ["upper"],
     prefix: "",
     endpoint: "tryon",
     build: (person, garment, input) => [
@@ -299,6 +331,7 @@ const HF_SPACES: SpaceConfig[] = [
   {
     id: "zhengchong/CatVTON",
     host: "zhengchong-catvton.hf.space",
+    drapes: ["upper", "lower", "overall"],
     prefix: "/gradio_api",
     endpoint: "submit_function",
     build: (person, garment, input) => [
@@ -314,6 +347,7 @@ const HF_SPACES: SpaceConfig[] = [
   {
     id: "levihsu/OOTDiffusion",
     host: "levihsu-ootdiffusion.hf.space",
+    drapes: ["upper", "lower", "overall"],
     prefix: "/gradio_api",
     endpoint: "process_dc",
     build: (person, garment, input) => [
@@ -329,7 +363,7 @@ const HF_SPACES: SpaceConfig[] = [
 ];
 
 /** An override still wins, so a self-hosted Space can be pointed at later. */
-function configuredSpaces(): SpaceConfig[] {
+export function configuredSpaces(): SpaceConfig[] {
   const override = process.env["HF_SPACE_ID"];
   if (!override) return HF_SPACES;
   const known = HF_SPACES.find((space) => space.id.toLowerCase() === override.toLowerCase());
@@ -341,6 +375,7 @@ function configuredSpaces(): SpaceConfig[] {
     // IDM-VTON's argument shape is the closest thing to a convention among
     // try-on spaces, so an unknown override is best served by it.
     build: HF_SPACES.find((space) => space.id === "yisol/IDM-VTON")!.build,
+    drapes: ["upper"],
   };
   return [custom, ...HF_SPACES.filter((space) => space.id !== custom.id)];
 }
@@ -539,6 +574,17 @@ async function runSpace(
   };
 }
 
+/**
+ * Splits an outfit for the free engine: the try-on spaces drape garments
+ * (top, bottom, full-length), one per call; outer layers and accessories they
+ * can't place are left for the in-browser edit pass (src/lib/edit-pass.ts).
+ */
+export function splitPasses(pieces: TryOnPiece[]): { garments: TryOnPiece[]; edits: TryOnPiece[] } {
+  const garments = pieces.filter((piece) => piece.slot === "top" || piece.slot === "bottom" || piece.slot === "full");
+  const edits = pieces.filter((piece) => piece.slot === "outer" || piece.slot === "accessory");
+  return { garments, edits };
+}
+
 const hfProvider: TryOnProvider = {
   id: "hf_spaces",
   label: "Free engine (Hugging Face)",
@@ -547,14 +593,15 @@ const hfProvider: TryOnProvider = {
     const spaces = configuredSpaces();
     // These spaces drape exactly one garment per call, so an outfit is layered
     // by feeding each result back in as the person for the next piece.
-    const wearable = pieceList(input).filter((piece) => piece.slot !== "accessory");
-    const pieces = wearable.length ? wearable : pieceList(input).slice(0, 1);
+    const { garments, edits } = splitPasses(pieceList(input));
+    // Never hide what was left out: the job records it and the app says so.
+    const skipped = edits.map((piece) => piece.id);
 
     const failures: string[] = [];
     let personBlob = await fetchAsBlob(input.personUrl);
     let last: TryOnOutput | null = null;
 
-    for (const piece of pieces) {
+    for (const piece of garments) {
       const scoped: TryOnInput = {
         ...input,
         pieces: [piece],
@@ -564,7 +611,8 @@ const hfProvider: TryOnProvider = {
       const garmentBlob = await fetchAsBlob(piece.url);
 
       let draped: TryOnOutput | null = null;
-      for (const space of spaces) {
+      // Earlier layers must survive this one, so only region-masked spaces once one is on.
+      for (const space of spacesFor(spaces, hfCategory(scoped), last !== null)) {
         try {
           draped = await runSpace(space, scoped, personBlob, garmentBlob);
           break;
@@ -576,7 +624,11 @@ const hfProvider: TryOnProvider = {
       }
 
       if (!draped) {
-        if (last) break; // keep whatever layers already worked
+        // Keep whatever layers already worked, but say which piece is missing.
+        if (last) {
+          skipped.push(piece.id);
+          continue;
+        }
         throw new Error(`Every free try-on space failed - ${failures.join(" · ")}`);
       }
 
@@ -584,8 +636,16 @@ const hfProvider: TryOnProvider = {
       personBlob = new Blob([draped.bytes as BlobPart], { type: draped.contentType });
     }
 
-    if (!last) throw new Error(`Every free try-on space failed - ${failures.join(" · ")}`);
-    return last;
+    // Accessories / outer layer only: the photo itself is the base the edit pass works on.
+    if (!last) {
+      return {
+        bytes: new Uint8Array(await personBlob.arrayBuffer()),
+        contentType: personBlob.type || "image/jpeg",
+        detail: "photo only - pieces added in the browser",
+        skipped,
+      };
+    }
+    return { ...last, skipped };
   },
 };
 
