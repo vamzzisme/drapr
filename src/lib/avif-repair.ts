@@ -11,10 +11,11 @@ export function isUnsupportedImage(src: string | null | undefined): boolean {
   return /\.(avif|heic|heif)(\?|$)/i.test(src);
 }
 
-async function toPngDataUrl(src: string): Promise<string | null> {
-  const res = await fetch(src);
-  if (!res.ok) return null;
-  const blob = await res.blob();
+/** The stored bytes come through the server (a cross-origin fetch of the storage link can fail). */
+async function toPngDataUrl(garmentId: string): Promise<string | null> {
+  const { readGarmentImage } = await import("./wardrobe.functions");
+  const stored = await readGarmentImage({ data: { id: garmentId } });
+  const blob = await (await fetch(stored)).blob();
   const bitmap = await createImageBitmap(blob);
   const canvas = document.createElement("canvas");
   canvas.width = bitmap.width;
@@ -41,7 +42,7 @@ export async function repairUnsupportedGarments(
   for (const garment of targets) {
     repaired.add(garment.id);
     try {
-      const imageDataUrl = await toPngDataUrl(garment.imageSrc!);
+      const imageDataUrl = await toPngDataUrl(garment.id);
       if (!imageDataUrl) continue;
       await replaceGarmentImage({ data: { id: garment.id, imageDataUrl } });
       changed = true;

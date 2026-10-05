@@ -6,26 +6,21 @@ import { ZoomImage } from "@/components/atelier/zoom-image";
 import { matchPieces } from "@/lib/match-garments";
 import { isPendingId, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import type { ChatRating } from "@/lib/stylist-chat.server";
-import { addBodyShot, processTryOn, queueTryOn } from "@/lib/wardrobe.functions";
-
-/** Reads a stored photo back as a data URL - body shots are uploaded that way. */
-async function asDataUrl(src: string): Promise<string> {
-  if (src.startsWith("data:")) return src;
-  const blob = await fetch(src).then((response) => response.blob());
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(new Error("Couldn't read the rated photo"));
-    reader.readAsDataURL(blob);
-  });
-}
+import { processTryOn, queueTryOn, visualiseRatingPhoto } from "@/lib/wardrobe.functions";
 
 /**
  * A "Rate my outfit" result as it appears in the stylist chat: the score, how
  * it suits the client, why, and fixes - wardrobe pieces can be draped onto the
  * rated photo with "Visualise on me".
  */
-export function RatingCard({ rating }: { rating: ChatRating }) {
+export function RatingCard({
+  rating,
+  messageId,
+}: {
+  rating: ChatRating;
+  /** The chat reply holding this rating; the server copies its photo from there. */
+  messageId: string;
+}) {
   const queryClient = useQueryClient();
   const wardrobe = useQuery(wardrobeQuery);
   const jobs = useQuery({
@@ -45,8 +40,7 @@ export function RatingCard({ rating }: { rating: ChatRating }) {
       if (!rating.imageSrc) throw new Error("The rated photo is no longer available");
       let photoId = bodyPhotoId;
       if (!photoId) {
-        const imageDataUrl = await asDataUrl(rating.imageSrc);
-        photoId = (await addBodyShot({ data: { imageDataUrl, label: "Rate my outfit" } })).id;
+        photoId = (await visualiseRatingPhoto({ data: { messageId } })).id;
         setBodyPhotoId(photoId);
         void queryClient.invalidateQueries({ queryKey: ["wardrobe"] });
       }

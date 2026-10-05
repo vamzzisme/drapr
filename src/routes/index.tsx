@@ -2,17 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 
-import heroModelA from "@/assets/hero-model-a.jpg";
+import heroAfter from "@/assets/hero-after.jpg";
+import heroBefore from "@/assets/hero-before.jpg";
 import { BeforeAfter } from "@/components/atelier/before-after";
-
-/**
- * A real body shot and the try-on Drapr made from it, for the hero slider.
- * ponytail: unset until a genuine pair is available (never a mock-up); the
- * editorial photo shows meanwhile. Import both images and set them here.
- */
-const HERO_PAIR: { before: string; after: string } | null = null;
 import { InstantTryOn } from "@/components/atelier/instant-tryon";
-import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import {
   Accordion,
   AccordionContent,
@@ -193,29 +186,13 @@ function HomePage() {
           </div>
 
           <figure className="relative aspect-[3/4] w-full bg-secondary">
-            {HERO_PAIR ? (
-              <div className="absolute inset-0">
-                <BeforeAfter
-                  before={HERO_PAIR.before}
-                  after={HERO_PAIR.after}
-                  beforeAlt="A full-body photo before the try-on"
-                  afterAlt="The same photo with a garment draped on by Drapr"
-                />
-              </div>
-            ) : (
-              <>
-                <ParallaxMedia className="absolute inset-0">
-                  <img
-                    src={heroModelA}
-                    alt="Editorial portrait of a model in an oversized draped wool coat"
-                    width={768}
-                    height={1024}
-                    className="h-full w-full object-cover grayscale"
-                  />
-                </ParallaxMedia>
-                <span aria-hidden className="pointer-events-none absolute inset-0 hero-grain" />
-              </>
-            )}
+            {/* A real body shot and the try-on Drapr made from it - only the shirt changes. */}
+            <BeforeAfter
+              before={heroBefore}
+              after={heroAfter}
+              beforeAlt="Mirror selfie in a cream striped shirt and beige trousers"
+              afterAlt="The same photo with a maroon shirt draped on by Drapr"
+            />
           </figure>
         </div>
       </section>

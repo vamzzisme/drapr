@@ -181,3 +181,24 @@ export async function resolveImage(
   }
   return url;
 }
+
+/**
+ * A stored image as a data URL, read here on the server. Browsers can't
+ * reliably fetch storage links themselves (cross-origin, so it hangs on the
+ * bucket's CORS rules), so anything the browser or a model needs goes through this.
+ */
+export async function storedDataUrl(
+  key: string | null,
+  url: string | null = null,
+): Promise<string | null> {
+  const src = await resolveImage(key, url);
+  const response = src ? await fetch(src).catch(() => null) : null;
+  if (!response?.ok) return null;
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const type = (response.headers.get("content-type") ?? "").split(";")[0]!;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 8192) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  }
+  return `data:${type.startsWith("image/") ? type : "image/png"};base64,${btoa(binary)}`;
+}

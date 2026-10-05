@@ -374,6 +374,21 @@ export async function toggleGarmentFavourite(id: string) {
   return toGarment(data);
 }
 
+/** A saved piece's photo as a data URL, read on the server. */
+export async function garmentImageDataUrl(id: string): Promise<string> {
+  const closetId = await requireClosetId();
+  const { data } = await getAdmin()
+    .from("garments")
+    .select("image_key, image_url")
+    .eq("id", id)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  const { storedDataUrl } = await import("./storage.server");
+  const dataUrl = data ? await storedDataUrl(data.image_key, data.image_url ?? null) : null;
+  if (!dataUrl) throw new Error("Couldn't read this piece's photo");
+  return dataUrl;
+}
+
 export async function deleteGarment(id: string) {
   return deleteGarmentRow(id);
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Download, Star, Trash2 } from "lucide-react";
+import { ChevronDown, Download, Sparkles, Star, Trash2 } from "lucide-react";
 
 import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { IconAction } from "@/components/atelier/icon-action";
@@ -184,5 +184,137 @@ export function BodyShotsDialog({
         ) : null}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** The stage: the render being made, the finished one for this pick, or a hint. */
+export function Stage({
+  draping,
+  photoSrc,
+  render,
+  onOpen,
+  onDownload,
+  actions,
+  onDelete,
+  emptyHint,
+}: {
+  draping: boolean;
+  photoSrc: string | null;
+  /** This pick's finished render, if there is one. */
+  render: TryOnJob | null;
+  onOpen: (id: string) => void;
+  onDownload: (id: string) => void;
+  actions: ReactNode;
+  onDelete: (id: string) => void;
+  emptyHint: string;
+}) {
+  if (draping) {
+    return (
+      <div className="aspect-[3/4] w-full border border-border">
+        <RestyleCanvas src={photoSrc} label="Draping the garment" />
+      </div>
+    );
+  }
+  if (render?.resultSrc) {
+    return (
+      <div className="space-y-3">
+        <button
+          type="button"
+          onClick={() => onOpen(render.id)}
+          aria-label="Open result full size"
+          className="block aspect-[3/4] w-full overflow-hidden border border-border bg-secondary"
+        >
+          <SmartImage src={render.resultSrc} alt="Try-on result" fallback="Result unavailable" />
+        </button>
+        <div className="flex items-center gap-2">
+          <IconAction tip="Download" onClick={() => onDownload(render.id)}>
+            <Download className="h-3.5 w-3.5" />
+          </IconAction>
+          {actions}
+          <IconAction tip="Delete result" onClick={() => onDelete(render.id)}>
+            <Trash2 className="h-3.5 w-3.5" />
+          </IconAction>
+          <p className="micro ml-auto text-muted-foreground">Already draped</p>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-3 border border-dashed border-border bg-secondary/40 px-6 text-center">
+      <Sparkles className="h-5 w-5 text-muted-foreground" />
+      <p className="copy-sm text-muted-foreground">{emptyHint}</p>
+    </div>
+  );
+}
+
+/**
+ * Phones: one slim bar above the tab bar - only once there is something to run
+ * or show - with Drape built in, so the outfit never needs a scroll back up.
+ * Tapping the left side opens the stage (`children`) as a sheet.
+ */
+export function StageBar({
+  open,
+  onToggle,
+  draping,
+  render,
+  picked,
+  canRun,
+  onRun,
+  children,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  draping: boolean;
+  render: TryOnJob | null;
+  picked: number;
+  canRun: boolean;
+  onRun: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-border bg-background/95 backdrop-blur md:bottom-0 lg:hidden">
+      <div className="flex items-center gap-2 px-3 py-2">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden border border-border bg-secondary">
+            {render?.resultSrc && !draping ? (
+              <SmartImage src={render.resultThumb} alt="" fallback="" />
+            ) : (
+              <Sparkles className="h-4 w-4 text-muted-foreground" />
+            )}
+          </span>
+          <span className="micro min-w-0 flex-1 truncate">
+            {draping
+              ? "Draping the fit…"
+              : render
+                ? "Your fit"
+                : `${picked} ${picked === 1 ? "piece" : "pieces"} picked`}
+          </span>
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 transition-transform ${open ? "" : "rotate-180"}`}
+          />
+        </button>
+        {!draping && picked ? (
+          <button
+            type="button"
+            onClick={onRun}
+            disabled={!canRun}
+            className="micro inline-flex shrink-0 items-center gap-1.5 bg-foreground px-4 py-2.5 text-background disabled:opacity-40"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            {render ? "Again" : "Drape"}
+          </button>
+        ) : null}
+      </div>
+      {open ? (
+        <div className="max-h-[70vh] overflow-y-auto border-t border-border px-4 pb-6 pt-4">
+          {children}
+        </div>
+      ) : null}
+    </div>
   );
 }

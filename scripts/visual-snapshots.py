@@ -118,10 +118,7 @@ async def main() -> int:
             await page.goto(BASE_URL + path, wait_until="networkidle")
             # Wait for the boot curtain to lift so snapshots capture real chrome.
             try:
-                await page.wait_for_function(
-                    "!document.body.style.overflow || document.body.style.overflow !== 'hidden'",
-                    timeout=15000,
-                )
+                await page.wait_for_selector("#boot-curtain", state="detached", timeout=15000)
             except Exception:
                 pass
             await page.wait_for_timeout(900)

@@ -449,7 +449,7 @@ function ChatPage() {
                     </div>
                   ) : null}
                   {message.rating ? (
-                    <RatingCard rating={message.rating} />
+                    <RatingCard rating={message.rating} messageId={message.id} />
                   ) : message.content ? (
                     <p
                       className={`copy-sm whitespace-pre-wrap px-4 py-3 ${

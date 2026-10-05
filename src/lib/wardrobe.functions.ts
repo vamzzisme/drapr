@@ -207,10 +207,31 @@ export const saveAccountProfile = createServerFn({ method: "POST" })
   });
 
 export const tagGarmentPhoto = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ imageDataUrl: z.string().min(1) }).parse(input))
+  .inputValidator((input) =>
+    z
+      .object({
+        imageDataUrl: z.string().min(1).optional(),
+        /** A saved piece: its stored photo is read here, not fetched by the browser. */
+        garmentId: z.string().uuid().optional(),
+      })
+      .refine((value) => value.imageDataUrl || value.garmentId, "Add a photo of the piece first")
+      .parse(input),
+  )
   .handler(async ({ data }) => {
-    const { autoTagGarment } = await import("./tagging.server");
-    return autoTagGarment(data.imageDataUrl);
+    const [{ autoTagGarment }, { garmentImageDataUrl }] = await Promise.all([
+      import("./tagging.server"),
+      import("./wardrobe.server"),
+    ]);
+    const imageDataUrl = data.imageDataUrl ?? (await garmentImageDataUrl(data.garmentId!));
+    return autoTagGarment(imageDataUrl);
+  });
+
+/** A saved piece's photo as a data URL, for browser-side work like the AVIF repair. */
+export const readGarmentImage = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { garmentImageDataUrl } = await import("./wardrobe.server");
+    return garmentImageDataUrl(data.id);
   });
 
 export const tagOutfitPhoto = createServerFn({ method: "POST" })
@@ -318,6 +339,13 @@ export const downloadTryOn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { tryOnDownload } = await import("./tryon.server");
     return tryOnDownload(data.id);
+  });
+
+export const visualiseRatingPhoto = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ messageId: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { bodyShotFromRating } = await import("./stylist-chat.server");
+    return bodyShotFromRating(data.messageId);
   });
 
 export const askAboutTryOn = createServerFn({ method: "POST" })

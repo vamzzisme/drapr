@@ -3,7 +3,7 @@ import { requireClosetId } from "./closet.server";
 import { getAdmin } from "./db.server";
 import { matchPieces } from "./match-garments";
 import type { OutfitRating } from "./rate-outfit.server";
-import { removeObject, resolveImage } from "./storage.server";
+import { removeObject, resolveImage, storedDataUrl } from "./storage.server";
 import { SCORING, STYLIST_CRAFT } from "./stylist-craft";
 
 export type ChatRating = OutfitRating & { imageSrc: string | null };
@@ -350,16 +350,8 @@ export async function* streamChat(input: ChatInput): AsyncGenerator<ChatEvent> {
 }
 
 /** A stored chat image as a data URL - the models can't fetch our signed links. */
-async function inlineStored(key: string): Promise<string | null> {
-  try {
-    const url = await resolveImage(key, null);
-    const response = url ? await fetch(url) : null;
-    if (!response?.ok) return null;
-    const { toDataUrl } = await import("./import-garment.server");
-    return await toDataUrl(response);
-  } catch {
-    return null;
-  }
+function inlineStored(key: string): Promise<string | null> {
+  return storedDataUrl(key).catch(() => null);
 }
 
 /**
@@ -379,16 +371,9 @@ export async function startTryOnChat(jobId: string): Promise<ChatSummary> {
     .maybeSingle();
   if (!job || job.status !== "succeeded") throw new Error("That try-on isn't finished yet");
 
-  const url = await resolveImage(job.result_key, job.result_url ?? null);
-  const response = url ? await fetch(url).catch(() => null) : null;
-  if (!response?.ok) throw new Error("Couldn't open that try-on. Try again.");
-  const [{ toDataUrl }, { storeImage }] = await Promise.all([
-    import("./import-garment.server"),
-    import("./wardrobe.server"),
-  ]);
-  const dataUrl = await toDataUrl(response).catch(() => {
-    throw new Error("That try-on image is too large to open in a chat");
-  });
+  const dataUrl = await storedDataUrl(job.result_key, job.result_url ?? null);
+  if (!dataUrl) throw new Error("Couldn't open that try-on. Try again.");
+  const { storeImage } = await import("./wardrobe.server");
   const imageKey = await storeImage("chat", dataUrl);
 
   const ids = job.garment_ids?.length ? job.garment_ids : job.garment_id ? [job.garment_id] : [];
@@ -412,6 +397,27 @@ export async function startTryOnChat(jobId: string): Promise<ChatSummary> {
     throw new Error(NOT_SET_UP);
   }
   return opened.created!;
+}
+
+/**
+ * "Visualise on me": saves the photo a chat rating was made from as a body
+ * shot, copied on the server so the browser never has to fetch it.
+ */
+export async function bodyShotFromRating(messageId: string): Promise<{ id: string }> {
+  const closetId = await requireClosetId();
+  const { data } = await getAdmin()
+    .from("stylist_messages")
+    .select("image_key, rating:outfit_ratings(image_key)")
+    .eq("id", messageId)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  const row = data as { image_key: string | null; rating: { image_key: string | null } | null } | null;
+  const key = row?.rating?.image_key ?? row?.image_key ?? null;
+  const imageDataUrl = key ? await storedDataUrl(key) : null;
+  if (!imageDataUrl) throw new Error("The rated photo is no longer available");
+  const { addBodyPhoto } = await import("./wardrobe.server");
+  const photo = await addBodyPhoto({ label: "Rate my outfit", imageDataUrl });
+  return { id: photo.id };
 }
 
 /** Wraps {@link streamChat} as a newline-delimited JSON response. */

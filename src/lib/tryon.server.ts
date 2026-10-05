@@ -379,17 +379,10 @@ export async function tryOnDownload(id: string): Promise<{ dataUrl: string; file
     .eq("id", id)
     .eq("closet_id", closetId)
     .maybeSingle();
-  const { resolveImage } = await import("./storage.server");
-  const url = job ? await resolveImage(job.result_key, job.result_url ?? null) : null;
-  const response = url ? await fetch(url).catch(() => null) : null;
-  if (!response?.ok) throw new Error("Couldn't download this try-on. Try again.");
-
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  const type = (response.headers.get("content-type") ?? "image/png").split(";")[0]!;
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 8192) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-  }
+  const { storedDataUrl } = await import("./storage.server");
+  const dataUrl = job ? await storedDataUrl(job.result_key, job.result_url ?? null) : null;
+  if (!dataUrl) throw new Error("Couldn't download this try-on. Try again.");
+  const type = dataUrl.slice(5, dataUrl.indexOf(";"));
 
   const firstId = job?.garment_ids?.[0] ?? job?.garment_id ?? null;
   const { data: garment } = firstId
@@ -399,7 +392,7 @@ export async function tryOnDownload(id: string): Promise<{ dataUrl: string; file
     (garment?.name ?? "try-on").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") ||
     "try-on";
   const ext = type.split("/")[1]?.replace("jpeg", "jpg") ?? "png";
-  return { dataUrl: `data:${type};base64,${btoa(binary)}`, filename: `drapr-${slug}.${ext}` };
+  return { dataUrl, filename: `drapr-${slug}.${ext}` };
 }
 
 export async function deleteTryOnJob(id: string) {

@@ -316,23 +316,10 @@ export function GarmentDialog({
 
   const autoTag = useMutation({
     mutationFn: async () => {
-      // A saved piece shows its stored photo, not a fresh upload - read that instead.
-      const source = draft.imageDataUrl ?? garment?.imageSrc;
-      if (!source) throw new Error("Add a photo of the piece first");
-      const imageDataUrl = source.startsWith("data:")
-        ? source
-        : await fetch(source)
-            .then((response) => response.blob())
-            .then(
-              (blob) =>
-                new Promise<string>((resolve, reject) => {
-                  const reader = new FileReader();
-                  reader.onload = () => resolve(reader.result as string);
-                  reader.onerror = () => reject(new Error("Couldn't read the saved photo"));
-                  reader.readAsDataURL(blob);
-                }),
-            );
-      return tagGarmentPhoto({ data: { imageDataUrl } });
+      // A fresh upload is sent as-is; a saved piece's stored photo is read on the server.
+      if (draft.imageDataUrl) return tagGarmentPhoto({ data: { imageDataUrl: draft.imageDataUrl } });
+      if (!garment?.imageSrc) throw new Error("Add a photo of the piece first");
+      return tagGarmentPhoto({ data: { garmentId: garment.id } });
     },
     onSuccess: (tags) => {
       setTaggedSource(preview);

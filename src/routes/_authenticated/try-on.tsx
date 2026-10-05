@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   Bookmark,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -11,7 +10,6 @@ import {
   Plus,
   Share2,
   Sparkles,
-  Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -23,8 +21,7 @@ import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
 import { ShareDialog } from "@/components/atelier/share-dialog";
 import { haptic } from "@/lib/haptics";
 import { IconAction } from "@/components/atelier/icon-action";
-import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
-import { BodyShotsDialog, ResultCard } from "@/components/atelier/try-on-parts";
+import { BodyShotsDialog, ResultCard, Stage, StageBar } from "@/components/atelier/try-on-parts";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -396,60 +393,24 @@ function TryOnPage() {
   }
 
   /** The live stage: the render for the current picks, in progress, or a prompt. */
-  function stage() {
-    if (run.isPending) {
-      return (
-        <div className="aspect-[3/4] w-full border border-border">
-          <RestyleCanvas src={activePhotoSrc} label="Draping the garment" />
-        </div>
-      );
-    }
-    if (existingRender?.resultSrc) {
-      return (
-        <div className="space-y-3">
-          <button
-            type="button"
-            onClick={() => setPreviewId(existingRender.id)}
-            aria-label="Open result full size"
-            className="block aspect-[3/4] w-full overflow-hidden border border-border bg-secondary"
-          >
-            <SmartImage
-              src={existingRender.resultSrc}
-              alt="Try-on result"
-              fallback="Result unavailable"
-            />
-          </button>
-          <div className="flex items-center gap-2">
-            <IconAction
-              tip="Download"
-              onClick={() =>
-                saveImage(existingRender.id)
-              }
-            >
-              <Download className="h-3.5 w-3.5" />
-            </IconAction>
-            {shareAction(existingRender)}
-            <IconAction tip="Delete result" onClick={() => dropResult(existingRender.id)}>
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </IconAction>
-            <p className="micro ml-auto text-muted-foreground">Already draped</p>
-          </div>
-        </div>
-      );
-    }
-    return (
-      <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-3 border border-dashed border-border bg-secondary/40 px-6 text-center">
-        <Sparkles className="h-5 w-5 text-muted-foreground" />
-        <p className="copy-sm text-muted-foreground">
-          {activePhoto
-            ? selectedIds.length
-              ? "Run the try-on to see this fit here."
-              : "Pick a piece from your wardrobe."
-            : "Add a body shot to start draping."}
-        </p>
-      </div>
-    );
-  }
+  const stage = (
+    <Stage
+      draping={run.isPending}
+      photoSrc={activePhotoSrc}
+      render={existingRender?.resultSrc ? existingRender : null}
+      onOpen={(id) => setPreviewId(id)}
+      onDownload={saveImage}
+      actions={existingRender ? shareAction(existingRender) : null}
+      onDelete={dropResult}
+      emptyHint={
+        activePhoto
+          ? selectedIds.length
+            ? "Run the try-on to see this fit here."
+            : "Pick a piece from your wardrobe."
+          : "Add a body shot to start draping."
+      }
+    />
+  );
 
   const showStageBar =
     !showResults && (run.isPending || Boolean(existingRender) || selectedIds.length > 0);
@@ -636,7 +597,7 @@ function TryOnPage() {
         <aside className="hidden lg:block">
           <div className="sticky top-28">
             <h2 className="micro border-b border-border pb-3">The stage</h2>
-            <div className="mt-5">{stage()}</div>
+            <div className="mt-5">{stage}</div>
           </div>
         </aside>
       </div>
@@ -701,54 +662,18 @@ function TryOnPage() {
         )}
       </section>
 
-      {/* Mobile: one slim bar above the tab bar - only once there is something
-          to run or show - with Run built in, so the outfit never needs a scroll
-          back up. Tapping the left side opens the stage. */}
       {showStageBar ? (
-        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-border bg-background/95 backdrop-blur md:bottom-0 lg:hidden">
-          <div className="flex items-center gap-2 px-3 py-2">
-            <button
-              type="button"
-              onClick={() => setSheetOpen((open) => !open)}
-              aria-expanded={sheetOpen}
-              className="flex min-w-0 flex-1 items-center gap-3 text-left"
-            >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden border border-border bg-secondary">
-                {existingRender?.resultSrc && !run.isPending ? (
-                  <SmartImage src={existingRender.resultThumb} alt="" fallback="" />
-                ) : (
-                  <Sparkles className="h-4 w-4 text-muted-foreground" />
-                )}
-              </span>
-              <span className="micro min-w-0 flex-1 truncate">
-                {run.isPending
-                  ? "Draping the fit…"
-                  : existingRender
-                    ? "Your fit"
-                    : `${selectedIds.length} ${selectedIds.length === 1 ? "piece" : "pieces"} picked`}
-              </span>
-              <ChevronDown
-                className={`h-4 w-4 shrink-0 transition-transform ${sheetOpen ? "" : "rotate-180"}`}
-              />
-            </button>
-            {!run.isPending && selectedIds.length ? (
-              <button
-                type="button"
-                onClick={handleRun}
-                disabled={!activePhoto}
-                className="micro inline-flex shrink-0 items-center gap-1.5 bg-foreground px-4 py-2.5 text-background disabled:opacity-40"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                {existingRender ? "Again" : "Drape"}
-              </button>
-            ) : null}
-          </div>
-          {sheetOpen ? (
-            <div className="max-h-[70vh] overflow-y-auto border-t border-border px-4 pb-6 pt-4">
-              {stage()}
-            </div>
-          ) : null}
-        </div>
+        <StageBar
+          open={sheetOpen}
+          onToggle={() => setSheetOpen((open) => !open)}
+          draping={run.isPending}
+          render={existingRender ?? null}
+          picked={selectedIds.length}
+          canRun={Boolean(activePhoto)}
+          onRun={handleRun}
+        >
+          {stage}
+        </StageBar>
       ) : null}
 
       {/* Body shots: upload and manage, kept out of the main flow. */}
