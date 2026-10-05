@@ -7,13 +7,12 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { ShareDialog } from "@/components/atelier/share-dialog";
 import { IconAction } from "@/components/atelier/icon-action";
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { ParallaxMedia } from "@/components/atelier/parallax-media";
 import { SmartImage } from "@/components/atelier/smart-image";
-import { isPendingId, optimistic, pretty, tryOnJobsQuery, wardrobeQuery, type WardrobeData } from "@/lib/queries";
+import { deleteWithUndo, isPendingId, optimistic, pretty, tryOnJobsQuery, wardrobeQuery, type WardrobeData } from "@/lib/queries";
 import {
   addOutfit,
   processTryOn,
@@ -398,17 +397,24 @@ function LooksPage() {
                       >
                         <Sparkles className={`h-4 w-4 ${busy ? "animate-pulse" : ""}`} />
                       </IconAction>
-                      <ConfirmDelete title="Delete this look?" onConfirm={() => destroy.mutate(outfit.id)}>
-                        {(ask) => (
-                          <IconAction
-                            tip="Delete look"
-                            onClick={ask}
-                            className="text-muted-foreground hover:border-destructive hover:text-destructive"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </IconAction>
-                        )}
-                      </ConfirmDelete>
+                      <IconAction
+                        tip="Delete look"
+                        onClick={() =>
+                          deleteWithUndo(
+                            queryClient,
+                            wardrobeQuery.queryKey,
+                            (old: WardrobeData) => ({
+                              ...old,
+                              outfits: old.outfits.filter((item) => item.id !== outfit.id),
+                            }),
+                            "Look deleted",
+                            () => destroy.mutate(outfit.id),
+                          )
+                        }
+                        className="text-muted-foreground hover:border-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </IconAction>
                     </div>
                   </div>
                 </article>

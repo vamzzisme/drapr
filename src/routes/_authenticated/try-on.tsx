@@ -11,15 +11,12 @@ import {
   Plus,
   Share2,
   Sparkles,
-  Star,
   Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { ImageField } from "@/components/atelier/image-field";
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
-import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { FitDetails } from "@/components/atelier/fit-details";
 import { GarmentBento, GarmentRail } from "@/components/atelier/garment-rails";
 import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
@@ -27,13 +24,14 @@ import { ShareDialog } from "@/components/atelier/share-dialog";
 import { haptic } from "@/lib/haptics";
 import { IconAction } from "@/components/atelier/icon-action";
 import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
+import { BodyShotsDialog, ResultCard } from "@/components/atelier/try-on-parts";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { isPendingId, optimistic, pretty, refreshColouringInBackground, stylistChatsQuery, tryOnJobsQuery, wardrobeQuery, type StylistChatsData, type TryOnJobsData, type WardrobeData } from "@/lib/queries";
+import { deleteWithUndo, isPendingId, optimistic, refreshColouringInBackground, stylistChatsQuery, tryOnJobsQuery, wardrobeQuery, type StylistChatsData, type TryOnJobsData, type WardrobeData } from "@/lib/queries";
 import { useFittingRoomSelection } from "@/lib/preferences";
-import { downloadResult, formatMoney } from "@/lib/tryon-format";
+import { downloadResult } from "@/lib/tryon-format";
 import { shareLink } from "@/lib/share-link";
 import type { Garment, TryOnJob } from "@/lib/wardrobe.server";
 import {
@@ -62,19 +60,22 @@ export const Route = createFileRoute("/_authenticated/try-on")({
     void context.queryClient.prefetchQuery(wardrobeQuery);
     void context.queryClient.prefetchQuery(tryOnJobsQuery);
   },
+  /** ?pieces=id,id stages pieces; ?view=results opens the Results tab. */
   validateSearch: (
     search: Record<string, unknown>,
-  ): { pieces?: string | undefined } =>
-    typeof search["pieces"] === "string" ? { pieces: search["pieces"] } : {},
+  ): { pieces?: string | undefined; view?: "results" | undefined } => ({
+    ...(typeof search["pieces"] === "string" ? { pieces: search["pieces"] } : {}),
+    ...(search["view"] === "results" ? { view: "results" as const } : {}),
+  }),
   head: () => ({
     meta: [
-      { title: "Fitting Room · Drapr" },
+      { title: "Try on · Drapr" },
       {
         name: "description",
         content:
           "Drop any garment from your wardrobe onto your own photo and let the AI try-on engine drape the fit.",
       },
-      { property: "og:title", content: "Fitting Room · Drapr" },
+      { property: "og:title", content: "Try on · Drapr" },
       {
         property: "og:description",
         content: "Drape any piece from your wardrobe onto your own photo and see the fit before you wear it.",
@@ -138,7 +139,8 @@ function TryOnPage() {
   );
 
   // A "Drape this" tap from the studio feed arrives as ?pieces=id,id - stage it once.
-  const { pieces: stagedParam } = Route.useSearch();
+  const { pieces: stagedParam, view } = Route.useSearch();
+  const showResults = view === "results";
   const stagedRef = useRef<string | null>(null);
   useEffect(() => {
     if (!stagedParam || garments.length === 0 || stagedRef.current === stagedParam) return;
@@ -273,6 +275,17 @@ function TryOnPage() {
     ),
   });
 
+  /** Deletes a render with a 5-second Undo instead of a confirm dialog. */
+  function dropResult(id: string) {
+    deleteWithUndo(
+      queryClient,
+      tryOnJobsQuery.queryKey,
+      (old: TryOnJobsData) => old.filter((job) => job.id !== id),
+      "Try-on deleted",
+      () => dropJob.mutate(id),
+    );
+  }
+
   const toggleSaved = useMutation({
     mutationFn: (vars: { id: string; isSaved: boolean }) =>
       saveTryOn({ data: { id: vars.id, isSaved: vars.isSaved } }),
@@ -300,7 +313,7 @@ function TryOnPage() {
   const saveAsLook = useMutation({
     mutationFn: (vars: { garmentIds: string[]; name: string }) =>
       addOutfit({
-        data: { name: vars.name, notes: "Saved from the fitting room", garmentIds: vars.garmentIds },
+        data: { name: vars.name, notes: "Saved from Try on", garmentIds: vars.garmentIds },
       }),
     onSuccess: () => {
       void invalidateWardrobe();
@@ -315,7 +328,7 @@ function TryOnPage() {
     toggleSaved.mutate({ id: job.id, isSaved: next });
     const ids = job.garment_ids?.length ? job.garment_ids : job.garment_id ? [job.garment_id] : [];
     if (next && ids.length) {
-      saveAsLook.mutate({ garmentIds: ids, name: job.garmentName ?? "Fitting room look" });
+      saveAsLook.mutate({ garmentIds: ids, name: job.garmentName ?? "Try-on look" });
     }
   }
 
@@ -414,13 +427,9 @@ function TryOnPage() {
               <Download className="h-3.5 w-3.5" />
             </IconAction>
             {shareAction(existingRender)}
-            <ConfirmDelete title="Delete this result?" onConfirm={() => dropJob.mutate(existingRender.id)}>
-              {(ask) => (
-                <IconAction tip="Delete result" onClick={ask}>
-                  <Trash2 className="h-3.5 w-3.5" />
-                </IconAction>
-              )}
-            </ConfirmDelete>
+            <IconAction tip="Delete result" onClick={() => dropResult(existingRender.id)}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </IconAction>
             <p className="micro ml-auto text-muted-foreground">Already draped</p>
           </div>
         </div>
@@ -440,7 +449,8 @@ function TryOnPage() {
     );
   }
 
-  const showStageBar = run.isPending || Boolean(existingRender) || selectedIds.length > 0;
+  const showStageBar =
+    !showResults && (run.isPending || Boolean(existingRender) || selectedIds.length > 0);
 
   return (
     <div
@@ -450,7 +460,7 @@ function TryOnPage() {
     >
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 border-b border-border pb-6 sm:flex sm:flex-wrap sm:justify-between">
         <div className="min-w-0">
-          <h1 className="display text-display-lg">Fitting Room</h1>
+          <h1 className="display text-display-lg">Try on</h1>
         </div>
         <button
           type="button"
@@ -463,9 +473,47 @@ function TryOnPage() {
 
       <KeyIssueNotice className="mt-6" />
 
+      {/* Two views instead of one long page: build the outfit, or browse what's been draped. */}
+      <div role="tablist" aria-label="Try on" className="mt-6 flex border-b border-border">
+        {(
+          [
+            { id: "pick", label: "Pick" },
+            { id: "results", label: `Results${allJobs.length ? ` (${allJobs.length})` : ""}` },
+          ] as const
+        ).map((tab) => {
+          const active = (tab.id === "results") === showResults;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() =>
+                void navigate({
+                  to: "/try-on",
+                  search: (prev) => ({ ...prev, view: tab.id === "results" ? "results" : undefined }),
+                  viewTransition: false,
+                })
+              }
+              className={`micro -mb-px border-b-2 px-4 py-3 transition-colors ${
+                active
+                  ? "border-foreground text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
       <GarmentDialog open={addOpen} onOpenChange={setAddOpen} />
 
-      <div className="grid gap-10 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_360px]">
+      {/* Both views stay mounted, so switching tabs keeps picks and scroll positions. */}
+      <div
+        hidden={showResults}
+        className="grid gap-10 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_360px]"
+      >
         <section className="min-w-0">
           {/* Body shot: a compact strip, so the uploader never eats the fold. */}
           <div className="flex items-center gap-3 overflow-x-auto pb-1">
@@ -591,10 +639,11 @@ function TryOnPage() {
         </aside>
       </div>
 
-      <section className="border-t border-border pt-10">
+
+      <section hidden={!showResults} className="pt-8 sm:pt-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="display text-display-sm">Outfits</h2>
+            <h2 className="display text-display-sm">Your try-ons</h2>
             <p className="micro mt-2 text-muted-foreground">
               Unsaved try-ons are deleted after 30 days. Save the ones you want to keep.
             </p>
@@ -633,89 +682,16 @@ function TryOnPage() {
         ) : (
           <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {pagedJobs.map((job) => (
-              <article
+              <ResultCard
                 key={job.id}
-                className="group -ml-px -mt-px border border-border bg-background p-2 sm:p-3"
-              >
-                <div className="flex aspect-[3/4] items-center justify-center overflow-hidden bg-secondary">
-                  {job.status === "succeeded" && job.resultSrc ? (
-                    <button
-                      type="button"
-                      onClick={() => setPreviewId(job.id)}
-                      aria-label="Open result"
-                      className="h-full w-full"
-                    >
-                      <SmartImage
-                        src={job.resultThumb}
-                        alt="Try-on result"
-                        fallback="Result unavailable"
-                        imgClassName="transition-transform duration-500 group-hover:scale-[1.03]"
-                      />
-                    </button>
-                  ) : job.status === "failed" ? (
-                    <span className="micro px-3 text-center text-destructive">Failed</span>
-                  ) : (
-                    <RestyleCanvas label={pretty(job.status)} />
-                  )}
-                </div>
-                <p className="copy-sm mt-3 truncate">{job.garmentName ?? "Removed piece"}</p>
-                {job.status !== "succeeded" ? (
-                  <p className="micro mt-1 truncate text-muted-foreground">
-                    {pretty(job.status)}
-                  </p>
-                ) : null}
-                {job.pieces.length ? (
-                  <p className="micro mt-1 truncate text-muted-foreground">
-                    {job.pieces.length} {job.pieces.length === 1 ? "piece" : "pieces"}
-                    {(() => {
-                      const priced = job.pieces.filter((piece) => piece.price);
-                      if (!priced.length) return "";
-                      const total = priced.reduce((sum, piece) => sum + (piece.price ?? 0), 0);
-                      return ` · from ${formatMoney(total, priced[0]!.currency)}`;
-                    })()}
-                  </p>
-                ) : null}
-                {job.status === "succeeded" && job.noteScore ? (
-                  <p className="micro mt-1 text-muted-foreground">Rating · {job.noteScore}/10</p>
-                ) : null}
-                {/* One row on phones: Save shrinks to fit, and Download lives in the
-                    full-size view there. */}
-                <div className="mt-3 flex items-center gap-1 sm:gap-2">
-                  {/* One save action: saves the fit and, first time, files it as a look too. */}
-                  <button
-                    type="button"
-                    onClick={() => saveJob(job)}
-                    disabled={toggleSaved.isPending}
-                    className={`micro min-w-0 flex-1 truncate border px-1 py-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                      job.is_saved
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border hover:bg-secondary"
-                    }`}
-                  >
-                    {job.is_saved ? "Saved" : "Save"}
-                  </button>
-                  {job.status === "succeeded" && job.resultSrc ? (
-                    <span className="hidden sm:inline-flex">
-                      <IconAction
-                        tip="Download"
-                        onClick={() =>
-                          saveImage(job.id)
-                        }
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                      </IconAction>
-                    </span>
-                  ) : null}
-                  {job.status === "succeeded" && job.resultSrc ? shareAction(job) : null}
-                  <ConfirmDelete title="Delete this result?" onConfirm={() => dropJob.mutate(job.id)}>
-                    {(ask) => (
-                      <IconAction tip="Delete result" onClick={ask}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </IconAction>
-                    )}
-                  </ConfirmDelete>
-                </div>
-              </article>
+                job={job}
+                onOpen={() => setPreviewId(job.id)}
+                onSave={() => saveJob(job)}
+                saving={toggleSaved.isPending}
+                onDownload={() => saveImage(job.id)}
+                actions={shareAction(job)}
+                onDelete={() => dropResult(job.id)}
+              />
             ))}
           </div>
         )}
@@ -772,59 +748,19 @@ function TryOnPage() {
       ) : null}
 
       {/* Body shots: upload and manage, kept out of the main flow. */}
-      <Dialog open={photoOpen} onOpenChange={setPhotoOpen}>
-        <DialogContent className="max-w-lg rounded-none border-border">
-          <DialogTitle className="micro">Your body shots</DialogTitle>
-          <ImageField value={photoDraft} onChange={setPhotoDraft} label="Upload a full-body photo" />
-          {photoDraft ? (
-            <button
-              onClick={() => uploadPhoto.mutate(photoDraft)}
-              disabled={uploadPhoto.isPending}
-              className="micro w-full bg-foreground py-3 text-background disabled:opacity-40"
-            >
-              {uploadPhoto.isPending ? "Saving…" : "Save body shot"}
-            </button>
-          ) : null}
-          {bodyPhotos.length ? (
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {bodyPhotos.map((photo) => (
-                <div key={photo.id} className="group relative">
-                  <button
-                    onClick={() => setSelectedPhoto(photo.id)}
-                    className={`block aspect-[3/4] w-full overflow-hidden border-2 ${
-                      activePhoto === photo.id ? "border-foreground" : "border-transparent"
-                    }`}
-                  >
-                    <SmartImage src={photo.thumbSrc} alt="Body shot" fallback="No photo" />
-                  </button>
-                  <div className="absolute right-1 top-1 flex gap-1">
-                    <IconAction
-                      tip={photo.is_primary ? "Default body shot" : "Make default"}
-                      onClick={() => primary.mutate(photo.id)}
-                      className="border-foreground bg-background p-1"
-                    >
-                      <Star
-                        className={`h-3 w-3 ${photo.is_primary ? "fill-accent text-accent" : ""}`}
-                      />
-                    </IconAction>
-                    <ConfirmDelete title="Delete this photo?" description="Every try-on made from this photo is deleted with it. This can't be undone." onConfirm={() => dropPhoto.mutate(photo.id)}>
-                      {(ask) => (
-                        <IconAction
-                          tip="Delete photo"
-                          onClick={ask}
-                          className="border-foreground bg-background p-1"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </IconAction>
-                      )}
-                    </ConfirmDelete>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : null}
-        </DialogContent>
-      </Dialog>
+      <BodyShotsDialog
+        open={photoOpen}
+        onOpenChange={setPhotoOpen}
+        photos={bodyPhotos}
+        activeId={activePhoto}
+        draft={photoDraft}
+        onDraft={setPhotoDraft}
+        onUpload={(imageDataUrl) => uploadPhoto.mutate(imageDataUrl)}
+        uploading={uploadPhoto.isPending}
+        onSelect={setSelectedPhoto}
+        onMakeDefault={(id) => primary.mutate(id)}
+        onDelete={(id) => dropPhoto.mutate(id)}
+      />
 
       <Dialog open={Boolean(previewJob)} onOpenChange={(open) => !open && setPreviewId(null)}>
         <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto rounded-none border-border p-3 sm:p-4">

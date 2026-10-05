@@ -76,7 +76,7 @@ function StudioPage() {
               <h2 className="display text-display-sm">Your recent drapes</h2>
             </div>
             <p className="copy py-12 text-muted-foreground sm:py-16">
-              No renders yet. Stage a piece in the fitting room and drape it.
+              No renders yet. Pick a piece in Try on and drape it.
             </p>
           </>
         ) : (
@@ -90,9 +90,10 @@ function StudioPage() {
             action={
               <Link
                 to="/try-on"
+                search={{ view: "results" }}
                 className="micro group inline-flex shrink-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
               >
-                Fitting room
+                All try-ons
                 <span className="arrow-nudge-x inline-block">→</span>
               </Link>
             }
@@ -101,6 +102,7 @@ function StudioPage() {
               <Link
                 key={job.id}
                 to="/try-on"
+                search={{ view: "results" }}
                 className="group -ml-px -mt-px border border-border bg-background p-2 transition-colors hover:bg-secondary sm:p-3"
               >
                 <div className="aspect-[3/4] overflow-hidden bg-secondary">

@@ -59,11 +59,6 @@ const ENGINES = [
     name: "OpenAI (your key)",
     blurb: "Highest quality, billed to your own OpenAI account.",
   },
-  {
-    id: "mock" as const,
-    name: "Studio Mock (instant preview)",
-    blurb: "Composites the garment over your photo. Useful for testing the flow offline.",
-  },
 ];
 
 function SettingsPage() {

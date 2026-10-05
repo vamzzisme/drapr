@@ -1,0 +1,188 @@
+import type { ReactNode } from "react";
+import { Download, Star, Trash2 } from "lucide-react";
+
+import { ConfirmDelete } from "@/components/atelier/confirm-delete";
+import { IconAction } from "@/components/atelier/icon-action";
+import { ImageField } from "@/components/atelier/image-field";
+import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
+import { SmartImage } from "@/components/atelier/smart-image";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { pretty } from "@/lib/queries";
+import { formatMoney } from "@/lib/tryon-format";
+import type { BodyPhoto, TryOnJob } from "@/lib/wardrobe.server";
+
+/* Pieces of the Try on page that hold no state of their own, kept here so the page stays readable. */
+
+/** One draped fit in the Results grid. */
+export function ResultCard({
+  job,
+  onOpen,
+  onSave,
+  saving,
+  onDownload,
+  actions,
+  onDelete,
+}: {
+  job: TryOnJob;
+  onOpen: () => void;
+  onSave: () => void;
+  saving: boolean;
+  onDownload: () => void;
+  /** Ask-the-stylist and share-link buttons, which need page state. */
+  actions: ReactNode;
+  onDelete: () => void;
+}) {
+  return (
+    <article className="group -ml-px -mt-px border border-border bg-background p-2 sm:p-3">
+      <div className="flex aspect-[3/4] items-center justify-center overflow-hidden bg-secondary">
+        {job.status === "succeeded" && job.resultSrc ? (
+          <button type="button" onClick={onOpen} aria-label="Open result" className="h-full w-full">
+            <SmartImage
+              src={job.resultThumb}
+              alt="Try-on result"
+              fallback="Result unavailable"
+              imgClassName="transition-transform duration-500 group-hover:scale-[1.03]"
+            />
+          </button>
+        ) : job.status === "failed" ? (
+          <span className="micro px-3 text-center text-destructive">Failed</span>
+        ) : (
+          <RestyleCanvas label={pretty(job.status)} />
+        )}
+      </div>
+      <p className="copy-sm mt-3 truncate">{job.garmentName ?? "Removed piece"}</p>
+      {job.status !== "succeeded" ? (
+        <p className="micro mt-1 truncate text-muted-foreground">{pretty(job.status)}</p>
+      ) : null}
+      {job.pieces.length ? (
+        <p className="micro mt-1 truncate text-muted-foreground">
+          {job.pieces.length} {job.pieces.length === 1 ? "piece" : "pieces"}
+          {(() => {
+            const priced = job.pieces.filter((piece) => piece.price);
+            if (!priced.length) return "";
+            const total = priced.reduce((sum, piece) => sum + (piece.price ?? 0), 0);
+            return ` · from ${formatMoney(total, priced[0]!.currency)}`;
+          })()}
+        </p>
+      ) : null}
+      {job.status === "succeeded" && job.noteScore ? (
+        <p className="micro mt-1 text-muted-foreground">Rating · {job.noteScore}/10</p>
+      ) : null}
+      {/* One row on phones: Save shrinks to fit, and Download lives in the
+          full-size view there. */}
+      <div className="mt-3 flex items-center gap-1 sm:gap-2">
+        {/* One save action: saves the fit and, first time, files it as a look too. */}
+        <button
+          type="button"
+          onClick={onSave}
+          disabled={saving}
+          className={`micro min-w-0 flex-1 truncate border px-1 py-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+            job.is_saved
+              ? "border-foreground bg-foreground text-background"
+              : "border-border hover:bg-secondary"
+          }`}
+        >
+          {job.is_saved ? "Saved" : "Save"}
+        </button>
+        {job.status === "succeeded" && job.resultSrc ? (
+          <span className="hidden sm:inline-flex">
+            <IconAction tip="Download" onClick={onDownload}>
+              <Download className="h-3.5 w-3.5" />
+            </IconAction>
+          </span>
+        ) : null}
+        {job.status === "succeeded" && job.resultSrc ? actions : null}
+        <IconAction tip="Delete result" onClick={onDelete}>
+          <Trash2 className="h-3.5 w-3.5" />
+        </IconAction>
+      </div>
+    </article>
+  );
+}
+
+/** Upload, pick, set the default and delete body shots. */
+export function BodyShotsDialog({
+  open,
+  onOpenChange,
+  photos,
+  activeId,
+  draft,
+  onDraft,
+  onUpload,
+  uploading,
+  onSelect,
+  onMakeDefault,
+  onDelete,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  photos: BodyPhoto[];
+  activeId: string | null;
+  draft: string | null;
+  onDraft: (value: string | null) => void;
+  onUpload: (imageDataUrl: string) => void;
+  uploading: boolean;
+  onSelect: (id: string) => void;
+  onMakeDefault: (id: string) => void;
+  onDelete: (id: string) => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg rounded-none border-border">
+        <DialogTitle className="micro">Your body shots</DialogTitle>
+        <ImageField value={draft} onChange={onDraft} label="Upload a full-body photo" />
+        {draft ? (
+          <button
+            onClick={() => onUpload(draft)}
+            disabled={uploading}
+            className="micro w-full bg-foreground py-3 text-background disabled:opacity-40"
+          >
+            {uploading ? "Saving…" : "Save body shot"}
+          </button>
+        ) : null}
+        {photos.length ? (
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            {photos.map((photo) => (
+              <div key={photo.id} className="group relative">
+                <button
+                  onClick={() => onSelect(photo.id)}
+                  className={`block aspect-[3/4] w-full overflow-hidden border-2 ${
+                    activeId === photo.id ? "border-foreground" : "border-transparent"
+                  }`}
+                >
+                  <SmartImage src={photo.thumbSrc} alt="Body shot" fallback="No photo" />
+                </button>
+                <div className="absolute right-1 top-1 flex gap-1">
+                  <IconAction
+                    tip={photo.is_primary ? "Default body shot" : "Make default"}
+                    onClick={() => onMakeDefault(photo.id)}
+                    className="border-foreground bg-background p-1"
+                  >
+                    <Star
+                      className={`h-3 w-3 ${photo.is_primary ? "fill-accent text-accent" : ""}`}
+                    />
+                  </IconAction>
+                  <ConfirmDelete
+                    title="Delete this photo?"
+                    description="Every try-on made from this photo is deleted with it. This can't be undone."
+                    onConfirm={() => onDelete(photo.id)}
+                  >
+                    {(ask) => (
+                      <IconAction
+                        tip="Delete photo"
+                        onClick={ask}
+                        className="border-foreground bg-background p-1"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </IconAction>
+                    )}
+                  </ConfirmDelete>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+}

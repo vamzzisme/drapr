@@ -34,7 +34,7 @@ export const EXTENSION_HELP = [
   },
   {
     q: "“You have hit the hourly drape limit”",
-    a: "Extension drapes are capped at twelve an hour per account so the free try-on engines stay available to everyone. Wait for the window to roll over, or drape from the fitting room.",
+    a: "Extension drapes are capped at twelve an hour per account so the free try-on engines stay available to everyone. Wait for the window to roll over, or drape from Try on in the app.",
   },
   {
     q: "The drape returns but looks wrong",

@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   createExtensionTokenFn,
@@ -82,12 +83,22 @@ export function ExtensionTokens() {
                   : "Never used"}
               </p>
             </div>
-            <button
-              onClick={() => drop.mutate(token.id)}
-              className="micro shrink-0 border border-border px-4 py-2 hover:border-destructive hover:text-destructive"
+            <ConfirmDelete
+              title="Revoke this token?"
+              description="The extension using it stops working until you paste in a new token."
+              actionLabel="Revoke"
+              onConfirm={() => drop.mutate(token.id)}
             >
-              Revoke
-            </button>
+              {(ask) => (
+                <button
+                  type="button"
+                  onClick={ask}
+                  className="micro shrink-0 border border-border px-4 py-2 hover:border-destructive hover:text-destructive"
+                >
+                  Revoke
+                </button>
+              )}
+            </ConfirmDelete>
           </div>
         ))}
         {!tokens.isLoading && (tokens.data ?? []).length === 0 ? (

@@ -119,9 +119,9 @@ export async function shareTryOnJob(
   if (!look) {
     const { data: names } = await admin.from("garments").select("id, name").in("id", ids);
     const byId = new Map((names ?? []).map((row) => [row.id, row.name]));
-    const name = ids.map((id) => byId.get(id)).filter(Boolean).slice(0, 3).join(" + ") || "Fitting room look";
+    const name = ids.map((id) => byId.get(id)).filter(Boolean).slice(0, 3).join(" + ") || "Try-on look";
     const { createOutfit } = await import("./wardrobe.server");
-    const created = await createOutfit({ name, notes: "Shared from the fitting room", garmentIds: ids });
+    const created = await createOutfit({ name, notes: "Shared from Try on", garmentIds: ids });
     look = { id: created.id, name, outfit_pieces: [] };
   }
 

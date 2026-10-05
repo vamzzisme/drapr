@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -217,6 +217,18 @@ function AuthPage() {
           <img src="/google.svg" alt="" aria-hidden="true" className="h-4 w-4 shrink-0" />
           Continue with Google
         </button>
+
+        <p className="micro mt-4 text-center text-muted-foreground">
+          By continuing you agree to the{" "}
+          <Link to="/terms" className="underline underline-offset-4 hover:text-foreground">
+            Terms
+          </Link>{" "}
+          and{" "}
+          <Link to="/privacy" className="underline underline-offset-4 hover:text-foreground">
+            Privacy policy
+          </Link>
+          .
+        </p>
 
         <p className="copy-sm text-center text-muted-foreground">
           No account? Keep browsing. This device already has a private closet.

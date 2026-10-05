@@ -48,7 +48,7 @@ function XLogo({ className }: { className?: string }) {
 const NAV = [
   { to: "/studio", label: "Home", icon: House },
   { to: "/wardrobe", label: "Wardrobe", icon: Shirt },
-  { to: "/try-on", label: "Fitting Room", short: "Try on", icon: Sparkles },
+  { to: "/try-on", label: "Try on", icon: Sparkles },
   { to: "/looks", label: "Looks", icon: Layers },
   { to: "/stylist", label: "Stylist", icon: MessageCircle },
 ] as const;
@@ -338,6 +338,21 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="m-0 bg-border" />
+                  {/* Desktop has no footer on most pages, so the legal pages live here too. */}
+                  <div className="flex gap-4 px-4 py-3">
+                    {FOOTER_SUPPORT.map((item) => (
+                      <DropdownMenuItem
+                        key={item.to}
+                        asChild
+                        className="micro rounded-none p-0 text-muted-foreground focus:bg-transparent focus:text-foreground"
+                      >
+                        <Link to={item.to} className="cursor-pointer hover:text-foreground">
+                          {item.label}
+                        </Link>
+                      </DropdownMenuItem>
+                    ))}
+                  </div>
+                  <DropdownMenuSeparator className="m-0 bg-border" />
                   <DropdownMenuItem
                     disabled={signingOut}
                     // Wait for the menu to finish closing before the dialog takes focus.
@@ -551,7 +566,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                       ) : null}
                     </span>
                     <span className="text-[10px] font-medium uppercase tracking-wider">
-                      {"short" in item ? item.short : item.label}
+                      {item.label}
                     </span>
                   </Link>
                 </li>

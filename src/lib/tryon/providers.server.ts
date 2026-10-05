@@ -107,33 +107,17 @@ function fromBase64(value: string): Uint8Array {
   return bytes;
 }
 
-function encodeUtf8(value: string): Uint8Array {
-  return new TextEncoder().encode(value);
-}
-
 /* ------------------------------------------------------------------ */
-/* Mock - free, instant, offline. Builds a self-contained SVG preview. */
+/* Mock - retired. It returned a flat "PREVIEW COMPOSITE" overlay, not */
+/* a drape. Kept only so old jobs tagged "mock" still have a label.    */
 /* ------------------------------------------------------------------ */
 
 const mockProvider: TryOnProvider = {
   id: "mock",
   label: "Studio Mock",
-  isAvailable: () => true,
-  run: async (input) => {
-    const [person, garment] = await Promise.all([
-      fetchAsDataUrl(input.personUrl),
-      fetchAsDataUrl(input.garmentUrl),
-    ]);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="768" height="1024" viewBox="0 0 768 1024">
-  <rect width="768" height="1024" fill="#f5f3ee"/>
-  <image href="${person}" x="0" y="0" width="768" height="1024" preserveAspectRatio="xMidYMid slice"/>
-  <g opacity="0.82">
-    <image href="${garment}" x="184" y="286" width="400" height="480" preserveAspectRatio="xMidYMid meet" style="mix-blend-mode:multiply"/>
-  </g>
-  <rect x="0" y="944" width="768" height="80" fill="#0d0d0d"/>
-  <text x="32" y="992" fill="#f5f3ee" font-family="monospace" font-size="20" letter-spacing="6">STUDIO MOCK - PREVIEW COMPOSITE</text>
-</svg>`;
-    return { bytes: encodeUtf8(svg), contentType: "image/svg+xml" };
+  isAvailable: () => false,
+  run: async () => {
+    throw new Error("Studio Mock is retired");
   },
 };
 
@@ -788,7 +772,9 @@ export function providerLabel(engine: TryOnEngine): string {
 }
 
 /** Ordered fallback chain, starting from the visitor's preferred engine. */
-export function buildChain(preferred: TryOnEngine, input: TryOnInput): TryOnProvider[] {
+export function buildChain(requested: TryOnEngine, input: TryOnInput): TryOnProvider[] {
+  // Closets that picked the retired mock get the default engine instead.
+  const preferred: TryOnEngine = requested === "mock" ? "gemini_shared" : requested;
   // A try-on should never fail while any engine can render it, so every
   // available engine is in the chain; only the order changes.
   const ownFirst =
@@ -806,8 +792,6 @@ export function buildChain(preferred: TryOnEngine, input: TryOnInput): TryOnProv
   for (const id of order) {
     if (seen.has(id)) continue;
     seen.add(id);
-    // The mock is a flat overlay, not a real drape - only when asked for.
-    if (id === "mock" && preferred !== "mock") continue;
     const provider = providers[id];
     if (provider.isAvailable(input)) chain.push(provider);
   }

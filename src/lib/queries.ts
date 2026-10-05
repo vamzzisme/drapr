@@ -56,6 +56,41 @@ export function optimistic<TData, TVars>(
   };
 }
 
+/** How long a deleted item can be brought back. */
+export const UNDO_MS = 5000;
+
+/**
+ * Delete with an undo window instead of a "can't be undone" dialog: the item
+ * disappears now, and `commit` (the real delete mutation) runs after UNDO_MS
+ * unless Undo is pressed - nothing was deleted yet, so a refetch brings it back.
+ * ponytail: the pending delete lives in this tab; closing it inside the window keeps the item.
+ */
+export function deleteWithUndo<TData>(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  hide: (data: TData) => TData,
+  message: string,
+  commit: () => void,
+) {
+  void queryClient.cancelQueries({ queryKey });
+  const current = queryClient.getQueryData<TData>(queryKey);
+  if (current !== undefined) queryClient.setQueryData<TData>(queryKey, hide(current));
+  let undone = false;
+  toast(message, {
+    duration: UNDO_MS,
+    action: {
+      label: "Undo",
+      onClick: () => {
+        undone = true;
+        void queryClient.invalidateQueries({ queryKey });
+      },
+    },
+  });
+  window.setTimeout(() => {
+    if (!undone) commit();
+  }, UNDO_MS);
+}
+
 export const stylistChatsQuery = queryOptions({
   queryKey: ["stylist-chats"],
   queryFn: () => getStylistChats(),

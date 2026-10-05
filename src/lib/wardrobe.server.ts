@@ -188,7 +188,10 @@ export async function loadSettings() {
     .maybeSingle();
 
   return {
-    preferredEngine: (data?.preferred_engine ?? "gemini_shared") as TryOnEngine,
+    // "mock" is retired; buildChain renders those closets with the default.
+    preferredEngine: (data?.preferred_engine && data.preferred_engine !== "mock"
+      ? data.preferred_engine
+      : "gemini_shared") as TryOnEngine,
     hasOpenAiKey: Boolean(data?.openai_key),
     hasGeminiKey: Boolean(data?.gemini_key),
     keysUpdatedAt: data?.updated_at ?? null,
@@ -573,6 +576,6 @@ export async function saveFittingRoom(input: FittingRoomState): Promise<FittingR
     },
     { onConflict: "closet_id" },
   );
-  if (error) fail(error.message, "Could not save your fitting room");
+  if (error) fail(error.message, "Could not save your picks");
   return input;
 }

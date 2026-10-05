@@ -33,7 +33,7 @@ const FREE = [
   "AI auto-tagging on upload",
   "Drape fits with your own Gemini or OpenAI key",
   "Save looks and share them as a link",
-  "Wardrobe stats and the AI stylist",
+  "The AI stylist",
 ];
 
 const PRO = [

@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { RatingCard } from "@/components/atelier/rate-outfit";
-import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
 import { ZoomImage } from "@/components/atelier/zoom-image";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { fileToCompressedDataUrl } from "@/lib/image-compress";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  deleteWithUndo,
   optimistic,
   refreshColouringInBackground,
   stylistChatQuery,
@@ -348,25 +348,24 @@ function ChatPage() {
                 >
                   {item.title}
                 </button>
-                <ConfirmDelete
-                  title="Delete this chat?"
-                  onConfirm={() => {
-                    if (item.id === chatId) openChat(null);
-                    dropChat.mutate(item.id);
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (item.id === chatId) void openChat(null);
+                    deleteWithUndo(
+                      queryClient,
+                      stylistChatsQuery.queryKey,
+                      (old: StylistChatsData) => old.filter((chat) => chat.id !== item.id),
+                      "Chat deleted",
+                      () => dropChat.mutate(item.id),
+                    );
                   }}
+                  disabled={sending}
+                  aria-label={`Delete chat: ${item.title}`}
+                  className="p-2 text-muted-foreground hover:text-foreground lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
                 >
-                  {(ask) => (
-                    <button
-                      type="button"
-                      onClick={ask}
-                      disabled={sending}
-                      aria-label={`Delete chat: ${item.title}`}
-                      className="p-2 text-muted-foreground hover:text-foreground lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </ConfirmDelete>
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
               </li>
             ))}
           </ul>

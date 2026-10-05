@@ -5,13 +5,12 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
-import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { IconAction } from "@/components/atelier/icon-action";
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { isPendingId, CATEGORIES, optimistic, pretty, wardrobeQuery, type WardrobeData } from "@/lib/queries";
+import { isPendingId, CATEGORIES, deleteWithUndo, optimistic, pretty, wardrobeQuery, type WardrobeData } from "@/lib/queries";
 import { repairUnsupportedGarments } from "@/lib/avif-repair";
 import { favouriteGarment, removeGarment } from "@/lib/wardrobe.functions";
 import type { Garment } from "@/lib/wardrobe.server";
@@ -94,16 +93,17 @@ function WardrobePage() {
     onSettled: () => void invalidate(),
   });
 
+  const withoutGarment = (old: WardrobeData, id: string): WardrobeData => ({
+    ...old,
+    garments: old.garments.filter((item) => item.id !== id),
+    outfits: old.outfits.map((outfit) => ({
+      ...outfit,
+      pieces: outfit.pieces.filter((piece) => piece.id !== id),
+    })),
+  });
   const destroy = useMutation({
     mutationFn: (id: string) => removeGarment({ data: { id } }),
-    ...optimistic(queryClient, wardrobeQuery.queryKey, (old: WardrobeData, id: string) => ({
-      ...old,
-      garments: old.garments.filter((item) => item.id !== id),
-      outfits: old.outfits.map((outfit) => ({
-        ...outfit,
-        pieces: outfit.pieces.filter((piece) => piece.id !== id),
-      })),
-    })),
+    ...optimistic(queryClient, wardrobeQuery.queryKey, withoutGarment),
   });
 
   const filters: Filter[] = ["all", "favourites", ...CATEGORIES];
@@ -235,17 +235,21 @@ function WardrobePage() {
                 >
                   <Pencil className="h-3 w-3" /> Edit
                 </button>
-                <ConfirmDelete title="Delete this piece?" onConfirm={() => destroy.mutate(garment.id)}>
-                  {(ask) => (
-                    <IconAction
-                      tip="Delete piece"
-                      onClick={ask}
-                      className="px-3 py-2 text-muted-foreground hover:border-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </IconAction>
-                  )}
-                </ConfirmDelete>
+                <IconAction
+                  tip="Delete piece"
+                  onClick={() =>
+                    deleteWithUndo(
+                      queryClient,
+                      wardrobeQuery.queryKey,
+                      (old: WardrobeData) => withoutGarment(old, garment.id),
+                      "Piece deleted",
+                      () => destroy.mutate(garment.id),
+                    )
+                  }
+                  className="px-3 py-2 text-muted-foreground hover:border-destructive hover:text-destructive"
+                >
+                  <Trash2 className="h-3 w-3" />
+                </IconAction>
               </div>
             </article>
           )}

@@ -6,44 +6,33 @@ _Audited 2026-10-04 against the current working tree. Every finding below was ch
 
 ## 1. Copy
 
-Copy is clean: no dash habit (sentences are split or use a colon), one vocabulary for the core action ("drape" for the action, "fit" for the result), "wardrobe" instead of "rail", real-example placeholders, and plain error messages.
-
-| ID | Finding | Where | Fix |
-|---|---|---|---|
-| C9 | The bottom tab says "Try on" while the page is titled "Fitting Room" | [site-chrome.tsx](src/components/atelier/site-chrome.tsx) `NAV` | Pick one name for both |
+Copy is clean: no dash habit (sentences are split or use a colon), one vocabulary for the core action ("drape" for the action, "fit" for the result), "wardrobe" instead of "rail", one name for the try-on page ("Try on") everywhere, real-example placeholders, and plain error messages. No open findings.
 
 ---
 
 ## 2. Ratings by Silo
 
 ### 2.1 Visual Design — **8.5 / 10**
-- **V1** The landing hero is a greyscale photo, so it doesn't show a try-on result ([index.tsx:172](src/routes/index.tsx#L172)).
+- **V1** The landing hero is still a greyscale editorial photo, so it doesn't show a try-on. The before/after slider is built ([before-after.tsx](src/components/atelier/before-after.tsx)) and switches on when `HERO_PAIR` in [index.tsx](src/routes/index.tsx) is given a genuine body shot and its render.
 
 ### 2.2 UI/UX Design — **7.5 / 10**
-- **UX1** The Fitting Room puts the body strip, two layer rails, accessories, the stylist check, the run button, the results grid, a mobile sheet and two dialogs on one page ([try-on.tsx](src/routes/_authenticated/try-on.tsx)).
-- **UX3** `/stats` redirects to Home ("Stats now live on Home", [stats.tsx:3](src/routes/_authenticated/stats.tsx#L3)), but Home has no stats, and pricing still sells "Wardrobe stats" ([pricing.tsx:32](src/routes/pricing.tsx#L32)).
-- **UX4** "Studio Mock", a test engine that returns a flat "PREVIEW COMPOSITE" overlay, is selectable in Settings ([settings.tsx:54](src/routes/_authenticated/settings.tsx#L54)).
-- **UX5** Instant Try-On only lives on `/`, so signed-in users never see it ([index.tsx:202](src/routes/index.tsx#L202)).
-- **UX6** Body shots are managed from a small avatar strip with a "+" dialog.
-- **UX7** No undo after delete. Revoking an extension token has no confirmation ([extension-tokens.tsx:86](src/components/atelier/extension-tokens.tsx#L86)).
-- **UX8** The footer, with its marquee, shows only on the landing page and the signed-in Home. On phones, Privacy, Terms, Feedback and the social links now sit at the bottom of the menu. On desktop, other pages and the sign-up form still have no route to Privacy and Terms. Fix: a "By continuing you agree to the Terms and Privacy policy" line on the auth form, and both links in the desktop user menu.
+- **UX6** Body shots are managed from a small avatar strip with a "+" dialog on Try on.
 
 ### 2.3 Content / Copywriting — **8.5 / 10**
 See section 1.
 
 ### 2.4 Architecture / Code Quality — **9 / 10**
 Strengths: a sharp server/client boundary, Zod at the boundaries, a storage abstraction, generated thumbnails, `ponytail:` markers on known shortcuts, and an in-chrome error boundary for every signed-in route ([_authenticated/route.tsx](src/routes/_authenticated/route.tsx)).
-- **A1** `try-on.tsx` is 864 lines after moving the garment pickers ([garment-rails.tsx](src/components/atelier/garment-rails.tsx)), fit details ([fit-details.tsx](src/components/atelier/fit-details.tsx)) and helpers ([tryon-format.ts](src/lib/tryon-format.ts)) out. The stage, results grid and body-shot dialog could follow.
+- **A1** `try-on.tsx` is ~845 lines even with the pickers ([garment-rails.tsx](src/components/atelier/garment-rails.tsx)), fit details ([fit-details.tsx](src/components/atelier/fit-details.tsx)), result card and body-shot dialog ([try-on-parts.tsx](src/components/atelier/try-on-parts.tsx)) moved out. The stage and the mobile stage bar are what's left to move.
 - **A3** The boot curtain is still 280+ lines of signal-watching (120ms polling, image scanning, font waits) for what is now a sub-second screen.
 
 ### 2.5 Accessibility — **8.5 / 10**
 Strengths: every form label is linked to its control, a skip-to-content link, the footer ticker can be paused (and stops for reduced motion and on hover) and is hidden from screen readers, `reveal` / `rise` respect reduced motion, the boot curtain no longer swallows keys, text is selectable everywhere (only controls are `user-select: none`), and selects are styled to match inputs.
-- **AX8** No automated a11y check (axe / Lighthouse) runs anywhere, so regressions go unnoticed.
+- **AX8** No automated a11y check (axe / Lighthouse) runs anywhere. [visual-snapshots.py](scripts/visual-snapshots.py) now checks phone layouts (no sideways scroll, dialogs fit with a visible close button), but not accessibility.
 
 ### 2.6 Performance — **8 / 10**
-Strengths: client-side compression, 480px thumbnails used in grids, try-on piece tiles and shared-look tiles (signed in parallel), background removal lazy-loaded and off by default, fonts trimmed (Boska to 4 styles, no Familjen italics, Outfit 400–600, the Bodoni wordmark loaded as just the glyphs "DRAPR."), and the boot curtain capped at 2.5–3.5s per stage with a 400ms minimum.
+Strengths: client-side compression, 480px thumbnails used in grids, try-on piece tiles and shared-look tiles (signed in parallel), background removal lazy-loaded and off by default, fonts self-hosted and trimmed (Boska to 4 styles, no Familjen italics, Outfit 400–600, the Bodoni wordmark loaded as just the glyphs "DRAPR."), and the boot curtain capped at 2.5–3.5s per stage with a 400ms minimum.
 - **PF4** No `srcSet`: large slots (hero, lightbox) always load the original.
-- **PF5** Fonts still come from two third-party CDNs; self-hosting would remove two connections (also privacy P21).
 
 ### 2.7 SEO — **9 / 10**
 - Dynamic `sitemap.xml` and `robots.txt` (with the `Sitemap:` line and the signed-in app disallowed), built for whichever host serves them (`src/routes/sitemap[.]xml.ts`, `src/routes/robots[.]txt.ts`).
@@ -51,9 +40,9 @@ Strengths: client-side compression, 480px thumbnails used in grids, try-on piece
 - **S5** Only the landing page has structured data; FAQ content on `/` could also carry `FAQPage` JSON-LD.
 
 ### 2.8 Mobile Experience — **8.5 / 10**
-- The Fitting Room's mobile stage bar only appears once something is picked or rendering, is slimmer, and carries the Run button, so the outfit never needs a scroll back up. Accessories swipe in a row like the layer rails.
+- Try on's mobile stage bar only appears once something is picked or rendering, is slimmer, and carries the Run button, so the outfit never needs a scroll back up. Accessories swipe in a row like the layer rails.
 - Haptic taps on run, render done, save, favourite and delete (Android; iOS Safari ignores vibration).
-- **M4** The Fitting Room is still one long page on phones (outfit picker, then results). A two-tab split (Pick / Results) would shorten it.
+- Try on is split into Pick and Results tabs, so the page is short on phones.
 
 ---
 

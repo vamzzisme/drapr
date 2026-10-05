@@ -182,7 +182,7 @@ export function StyleNotes() {
             </div>
           ) : heroSrc ? null : (
             <p className="border-l-2 border-accent pl-4 text-sm text-muted-foreground">
-              Add a photo of yourself in the fitting room and the stylist reads your colouring too.
+              Add a body shot in Try on and the stylist reads your colouring too.
             </p>
           )}
 

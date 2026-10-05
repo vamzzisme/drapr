@@ -17,7 +17,6 @@ const category = z.enum([
 const season = z.enum(["spring", "summer", "autumn", "winter", "all_season"]);
 const occasion = z.enum(["casual", "work", "formal", "party", "sport", "travel", "loungewear"]);
 const engine = z.enum([
-  "mock",
   "hf_spaces",
   "openai_byok",
   "gemini_byok",

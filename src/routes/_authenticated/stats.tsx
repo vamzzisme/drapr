@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
-/** Stats now live on Home - keep old /stats links working. */
+/** The stats page was retired; old /stats links land on Home. */
 export const Route = createFileRoute("/_authenticated/stats")({
   beforeLoad: () => {
     throw redirect({ to: "/studio", replace: true });
