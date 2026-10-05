@@ -246,7 +246,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          Your wardrobe, photos, saved try-ons, looks, ratings, chats and profile are kept until you
+          Your wardrobe, photos, try-ons, looks, ratings, chats and profile are kept until you
           delete them or your account. When you delete something in the app, its files are removed
           from our storage too:
         </p>
@@ -266,7 +266,11 @@ const SECTIONS: LegalSection[] = [
         <p>Some things are deleted automatically:</p>
         <ul>
           <li>Try-ons that failed: after 7 days.</li>
-          <li>Try-ons you didn't save: after 30 days, unless a look you're sharing shows them.</li>
+          <li>
+            Try-ons you didn't save: after 30 days, <strong>only if you switch on</strong> "Delete
+            try-ons after 30 days" in Settings (it's off unless you do). Ones a look you're sharing
+            shows are kept.
+          </li>
           <li>
             Guest closets (used without an account): after 30 days without use, with everything in
             them. Sign in to keep yours; your guest closet moves into your account.
@@ -288,6 +292,10 @@ const SECTIONS: LegalSection[] = [
         <ul>
           <li>Edit or remove your profile, measurements and photos at any time.</li>
           <li>Delete individual items, chats and looks in the app.</li>
+          <li>
+            Have try-ons you didn't save deleted automatically after 30 days (Settings, off by
+            default).
+          </li>
           <li>
             Delete all your try-ons, or all your chats and ratings, at once from Settings,
             including older ones the app no longer lists.

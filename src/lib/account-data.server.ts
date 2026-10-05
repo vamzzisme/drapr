@@ -151,7 +151,7 @@ export async function exportMyData(): Promise<Record<string, unknown>> {
     byCloset("outfit_ratings"),
     byCloset("stylist_reports"),
     byCloset("fitting_room_state"),
-    admin.from("closet_ai_keys").select("preferred_engine, openai_key, gemini_key").eq("closet_id", closetId).maybeSingle(),
+    admin.from("closet_ai_keys").select("preferred_engine, openai_key, gemini_key, auto_delete_tryons").eq("closet_id", closetId).maybeSingle(),
     admin.from("feedback").select("kind, message, page_path, created_at").eq("user_id", viewer.userId),
     admin.from("extension_tokens").select("label, created_at, last_used_at, revoked_at").eq("user_id", viewer.userId),
   ]);
@@ -166,6 +166,7 @@ export async function exportMyData(): Promise<Record<string, unknown>> {
           preferredEngine: settings.data.preferred_engine,
           hasOpenAiKey: Boolean(settings.data.openai_key),
           hasGeminiKey: Boolean(settings.data.gemini_key),
+          autoDeleteTryOns: settings.data.auto_delete_tryons,
         }
       : null,
     garments: await withLinks(rows(garments)),

@@ -29,7 +29,7 @@ import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { deleteWithUndo, isPendingId, optimistic, refreshColouringInBackground, stylistChatsQuery, tryOnJobsQuery, wardrobeQuery, type StylistChatsData, type TryOnJobsData, type WardrobeData } from "@/lib/queries";
+import { deleteWithUndo, isPendingId, optimistic, refreshColouringInBackground, settingsQuery, stylistChatsQuery, tryOnJobsQuery, wardrobeQuery, type StylistChatsData, type TryOnJobsData, type WardrobeData } from "@/lib/queries";
 import { useFittingRoomSelection } from "@/lib/preferences";
 import { downloadResult } from "@/lib/tryon-format";
 import { shareLink } from "@/lib/share-link";
@@ -89,6 +89,8 @@ export const Route = createFileRoute("/_authenticated/try-on")({
 function TryOnPage() {
   const queryClient = useQueryClient();
   const wardrobe = useQuery(wardrobeQuery);
+  /** Only for the auto-delete note on Results. */
+  const settings = useQuery(settingsQuery);
   const jobs = useQuery({
     ...tryOnJobsQuery,
     refetchInterval: (query) =>
@@ -644,9 +646,11 @@ function TryOnPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="display text-display-sm">Your try-ons</h2>
-            <p className="micro mt-2 text-muted-foreground">
-              Unsaved try-ons are deleted after 30 days. Save the ones you want to keep.
-            </p>
+            {settings.data?.autoDeleteTryOns ? (
+              <p className="micro mt-2 text-muted-foreground">
+                Unsaved try-ons are deleted after 30 days (Settings). Save the ones you want to keep.
+              </p>
+            ) : null}
           </div>
           {pageCount > 1 ? (
             <div className="flex items-center gap-3">

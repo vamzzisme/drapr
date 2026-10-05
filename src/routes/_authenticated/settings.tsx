@@ -125,6 +125,7 @@ function SettingsPage() {
       preferredEngine: TryOnEngine;
       openaiKey?: string | null;
       geminiKey?: string | null;
+      autoDeleteTryOns?: boolean;
     }) => updateSettings({ data: input }),
     onSuccess: () => {
       setOpenaiKey("");
@@ -315,7 +316,26 @@ function SettingsPage() {
 
         <div className="mt-8 border-t border-border pt-6">
           <h3 className="micro">Your data</h3>
-          <p className="copy-sm mt-2 max-w-2xl text-muted-foreground">
+          <div className="mt-4 flex max-w-2xl items-start justify-between gap-6">
+            <div className="min-w-0">
+              <Label className="micro" htmlFor="auto-delete-tryons">
+                Delete try-ons after 30 days
+              </Label>
+              <p className="copy-sm mt-2 text-muted-foreground">
+                Try-ons you haven't saved are deleted once they're 30 days old, files included. Saved
+                ones, and ones a shared look shows, are kept. Off by default.
+              </p>
+            </div>
+            <Switch
+              id="auto-delete-tryons"
+              checked={settings.data?.autoDeleteTryOns ?? false}
+              disabled={!settings.data || saveSettings.isPending}
+              onCheckedChange={(checked) =>
+                saveSettings.mutate({ preferredEngine: engine, autoDeleteTryOns: checked })
+              }
+            />
+          </div>
+          <p className="copy-sm mt-6 max-w-2xl text-muted-foreground">
             Download everything Drapr holds about you as one file, or clear whole sections at once,
             including older items the app no longer lists.
           </p>

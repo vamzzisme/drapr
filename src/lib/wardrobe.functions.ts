@@ -60,6 +60,7 @@ export const updateSettings = createServerFn({ method: "POST" })
         preferredEngine: engine,
         openaiKey: z.string().max(200).nullish(),
         geminiKey: z.string().max(200).nullish(),
+        autoDeleteTryOns: z.boolean().optional(),
       })
       .parse(input),
   )

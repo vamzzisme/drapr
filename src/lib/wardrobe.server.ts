@@ -183,7 +183,7 @@ export async function loadSettings() {
   const closetId = await requireClosetId();
   const { data } = await getAdmin()
     .from("closet_ai_keys")
-    .select("preferred_engine, openai_key, gemini_key, updated_at, key_issue, key_issue_at")
+    .select("preferred_engine, openai_key, gemini_key, updated_at, key_issue, key_issue_at, auto_delete_tryons")
     .eq("closet_id", closetId)
     .maybeSingle();
 
@@ -198,6 +198,8 @@ export async function loadSettings() {
     /** Set when the closet's own key failed and Drapr's keys covered for it. */
     keyIssue: data?.key_issue ?? null,
     keyIssueAt: data?.key_issue_at ?? null,
+    /** Opt-in: the daily purge deletes unsaved try-ons older than 30 days (retention.server.ts). */
+    autoDeleteTryOns: data?.auto_delete_tryons ?? false,
     backend: storageBackend(),
   };
 }
@@ -206,6 +208,7 @@ export async function saveSettings(input: {
   preferredEngine: TryOnEngine;
   openaiKey?: string | null | undefined;
   geminiKey?: string | null | undefined;
+  autoDeleteTryOns?: boolean | undefined;
 }) {
   const closetId = await requireClosetId();
   const admin = getAdmin();
@@ -214,6 +217,7 @@ export async function saveSettings(input: {
     preferred_engine: input.preferredEngine,
     updated_at: new Date().toISOString(),
   };
+  if (input.autoDeleteTryOns !== undefined) payload.auto_delete_tryons = input.autoDeleteTryOns;
   const { encryptSecret } = await import("./secret-box.server");
   if (input.openaiKey !== undefined) {
     payload.openai_key = input.openaiKey ? await encryptSecret(input.openaiKey.trim()) : null;

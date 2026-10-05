@@ -23,8 +23,9 @@ async function removeAll(keys: Array<string | null | undefined>) {
 
 /**
  * Deletes data past its retention period, across every closet:
- * failed try-ons, unsaved try-ons (unless a shared look shows them), idle
- * guest closets with everything in them, and old engine-failure reports.
+ * failed try-ons, unsaved try-ons of closets that opted in under Settings
+ * (unless a shared look shows them), idle guest closets with everything in
+ * them, and old engine-failure reports.
  * Needs the service-role key - without it the database only shows one user's rows.
  */
 export async function purgeExpired() {
@@ -37,6 +38,13 @@ export async function purgeExpired() {
   const { data: heroes } = await admin.from("outfits").select("hero_job_id").not("hero_job_id", "is", null);
   const keep = new Set((heroes ?? []).map((row) => row.hero_job_id));
 
+  // Old unsaved try-ons go only where the owner switched it on (off by default).
+  const { data: optedIn } = await admin
+    .from("closet_ai_keys")
+    .select("closet_id")
+    .eq("auto_delete_tryons", true);
+  const autoDelete = (optedIn ?? []).map((row) => row.closet_id);
+
   const [failed, unsaved] = await Promise.all([
     admin
       .from("tryon_jobs")
@@ -44,12 +52,16 @@ export async function purgeExpired() {
       .eq("status", "failed")
       .lt("created_at", daysAgo(FAILED_TRYON_DAYS))
       .limit(BATCH),
-    admin
-      .from("tryon_jobs")
-      .select("id, result_key, thumb_key")
-      .eq("is_saved", false)
-      .lt("created_at", daysAgo(UNSAVED_TRYON_DAYS))
-      .limit(BATCH),
+    // ponytail: one IN list of opted-in closets; page it if that list ever gets huge.
+    autoDelete.length
+      ? admin
+          .from("tryon_jobs")
+          .select("id, result_key, thumb_key")
+          .eq("is_saved", false)
+          .in("closet_id", autoDelete)
+          .lt("created_at", daysAgo(UNSAVED_TRYON_DAYS))
+          .limit(BATCH)
+      : { data: [] },
   ]);
   const jobs = [...(failed.data ?? []), ...(unsaved.data ?? [])].filter((job) => !keep.has(job.id));
   if (jobs.length) {
