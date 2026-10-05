@@ -27,3 +27,10 @@
 - Symptom: user saw long-gone items ("Dress the pixel", dual nav, footer status) and said the audit was stale - twice.
 - Cause: a re-audit here means a fresh snapshot of the current app, not a changelog.
 - Rule: a re-audit describes only what is true now: no fixed rows, no old scores, no references to removed things. Shipped ideas are deleted, not ticked.
+
+## Try-on Download silently did nothing
+- When: `downloadResult()` in `src/lib/tryon-format.ts`, used by the Download buttons in `src/routes/_authenticated/try-on.tsx`.
+- Did: fetched the signed storage URL (`job.resultSrc`) from the browser, built a blob link and revoked it straight after `click()`; called it with `void`, so errors vanished. I also assumed "browser fetch of a signed R2 URL works" just because this code existed, and built the (now removed) "Share image" on it.
+- Symptom: user reported "download image is not working" - no file, no error.
+- Cause: a cross-origin `fetch()` of an R2/Supabase signed URL needs a CORS rule on the bucket, which is not something this repo controls or can see; and revoking the object URL synchronously after `click()` cancels the download in some browsers. R2 also doesn't document `response-content-disposition`, so a "download" signed link isn't an option.
+- Rule: browser code never `fetch()`es storage URLs for their bytes. Go through the server (`downloadTryOn` server fn -> `tryOnDownload()` in `src/lib/tryon.server.ts`), revoke object URLs on a timeout, and never `void` a user-triggered promise without a `.catch` that shows a toast.

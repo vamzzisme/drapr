@@ -313,6 +313,20 @@ export const getStylistChat = createServerFn({ method: "GET" })
     return listChat(data.chatId);
   });
 
+export const downloadTryOn = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { tryOnDownload } = await import("./tryon.server");
+    return tryOnDownload(data.id);
+  });
+
+export const askAboutTryOn = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ jobId: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { startTryOnChat } = await import("./stylist-chat.server");
+    return startTryOnChat(data.jobId);
+  });
+
 export const rateStylistOutfit = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z

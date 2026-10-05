@@ -1,13 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   Bookmark,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Download,
-  ImageUp,
   Layers,
+  MessageCircle,
   Plus,
   Share2,
   Sparkles,
@@ -31,14 +31,15 @@ import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { isPendingId, optimistic, pretty, refreshColouringInBackground, tryOnJobsQuery, wardrobeQuery, type TryOnJobsData, type WardrobeData } from "@/lib/queries";
+import { isPendingId, optimistic, pretty, refreshColouringInBackground, stylistChatsQuery, tryOnJobsQuery, wardrobeQuery, type StylistChatsData, type TryOnJobsData, type WardrobeData } from "@/lib/queries";
 import { useFittingRoomSelection } from "@/lib/preferences";
-import { downloadResult, formatMoney, shareResultImage } from "@/lib/tryon-format";
+import { downloadResult, formatMoney } from "@/lib/tryon-format";
 import { shareLink } from "@/lib/share-link";
 import type { Garment, TryOnJob } from "@/lib/wardrobe.server";
 import {
   addBodyShot,
   addOutfit,
+  askAboutTryOn,
   getComboFeedback,
   makeBodyShotPrimary,
   processTryOn,
@@ -329,19 +330,39 @@ function TryOnPage() {
     onError: (error: Error) => toast.error(error.message),
   });
 
-  /** Shares the render itself, watermarked - for Stories and chats that want a picture. */
-  function shareImage(job: TryOnJob) {
-    void shareResultImage(job.resultSrc!, job.garmentName ?? "My Drapr fit").catch(() =>
-      toast.error("Couldn't prepare the image. Try Download instead."),
+  /** Saves a render to the device; failures used to be silent, now they say so. */
+  function saveImage(id: string) {
+    void downloadResult(id).catch((error: unknown) =>
+      toast.error(error instanceof Error ? error.message : "Couldn't download this try-on"),
     );
   }
+
+  /** Opens a new stylist chat that starts with this render, to ask about it or iterate on it. */
+  const navigate = useNavigate();
+  const askStylist = useMutation({
+    mutationFn: (id: string) => askAboutTryOn({ data: { jobId: id } }),
+    onSuccess: (chat) => {
+      queryClient.setQueryData<StylistChatsData>(stylistChatsQuery.queryKey, (old) => [
+        chat,
+        ...(old ?? []),
+      ]);
+      void navigate({ to: "/stylist", search: { c: chat.id } });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
 
   function shareAction(job: TryOnJob) {
     const busy = shareJob.isPending && shareJob.variables?.id === job.id;
     return (
       <>
-        <IconAction tip="Share the image" onClick={() => shareImage(job)}>
-          <ImageUp className="h-3.5 w-3.5" />
+        <IconAction
+          tip="Ask the stylist about this"
+          disabled={askStylist.isPending}
+          onClick={() => askStylist.mutate(job.id)}
+        >
+          <MessageCircle
+            className={`h-3.5 w-3.5 ${askStylist.isPending && askStylist.variables === job.id ? "animate-pulse" : ""}`}
+          />
         </IconAction>
         <ShareDialog
           title="Share this fit"
@@ -387,10 +408,7 @@ function TryOnPage() {
             <IconAction
               tip="Download"
               onClick={() =>
-                void downloadResult(
-                  existingRender.resultSrc!,
-                  existingRender.garmentName ?? "drapr-try-on",
-                )
+                saveImage(existingRender.id)
               }
             >
               <Download className="h-3.5 w-3.5" />
@@ -661,7 +679,7 @@ function TryOnPage() {
                   <p className="micro mt-1 text-muted-foreground">Rating · {job.noteScore}/10</p>
                 ) : null}
                 {/* One row on phones: Save shrinks to fit, and Download lives in the
-                    full-size view there (the share sheet behind "Share image" saves too). */}
+                    full-size view there. */}
                 <div className="mt-3 flex items-center gap-1 sm:gap-2">
                   {/* One save action: saves the fit and, first time, files it as a look too. */}
                   <button
@@ -681,7 +699,7 @@ function TryOnPage() {
                       <IconAction
                         tip="Download"
                         onClick={() =>
-                          void downloadResult(job.resultSrc!, job.garmentName ?? "drapr-try-on")
+                          saveImage(job.id)
                         }
                       >
                         <Download className="h-3.5 w-3.5" />
@@ -824,20 +842,19 @@ function TryOnPage() {
                 <div className="flex flex-wrap gap-2">
                   <button
                     onClick={() =>
-                      void downloadResult(
-                        previewJob.resultSrc!,
-                        previewJob.garmentName ?? "drapr-try-on",
-                      )
+                      saveImage(previewJob.id)
                     }
                     className="micro inline-flex items-center justify-center gap-2 border border-border px-4 py-2 transition-colors hover:bg-secondary"
                   >
                     <Download className="h-3.5 w-3.5" /> Download
                   </button>
                   <button
-                    onClick={() => shareImage(previewJob)}
-                    className="micro inline-flex items-center justify-center gap-2 border border-border px-4 py-2 transition-colors hover:bg-secondary"
+                    onClick={() => askStylist.mutate(previewJob.id)}
+                    disabled={askStylist.isPending}
+                    className="micro inline-flex items-center justify-center gap-2 border border-border px-4 py-2 transition-colors hover:bg-secondary disabled:opacity-40"
                   >
-                    <ImageUp className="h-3.5 w-3.5" /> Share image
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    {askStylist.isPending ? "Opening…" : "Ask the stylist"}
                   </button>
                   <ShareDialog
                     title="Share this fit"

@@ -6,9 +6,8 @@ import { Watermarked, loadPhoto } from "@/lib/og-card";
 const MAX_EDGE = 1200;
 
 /**
- * A shared look's try-on render with the "DRAPR." mark burned in - the same
- * image "Share image" makes in the Fitting Room. The share page shows this,
- * so a saved or screenshotted copy carries the mark too.
+ * A shared look's try-on render with the "DRAPR." mark burned in. The share
+ * page shows this, so a saved or screenshotted copy carries the mark too.
  */
 export const Route = createFileRoute("/api/og/look-hero/$slug")({
   server: {

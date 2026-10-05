@@ -50,9 +50,8 @@ export function FallbackCard() {
 
 
 /**
- * A try-on render with the "DRAPR." mark in its bottom-right corner - the same
- * mark, size and placement as "Share image" (shareResultImage in tryon-format.ts),
- * measured against the box it is drawn in so a cropped panel never cuts it off.
+ * A try-on render with the "DRAPR." mark in its bottom-right corner, sized
+ * against the box it is drawn in so a cropped panel never cuts it off.
  */
 export function Watermarked(props: { src: string; width: number; height: number }) {
   const size = Math.round(Math.max(18, props.width * 0.05));

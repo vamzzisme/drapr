@@ -4,7 +4,7 @@ import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
 import { LegalPage, type LegalSection } from "@/components/atelier/legal-page";
 import { pageSeo } from "@/lib/seo";
 
-const EFFECTIVE = "4 October 2026";
+const EFFECTIVE = "5 October 2026";
 const CONTACT_EMAIL = "pvamshikrishna369@gmail.com";
 
 export const Route = createFileRoute("/privacy")({
@@ -150,7 +150,9 @@ const SECTIONS: LegalSection[] = [
             <strong>Tagging, ratings, style notes and the Stylist chat</strong> send the relevant
             photo and text, plus your measurements, colouring and a summary of your wardrobe, to a
             language model: your own key if you saved one, otherwise Drapr's Google Gemini key, with
-            OpenAI or the Lovable AI gateway as fallbacks.
+            OpenAI or the Lovable AI gateway as fallbacks. In a Stylist chat, the latest photo or
+            try-on in that chat goes along with each new message, so follow-up questions can refer
+            to it.
           </li>
           <li>
             <strong>The free try-on on the home page</strong>, without an account, sends your
@@ -209,11 +211,7 @@ const SECTIONS: LegalSection[] = [
           immediately and its preview image within 5 minutes. Apps that already showed a preview
           may keep their copy, and previously opened image links can keep working for a few hours.
         </p>
-        <p>
-          <strong>Sharing an image.</strong> "Share image" in the Fitting Room makes a copy of a
-          try-on with a small Drapr mark, on your device, and hands it to your phone's share sheet
-          or downloads it. Where it goes from there is up to you; Drapr doesn't see it.
-        </p>
+
       </>
     ),
   },
@@ -256,6 +254,10 @@ const SECTIONS: LegalSection[] = [
           <li>Replacing a garment's photo deletes the old photo.</li>
           <li>Deleting a body shot deletes every try-on made from it.</li>
           <li>Deleting a Stylist chat deletes its outfit ratings and the photos you sent.</li>
+          <li>
+            "Ask the stylist" on a try-on starts a chat with a copy of that try-on. The copy is
+            deleted with the chat; deleting the try-on doesn't remove it.
+          </li>
           <li>
             "Visualise on me" on an outfit rating saves that photo as a body shot. It stays until
             you delete it from your body shots.

@@ -31,6 +31,7 @@ Then ALWAYS end with one final line listing the EXACT names of the wardrobe piec
 PIECES: White oxford shirt | Navy chinos
 Write "PIECES: none" when there are none. Never mention this line in the reply.
 - Build outfits from their wardrobe first; when something is missing, describe a generic piece to buy (type, cut, colour), never a shop or link.
+- A chat can start from one of their virtual try-ons: an AI render of them wearing wardrobe pieces. Treat it as the look they're considering - answer what they ask about it (fit, colours, what to swap, what to wear with it), and ignore rendering artefacts.
 - When they send a photo of an outfit, rate it out of 10 for how it suits THEM using the scoring rubric below, say specifically what works, and give fixes from their wardrobe.
 - Every recommendation names its reason on this client: the shade against their colouring, the cut against their build, the neckline against their face.
 - Stay on style, clothes, grooming and shopping; gently steer anything else back.
@@ -278,12 +279,18 @@ export async function* streamChat(input: ChatInput): AsyncGenerator<ChatEvent> {
   if (userError || !userRow) throw new Error(NOT_SET_UP);
   yield { type: "user", message: await toMessage(userRow) };
 
-  // Earlier photos are not re-sent - only the one attached to this turn.
   const history = (past ?? []).reverse().map((row) => ({
     role: row.role === "assistant" ? "assistant" : "user",
-    content: row.image_key ? `${row.content}\n[sent a photo]`.trim() : row.content,
+    content: row.image_key
+      ? `${row.content}\n[${row.role === "assistant" ? "showed their try-on" : "sent a photo"}]`.trim()
+      : row.content,
   }));
   const ask = text || "What do you think of this outfit on me?";
+  // Follow-ups ("swap the trousers?") are about the latest image, so it rides along
+  // on turns that don't attach a new one. Only that one image, never older ones.
+  const latest = input.imageDataUrl ? null : (past ?? []).find((row) => row.image_key);
+  const carried = latest?.image_key ? await inlineStored(latest.image_key) : null;
+  const image = input.imageDataUrl ?? carried;
 
   let full = "";
   let shown = 0;
@@ -292,10 +299,15 @@ export async function* streamChat(input: ChatInput): AsyncGenerator<ChatEvent> {
     ...history,
     {
       role: "user",
-      content: input.imageDataUrl
+      content: image
         ? [
-            { type: "text", text: ask },
-            { type: "image_url", image_url: { url: input.imageDataUrl } },
+            {
+              type: "text",
+              text: carried
+                ? `${ask}\n(The image is the latest one in this chat - ${latest?.role === "assistant" ? "their virtual try-on" : "the photo they sent"}.)`
+                : ask,
+            },
+            { type: "image_url", image_url: { url: image } },
           ]
         : ask,
     },
@@ -335,6 +347,71 @@ export async function* streamChat(input: ChatInput): AsyncGenerator<ChatEvent> {
   // Bump the chat to the top of the list.
   await admin.from("stylist_chats").update({ updated_at: new Date().toISOString() }).eq("id", chatId);
   yield { type: "done", message: await toMessage(botRow) };
+}
+
+/** A stored chat image as a data URL - the models can't fetch our signed links. */
+async function inlineStored(key: string): Promise<string | null> {
+  try {
+    const url = await resolveImage(key, null);
+    const response = url ? await fetch(url) : null;
+    if (!response?.ok) return null;
+    const { toDataUrl } = await import("./import-garment.server");
+    return await toDataUrl(response);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Opens a new chat about one of the client's try-ons: the stylist's first
+ * message shows a copy of the render and its pieces, then the client asks
+ * whatever they like. The copy belongs to the chat, so deleting either the
+ * chat or the try-on leaves the other intact.
+ */
+export async function startTryOnChat(jobId: string): Promise<ChatSummary> {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const { data: job } = await admin
+    .from("tryon_jobs")
+    .select("status, result_key, result_url, garment_ids, garment_id")
+    .eq("id", jobId)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  if (!job || job.status !== "succeeded") throw new Error("That try-on isn't finished yet");
+
+  const url = await resolveImage(job.result_key, job.result_url ?? null);
+  const response = url ? await fetch(url).catch(() => null) : null;
+  if (!response?.ok) throw new Error("Couldn't open that try-on. Try again.");
+  const [{ toDataUrl }, { storeImage }] = await Promise.all([
+    import("./import-garment.server"),
+    import("./wardrobe.server"),
+  ]);
+  const dataUrl = await toDataUrl(response).catch(() => {
+    throw new Error("That try-on image is too large to open in a chat");
+  });
+  const imageKey = await storeImage("chat", dataUrl);
+
+  const ids = job.garment_ids?.length ? job.garment_ids : job.garment_id ? [job.garment_id] : [];
+  const { data: pieces } = ids.length
+    ? await admin.from("garments").select("id, name").in("id", ids).eq("closet_id", closetId)
+    : { data: [] };
+  const names = ids.map((id) => pieces?.find((piece) => piece.id === id)?.name).filter(Boolean);
+  const wearing = names.length ? names.join(" + ") : "this look";
+
+  const opened = await openChat(closetId, null, titleFrom(`Try-on: ${wearing}`, true));
+  const { error } = await admin.from("stylist_messages").insert({
+    closet_id: closetId,
+    chat_id: opened.chatId,
+    role: "assistant",
+    content: `Here's your try-on: ${wearing}. Ask me anything about it - how it suits you, the fit and colours, what to swap, or what to wear it with.`,
+    image_key: imageKey,
+    garment_ids: ids.filter((id) => pieces?.some((piece) => piece.id === id)),
+  });
+  if (error) {
+    await removeObject(imageKey).catch(() => undefined);
+    throw new Error(NOT_SET_UP);
+  }
+  return opened.created!;
 }
 
 /** Wraps {@link streamChat} as a newline-delimited JSON response. */

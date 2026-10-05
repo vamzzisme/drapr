@@ -108,8 +108,8 @@ function TryCta({ className = "" }: { className?: string }) {
 }
 
 /**
- * The hero: the render of this exact look, served watermarked (the same image
- * "Share image" makes), or a collage of its pieces when there isn't one.
+ * The hero: the render of this exact look, served watermarked, or a collage of
+ * its pieces when there isn't one.
  */
 function Hero({ look, slug }: { look: SharedLook; slug: string }) {
   if (look.hero) {

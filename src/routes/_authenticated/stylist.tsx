@@ -436,8 +436,17 @@ function ChatPage() {
                   }
                 >
                   {message.imageSrc ? (
-                    <div className="mb-2 ml-auto h-48 w-36 overflow-hidden border border-border">
-                      <ZoomImage src={message.imageSrc} alt="Photo you sent" className="h-full w-full" />
+                    // A stylist message with an image is the try-on a chat was started from.
+                    <div
+                      className={`mb-2 h-48 w-36 overflow-hidden border border-border ${
+                        message.role === "user" ? "ml-auto" : ""
+                      }`}
+                    >
+                      <ZoomImage
+                        src={message.imageSrc}
+                        alt={message.role === "user" ? "Photo you sent" : "Your try-on"}
+                        className="h-full w-full"
+                      />
                     </div>
                   ) : null}
                   {message.rating ? (
