@@ -710,19 +710,14 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 </ul>
               </div>
             </div>
-
-            <div className="mt-10 flex flex-col items-center gap-3 border-t border-border pt-6 sm:mt-12 sm:flex-row sm:flex-wrap sm:justify-between">
-              <p className="micro text-muted-foreground">
-                © {new Date().getFullYear()} Drapr &middot; a{" "}
-                <span className="text-foreground">VXMZ</span> product &middot; built by{" "}
-                <a href="https://x.com/heyvxmz" target="_blank" rel="noreferrer" className="text-foreground hover:underline">@heyvxmz</a>
-              </p>
-              <div className="flex items-center gap-3">
-                <SocialLinks />
-              </div>
-            </div>
           </div>
         </footer>
+      ) : null}
+      {showFooter ? (
+        <>
+          <vxmz-signature product="Drapr" accent="#d7f23a" icon="/favicon.png" />
+          <script src="https://thevxmzstudio.vercel.app/kit/signature.js" async />
+        </>
       ) : null}
     </div>
   );
