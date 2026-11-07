@@ -5,7 +5,7 @@ import { LegalPage, type LegalSection } from "@/components/atelier/legal-page";
 import { pageSeo } from "@/lib/seo";
 
 const EFFECTIVE = "6 October 2026";
-const CONTACT_EMAIL = "pvamshikrishna369@gmail.com";
+const CONTACT_EMAIL = "heyvamz11@gmail.com";
 
 export const Route = createFileRoute("/privacy")({
   head: () => {

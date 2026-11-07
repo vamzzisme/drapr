@@ -56,9 +56,9 @@ const NAV = [
 /** Instagram, GitHub and X, shared by the footer and the mobile menu. */
 function SocialLinks() {
   const links = [
-    { href: "https://instagram.com/thevxmzstudio", label: "Instagram", icon: <Instagram className="h-4 w-4" /> },
+    { href: "https://instagram.com/heyvamz", label: "Instagram", icon: <Instagram className="h-4 w-4" /> },
     { href: "https://github.com/vamzzisme", label: "GitHub", icon: <Github className="h-4 w-4" /> },
-    { href: "https://x.com/heyvxmz", label: "X", icon: <XLogo className="h-3.5 w-3.5" /> },
+    { href: "https://x.com/heyvamz", label: "X", icon: <XLogo className="h-3.5 w-3.5" /> },
   ];
   return (
     <div className="flex items-center gap-1">
@@ -715,7 +715,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
               <p className="micro text-muted-foreground">
                 © {new Date().getFullYear()} Drapr &middot; a{" "}
                 <span className="text-foreground">VXMZ</span> product &middot; built by{" "}
-                <span className="text-foreground">@heyvxmz</span>
+                <a href="https://x.com/heyvamz" target="_blank" rel="noreferrer" className="text-foreground hover:underline">@heyvamz</a>
               </p>
               <div className="flex items-center gap-3">
                 <SocialLinks />
