@@ -729,3 +729,7 @@ select,
     animation: none;
   }
 }
+
+/* VXMZ Kit signature footer: lime hover is too faint on the light theme, so use a deep olive there */
+vxmz-signature { --vxmz-accent: oklch(0.5 0.13 118); }
+.dark vxmz-signature { --vxmz-accent: var(--accent); }

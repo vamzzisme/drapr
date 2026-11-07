@@ -137,6 +137,8 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <HeadContent />
+        {/* Analytics: self-hosted Umami (cookie-free), counts only drapr.vercel.app, honours Do Not Track */}
+        <script defer src="https://vxmz-analytics.vercel.app/script.js" data-website-id="65e86297-d6c8-488f-8899-c71f5f09a36f" data-domains="drapr.vercel.app" data-do-not-track="true" />
       </head>
       <body>
         {children}
