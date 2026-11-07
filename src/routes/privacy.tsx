@@ -105,7 +105,9 @@ const SECTIONS: LegalSection[] = [
           message.
         </p>
         <p>
-          We do <strong>not</strong> use advertising or analytics trackers.
+          We do <strong>not</strong> use advertising trackers. To count page views we use Umami, a
+          cookie-free analytics tool that we run ourselves (not a third-party service). It stores no
+          personal data and counts nothing when your browser sends Do Not Track.
         </p>
       </>
     ),
