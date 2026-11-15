@@ -76,16 +76,18 @@ local database setup is needed.
 If you host on Vercel, Google sign-in requires your own Google OAuth client. Google's
 authorized redirect URI is the backend callback ending in `/auth/v1/callback`; the Vercel
 `https://<your-domain>/auth` URL belongs in the backend redirect allow-list. See the full
-step-by-step in [`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md#google-sign-in-fails-on-vercel-404-off-the-rail), including the [exact environment variables to set in Vercel](./TROUBLESHOOTING.md#environment-variables-to-set-in-vercel) and where each value is pasted.
+step-by-step in [`TROUBLESHOOTING.md`](./docs/TROUBLESHOOTING.md#google-sign-in-fails-on-vercel-404-off-the-rail), including the [exact environment variables to set in Vercel](./docs/TROUBLESHOOTING.md#environment-variables-to-set-in-vercel) and where each value is pasted.
 
 Email/password sign-up is currently **auto-confirmed** — new accounts are signed in immediately, no confirmation email. Re-enable confirmation later from Cloud → Users → Auth Settings.
 
 ## Developer docs
 
-- [`INFORMATION.md`](./INFORMATION.md) — full feature-by-feature technical reference.
-- [`DESIGN.md`](./DESIGN.md) — the design system: tokens, type, motion, layout rules.
-- [`TROUBLESHOOTING.md`](./TROUBLESHOOTING.md) — symptom → cause → fix for known failure modes.
-- [`ROADMAP.md`](./ROADMAP.md) — what is shipped and what is next.
+- [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) — full feature-by-feature technical reference.
+- [`docs/DESIGN.md`](./docs/DESIGN.md) — the design system: tokens, type, motion, layout rules.
+- [`docs/TROUBLESHOOTING.md`](./docs/TROUBLESHOOTING.md) — symptom → cause → fix for known failure modes.
+- [`docs/ROADMAP.md`](./docs/ROADMAP.md) — what is shipped and what is next.
+- `docs/notes/`: the latest audit and the older suite guidelines.
+- [`MISTAKES.md`](./MISTAKES.md): lessons for agents. `marketing/`: `brand/`, `screenshots/`, `social/` (post generator: `marketing/social/render.sh`).
 
 ## Browser extension (MV3)
 
