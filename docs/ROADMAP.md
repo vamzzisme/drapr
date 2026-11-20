@@ -22,7 +22,7 @@ Each item has its ID from [docs/notes/audit.md](notes/audit.md) where one exists
    - [x] P19: the server strips EXIF/GPS from every stored JPEG, PNG and WebP (`src/lib/strip-metadata.ts`)
    - [x] P12: the appearance read is opt-in in Settings; turning it off forgets it; one report per closet
    - [x] P13: measurements reach the try-on engines only when opted in
-   - [ ] Apply migration `20261120120000_privacy_opt_ins.sql` on Lovable Cloud (until then both read as off)
+   - [x] Applied migration `20261120120000_privacy_opt_ins.sql` on Lovable Cloud; both switches verified on drapr.vercel.app
 2. **Correctness and SEO**
    - [x] A8: the fit note and score are rewritten after the edit pass
    - [x] S5: `FAQPage` JSON-LD on the landing page
