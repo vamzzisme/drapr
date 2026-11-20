@@ -19,7 +19,7 @@ Each item has its ID from [docs/notes/audit.md](notes/audit.md) where one exists
 
 1. **Privacy**
    - [x] P22: sign-out clears the fitting-room picks from the device
-   - [ ] P19: re-encode uploads on the server (strip EXIF/GPS); `@cf-wasm/photon` is already a dependency
+   - [x] P19: the server strips EXIF/GPS from every stored JPEG, PNG and WebP (`src/lib/strip-metadata.ts`)
    - [ ] P12: the appearance read (colouring, face shape, build) opt-in, a "Forget my read" button, one row per closet
    - [ ] P13: sending measurements to the try-on engines opt-in
 2. **Correctness and SEO**

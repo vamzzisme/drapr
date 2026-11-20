@@ -1,6 +1,7 @@
 import { requireClosetId } from "./closet.server";
 import { getAdmin } from "./db.server";
 import { decodeDataUrl, putObject, removeObject, resolveImage, storageBackend } from "./storage.server";
+import { stripMetadata } from "./strip-metadata";
 import type { TryOnEngine } from "./tryon/types";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -94,7 +95,9 @@ export async function storeImageWithThumb(
   dataUrl: string,
   withThumb = true,
 ): Promise<{ key: string; thumbKey: string | null }> {
-  const { bytes, contentType } = decodeDataUrl(dataUrl);
+  const decoded = decodeDataUrl(dataUrl);
+  const { contentType } = decoded;
+  const bytes = stripMetadata(decoded.bytes);
   const ext = (contentType.split("/")[1] ?? "png").replace("+xml", "");
   const key = `${prefix}/${crypto.randomUUID()}.${ext}`;
   const [, thumbKey] = await Promise.all([

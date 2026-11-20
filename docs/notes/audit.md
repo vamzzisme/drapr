@@ -57,13 +57,9 @@ Drapr holds full-body and face photos, measurements, AI-inferred colouring, face
 | P12 | The colouring, face-shape and build read runs on its own from the profile, the Stylist and every body-shot change, with no way to opt out or erase it. Each "Refresh my notes" adds another report row | [style-notes.tsx:20](src/components/atelier/style-notes.tsx#L20), [stylist.tsx:58](src/routes/_authenticated/stylist.tsx#L58), [stylist.server.ts:75](src/lib/stylist.server.ts#L75) | Opt-in toggle, a "Forget my read" button, one row per closet |
 | P13 | Saved measurements (height, weight, chest, waist, hips) always go to the try-on engines (disclosed in the policy) | [providers.server.ts:33-48](src/lib/tryon/providers.server.ts#L33-L48), [tryon.server.ts:158](src/lib/tryon.server.ts#L158) | Opt-in toggle |
 
-### 🟡 Low
-
-| ID | Finding | Suggested fix |
-|---|---|---|
-| P19 | EXIF/GPS is only stripped in the browser; `storeImageWithThumb` stores whatever bytes it is given, so a direct server call keeps the original ([wardrobe.server.ts](src/lib/wardrobe.server.ts)) | Re-encode on the server (photon is already a dependency) |
 
 **Already solid:**
+- EXIF/GPS is stripped twice: in the browser by the canvas redraw, and on the server for every stored JPEG, PNG and WebP.
 - Signed URLs only; no public storage URLs. Shared pages show only the render the owner pinned, never a fallback.
 - Deleting removes files too: replaced garment photos, body photos with every try-on made from them, chats with their ratings and photos.
 - Settings: "Download my data" (JSON with photo links, never AI keys), delete all try-ons, delete all chats and ratings, and an opt-in 30-day clean-up of unsaved try-ons (off by default).
@@ -97,7 +93,7 @@ Drapr holds full-body and face photos, measurements, AI-inferred colouring, face
 | **Overall** | **8.7** |
 
 > [!IMPORTANT]
-> Highest impact next: **P12–P13** (make the appearance read and measurements opt-in), then **P19**.
+> Highest impact next: **P12–P13** (make the appearance read and measurements opt-in).
 
 ---
 
