@@ -1,6 +1,6 @@
 # Drapr — Design, UX, Development & Privacy Audit
 
-_Audited 2026-10-05 against the current working tree. Every finding below was checked in the code. Each has an ID so it can be picked up one at a time._
+_Audited 2026-10-05; open findings rechecked against the code 2026-11-20. Every finding below was checked in the code. Each has an ID so it can be picked up one at a time._
 
 ---
 
@@ -25,7 +25,6 @@ See section 1.
 ### 2.4 Architecture / Code Quality — **9 / 10**
 Strengths: a sharp server/client boundary, Zod at the boundaries, a storage abstraction with one server-side reader for stored images (`storedDataUrl`, so no browser code fetches storage links), generated thumbnails, `ponytail:` markers on known shortcuts, an in-chrome error boundary for every signed-in route, retention in one place ([retention.server.ts](src/lib/retention.server.ts)) behind a secret-guarded cron route, and the Try on page's stage, stage bar, result card and body-shot dialog in [try-on-parts.tsx](src/components/atelier/try-on-parts.tsx). Unit tests (`bun run test`, [tests/unit](tests/unit)) run the retention purge and delete cascades against an in-memory database, plus the undo window and colour/matching helpers; CI runs them with the typecheck on every push ([checks.yml](.github/workflows/checks.yml)).
 - **A7** The in-browser edit pass ([edit-pass.ts](src/lib/edit-pass.ts)) depends on a hobbyist's public Space that forces a style adapter on every call, and on each visitor's free ZeroGPU allowance (about 2 minutes a day, roughly 3-6 passes). Fix: host a plain copy of the Space and point `VITE_EDIT_SPACE_HOST` at it.
-- **A8** After the edit pass adds pieces, the stored fit note and rating still describe the clothes-only render ([tryon.server.ts](src/lib/tryon.server.ts) `saveEditPass` doesn't re-run `writeFitNote`).
 - **A6** The tests' in-memory database ([fake-db.ts](tests/unit/fake-db.ts)) mimics the query builder, not Postgres: row-level security, foreign-key cascades and the `get_shared_look` function are still only exercised in production.
 
 ### 2.5 Accessibility — **8.5 / 10**
@@ -39,8 +38,7 @@ Strengths: client-side compression, the landing hero pair at 768×1024 JPEG (~10
 
 ### 2.7 SEO — **9 / 10**
 - Dynamic `sitemap.xml` and `robots.txt` built for whichever host serves them; shared looks stay crawlable for link previews but carry `noindex`.
-- Canonical links, `og:url` and a versioned 1200×630 preview card on every public page, via [seo.ts](src/lib/seo.ts). `WebApplication` JSON-LD on the landing page.
-- **S5** The landing page's FAQ ([index.tsx:61](src/routes/index.tsx#L61)) has no `FAQPage` JSON-LD.
+- Canonical links, `og:url` and a versioned 1200×630 preview card on every public page, via [seo.ts](src/lib/seo.ts). `WebApplication` and `FAQPage` JSON-LD on the landing page.
 
 ### 2.8 Mobile Experience — **9 / 10**
 Strengths: Pick/Results tabs keep Try on short; the stage bar appears only once something is picked and carries the Drape button; result cards fit one row of actions; the stylist's chat list scrolls sideways inside the screen; dialogs fit any phone; haptic taps on key actions (Android). The snapshot script fails any phone page that scrolls sideways.
@@ -64,7 +62,6 @@ Drapr holds full-body and face photos, measurements, AI-inferred colouring, face
 | ID | Finding | Suggested fix |
 |---|---|---|
 | P19 | EXIF/GPS is only stripped in the browser; `storeImageWithThumb` stores whatever bytes it is given, so a direct server call keeps the original ([wardrobe.server.ts](src/lib/wardrobe.server.ts)) | Re-encode on the server (photon is already a dependency) |
-| P22 | Neither sign-out path ([site-chrome.tsx:245](src/components/atelier/site-chrome.tsx#L245), [account.tsx:124](src/routes/_authenticated/account.tsx#L124)) clears the `drapr.*` localStorage keys; only account deletion does. On a shared device the next person sees the last fitting-room picks | One shared sign-out that clears `drapr.*` |
 
 **Already solid:**
 - Signed URLs only; no public storage URLs. Shared pages show only the render the owner pinned, never a fallback.
@@ -78,7 +75,7 @@ Drapr holds full-body and face photos, measurements, AI-inferred colouring, face
 - The guest try-on names its AI providers and links the policy; its photos are never stored.
 - The guest cookie is sealed, httpOnly and Secure. RLS on every table. Extension tokens are stored hashed.
 - Users' AI keys are encrypted at rest (AES-256-GCM); stored photos rely on Supabase Storage / R2 at-rest encryption.
-- No analytics or trackers. Background removal runs on-device.
+- No advertising trackers; page views go to self-hosted, cookie-free Umami. Background removal runs on-device.
 - Account deletion in Settings removes every file and row, plus the sign-in itself.
 - The policy lists a contact email and explains the AI fallback order.
 
@@ -100,7 +97,7 @@ Drapr holds full-body and face photos, measurements, AI-inferred colouring, face
 | **Overall** | **8.7** |
 
 > [!IMPORTANT]
-> Highest impact next: **P12–P13** (make the appearance read and measurements opt-in), then **P22** and **P19**.
+> Highest impact next: **P12–P13** (make the appearance read and measurements opt-in), then **P19**.
 
 ---
 

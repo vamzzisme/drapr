@@ -41,3 +41,10 @@
 - Symptom: user saw the shirt from the trousers product photo (a model wearing it) on the render; the shirt they picked was gone.
 - Cause: WeShopAI has no garment-type input - it re-dresses the whole body from the garment photo. Only CatVTON/OOTDiffusion (upper/lower/overall) and IDM-VTON (upper) repaint one masked region.
 - Rule: every `SpaceConfig` declares `drapes` and `wholeOutfit`; garments pick spaces through `spacesFor()` (whole-outfit spaces only for a first top/dress, never trousers). The test "trousers never go to a whole-outfit space" in `tests/unit/server.test.ts` guards it. Before adding a space, check whether it takes a category or re-dresses everything.
+
+## Preview opened on the wrong port
+- When: starting the Drapr dev server from the browser pane (`drapr` entry in the workspace `../.claude/launch.json`).
+- Did: first put a `launch.json` inside `drapr/.claude/` (the pane only reads the workspace one), then wrote `bun --cwd drapr run dev` (bun printed its help), then let the pane auto-pick 8081.
+- Symptom: the tab at `localhost:8081` was blank; `curl` got connection refused.
+- Cause: `vite.config.ts` binds 8080 whatever the launcher says, so the pane's port and Vite's port drifted apart.
+- Rule: the entry is `bun run --cwd=drapr dev` with `"autoPort": false`; if 8080 is taken, free it instead of moving the port.

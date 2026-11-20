@@ -10,6 +10,7 @@ import { PhotoEditor } from "@/components/atelier/photo-editor";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
+import { clearAccountLocalData } from "@/lib/preferences";
 import { fileToCompressedDataUrl } from "@/lib/image-compress";
 import { accountQuery } from "@/lib/queries";
 import { saveAccountProfile } from "@/lib/wardrobe.functions";
@@ -125,6 +126,7 @@ function AccountPage() {
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();
+    clearAccountLocalData();
     void navigate({ to: "/auth", replace: true });
   }
 

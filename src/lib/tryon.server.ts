@@ -469,6 +469,9 @@ export async function saveEditPass(input: {
     throw new Error("Couldn't save the updated try-on. Try again.");
   }
   await removeObjects(job.result_key, job.thumb_key);
+  // The old note and score described the clothes-only render; rate the new image.
+  // A failed note never fails the save.
+  await rateTryOnJob(input.jobId).catch(() => null);
   return { id: input.jobId };
 }
 

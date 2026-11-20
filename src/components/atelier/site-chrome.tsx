@@ -33,6 +33,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
+import { clearAccountLocalData } from "@/lib/preferences";
 import { accountQuery, adminStatusQuery } from "@/lib/queries";
 
 /** lucide ships no X/Twitter brand mark, so the wordmark glyph lives here. */
@@ -252,6 +253,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       setSigningOut(false);
       return;
     }
+    clearAccountLocalData();
     void navigate({ to: "/auth", replace: true });
   }
 

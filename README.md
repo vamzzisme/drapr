@@ -50,14 +50,13 @@ works. When you sign in (email + password, or Google), the closet you already bu
 
 ## Try-on engines
 
-1. **Lovable AI (default)** — generative image model that actually drapes the garment.
-2. **Free engine (Hugging Face Spaces)** — genuinely free, no API key required. Tries
-   `yisol/IDM-VTON`, then `zhengchong/CatVTON`, then `levihsu/OOTDiffusion`, so one
-   sleeping Space does not fail the drape. Slower (typically 20s–3min, shared queue).
-   Optional env: `HF_TOKEN` for higher quota, `HF_SPACE_ID` to point at your own Space.
-   The chain only reaches shared Lovable credits when every free Space is down.
-3. **OpenAI (your key)** — uses the key you paste in Account → Settings.
-4. **Studio Mock** — deterministic composite; last-resort fallback so you always get a result.
+1. **Drapr Studio (default)**: Gemini image model on Drapr's key; actually drapes the garment.
+2. **Lovable AI**: shared Lovable credits, next in line.
+3. **Free engine (Hugging Face Spaces)**: no API key. Tries WeShopAI, IDM-VTON, CatVTON and
+   OOTDiffusion, each only for the garments it can drape, so one sleeping Space does not fail
+   the drape. Slower (typically 20s to 3min, shared queue). Optional env: `HF_TOKEN`, `HF_SPACE_ID`.
+   Outer layers and accessories are added afterwards by an in-browser edit pass.
+4. **Gemini or OpenAI (your key)**: keys pasted in Settings; when set, they go first.
 
 If the selected engine fails, Drapr falls down the chain automatically.
 

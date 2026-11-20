@@ -7,6 +7,15 @@ import { putFittingRoom } from "./wardrobe.functions";
 const BG_REMOVAL_KEY = "drapr.bg-removal";
 const FITTING_ROOM_KEY = "drapr.fitting-room";
 
+/** Sign-out: drop this account's fitting-room picks from the device; device prefs (theme, bg removal) stay. */
+export function clearAccountLocalData(): void {
+  try {
+    window.localStorage.removeItem(FITTING_ROOM_KEY);
+  } catch {
+    // Storage blocked: nothing to clear.
+  }
+}
+
 /** Reads the background-removal preference. Defaults to off. */
 export function getBgRemovalEnabled(): boolean {
   if (typeof window === "undefined") return false;
