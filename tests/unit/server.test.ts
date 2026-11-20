@@ -33,6 +33,7 @@ const { purgeExpired } = await import("../../src/lib/retention.server");
 const { deleteBodyPhoto } = await import("../../src/lib/wardrobe.server");
 const { deleteAllChats } = await import("../../src/lib/account-data.server");
 const { slotFor, SLOT_ORDER } = await import("../../src/lib/tryon.server");
+const { loadSavedAdvice, forgetAppearanceRead, refreshColouring } = await import("../../src/lib/stylist.server");
 const { configuredSpaces, runChain, spacesFor, splitPasses } = await import(
   "../../src/lib/tryon/providers.server"
 );
@@ -209,5 +210,34 @@ describe("multi-piece try-on", () => {
     expect(result.engine).toBe("hf_spaces");
     expect(result.output.skipped).toEqual(["watch", "jacket"]);
     expect(Buffer.from(result.output.bytes).toString("base64")).toBe("/9j/AA==");
+  });
+});
+
+describe("privacy opt-ins (P12, P13)", () => {
+  const read = { read: "warm undertone", flatter: ["rust #B7410E"], avoid: [], source: "photo" };
+  const seed = (optIn: boolean) =>
+    (db = fakeDb({
+      closet_ai_keys: [{ closet_id: "A", appearance_read: optIn }],
+      stylist_reports: [{ id: "r", closet_id: "A", created_at: NOW, payload: { complexion: read, palette: ["ink"] } }],
+      body_photos: [{ id: "photo-2", closet_id: "A", image_key: "body/2", is_primary: true, created_at: NOW }],
+    }));
+
+  test("without the opt-in, a stored read never leaves the server", async () => {
+    seed(false);
+    expect((await loadSavedAdvice())?.advice.complexion).toBeNull();
+    seed(true);
+    expect((await loadSavedAdvice())?.advice.complexion?.read).toBe("warm undertone");
+  });
+
+  test("without the opt-in, a new photo is not read", async () => {
+    seed(false);
+    expect(await refreshColouring()).toEqual({ updated: false });
+  });
+
+  test("forgetting the read keeps the rest of the report", async () => {
+    seed(true);
+    await forgetAppearanceRead();
+    const payload = (await db.from("stylist_reports").select("payload").eq("id", "r").single()).data?.payload;
+    expect(payload).toEqual({ complexion: null, palette: ["ink"] });
   });
 });

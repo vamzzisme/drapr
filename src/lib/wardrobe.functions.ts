@@ -61,6 +61,8 @@ export const updateSettings = createServerFn({ method: "POST" })
         openaiKey: z.string().max(200).nullish(),
         geminiKey: z.string().max(200).nullish(),
         autoDeleteTryOns: z.boolean().optional(),
+        appearanceRead: z.boolean().optional(),
+        shareMeasurements: z.boolean().optional(),
       })
       .parse(input),
   )

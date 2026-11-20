@@ -186,7 +186,8 @@ export async function loadSettings() {
   const closetId = await requireClosetId();
   const { data } = await getAdmin()
     .from("closet_ai_keys")
-    .select("preferred_engine, openai_key, gemini_key, updated_at, key_issue, key_issue_at, auto_delete_tryons")
+    // "*" so a column a pending migration adds reads as missing (off), not as an error.
+    .select("*")
     .eq("closet_id", closetId)
     .maybeSingle();
 
@@ -203,6 +204,10 @@ export async function loadSettings() {
     keyIssueAt: data?.key_issue_at ?? null,
     /** Opt-in: the daily purge deletes unsaved try-ons older than 30 days (retention.server.ts). */
     autoDeleteTryOns: data?.auto_delete_tryons ?? false,
+    /** Opt-in (P12): the stylist reads colouring, face shape and build from the client's photo. */
+    appearanceRead: data?.appearance_read ?? false,
+    /** Opt-in (P13): saved measurements go to the try-on engines. */
+    shareMeasurements: data?.share_measurements ?? false,
     backend: storageBackend(),
   };
 }
@@ -212,6 +217,8 @@ export async function saveSettings(input: {
   openaiKey?: string | null | undefined;
   geminiKey?: string | null | undefined;
   autoDeleteTryOns?: boolean | undefined;
+  appearanceRead?: boolean | undefined;
+  shareMeasurements?: boolean | undefined;
 }) {
   const closetId = await requireClosetId();
   const admin = getAdmin();
@@ -221,6 +228,8 @@ export async function saveSettings(input: {
     updated_at: new Date().toISOString(),
   };
   if (input.autoDeleteTryOns !== undefined) payload.auto_delete_tryons = input.autoDeleteTryOns;
+  if (input.appearanceRead !== undefined) payload.appearance_read = input.appearanceRead;
+  if (input.shareMeasurements !== undefined) payload.share_measurements = input.shareMeasurements;
   const { encryptSecret } = await import("./secret-box.server");
   if (input.openaiKey !== undefined) {
     payload.openai_key = input.openaiKey ? await encryptSecret(input.openaiKey.trim()) : null;
@@ -235,6 +244,10 @@ export async function saveSettings(input: {
   }
   const { error } = await admin.from("closet_ai_keys").upsert(payload, { onConflict: "closet_id" });
   if (error) fail(error.message, "Could not save settings");
+  if (input.appearanceRead === false) {
+    const { forgetAppearanceRead } = await import("./stylist.server");
+    await forgetAppearanceRead();
+  }
   return loadSettings();
 }
 

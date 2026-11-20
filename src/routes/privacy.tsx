@@ -4,7 +4,7 @@ import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
 import { LegalPage, type LegalSection } from "@/components/atelier/legal-page";
 import { pageSeo } from "@/lib/seo";
 
-const EFFECTIVE = "6 October 2026";
+const EFFECTIVE = "20 November 2026";
 const CONTACT_EMAIL = "heyvamz11@gmail.com";
 
 export const Route = createFileRoute("/privacy")({
@@ -134,8 +134,8 @@ const SECTIONS: LegalSection[] = [
         <p>Drapr's features are powered by AI models run by third parties. When you use them:</p>
         <ul>
           <li>
-            <strong>Try-on</strong> sends your body shot, the selected garment images and any
-            measurements you saved to the engine in your Settings: Google Gemini, OpenAI (with your
+            <strong>Try-on</strong> sends your body shot and the selected garment images (plus your
+            saved measurements, only if you turn that on in Settings) to the engine in your Settings: Google Gemini, OpenAI (with your
             key), the Lovable AI gateway, or the free engine. The free engine runs on community
             Hugging Face Spaces operated by independent developers (WeShopAI, IDM-VTON, CatVTON,
             OOTDiffusion).
@@ -192,10 +192,11 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          To suggest colours and cuts that suit you, the stylist reads your skin tone, undertone,
+          This is off unless you turn on "Read my colouring from my photo" in Settings. When it is
+          on, to suggest colours and cuts that suit you, the stylist reads your skin tone, undertone,
           hair and eye colour, face shape, build and body shape from your default body shot or
           avatar, and stores a short written description (for example, "warm undertone, medium
-          depth, oval face, athletic build"). It re-reads when you change your default photo.
+          depth, oval face, athletic build"). It re-reads when you change your default photo. Turning the setting off deletes the read.
         </p>
         <p>
           We do <strong>not</strong> perform facial recognition, identify you from your face, or

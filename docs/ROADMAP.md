@@ -20,8 +20,9 @@ Each item has its ID from [docs/notes/audit.md](notes/audit.md) where one exists
 1. **Privacy**
    - [x] P22: sign-out clears the fitting-room picks from the device
    - [x] P19: the server strips EXIF/GPS from every stored JPEG, PNG and WebP (`src/lib/strip-metadata.ts`)
-   - [ ] P12: the appearance read (colouring, face shape, build) opt-in, a "Forget my read" button, one row per closet
-   - [ ] P13: sending measurements to the try-on engines opt-in
+   - [x] P12: the appearance read is opt-in in Settings; turning it off forgets it; one report per closet
+   - [x] P13: measurements reach the try-on engines only when opted in
+   - [ ] Apply migration `20261120120000_privacy_opt_ins.sql` on Lovable Cloud (until then both read as off)
 2. **Correctness and SEO**
    - [x] A8: the fit note and score are rewritten after the edit pass
    - [x] S5: `FAQPage` JSON-LD on the landing page

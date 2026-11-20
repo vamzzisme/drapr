@@ -60,7 +60,9 @@ export type Database = {
       }
       closet_ai_keys: {
         Row: {
+          appearance_read: boolean
           auto_delete_tryons: boolean
+          share_measurements: boolean
           closet_id: string
           created_at: string
           gemini_key: string | null
@@ -71,7 +73,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          appearance_read?: boolean
           auto_delete_tryons?: boolean
+          share_measurements?: boolean
           closet_id: string
           created_at?: string
           gemini_key?: string | null
@@ -82,7 +86,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          appearance_read?: boolean
           auto_delete_tryons?: boolean
+          share_measurements?: boolean
           closet_id?: string
           created_at?: string
           gemini_key?: string | null

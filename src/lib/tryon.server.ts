@@ -124,7 +124,7 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
           .eq("closet_id", closetId),
         admin
           .from("closet_ai_keys")
-          .select("preferred_engine, openai_key, gemini_key, key_issue")
+          .select("*") // "*": a column from a pending migration reads as missing, not an error
           .eq("closet_id", closetId)
           .maybeSingle(),
         import("./account.server").then((module) => module.loadAccount()),
@@ -157,7 +157,8 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
       garmentUrl: pieces[0]!.url,
       garmentDescription: pieces[0]!.description,
       pieces,
-      fit: profile
+      // Measurements reach the engines only when the client opted in (P13).
+      fit: profile && settings?.share_measurements
         ? {
             heightCm: profile.heightCm,
             weightKg: profile.weightKg,

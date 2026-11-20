@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
 import { OutfitSuggestionCard } from "@/components/atelier/outfit-suggestion-card";
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { Skeleton } from "@/components/ui/skeleton";
-import { isPendingId, accountQuery, refreshColouringInBackground, stylistAdviceQuery, wardrobeQuery } from "@/lib/queries";
+import { isPendingId, accountQuery, refreshColouringInBackground, settingsQuery, stylistAdviceQuery, wardrobeQuery } from "@/lib/queries";
 import { getStylistAdvice } from "@/lib/wardrobe.functions";
 import { ShadeChip, SwatchStack } from "@/components/atelier/colour-swatches";
 import { hexesOf, parseShade, shopUrl, undertoneShades } from "@/lib/colour-shades";
@@ -21,6 +22,7 @@ export function StyleNotes() {
   const account = useQuery(accountQuery);
   const wardrobe = useQuery(wardrobeQuery);
   const saved = useQuery(stylistAdviceQuery);
+  const settings = useQuery(settingsQuery);
   const advice = useMutation({
     mutationFn: () => getStylistAdvice({ data: undefined }),
     onSuccess: (report) => {
@@ -180,6 +182,11 @@ export function StyleNotes() {
                 ) : null}
               </div>
             </div>
+          ) : !settings.data?.appearanceRead ? (
+            <p className="border-l-2 border-accent pl-4 text-sm text-muted-foreground">
+              Want advice on your colouring and build too? Turn on "Read my colouring from my photo"
+              in <Link to="/settings" className="underline underline-offset-4">Settings</Link>.
+            </p>
           ) : heroSrc ? null : (
             <p className="border-l-2 border-accent pl-4 text-sm text-muted-foreground">
               Add a body shot in Try on and the stylist reads your colouring too.

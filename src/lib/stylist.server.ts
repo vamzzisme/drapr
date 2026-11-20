@@ -61,7 +61,36 @@ export async function loadSavedAdvice(): Promise<SavedStylistAdvice | null> {
     .maybeSingle();
 
   if (!data) return null;
-  return { advice: data.payload as unknown as StylistAdvice, createdAt: data.created_at };
+  const advice = data.payload as unknown as StylistAdvice;
+  // Without the opt-in, no read reaches the screen or any prompt (P12).
+  if (!(await appearanceReadOn())) advice.complexion = null;
+  return { advice, createdAt: data.created_at };
+}
+
+async function appearanceReadOn(): Promise<boolean> {
+  const { loadSettings } = await import("./wardrobe.server");
+  return (await loadSettings().catch(() => null))?.appearanceRead ?? false;
+}
+
+/** "Forget my read": clears the colouring, face-shape and build read from this closet's report. */
+export async function forgetAppearanceRead(): Promise<void> {
+  const [{ requireClosetId }, { getAdmin }] = await Promise.all([
+    import("./closet.server"),
+    import("./db.server"),
+  ]);
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const { data: rows } = await admin.from("stylist_reports").select("id, payload").eq("closet_id", closetId);
+  await Promise.all(
+    (rows ?? [])
+      .filter((row) => (row.payload as unknown as StylistAdvice | null)?.complexion)
+      .map((row) =>
+        admin
+          .from("stylist_reports")
+          .update({ payload: { ...(row.payload as object), complexion: null } as unknown as never })
+          .eq("id", row.id),
+      ),
+  );
 }
 
 async function saveAdvice(advice: StylistAdvice): Promise<SavedStylistAdvice> {
@@ -73,8 +102,10 @@ async function saveAdvice(advice: StylistAdvice): Promise<SavedStylistAdvice> {
   const { data } = await getAdmin()
     .from("stylist_reports")
     .insert({ closet_id: closetId, payload: advice as unknown as never })
-    .select("created_at")
+    .select("id, created_at")
     .single();
+  // One report per closet: the new one replaces the rest.
+  if (data) await getAdmin().from("stylist_reports").delete().eq("closet_id", closetId).neq("id", data.id);
   return { advice, createdAt: data?.created_at ?? new Date().toISOString() };
 }
 
@@ -215,6 +246,8 @@ function parseComplexion(value: unknown, source: string | null): StylistComplexi
 
 /** The photo colouring is read from: default body shot, else the first one, else the avatar. */
 async function portraitSource(): Promise<{ key: string; url: string } | null> {
+  // Every photo read (full report and the background re-read) starts here.
+  if (!(await appearanceReadOn())) return null;
   const [{ requireClosetId }, { getAdmin }, { resolveImage }] = await Promise.all([
     import("./closet.server"),
     import("./db.server"),

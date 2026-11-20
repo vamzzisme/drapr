@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useBgRemoval, useTheme } from "@/lib/preferences";
-import { settingsQuery } from "@/lib/queries";
+import { refreshColouringInBackground, settingsQuery, stylistAdviceQuery } from "@/lib/queries";
 import type { TryOnEngine } from "@/lib/tryon/types";
 import {
   deleteMyAccount,
@@ -126,11 +126,16 @@ function SettingsPage() {
       openaiKey?: string | null;
       geminiKey?: string | null;
       autoDeleteTryOns?: boolean;
+      appearanceRead?: boolean;
+      shareMeasurements?: boolean;
     }) => updateSettings({ data: input }),
-    onSuccess: () => {
+    onSuccess: (_, input) => {
       setOpenaiKey("");
       setGeminiKey("");
       void queryClient.invalidateQueries({ queryKey: ["settings"] });
+      // The stylist's report shows or hides the read with this switch.
+      if (input.appearanceRead === false) void queryClient.invalidateQueries({ queryKey: stylistAdviceQuery.queryKey });
+      if (input.appearanceRead === true) refreshColouringInBackground(queryClient);
       toast.success("Settings saved");
     },
     onError: (error: Error) => toast.error(error.message),
@@ -332,6 +337,44 @@ function SettingsPage() {
               disabled={!settings.data || saveSettings.isPending}
               onCheckedChange={(checked) =>
                 saveSettings.mutate({ preferredEngine: engine, autoDeleteTryOns: checked })
+              }
+            />
+          </div>
+          <div className="mt-6 flex max-w-2xl items-start justify-between gap-6">
+            <div className="min-w-0">
+              <Label className="micro" htmlFor="appearance-read">
+                Read my colouring from my photo
+              </Label>
+              <p className="copy-sm mt-2 text-muted-foreground">
+                The stylist reads your skin tone, face shape and build from your main body shot and
+                uses it in its advice. Turning this off deletes the read. Off by default.
+              </p>
+            </div>
+            <Switch
+              id="appearance-read"
+              checked={settings.data?.appearanceRead ?? false}
+              disabled={!settings.data || saveSettings.isPending}
+              onCheckedChange={(checked) =>
+                saveSettings.mutate({ preferredEngine: engine, appearanceRead: checked })
+              }
+            />
+          </div>
+          <div className="mt-6 flex max-w-2xl items-start justify-between gap-6">
+            <div className="min-w-0">
+              <Label className="micro" htmlFor="share-measurements">
+                Send my measurements to the try-on engines
+              </Label>
+              <p className="copy-sm mt-2 text-muted-foreground">
+                Your saved height, weight and sizes go with each try-on, so clothes are drawn to your
+                proportions. Off by default.
+              </p>
+            </div>
+            <Switch
+              id="share-measurements"
+              checked={settings.data?.shareMeasurements ?? false}
+              disabled={!settings.data || saveSettings.isPending}
+              onCheckedChange={(checked) =>
+                saveSettings.mutate({ preferredEngine: engine, shareMeasurements: checked })
               }
             />
           </div>
