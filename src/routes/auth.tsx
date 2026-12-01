@@ -5,8 +5,7 @@ import { toast } from "sonner";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { lovable } from "@/integrations/lovable";
-import { supabase } from "@/integrations/supabase/client";
+import { backend } from "@/lib/backend";
 import { pageSeo } from "@/lib/seo";
 
 export const Route = createFileRoute("/auth")({
@@ -46,7 +45,7 @@ function AuthPage() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    void supabase.auth.getUser().then(({ data }) => {
+    void backend.auth.getUser().then(({ data }) => {
       if (data.user) void navigate({ to: "/studio", replace: true });
     });
   }, [navigate]);
@@ -56,7 +55,7 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({
+        const { data, error } = await backend.auth.signUp({
           email,
           password,
           options: {
@@ -70,7 +69,7 @@ function AuthPage() {
           return;
         }
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await backend.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
       await queryClient.invalidateQueries();
@@ -85,38 +84,15 @@ function AuthPage() {
 
   async function google() {
     setBusy(true);
-    // Lovable's managed OAuth broker only accepts Lovable-hosted origins.
-    // On any other host (Vercel, custom deploys) go straight to Supabase,
-    // which requires your own Google client configured in auth settings.
-    const host = window.location.hostname;
-    const onLovableHost =
-      host.endsWith(".lovable.app") ||
-      host.endsWith(".lovable.dev") ||
-      host === "localhost" ||
-      host === "127.0.0.1";
-
-    if (!onLovableHost) {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: `${window.location.origin}/auth` },
-      });
-      if (error) {
-        toast.error(error.message);
-        setBusy(false);
-      }
-      return;
-    }
-
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
+    // Neon Auth sends Google back here; the effect above then moves on to the studio.
+    const { error } = await backend.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/auth` },
     });
-    if (result?.error) {
-      toast.error(result.error.message);
+    if (error) {
+      toast.error(error.message);
       setBusy(false);
-      return;
     }
-    await queryClient.invalidateQueries();
-    void navigate({ to: "/studio", replace: true });
   }
 
   return (

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
 import { ExtensionTokens } from "@/components/atelier/extension-tokens";
-import { supabase } from "@/integrations/supabase/client";
+import { backend } from "@/lib/backend";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -82,7 +82,7 @@ function SettingsPage() {
       } catch {
         // Storage blocked: nothing to clear.
       }
-      await supabase.auth.signOut();
+      await backend.auth.signOut();
       toast.success("Your account and everything in it are deleted");
       void navigate({ to: "/", replace: true });
     },

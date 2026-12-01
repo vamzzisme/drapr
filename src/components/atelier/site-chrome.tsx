@@ -32,7 +32,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { supabase } from "@/integrations/supabase/client";
+import { backend } from "@/lib/backend";
 import { clearAccountLocalData } from "@/lib/preferences";
 import { accountQuery, adminStatusQuery } from "@/lib/queries";
 
@@ -248,7 +248,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
     setSigningOut(true);
     await queryClient.cancelQueries();
     queryClient.clear();
-    const { error } = await supabase.auth.signOut();
+    const { error } = await backend.auth.signOut();
     if (error) {
       setSigningOut(false);
       return;

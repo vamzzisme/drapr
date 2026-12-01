@@ -1,17 +1,16 @@
 import { AwsClient } from "aws4fetch";
 
-import { getAdmin } from "./db.server";
-
-const BUCKET = "wardrobe";
-
 type R2Config = { accessKeyId: string; secretAccessKey: string; endpoint: string };
 
-function r2Config(): R2Config | null {
+/** Every stored file lives in Cloudflare R2. */
+function r2Config(): R2Config {
   const accountId = process.env["R2_ACCOUNT_ID"];
   const accessKeyId = process.env["R2_ACCESS_KEY_ID"];
   const secretAccessKey = process.env["R2_SECRET_ACCESS_KEY"];
   const bucket = process.env["R2_BUCKET_NAME"];
-  if (!accountId || !accessKeyId || !secretAccessKey || !bucket) return null;
+  if (!accountId || !accessKeyId || !secretAccessKey || !bucket) {
+    throw new Error("File storage is not configured (missing R2_* variables)");
+  }
   return {
     accessKeyId,
     secretAccessKey,
@@ -28,31 +27,9 @@ function r2Client(r2: R2Config) {
   });
 }
 
-/**
- * Objects uploaded before the R2 switch still live in Cloud storage. Rather
- * than a big-bang backfill, each key is copied across the first time it is
- * read from R2 and missing there - so nothing 404s mid-migration.
- */
-async function migrateLegacyObject(r2: R2Config, key: string): Promise<boolean> {
-  const { data, error } = await getAdmin().storage.from(BUCKET).download(key);
-  if (error || !data) return false;
-  const bytes = new Uint8Array(await data.arrayBuffer());
-  const res = await r2Client(r2).fetch(`${r2.endpoint}/${key}`, {
-    method: "PUT",
-    body: bytes as unknown as BodyInit,
-    headers: { "content-type": data.type || "image/jpeg" },
-  });
-  return res.ok;
-}
-
-async function r2Has(r2: R2Config, key: string): Promise<boolean> {
-  const res = await r2Client(r2).fetch(`${r2.endpoint}/${key}`, { method: "HEAD" });
-  return res.ok;
-}
-
-/** Which backing store is active. Cloudflare R2 wins as soon as its keys exist. */
-export function storageBackend(): "r2" | "cloud" {
-  return r2Config() ? "r2" : "cloud";
+/** Which backing store is active (shown in Settings). */
+export function storageBackend(): "r2" {
+  return "r2";
 }
 
 export function decodeDataUrl(dataUrl: string): { bytes: Uint8Array; contentType: string } {
@@ -81,20 +58,12 @@ export async function putObject(
   contentType: string,
 ): Promise<void> {
   const r2 = r2Config();
-  if (r2) {
-    const res = await r2Client(r2).fetch(`${r2.endpoint}/${key}`, {
-      method: "PUT",
-      body: bytes as unknown as BodyInit,
-      headers: { "content-type": contentType },
-    });
-    if (!res.ok) throw new Error(`Upload failed (${res.status})`);
-    return;
-  }
-
-  const { error } = await getAdmin()
-    .storage.from(BUCKET)
-    .upload(key, bytes, { contentType, upsert: true });
-  if (error) throw new Error(error.message);
+  const res = await r2Client(r2).fetch(`${r2.endpoint}/${key}`, {
+    method: "PUT",
+    body: bytes as unknown as BodyInit,
+    headers: { "content-type": contentType },
+  });
+  if (!res.ok) throw new Error(`Upload failed (${res.status})`);
 }
 
 /**
@@ -129,41 +98,20 @@ export async function signedUrl(key: string, seconds = 60 * 60 * 6): Promise<str
 
 async function mintSignedUrl(key: string, seconds: number, windowStart: number): Promise<string> {
   const r2 = r2Config();
-  if (r2) {
-    if (!(await r2Has(r2, key))) {
-      const moved = await migrateLegacyObject(r2, key);
-      if (!moved) {
-        // Still only in Cloud storage - serve it from there this time round.
-        const legacy = await getAdmin().storage.from(BUCKET).createSignedUrl(key, seconds);
-        if (legacy.data) return legacy.data.signedUrl;
-      }
-    }
-    const signed = await r2Client(r2).sign(`${r2.endpoint}/${key}?X-Amz-Expires=${seconds}`, {
-      method: "GET",
-      // AWS basic format: 20261002T090000Z
-      aws: {
-        signQuery: true,
-        datetime: new Date(windowStart).toISOString().replace(/[:-]|\.\d{3}/g, ""),
-      },
-    });
-    return signed.url;
-  }
-
-  const { data, error } = await getAdmin().storage.from(BUCKET).createSignedUrl(key, seconds);
-  if (error || !data) throw new Error(error?.message ?? "Could not sign image URL");
-  return data.signedUrl;
+  const signed = await r2Client(r2).sign(`${r2.endpoint}/${key}?X-Amz-Expires=${seconds}`, {
+    method: "GET",
+    // AWS basic format: 20261002T090000Z
+    aws: {
+      signQuery: true,
+      datetime: new Date(windowStart).toISOString().replace(/[:-]|\.\d{3}/g, ""),
+    },
+  });
+  return signed.url;
 }
 
 export async function removeObject(key: string): Promise<void> {
   const r2 = r2Config();
-  if (r2) {
-    await r2Client(r2).fetch(`${r2.endpoint}/${key}`, { method: "DELETE" });
-    // Legacy copy may still exist from before the migration.
-    await getAdmin().storage.from(BUCKET).remove([key]);
-    urlCache.delete(key);
-    return;
-  }
-  await getAdmin().storage.from(BUCKET).remove([key]);
+  await r2Client(r2).fetch(`${r2.endpoint}/${key}`, { method: "DELETE" });
   urlCache.delete(key);
 }
 

@@ -1,6 +1,6 @@
 /**
- * Server logic that deletes people's data: the retention purge and the delete
- * cascades. Runs the real code against the in-memory database in fake-db.ts,
+ * Server logic that deletes people's data: the delete cascades (the retention
+ * purge is SQL, tested against a real branch in tests/db/retention.test.ts). Runs the real code against the in-memory database in fake-db.ts,
  * with storage, auth and the closet lookup stubbed.
  */
 import { beforeEach, describe, expect, mock, test } from "bun:test";
@@ -29,7 +29,6 @@ mock.module("../../src/lib/storage.server", () => ({
   storageBackend: () => "r2",
 }));
 
-const { purgeExpired } = await import("../../src/lib/retention.server");
 const { deleteBodyPhoto } = await import("../../src/lib/wardrobe.server");
 const { deleteAllChats } = await import("../../src/lib/account-data.server");
 const { slotFor, SLOT_ORDER } = await import("../../src/lib/tryon.server");
@@ -44,68 +43,6 @@ const ids = (rows: Array<Record<string, unknown>> | undefined) => (rows ?? []).m
 
 beforeEach(() => {
   removed = [];
-  process.env["SUPABASE_SERVICE_ROLE_KEY"] = "test";
-});
-
-describe("retention purge", () => {
-  beforeEach(() => {
-    db = fakeDb({
-      outfits: [{ id: "look", hero_job_id: "shared-hero" }],
-      // Closet A opted in to the 30-day clean-up; B didn't.
-      closet_ai_keys: [
-        { closet_id: "A", auto_delete_tryons: true },
-        { closet_id: "B", auto_delete_tryons: false },
-      ],
-      tryon_jobs: [
-        { id: "a-old-unsaved", closet_id: "A", status: "succeeded", is_saved: false, created_at: OLD, result_key: "r/1", thumb_key: "t/1" },
-        { id: "a-old-saved", closet_id: "A", status: "succeeded", is_saved: true, created_at: OLD },
-        { id: "a-new-unsaved", closet_id: "A", status: "succeeded", is_saved: false, created_at: NOW },
-        { id: "shared-hero", closet_id: "A", status: "succeeded", is_saved: false, created_at: OLD },
-        { id: "b-old-unsaved", closet_id: "B", status: "succeeded", is_saved: false, created_at: OLD },
-        { id: "b-old-failed", closet_id: "B", status: "failed", is_saved: false, created_at: OLD, result_key: "r/2" },
-      ],
-      closets: [
-        { id: "guest-idle", user_id: null, updated_at: OLD },
-        { id: "guest-active", user_id: null, updated_at: NOW },
-        { id: "owned-idle", user_id: "someone", updated_at: OLD },
-      ],
-      feedback: [
-        { id: "old-engine", user_agent: "system:tryon-engine", created_at: OLD },
-        { id: "new-engine", user_agent: "system:tryon-engine", created_at: NOW },
-        { id: "old-human", user_agent: "Mozilla", created_at: OLD },
-      ],
-    });
-  });
-
-  test("deletes old unsaved try-ons only where the owner opted in", async () => {
-    await purgeExpired();
-    expect(ids(db.tables["tryon_jobs"])).toEqual([
-      "a-old-saved",
-      "a-new-unsaved",
-      "shared-hero",
-      "b-old-unsaved",
-    ]);
-    expect(removed).toEqual(expect.arrayContaining(["r/1", "t/1", "r/2"]));
-  });
-
-  test("failed try-ons go for everyone; shared heroes and saved ones stay", async () => {
-    const result = await purgeExpired();
-    expect(result.tryOns).toBe(2);
-    expect(ids(db.tables["tryon_jobs"])).not.toContain("b-old-failed");
-    expect(ids(db.tables["tryon_jobs"])).toContain("shared-hero");
-  });
-
-  test("removes idle guest closets and old engine reports, nothing else", async () => {
-    const result = await purgeExpired();
-    expect(ids(db.tables["closets"])).toEqual(["guest-active", "owned-idle"]);
-    expect(ids(db.tables["feedback"])).toEqual(["new-engine", "old-human"]);
-    expect(result).toMatchObject({ guestClosets: 1, engineReports: 1 });
-  });
-
-  test("refuses to run without the service-role key", async () => {
-    delete process.env["SUPABASE_SERVICE_ROLE_KEY"];
-    await expect(purgeExpired()).rejects.toThrow("SUPABASE_SERVICE_ROLE_KEY");
-  });
 });
 
 describe("delete cascades", () => {

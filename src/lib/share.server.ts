@@ -1,30 +1,12 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-
 import { requireClosetId } from "./closet.server";
-import { getAdmin } from "./db.server";
-import { supabasePublishableKey, supabaseUrl } from "./env.server";
+import { getAdmin, ownerSql } from "./db.server";
 import { resolveImage } from "./storage.server";
-import type { Database } from "@/integrations/supabase/types";
 
 const ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
 
 function makeSlug(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return Array.from(bytes, (byte) => ALPHABET[byte % ALPHABET.length]).join("");
-}
-
-/**
- * Client for public share pages. Visitors carry no session and some deploys
- * have no service-role key, so it uses the publishable key and reads only
- * through the get_shared_look() function, which returns one shared look.
- */
-function publicReader(): SupabaseClient<Database> {
-  const url = supabaseUrl();
-  const key = supabasePublishableKey();
-  if (!url || !key) throw new Error("Public sharing is not configured on this deployment");
-  return createClient<Database>(url, key, {
-    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-  });
 }
 
 export type ShareOptions = {
@@ -176,21 +158,9 @@ type RpcLook = {
   }>;
 };
 
-/**
- * Signs an image of a shared look for a visitor with no session. The normal
- * path (R2, or storage as the signed-in user) fails for anonymous visitors on
- * deploys without a service key, so fall back to the anon storage client - the
- * "wardrobe shared look images" policy lets it read exactly these objects.
- */
-async function publicImage(key: string | null, url: string | null): Promise<string | null> {
-  const resolved = await resolveImage(key, url);
-  if (resolved || !key) return resolved;
-  try {
-    const { data } = await publicReader().storage.from("wardrobe").createSignedUrl(key, 60 * 60 * 6);
-    return data?.signedUrl ?? null;
-  } catch {
-    return null;
-  }
+/** Signs an image of a shared look for any visitor (R2 links need no session). */
+function publicImage(key: string | null, url: string | null): Promise<string | null> {
+  return resolveImage(key, url);
 }
 
 /** Only http(s) shop links are rendered - never javascript: or data: URLs. */
@@ -206,10 +176,17 @@ function safeUrl(value: string | null): string | null {
 
 /** Loads a shared look for any visitor. Returns null when the link is dead; throws when reading fails. */
 export async function loadSharedLook(slug: string): Promise<SharedLook | null> {
-  const { data, error } = await publicReader().rpc("get_shared_look", { p_slug: slug });
-  if (error) throw new Error(`Couldn't load this look (${error.message})`);
+  // Visitors carry no session, so this reads as the owner through
+  // get_shared_look(), which returns exactly one shared look or nothing.
+  let data: unknown;
+  try {
+    const rows = await ownerSql()`select public.get_shared_look(${slug}) as look`;
+    data = rows[0]?.["look"];
+  } catch (error) {
+    throw new Error(`Couldn't load this look (${error instanceof Error ? error.message : "read failed"})`);
+  }
   if (!data) return null;
-  const look = data as unknown as RpcLook;
+  const look = data as RpcLook;
 
   const [hero, pieces] = await Promise.all([
     look.hero ? publicImage(look.hero.result_key, look.hero.result_url) : Promise.resolve(null),

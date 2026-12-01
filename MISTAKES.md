@@ -48,3 +48,10 @@
 - Symptom: the tab at `localhost:8081` was blank; `curl` got connection refused.
 - Cause: `vite.config.ts` binds 8080 whatever the launcher says, so the pane's port and Vite's port drifted apart.
 - Rule: the entry is `bun run --cwd=drapr dev` with `"autoPort": false`; if 8080 is taken, free it instead of moving the port.
+
+## Reset Neon's public schema and took the Data API's JWT functions with it
+- When: re-applying `neon/migrations/0001_schema.sql` to the Neon `main` branch during the Lovable Cloud move (2026-12-01).
+- Did: ran `drop schema public cascade; create schema public;` to clear a half-applied migration.
+- Symptom: re-apply failed with `schema "auth" does not exist`; `auth.user_id()` was gone and `neon config plan` showed Data API as not provisioned.
+- Cause: Neon installs the `pg_session_jwt` extension (which owns the `auth` schema and `auth.user_id()`) into `public`, so the cascade dropped it.
+- Rule: never drop `public` on a Neon branch. Drop the app's own tables, or restore the branch (`neon branches restore main ^self@<time> --preserve-under-name <name>`), then `create extension if not exists pg_session_jwt` and `neon deploy` if `neon config plan` shows missing services. Neon also refuses triggers on `neon_auth` tables, so user-created side effects live in app code.

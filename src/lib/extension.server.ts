@@ -74,7 +74,12 @@ export async function revokeExtensionToken(id: string): Promise<{ id: string }> 
 
 export type ExtensionCaller = { userId: string; closetId: string; tokenId: string };
 
-/** Resolves the bearer token on an extension request into its owner and closet. */
+/**
+ * Resolves the bearer token on an extension request into its owner and closet.
+ * ponytail: the extension sends its own token, not a Neon Auth JWT, so the
+ * Data API (`getAdmin`) refuses it - broken on Vercel since before the Neon
+ * move. Fix by signing the extension in with Neon Auth so it carries a JWT.
+ */
 export async function authenticateExtension(request: Request): Promise<ExtensionCaller | null> {
   const header = request.headers.get("authorization");
   if (!header?.startsWith("Bearer ")) return null;

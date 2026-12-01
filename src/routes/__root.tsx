@@ -14,7 +14,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { THEME_BOOT_SCRIPT } from "@/lib/preferences";
 import { siteOrigin } from "@/lib/seo";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { supabase } from "@/integrations/supabase/client";
+import { backend } from "@/lib/backend";
 import { SiteChrome } from "@/components/atelier/site-chrome";
 import { BootCurtain } from "@/components/atelier/boot-curtain";
 import { RouteLoader } from "@/components/atelier/route-loader";
@@ -153,7 +153,7 @@ function RootComponent() {
   const router = useRouter();
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event) => {
+    const { data } = backend.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       void router.invalidate();
       if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();

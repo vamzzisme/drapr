@@ -42,9 +42,8 @@ export async function deleteAccount(): Promise<{ deleted: true }> {
   if (stuck) throw new Error(`Couldn't remove ${stuck} of your files. Nothing was deleted; try again.`);
 
   const admin = getAdmin();
-  const { error } = process.env["SUPABASE_SERVICE_ROLE_KEY"]
-    ? await admin.rpc("delete_account", { p_user: viewer.userId })
-    : await admin.rpc("delete_my_account");
+  // Deletes every row and the Neon Auth user in one SECURITY DEFINER call.
+  const { error } = await admin.rpc("delete_my_account");
   if (error) throw new Error(`Couldn't delete your account (${error.message})`);
 
   await forgetCloset(viewer.userId);

@@ -10,7 +10,7 @@ import { ZoomImage } from "@/components/atelier/zoom-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { fileToCompressedDataUrl } from "@/lib/image-compress";
-import { supabase } from "@/integrations/supabase/client";
+import { backend } from "@/lib/backend";
 import {
   deleteWithUndo,
   optimistic,
@@ -140,7 +140,7 @@ function ChatPage() {
       final: null,
     });
     try {
-      const { data } = await supabase.auth.getSession();
+      const { data } = await backend.auth.getSession();
       const token = data.session?.access_token;
       const response = await fetch("/api/chat", {
         method: "POST",

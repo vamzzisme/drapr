@@ -9,7 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-import { supabase } from "@/integrations/supabase/client";
+import { backend } from "@/lib/backend";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
 import { makeMissingThumbnails } from "@/lib/wardrobe.functions";
 
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_authenticated")({
   // getSession() reads the local session - no network round trip on every page
   // change. Servers still verify the token on each request, so this only gates UI.
   beforeLoad: async () => {
-    const { data } = await supabase.auth.getSession();
+    const { data } = await backend.auth.getSession();
     if (!data.session?.user) throw redirect({ to: "/auth" });
     return { user: data.session.user };
   },
