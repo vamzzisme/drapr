@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Heart, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -15,8 +15,16 @@ import { repairUnsupportedGarments } from "@/lib/avif-repair";
 import { favouriteGarment, removeGarment } from "@/lib/wardrobe.functions";
 import type { Garment } from "@/lib/wardrobe.server";
 import { haptic } from "@/lib/haptics";
+import { extractLink } from "@/lib/utils";
+
+/** Android "Share to Drapr" (manifest share_target) lands here with these. */
+type SharedSearch = { title?: string | undefined; text?: string | undefined; url?: string | undefined };
 
 export const Route = createFileRoute("/_authenticated/wardrobe")({
+  validateSearch: (search: Record<string, unknown>): SharedSearch => {
+    const pick = (value: unknown) => (typeof value === "string" && value ? value.slice(0, 2000) : undefined);
+    return { title: pick(search["title"]), text: pick(search["text"]), url: pick(search["url"]) };
+  },
   // Starts this page's data as soon as its nav link is hovered or touched
   // (router defaultPreload: "intent"). Not awaited: the page opens at once
   // with its own loading states instead of waiting on the old page.
@@ -58,6 +66,21 @@ function WardrobePage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Garment | null>(null);
+  const [sharedLink, setSharedLink] = useState<string | null>(null);
+
+  // A product shared from a shopping app: open the new-piece dialog with its
+  // link and clear the share fields from the address bar.
+  const shared = Route.useSearch();
+  const navigate = useNavigate();
+  useEffect(() => {
+    const link = extractLink([shared.url, shared.text, shared.title].filter(Boolean).join(" "));
+    if (!shared.url && !shared.text && !shared.title) return;
+    void navigate({ to: "/wardrobe", search: {}, replace: true });
+    if (!link) return;
+    setEditing(null);
+    setSharedLink(link);
+    setDialogOpen(true);
+  }, [shared.url, shared.text, shared.title, navigate]);
 
   const garments = data?.garments ?? [];
 
@@ -256,7 +279,15 @@ function WardrobePage() {
         />
       )}
 
-      <GarmentDialog open={dialogOpen} onOpenChange={setDialogOpen} garment={editing} />
+      <GarmentDialog
+        open={dialogOpen}
+        onOpenChange={(open) => {
+          setDialogOpen(open);
+          if (!open) setSharedLink(null);
+        }}
+        garment={editing}
+        sharedLink={sharedLink}
+      />
     </div>
   );
 }

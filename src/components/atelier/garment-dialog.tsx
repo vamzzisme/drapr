@@ -131,10 +131,13 @@ export function GarmentDialog({
   open,
   onOpenChange,
   garment,
+  sharedLink,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   garment?: Garment | null;
+  /** A product link shared into Drapr; imported as soon as the dialog opens. */
+  sharedLink?: string | null;
 }) {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [needsPhoto, setNeedsPhoto] = useState(false);
@@ -469,6 +472,14 @@ export function GarmentDialog({
       setLink("");
     },
   });
+
+  // Runs after the reset effect above, so the shared link survives it.
+  const importShared = importLink.mutate;
+  useEffect(() => {
+    if (!open || garment || !sharedLink) return;
+    setLink(sharedLink);
+    importShared(sharedLink);
+  }, [open, garment, sharedLink, importShared]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
