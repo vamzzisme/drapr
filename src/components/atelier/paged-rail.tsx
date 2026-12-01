@@ -85,7 +85,12 @@ export function PagedRail<T>({
             className={`grid grid-flow-col ${MOBILE_ROWS[Math.min(rows, 2)] ?? "grid-rows-1"} ${MOBILE_TILE[mobileCols] ?? "auto-cols-[44%]"} gap-3`}
           >
             {visible.map((item, index) => (
-              <div key={keyFor(item, index)} className="min-w-0 snap-start">
+              // Tiles were styled as cells of the desktop grid: links need block
+              // layout here, and grid-only offsets and fixed widths are reset.
+              <div
+                key={keyFor(item, index)}
+                className="flex min-w-0 snap-start [&>*]:!m-0 [&>*]:!w-full [&>*]:flex-1"
+              >
                 {renderItem(item, index)}
               </div>
             ))}

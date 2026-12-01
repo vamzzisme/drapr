@@ -6,7 +6,6 @@ import {
   Github,
   House,
   Instagram,
-  Layers,
   LogOut,
   Menu,
   MessageCircle,
@@ -45,12 +44,12 @@ function XLogo({ className }: { className?: string }) {
   );
 }
 
-/** The five places a signed-in user lives - one level, no inner tabs. Home is the studio dashboard. */
+/** The four places a signed-in user lives - one level, no inner tabs. Home is the studio dashboard.
+ * Looks is archived for now (little use); its route redirects home. */
 const NAV = [
   { to: "/studio", label: "Home", icon: House },
   { to: "/wardrobe", label: "Wardrobe", icon: Shirt },
   { to: "/try-on", label: "Try on", icon: Sparkles },
-  { to: "/looks", label: "Looks", icon: Layers },
   { to: "/stylist", label: "Stylist", icon: MessageCircle },
 ] as const;
 
@@ -548,7 +547,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           aria-label="Main"
           className="fixed inset-x-0 bottom-0 z-40 [view-transition-name:tab-bar] border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
         >
-          <ul className="grid h-16 grid-cols-5">
+          <ul className="grid h-16 grid-cols-4">
             {NAV.map((item) => {
               const active = pathname.startsWith(item.to);
               const Icon = item.icon;

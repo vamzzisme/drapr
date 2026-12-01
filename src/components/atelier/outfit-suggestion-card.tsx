@@ -31,10 +31,8 @@ export function OutfitSuggestionCard({ outfit, garments, bodyShot = null }: Prop
   const ids = owned.map((piece) => piece.garment!.id);
 
   function addToComposer() {
-    void navigate({
-      to: "/looks",
-      search: { pieces: ids.join(","), name: outfit.title },
-    });
+    // Looks is archived, so the stylist's outfit goes straight to Try on.
+    void navigate({ to: "/try-on", search: { pieces: ids.join(",") } });
   }
 
   return (
@@ -78,7 +76,7 @@ export function OutfitSuggestionCard({ outfit, garments, bodyShot = null }: Prop
               disabled={ids.length === 0}
               className="micro group inline-flex items-center gap-2 border border-foreground px-4 py-2 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground"
             >
-              Add to composer
+              Try it on
               <ArrowRight className="arrow-nudge h-3.5 w-3.5" />
             </button>
           </div>

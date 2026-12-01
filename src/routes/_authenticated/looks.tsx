@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Link2, Link2Off, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -25,6 +25,11 @@ import type { ComboFeedback } from "@/lib/combo-feedback.server";
 import { shareLink } from "@/lib/share-link";
 
 export const Route = createFileRoute("/_authenticated/looks")({
+  // Archived for now: hardly used. Old links land on Home; shared look pages
+  // (/look/<slug>) are separate and keep working.
+  beforeLoad: () => {
+    throw redirect({ to: "/studio" });
+  },
   // Starts this page's data as soon as its nav link is hovered or touched
   // (router defaultPreload: "intent"). Not awaited: the page opens at once
   // with its own loading states instead of waiting on the old page.
