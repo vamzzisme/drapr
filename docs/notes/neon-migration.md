@@ -1,6 +1,25 @@
 # Move Drapr from Lovable Cloud (Supabase) to Neon
 
-_Drafted 2026-12-01. Status: plan, waiting on the prerequisites below._
+_Drafted 2026-12-01. Status: built on branch `neon-move`, tested on its Vercel preview against the Neon `dev` branch; production not switched._
+
+## Where it stands (2026-12-01)
+
+- Neon project `drapr` (`long-credit-12738420`), `aws-ap-southeast-1`. `main` holds the schema only (for the cutover); `dev` holds a copy of the 2026-12-01 backup: 10 users (original ids kept, Google links imported), 420 closets, 69 pieces. Two closets of already-deleted accounts were left out.
+- Verified on the preview, signed in with Google: wardrobe (41 images from R2), Settings read and write, Style notes, a try-on (job row and R2 result), a shared-look page signed out.
+- Vercel Preview env for `neon-move` only: `DATABASE_URL`, `NEON_DATA_API_URL`, `NEON_AUTH_JWKS_URL` (sensitive), `VITE_NEON_AUTH_URL`, `VITE_NEON_DATA_API_URL` (config). Neon Auth trusted domains on `dev`: `http://localhost:8080`, the `neon-move` preview URL.
+
+## Left before the switch
+
+1. Copy legacy files to R2: 378 objects (120 still referenced) were uploaded to Lovable storage before 2026-10-04; unknown how many the read-time copy already moved.
+2. Own Google OAuth client ("Drapr") on the `main` branch's Neon Auth; Neon's shared Google client shows Neon's name and is for development only.
+3. Custom SMTP for auth emails (password reset for the 3 password users).
+4. Cutover: fresh backup, `neon/convert-schema.ts` is only needed if the schema changed; load users + data into `main` (same steps as `dev`), Production env vars, trust `drapr.vercel.app`, deploy.
+
+## Found while testing (not caused by the move)
+
+- Lovable AI returns 403 for every render; since September every try-on in the backup came from the free engine. This is the main cause of the poor draping (see ROADMAP item 7).
+- A render on the free engine can outlive Vercel's 300 s function limit; the job then stays `running` forever.
+- The browser extension's API and the old `SUPABASE_SERVICE_ROLE_KEY` paths never worked on Vercel; the extension needs Neon Auth sign-in (comment in `src/lib/extension.server.ts`).
 
 ## What moves, and how
 

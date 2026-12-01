@@ -45,7 +45,7 @@ Each item has its ID from [docs/notes/audit.md](notes/audit.md) where one exists
    - [ ] PWA `share_target` so Share → Drapr opens the new-piece dialog with the link
    - [ ] Fallback reader for shops that block us (Myntra, Ajio), so the photo and tags still arrive
 7. **Draping**
-   - Cause found: the free engine drapes one garment per call; once the top is on, the bottom only goes to region-masked spaces (often down), the outer layer and accessories go to the in-browser edit pass, and a top-only result still counts as success, so the chain never reaches an engine that renders the whole outfit in one go. `GEMINI_IMAGE_API_KEY` (Drapr Studio) is not set in production.
+   - Cause found: the free engine drapes one garment per call; once the top is on, the bottom only goes to region-masked spaces (often down), the outer layer and accessories go to the in-browser edit pass, and a top-only result still counts as success, so the chain never reaches an engine that renders the whole outfit in one go. `GEMINI_IMAGE_API_KEY` (Drapr Studio) is not set in production, and Lovable AI answers 403: every render since September came from the free engine. Free-engine renders can also pass Vercel's 300 s limit and stay `running`.
    - [ ] A partial free-engine render is not a success while a whole-outfit engine is left in the chain
    - [ ] Fund Drapr Studio (paid Gemini image key) as the main engine; free engine only as the last resort
    - [ ] Layering order and accessory placement in the prompt (inner top, outer layer open/closed, bottoms with break and hem, glasses on the face, jewellery by type)
