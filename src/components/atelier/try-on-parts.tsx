@@ -98,7 +98,11 @@ export function ResultCard({
         ) : job.status === "failed" ? (
           <span className="micro px-3 text-center text-destructive">Failed</span>
         ) : (
-          <RestyleCanvas label={pretty(job.status)} />
+          <RestyleCanvas
+            label={pretty(job.status)}
+            startedAt={Date.parse(job.started_at ?? job.created_at) || undefined}
+            showProgress={job.status === "running"}
+          />
         )}
       </div>
       <p className="copy-sm mt-3 truncate">{job.garmentName ?? "Removed piece"}</p>

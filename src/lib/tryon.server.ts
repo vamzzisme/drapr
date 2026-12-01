@@ -286,7 +286,8 @@ export async function listTryOnJobs(): Promise<TryOnJob[]> {
     .select("*, garments(name, image_key, image_url)")
     .eq("closet_id", closetId)
     .order("created_at", { ascending: false })
-    .limit(24);
+    // ponytail: every try-on, newest first; page it if one closet passes a few hundred.
+    .limit(500);
   if (error) throw new Error(error.message);
 
   // Every piece used across the visible jobs, fetched once.

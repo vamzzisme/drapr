@@ -5,6 +5,7 @@ import { palettePairings, parseShade, shopUrl } from "../../src/lib/colour-shade
 import { matchPieces } from "../../src/lib/match-garments";
 import type { Garment } from "../../src/lib/wardrobe.server";
 import { extractLink } from "../../src/lib/utils";
+import { estimatedPercent } from "../../src/components/atelier/restyle-canvas";
 
 describe("colour shades", () => {
   test("reads 'name #hex' and keeps the name", () => {
@@ -45,5 +46,14 @@ describe("extractLink (shared product messages)", () => {
   test("a bare link comes back unchanged; text with no link gives null", () => {
     expect(extractLink("https://shop.com/item/42")).toBe("https://shop.com/item/42");
     expect(extractLink("just a nice shirt, no link")).toBeNull();
+  });
+});
+
+describe("estimated draping percentage", () => {
+  test("rises with time, about 80% at the typical time, never claims 100", () => {
+    expect(estimatedPercent(0)).toBe(1);
+    expect(estimatedPercent(10)).toBeLessThan(estimatedPercent(20));
+    expect(estimatedPercent(40)).toBe(80);
+    expect(estimatedPercent(10_000)).toBe(99);
   });
 });

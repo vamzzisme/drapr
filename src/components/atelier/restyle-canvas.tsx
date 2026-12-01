@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Particle = {
   x: number;
@@ -24,16 +24,47 @@ const CYCLE = 3; // seconds for a full dissolve cycle
  * looping for as long as a render is in flight. Falls back to a quiet grain
  * field when no source image is available.
  */
+/** A typical Drapr Free render, end to end. */
+const EXPECTED_SECONDS = 40;
+
+/**
+ * Estimated progress. Engines don't report real progress, so this follows the
+ * clock: about 80% at the typical render time, then it slows and holds at 99%
+ * until the result arrives, so it never claims to be done early.
+ */
+export function estimatedPercent(elapsedSeconds: number, expectedSeconds = EXPECTED_SECONDS): number {
+  const tau = expectedSeconds / Math.log(5);
+  return Math.min(99, Math.max(1, Math.round(100 * (1 - Math.exp(-Math.max(0, elapsedSeconds) / tau)))));
+}
+
+function useEstimatedPercent(startedAt: number | undefined, active: boolean): number {
+  const [origin] = useState(() => startedAt ?? Date.now());
+  const begin = startedAt ?? origin;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const id = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(id);
+  }, [active]);
+  return estimatedPercent((now - begin) / 1000);
+}
+
 export function RestyleCanvas({
   src,
   label = "Rendering",
   className = "",
+  startedAt,
+  showProgress = true,
 }: {
   src?: string | null;
   label?: string;
   className?: string;
+  /** When the work began (ms), so the percentage survives a reload; defaults to now. */
+  startedAt?: number | undefined;
+  showProgress?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const percent = useEstimatedPercent(startedAt, showProgress);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -206,11 +237,31 @@ export function RestyleCanvas({
         />
       ) : null}
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
+      {showProgress ? (
+        <div
+          className="absolute inset-0 flex items-center justify-center"
+          role="progressbar"
+          aria-label={label}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+        >
+          <p className="display text-display-md tabular-nums leading-none text-foreground drop-shadow-sm">
+            {percent}
+            <span className="text-display-sm">%</span>
+          </p>
+        </div>
+      ) : null}
       <div className="absolute inset-x-0 bottom-0 p-3">
         <p className="micro flex items-center gap-2 text-foreground">
           <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
           {label}…
         </p>
+        {showProgress ? (
+          <div className="mt-2 h-0.5 w-full bg-foreground/15" aria-hidden="true">
+            <div className="h-0.5 bg-foreground transition-[width] duration-500" style={{ width: `${percent}%` }} />
+          </div>
+        ) : null}
       </div>
     </div>
   );
