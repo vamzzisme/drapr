@@ -54,3 +54,9 @@ Files stay on R2. Vercel stays the host. Lovable stays for code sync, but its Cl
 3. Code on a git branch against a Neon `dev` branch: client swap, server JWT check, env vars, closet reattach by email, storage cleanup. Unit tests, typecheck.
 4. Load a copy of production data into a Neon branch, run `vxmz-brain/projects/drapr/VERIFY.md` on a Vercel preview pointed at it.
 5. Cutover: short write freeze, final data copy, swap production env vars, deploy. Lovable Cloud is left untouched for 30 days as the rollback (swap the env vars back).
+
+## Every schema change
+
+1. Apply the SQL file to `dev`, then `main` (psql with the branch's `DATABASE_URL`).
+2. Refresh the Data API cache on each branch: `neon data-api refresh-schema --database neondb --branch <name>`. Without this the app reports new columns as missing.
+3. Check one real request reads the new column before pushing code that writes it.

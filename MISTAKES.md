@@ -55,3 +55,10 @@
 - Symptom: re-apply failed with `schema "auth" does not exist`; `auth.user_id()` was gone and `neon config plan` showed Data API as not provisioned.
 - Cause: Neon installs the `pg_session_jwt` extension (which owns the `auth` schema and `auth.user_id()`) into `public`, so the cascade dropped it.
 - Rule: never drop `public` on a Neon branch. Drop the app's own tables, or restore the branch (`neon branches restore main ^self@<time> --preserve-under-name <name>`), then `create extension if not exists pg_session_jwt` and `neon deploy` if `neon config plan` shows missing services. Neon also refuses triggers on `neon_auth` tables, so user-created side effects live in app code.
+
+## Added a column on Neon and the app still said it didn't exist
+- When: applying `neon/migrations/0004_fit_for.sql` (new `garments.fit_for`, `profiles.dresses_as`) to Neon `main` with psql, then shipping code that writes `fit_for` (2026-12-01).
+- Did: checked the columns with psql and called it done.
+- Symptom: adding a piece failed with `column "fit_for" of relation "garments" does not exist`, though `information_schema` showed the column.
+- Cause: the app talks to the database through Neon's Data API (PostgREST), which caches the table layout. psql DDL doesn't refresh that cache.
+- Rule: after every schema change, run `neon data-api refresh-schema --database neondb --branch <main|dev>` for each branch you migrated, then check a real request reads the new column before shipping code that uses it.
