@@ -26,6 +26,7 @@ import {
 import { palettePairings } from "@/lib/colour-shades";
 import { DUPLICATE_THRESHOLD, distance, fingerprint } from "@/lib/image-fingerprint";
 import { getBgRemovalEnabled } from "@/lib/preferences";
+import { extractLink } from "@/lib/utils";
 import {
   addGarment,
   addGarmentBatch,
@@ -434,7 +435,7 @@ export function GarmentDialog({
   }
 
   const importLink = useMutation({
-    mutationFn: async () => importGarmentLink({ data: { url: link.trim() } }),
+    mutationFn: async (url: string) => importGarmentLink({ data: { url } }),
     onSuccess: ({ imageDataUrl, imageError, tags, sourceUrl, commerce }) => {
       // Everything except the photo still came back, so keep it and let the
       // wearer supply the one missing piece rather than losing the import.
@@ -487,13 +488,24 @@ export function GarmentDialog({
                   id="piece-product-link"
                   value={link}
                   onChange={(event) => setLink(event.target.value)}
-                  placeholder="https://shop.com/item"
+                  onPaste={(event) => {
+                    // A shared message ("Look what I found… https://…") imports straight away.
+                    const pasted = extractLink(event.clipboardData.getData("text"));
+                    if (!pasted || importLink.isPending) return;
+                    event.preventDefault();
+                    setLink(pasted);
+                    importLink.mutate(pasted);
+                  }}
+                  placeholder="Paste a product link or shared message"
                   inputMode="url"
                 />
                 <button
                   type="button"
-                  disabled={!link.trim() || importLink.isPending}
-                  onClick={() => importLink.mutate()}
+                  disabled={!extractLink(link) || importLink.isPending}
+                  onClick={() => {
+                    const url = extractLink(link);
+                    if (url) importLink.mutate(url);
+                  }}
                   className="micro w-full border border-foreground px-4 py-2.5 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
                 >
                   {importLink.isPending ? "Fetching the piece…" : "Import from link"}

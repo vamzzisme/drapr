@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 import { palettePairings, parseShade, shopUrl } from "../../src/lib/colour-shades";
 import { matchPieces } from "../../src/lib/match-garments";
 import type { Garment } from "../../src/lib/wardrobe.server";
+import { extractLink } from "../../src/lib/utils";
 
 describe("colour shades", () => {
   test("reads 'name #hex' and keeps the name", () => {
@@ -30,5 +31,19 @@ describe("matchPieces", () => {
     ];
     const out = matchPieces(["White oxford shirt", "navy chinos", "white shirt"], wardrobe);
     expect(out.map((piece) => piece.garment?.id ?? null)).toEqual(["1", "2", null]);
+  });
+});
+
+describe("extractLink (shared product messages)", () => {
+  test("finds the link inside a share message and drops trailing punctuation", () => {
+    expect(extractLink("Hey, look what I found on Myntra! https://myntr.it/AbC12.")).toBe("https://myntr.it/AbC12");
+    expect(extractLink("Check this out (https://www.amazon.in/dp/B0XYZ?th=1)")).toBe("https://www.amazon.in/dp/B0XYZ?th=1");
+  });
+  test("adds the scheme when the app left it off", () => {
+    expect(extractLink("look amzn.in/d/3xYz9 nice")).toBe("https://amzn.in/d/3xYz9");
+  });
+  test("a bare link comes back unchanged; text with no link gives null", () => {
+    expect(extractLink("https://shop.com/item/42")).toBe("https://shop.com/item/42");
+    expect(extractLink("just a nice shirt, no link")).toBeNull();
   });
 });

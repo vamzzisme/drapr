@@ -1,5 +1,6 @@
 import type { GarmentTags } from "./tagging.server";
 import { assertPublicUrl, safeFetch } from "./safe-fetch.server";
+import { extractLink } from "./utils";
 
 const MAX_IMAGE_BYTES = 5_000_000;
 
@@ -281,7 +282,7 @@ function metadataTags(title: string, brand: string | null): GarmentTags {
 }
 
 /** Shopping pages are huge; the product data sits well inside this window. */
-async function readPage(url: URL): Promise<string> {
+async function readPage(url: URL): Promise<{ html: string; url: URL }> {
   const headers = (ua: string) => ({
     // Shopping apps serve a stripped page (or a 403) to obvious bots, so
     // present as a normal browser.
@@ -296,7 +297,7 @@ async function readPage(url: URL): Promise<string> {
     page = await safeFetch(url.toString(), { headers: headers(DESKTOP_UA) });
   }
   if (!page.ok) throw new Error(`Could not open that page (${page.status})`);
-  return (await page.text()).slice(0, 2_000_000);
+  return { html: (await page.text()).slice(0, 2_000_000), url: new URL(page.url || url.toString()) };
 }
 
 async function downloadImage(candidate: string, base: URL): Promise<string> {
@@ -325,12 +326,10 @@ export async function importGarmentFromUrl(
   rawUrl: string,
   hint?: ImportHint,
 ): Promise<ImportedGarment> {
-  let url: URL;
-  try {
-    url = new URL(rawUrl);
-  } catch {
-    throw new Error("That does not look like a valid link");
-  }
+  // Shared text often wraps the link in a message, so take the link out of it.
+  const link = extractLink(rawUrl);
+  if (!link) throw new Error("No link found in that text");
+  let url = new URL(link);
   assertPublicUrl(url);
 
   // Akamai-fronted shops refuse datacenter IPs outright, so a page we cannot
@@ -339,7 +338,11 @@ export async function importGarmentFromUrl(
   let html = "";
   let pageError: string | null = null;
   try {
-    html = await readPage(url);
+    const page = await readPage(url);
+    html = page.html;
+    // Share links are usually short links; relative image paths and the saved
+    // link should use the product page they redirect to.
+    url = page.url;
   } catch (error) {
     pageError = error instanceof Error ? error.message : "Could not open that page";
   }
