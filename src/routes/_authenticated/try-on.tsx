@@ -181,7 +181,9 @@ function TryOnPage() {
   const feedback = useQuery({
     queryKey: ["combo-feedback", feedbackKey],
     queryFn: () => getComboFeedback({ data: { garmentIds: feedbackKey.split("+") } }),
-    enabled: feedbackKey.includes("+"),
+    // One score only: once this outfit is draped, its rating (from the image) is the score.
+    // Waits for the try-on list, so it never runs for an outfit that's already draped.
+    enabled: feedbackKey.includes("+") && jobs.isSuccess && !existingRender,
     staleTime: Infinity,
     retry: false,
   });
@@ -606,9 +608,33 @@ function TryOnPage() {
             </p>
           ) : null}
 
-          {selectedIds.length > 1 ? (
+          {existingRender ? (
             <div className="mt-4 border border-border p-4" aria-live="polite">
-              <p className="micro text-muted-foreground">Stylist check</p>
+              <p className="micro text-muted-foreground">Stylist rating · from your try-on</p>
+              {existingRender.noteScore != null ? (
+                <p className="copy-sm mt-2">
+                  <span className="font-medium">{existingRender.noteScore}/10</span>
+                  {existingRender.noteOverall ? <> · {existingRender.noteOverall}</> : null}
+                </p>
+              ) : (
+                <p className="copy-sm mt-2 text-muted-foreground">
+                  {rateJob.isPending && rateJob.variables === existingRender.id ? (
+                    "Rating the try-on…"
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => rateJob.mutate(existingRender.id)}
+                      className="underline underline-offset-4 hover:text-foreground"
+                    >
+                      Rate this try-on
+                    </button>
+                  )}
+                </p>
+              )}
+            </div>
+          ) : selectedIds.length > 1 && jobs.isSuccess ? (
+            <div className="mt-4 border border-border p-4" aria-live="polite">
+              <p className="micro text-muted-foreground">Stylist check · from the pieces, before draping</p>
               {feedbackKey !== selectionKey || feedback.isFetching ? (
                 <p className="copy-sm mt-2 text-muted-foreground">Reading the combination…</p>
               ) : feedback.isError ? (
