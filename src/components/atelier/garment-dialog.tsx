@@ -44,6 +44,7 @@ type Draft = {
   category: (typeof CATEGORIES)[number];
   season: (typeof SEASONS)[number];
   occasion: (typeof OCCASIONS)[number];
+  fitFor: "men" | "women" | "unisex";
   notes: string;
   imageDataUrl: string | null;
   /** Optional shopping details - blank for pieces already owned. */
@@ -62,6 +63,7 @@ type GarmentPayload = {
   category: Draft["category"];
   season: Draft["season"];
   occasion: Draft["occasion"];
+  fitFor: Draft["fitFor"];
   notes: string | null;
   imageDataUrl: string | null;
   sourceUrl?: string | null;
@@ -94,6 +96,7 @@ function previewGarment(payload: GarmentPayload, previous: Garment | null, id: s
     category: payload.category,
     season: payload.season,
     occasion: payload.occasion,
+    fit_for: payload.fitFor,
     notes: payload.notes,
     source_url: payload.sourceUrl ?? null,
     retailer: payload.retailer ?? null,
@@ -113,6 +116,7 @@ const EMPTY: Draft = {
   category: "tops",
   season: "all_season",
   occasion: "casual",
+  fitFor: "unisex",
   notes: "",
   imageDataUrl: null,
   sourceUrl: "",
@@ -175,6 +179,7 @@ export function GarmentDialog({
             category: garment.category,
             season: garment.season,
             occasion: garment.occasion,
+            fitFor: (garment.fit_for as Draft["fitFor"]) ?? "unisex",
             notes: garment.notes ?? "",
             imageDataUrl: null,
             sourceUrl: garment.source_url ?? "",
@@ -304,6 +309,7 @@ export function GarmentDialog({
         category: draft.category,
         season: draft.season,
         occasion: draft.occasion,
+        fitFor: draft.fitFor,
         notes: draft.notes || null,
         imageDataUrl: draft.imageDataUrl,
         sourceUrl: draft.sourceUrl || null,
@@ -335,9 +341,10 @@ export function GarmentDialog({
         category: tags.category,
         season: tags.season,
         occasion: tags.occasion,
+        fitFor: tags.fitFor,
         notes: tags.notes ?? prev.notes,
       }));
-      toast.success("Tagged. Edit anything that looks off.");
+      toast.success("Tagged. Fix anything that's off.");
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -372,6 +379,7 @@ export function GarmentDialog({
           category: tags.category,
           season: tags.season,
           occasion: tags.occasion,
+          fitFor: tags.fitFor,
           notes: tags.notes ?? "",
           imageDataUrl: tags.image,
           picked: true,
@@ -430,6 +438,7 @@ export function GarmentDialog({
         category: piece.category,
         season: piece.season,
         occasion: piece.occasion,
+        fitFor: piece.fitFor,
         notes: piece.notes || null,
         imageDataUrl: piece.imageDataUrl,
       })),
@@ -452,6 +461,7 @@ export function GarmentDialog({
         category: tags.category,
         season: tags.season,
         occasion: tags.occasion,
+        fitFor: tags.fitFor,
         notes: tags.notes ?? prev.notes,
         sourceUrl,
         retailer: commerce.retailer ?? prev.retailer,
@@ -461,7 +471,7 @@ export function GarmentDialog({
         acquisition: "wishlist",
       }));
       if (imageDataUrl) {
-        toast.success("Imported. Edit anything that looks off.");
+        toast.success("Imported. Fix anything that's off.");
         setLink("");
       } else {
         toast.info(imageError ?? "Add the photo and the rest is ready");
@@ -533,8 +543,7 @@ export function GarmentDialog({
             />
             {needsPhoto && !preview ? (
               <p className="micro -mt-2 text-muted-foreground">
-                That shop blocks downloads. Paste a screenshot (⌘V), drop a file, or pick one. The
-                rest is already filled in.
+                This shop won't share its photo. Paste a screenshot (⌘V) or add one, and we've filled in the rest.
               </p>
             ) : null}
 
@@ -561,14 +570,13 @@ export function GarmentDialog({
 
           <div className="space-y-4">
             {checking ? (
-              <p className="micro text-muted-foreground">Checking your wardrobe for this photo…</p>
+              <p className="micro text-muted-foreground">Checking if you already have this…</p>
             ) : null}
             {twin ? (
               <div className="border border-destructive p-4">
                 <p className="micro text-destructive">Already in your wardrobe</p>
                 <p className="copy-sm mt-2 text-muted-foreground">
-                  This photo matches “{twin.name}”{twin.brand ? ` by ${twin.brand}` : ""}. Adding it
-                  again gives you two of the same piece.
+                  This photo matches “{twin.name}”{twin.brand ? ` by ${twin.brand}` : ""}. Add it anyway and you'll have it twice.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
@@ -593,7 +601,7 @@ export function GarmentDialog({
 
             {look.length ? (
               <div className="border border-foreground p-4">
-                <p className="micro">Pieces read from this photo</p>
+                <p className="micro">Found in this photo</p>
                 <ul className="mt-3 divide-y divide-border">
                   {look.map((piece, index) => (
                     <li key={`${piece.name}-${index}`} className="flex items-start gap-3 py-2.5">
@@ -744,6 +752,21 @@ export function GarmentDialog({
                   ))}
                 </select>
               </div>
+              <div className="space-y-1.5">
+                <Label className="micro" htmlFor="piece-fit-for">Made for</Label>
+                <select
+                  id="piece-fit-for"
+                  className={selectClass()}
+                  value={draft.fitFor}
+                  onChange={(event) =>
+                    setDraft((prev) => ({ ...prev, fitFor: event.target.value as Draft["fitFor"] }))
+                  }
+                >
+                  <option value="unisex">Anyone</option>
+                  <option value="men">Men</option>
+                  <option value="women">Women</option>
+                </select>
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -853,7 +876,7 @@ export function GarmentDialog({
 
         {pairings.length ? (
           <div className="border-t border-border pt-4">
-            <p className="micro text-muted-foreground">Pairs with it, in your palette</p>
+            <p className="micro text-muted-foreground">Goes well with</p>
             <ul className="mt-2 flex flex-wrap gap-2">
               {pairings.map((pair) => (
                 <li key={pair.label}>

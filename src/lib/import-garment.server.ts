@@ -277,6 +277,7 @@ function metadataTags(title: string, brand: string | null): GarmentTags {
     category: "tops",
     season: "all_season",
     occasion: "casual",
+    fitFor: "unisex",
     notes: null,
   };
 }
@@ -373,14 +374,16 @@ export async function importGarmentFromUrl(
     ...collectImageCandidates(html),
   ];
 
+  // The best few candidates download side by side (each one used to wait for
+  // the last to fail); the earliest in page order that worked wins. A dead or
+  // hotlink-protected candidate never sinks the whole import.
   let imageDataUrl: string | null = null;
-  for (const candidate of candidates) {
-    try {
-      imageDataUrl = await downloadImage(candidate, url);
-      break;
-    } catch {
-      // A dead or hotlink-protected candidate should not sink the whole import.
-    }
+  for (let start = 0; start < candidates.length && !imageDataUrl; start += 4) {
+    const settled = await Promise.allSettled(
+      candidates.slice(start, start + 4).map((candidate) => downloadImage(candidate, url)),
+    );
+    const hit = settled.find((result) => result.status === "fulfilled");
+    if (hit?.status === "fulfilled") imageDataUrl = hit.value;
   }
 
   if (!imageDataUrl) {

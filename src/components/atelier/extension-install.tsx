@@ -14,31 +14,31 @@ export const CHROME_STEPS = [
 export const EXTENSION_HELP = [
   {
     q: "The popup says “Invalid or revoked token”",
-    a: "The token is shown once, at creation. If you closed that dialog before copying, or revoked it later, it will not work again. Generate a fresh one on your profile page and paste the whole string, including the drapr_ prefix and no spaces.",
+    a: "The token only shows once, when you create it. If you didn't copy it, or you revoked it, make a new one on your profile and paste the whole thing, including drapr_, with no spaces.",
   },
   {
     q: "Verify fails with a network or CORS error",
-    a: "Check the Drapr address field in the popup. It must be the full origin you actually use, for example https://drapr.vercel.app, with no trailing slash and no /auth path. Self-hosted or preview builds need their own address.",
+    a: "Check the Drapr address in the popup. It should be exactly the address you use, like https://drapr.vercel.app, with no slash or /auth at the end.",
   },
   {
     q: "“No product detected on this page”",
-    a: "You are probably on a listing or search page. Open the individual product page and reopen the popup. Some stores lazy-load their gallery, so let the main image render first.",
+    a: "You're probably on a list or search page. Open the product itself and try again. Some shops load their photos late, so wait for the main image first.",
   },
   {
     q: "Nothing happens on this tab",
-    a: "Browsers block extensions on chrome://, edge:// and the Web Store, by design. On a store page, reload the tab once and reopen the popup.",
+    a: "Browsers don't let extensions run on chrome:// or edge:// pages or the Web Store. On a shop page, reload once and open the popup again.",
   },
   {
     q: "What can the extension see?",
-    a: "Nothing until you click its icon. That click lets it read the one tab you're on, once, to find the product image, title and price; only those go to Drapr. It has no access to any other site or tab.",
+    a: "Nothing, until you click its icon. Then it reads just that tab, once, to find the product photo, name and price, and sends only those to Drapr.",
   },
   {
     q: "“You have hit the hourly drape limit”",
-    a: "Extension drapes are capped at twelve an hour per account so the free try-on engines stay available to everyone. Wait for the window to roll over, or drape from Try on in the app.",
+    a: "The extension can do twelve try-ons an hour per account. Wait a bit, or keep going from Try on in the app.",
   },
   {
     q: "The drape returns but looks wrong",
-    a: "Add a clean, front-on, full-body photo in Drapr first: the extension drapes onto your primary body shot. Without one, the drape has nothing accurate to work from.",
+    a: "Add a clear, full-length photo of yourself in Drapr first. The extension uses your main body shot.",
   },
 ];
 

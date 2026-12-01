@@ -52,8 +52,7 @@ function ExtensionPage() {
           Drape it <span className="italic">where you shop</span>
         </h1>
         <p className="copy-lg mt-6 max-w-2xl text-muted-foreground">
-          The Drapr extension reads the product you are looking at on any fashion store, files it
-          into your closet and drapes it on your own body shot, without leaving the tab.
+          The Drapr extension grabs the product you're looking at, adds it to your closet and shows it on you, without leaving the page.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <ExtensionDownloadButton />
@@ -79,8 +78,7 @@ function ExtensionPage() {
           ))}
         </ol>
         <p className="copy-sm mt-6 max-w-2xl text-muted-foreground">
-          Keep the unzipped folder where it is. Deleting or moving it disables the extension until
-          you load it again.
+          Keep the unzipped folder where it is. If you move or delete it, the extension stops working until you load it again.
         </p>
       </section>
 

@@ -215,8 +215,7 @@ function SharedLookPage() {
         <div>
           <h2 className="display text-display-sm">See it on you.</h2>
           <p className="copy mt-3 max-w-prose text-muted-foreground">
-            Drapr catalogues every piece you own, drapes looks onto your own photo, and has an AI
-            stylist that knows your colouring.
+            Drapr keeps your whole wardrobe, puts outfits on your own photo, and has a stylist who knows your colours.
           </p>
         </div>
         <TryCta />

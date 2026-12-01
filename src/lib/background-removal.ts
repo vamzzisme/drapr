@@ -8,12 +8,24 @@
 
 const MAX_EDGE = 1024;
 
+/**
+ * Loaded from the CDN in the browser, never installed: as an npm dependency it
+ * dragged onnxruntime-node (~210 MB) into the server bundle, which made every
+ * cold start seconds slower. Pinned to an exact version.
+ */
+const TRANSFORMERS_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0/+esm";
+
+type Transformers = {
+  env: { allowLocalModels: boolean };
+  pipeline: (task: string, model: string, options: { device: string }) => Promise<unknown>;
+};
+
 let segmenterPromise: Promise<unknown> | null = null;
 
 async function getSegmenter() {
   if (!segmenterPromise) {
     segmenterPromise = (async () => {
-      const { pipeline, env } = await import("@huggingface/transformers");
+      const { pipeline, env } = (await import(/* @vite-ignore */ TRANSFORMERS_URL)) as Transformers;
       env.allowLocalModels = false;
       return pipeline("image-segmentation", "Xenova/segformer_b0_clothes", {
         device: "webgpu" in navigator ? "webgpu" : "wasm",

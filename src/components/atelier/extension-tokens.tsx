@@ -29,7 +29,7 @@ export function ExtensionTokens() {
     onSuccess: (result) => {
       setFresh(result.token);
       void client.invalidateQueries({ queryKey: ["extension-tokens"] });
-      toast.success("Token created. Copy it now: it is shown only once.");
+      toast.success("Token ready. Copy it now, you won't see it again.");
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -48,8 +48,7 @@ export function ExtensionTokens() {
     <div className="mt-8 border-t border-border pt-6">
       <h3 className="micro">Browser extension</h3>
       <p className="copy-sm mt-3 max-w-2xl text-muted-foreground">
-        Connect the Drapr extension so you can drape any product you find while shopping. Create a
-        token, paste it into the extension once, and revoke it any time.
+        Connect the Drapr extension to try on anything you find while shopping. Create a token, paste it into the extension once, and revoke it whenever you like.
       </p>
 
       {fresh ? (
@@ -85,7 +84,7 @@ export function ExtensionTokens() {
             </div>
             <ConfirmDelete
               title="Revoke this token?"
-              description="The extension using it stops working until you paste in a new token."
+              description="The extension stops working until you give it a new token."
               actionLabel="Revoke"
               onConfirm={() => drop.mutate(token.id)}
             >

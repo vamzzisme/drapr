@@ -23,8 +23,7 @@ export function KeyIssueNotice({ className = "" }: { className?: string }) {
   return (
     <div role="status" className={`border border-accent bg-accent/10 px-4 py-3 ${className}`}>
       <p className="copy-sm">
-        Your {provider} key isn't working: {reason}. Drapr's backup keys covered for it, so
-        everything still ran.
+        Your {provider} key isn't working: {reason}. Drapr used its own instead, so nothing broke.
       </p>
       <p className="copy-sm mt-1 text-muted-foreground">
         Get a new key from{" "}

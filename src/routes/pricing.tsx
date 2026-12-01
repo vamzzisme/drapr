@@ -50,8 +50,7 @@ function PricingPage() {
       <p className="micro text-muted-foreground">Drapr</p>
       <h1 className="display mt-3 text-display-lg">Pricing</h1>
       <p className="copy mt-5 max-w-xl text-muted-foreground">
-        Free while Drapr finds its feet. Pro arrives when the studio can carry the renders for
-        you.
+        Free for now. A paid plan comes later, once we can cover the renders for you.
       </p>
 
       <div className="mt-10 grid gap-px border border-border bg-border sm:grid-cols-2">

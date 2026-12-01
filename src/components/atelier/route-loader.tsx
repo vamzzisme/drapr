@@ -16,12 +16,8 @@ export function RouteLoader() {
       setVisible(false);
       return;
     }
-    // Short grace period: instant navigations shouldn't flash a spinner,
-    // and the boot curtain owns the very first paint.
-    const timer = window.setTimeout(() => {
-      if (document.getElementById("boot-curtain")) return;
-      setVisible(true);
-    }, 120);
+    // Short grace period: instant navigations shouldn't flash a spinner.
+    const timer = window.setTimeout(() => setVisible(true), 120);
     return () => window.clearTimeout(timer);
   }, [pending]);
 

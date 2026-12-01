@@ -179,6 +179,7 @@ export async function drapeProductUrl(
       colour: imported.tags.colour,
       season: imported.tags.season,
       occasion: imported.tags.occasion,
+      fit_for: imported.tags.fitFor,
       notes: imported.tags.notes,
       image_key: stored.key,
       thumb_key: stored.thumbKey,

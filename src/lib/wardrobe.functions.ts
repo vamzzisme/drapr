@@ -31,6 +31,7 @@ const garmentSchema = z.object({
   colour: z.string().max(60).nullish(),
   season,
   occasion,
+  fitFor: z.enum(["men", "women", "unisex"]).optional(),
   notes: z.string().max(600).nullish(),
   imageDataUrl: z.string().nullish(),
   sourceUrl: z.string().max(2000).nullish(),
@@ -200,6 +201,7 @@ export const saveAccountProfile = createServerFn({ method: "POST" })
         hipsCm: numberish,
         shoeSize: z.string().max(12).nullish(),
         preferredSize: z.string().max(12).nullish(),
+        dressesAs: z.enum(["men", "women", "any"]).optional(),
       })
       .parse(input),
   )

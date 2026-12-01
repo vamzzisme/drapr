@@ -79,7 +79,7 @@ export function FitDetails({
         </ul>
       ) : (
         <p className="micro text-muted-foreground">
-          The pieces used in this fit are no longer in your wardrobe.
+          These pieces aren't in your wardrobe anymore.
         </p>
       )}
     </div>

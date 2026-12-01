@@ -154,7 +154,7 @@ function LooksPage() {
     onSuccess: async (result, input) => {
       void invalidate();
       if (!result.shared || !result.slug) {
-        toast.success("Sharing stopped. The link no longer works.");
+        toast.success("Sharing's off. That link won't work anymore.");
         return;
       }
       await shareLink(result.slug, input.name ?? "My look");

@@ -26,7 +26,7 @@ import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { deleteWithUndo, isPendingId, optimistic, refreshColouringInBackground, settingsQuery, stylistChatsQuery, tryOnJobsQuery, wardrobeQuery, type StylistChatsData, type TryOnJobsData, type WardrobeData } from "@/lib/queries";
+import { accountQuery, deleteWithUndo, isPendingId, optimistic, refreshColouringInBackground, settingsQuery, stylistChatsQuery, tryOnJobsQuery, wardrobeQuery, type StylistChatsData, type TryOnJobsData, type WardrobeData } from "@/lib/queries";
 import { useFittingRoomSelection } from "@/lib/preferences";
 import { downloadResult } from "@/lib/tryon-format";
 import { shareLink } from "@/lib/share-link";
@@ -88,6 +88,7 @@ export const Route = createFileRoute("/_authenticated/try-on")({
 function TryOnPage() {
   const queryClient = useQueryClient();
   const wardrobe = useQuery(wardrobeQuery);
+  const account = useQuery(accountQuery);
   /** Only for the auto-delete note on Results. */
   const settings = useQuery(settingsQuery);
   const jobs = useQuery({
@@ -130,11 +131,21 @@ function TryOnPage() {
   const safePage = Math.min(page, pageCount - 1);
   const pagedJobs = allJobs.slice(safePage * pageSize, safePage * pageSize + pageSize);
 
-  const topRail = garments.filter((garment) => ["tops", "dresses"].includes(garment.category));
+  // Pieces cut for the other side don't drape well on this wearer, so they're
+  // left out of the rails (anything already picked stays visible).
+  const dressesAs = account.data?.profile?.dressesAs ?? "any";
+  const wearable = garments.filter(
+    (garment) =>
+      dressesAs === "any" ||
+      garment.fit_for === "unisex" ||
+      garment.fit_for === dressesAs ||
+      selectedIds.includes(garment.id),
+  );
+  const topRail = wearable.filter((garment) => ["tops", "dresses"].includes(garment.category));
   /** Jackets and coats layer over the top instead of replacing it. */
-  const outerRail = garments.filter((garment) => garment.category === "outerwear");
-  const bottomRail = garments.filter((garment) => garment.category === "bottoms");
-  const accessoryRail = garments.filter(
+  const outerRail = wearable.filter((garment) => garment.category === "outerwear");
+  const bottomRail = wearable.filter((garment) => garment.category === "bottoms");
+  const accessoryRail = wearable.filter(
     (garment) =>
       !["tops", "dresses", "outerwear", "bottoms"].includes(garment.category),
   );
@@ -257,7 +268,7 @@ function TryOnPage() {
       void invalidateJobs();
       if (!outcome) return;
       if (outcome.quota) {
-        toast.error("Couldn't add everything: the free AI editor's daily limit is used up", {
+        toast.error("Couldn't add everything, the free editor is done for today", {
           description: "Your outfit is saved. Try adding the rest again tomorrow.",
         });
       } else if (outcome.failed.length) {
@@ -305,8 +316,8 @@ function TryOnPage() {
     if (existingRender && confirmedPair !== pairKey) {
       setConfirmedPair(pairKey);
       setSheetOpen(true);
-      toast.info("You've already draped this combination", {
-        description: "It's showing on the stage. Press Drape again to make a new one.",
+      toast.info("You've already tried this outfit", {
+        description: "It's on screen now. Tap Drape again for a new take.",
       });
       return;
     }
@@ -593,7 +604,7 @@ function TryOnPage() {
               />
               <GarmentBento
                 title="Accessories"
-                hint="Pick as many as you like. Up to three pieces are drawn together; more go on in another pass, which takes a little longer."
+                hint="Pick as many as you like. Three go on at once; any more take a little longer."
                 garments={accessoryRail}
                 empty="No accessories catalogued yet."
                 isSelected={(id) => accessoryIds.includes(id)}
@@ -610,7 +621,7 @@ function TryOnPage() {
 
           {existingRender ? (
             <div className="mt-4 border border-border p-4" aria-live="polite">
-              <p className="micro text-muted-foreground">Stylist rating · from your try-on</p>
+              <p className="micro text-muted-foreground">How it looks on you</p>
               {existingRender.noteScore != null ? (
                 <p className="copy-sm mt-2">
                   <span className="font-medium">{existingRender.noteScore}/10</span>
@@ -634,9 +645,9 @@ function TryOnPage() {
             </div>
           ) : selectedIds.length > 1 && jobs.isSuccess ? (
             <div className="mt-4 border border-border p-4" aria-live="polite">
-              <p className="micro text-muted-foreground">Stylist check · from the pieces, before draping</p>
+              <p className="micro text-muted-foreground">Stylist's take</p>
               {feedbackKey !== selectionKey || feedback.isFetching ? (
-                <p className="copy-sm mt-2 text-muted-foreground">Reading the combination…</p>
+                <p className="copy-sm mt-2 text-muted-foreground">Thinking…</p>
               ) : feedback.isError ? (
                 <p className="copy-sm mt-2 text-muted-foreground">{feedback.error.message}</p>
               ) : feedback.data ? (
@@ -669,7 +680,7 @@ function TryOnPage() {
           </button>
           {existingRender ? (
             <p className="micro mt-3 text-muted-foreground">
-              This combination is already draped. Draping again uses another try-on.
+              You've tried this one. Drape again for a fresh take.
             </p>
           ) : null}
         </section>
@@ -690,11 +701,11 @@ function TryOnPage() {
             <h2 className="display text-display-sm">Your try-ons</h2>
             {settings.data?.autoDeleteTryOns ? (
               <p className="micro mt-2 text-muted-foreground">
-                Unsaved try-ons are deleted after 30 days (Settings). Save the ones you want to keep.
+                Unsaved try-ons are deleted after 30 days. Save the ones you like.
               </p>
             ) : null}
           </div>
-          {pageCount > 1 ? (
+          {!isMobile && pageCount > 1 ? (
             <div className="flex items-center gap-3">
               <span className="micro text-muted-foreground">
                 {safePage + 1} / {pageCount}
@@ -724,10 +735,16 @@ function TryOnPage() {
         ) : jobs.error ? (
           <p className="copy py-10 text-destructive">{(jobs.error as Error).message}</p>
         ) : (jobs.data ?? []).length === 0 ? (
-          <p className="copy py-10 text-muted-foreground">No fits draped yet.</p>
+          <p className="copy py-10 text-muted-foreground">Nothing here yet.</p>
         ) : (
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {pagedJobs.map((job) => (
+          <div
+            className={
+              isMobile
+                ? "-mx-4 mt-6 grid snap-x snap-mandatory scroll-px-4 auto-cols-[62%] grid-flow-col gap-3 overflow-x-auto overscroll-x-contain px-4 pb-2 [scrollbar-width:none] [&>*]:snap-start"
+                : "mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+            }
+          >
+            {(isMobile ? allJobs : pagedJobs).map((job) => (
               <ResultCard
                 key={job.id}
                 job={job}

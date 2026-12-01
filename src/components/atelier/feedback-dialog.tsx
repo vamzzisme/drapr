@@ -59,7 +59,7 @@ export function FeedbackDialog({
         },
       }),
     onSuccess: () => {
-      toast.success("Thank you, feedback received");
+      toast.success("Thanks, got it");
       setMessage("");
       setEmail("");
       setKind("bug");
@@ -105,14 +105,14 @@ export function FeedbackDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="feedback-message" className="micro">
-              What happened / what would you like?
+              What happened, or what would you like?
             </Label>
             <Textarea
               id="feedback-message"
               rows={5}
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              placeholder="Steps you took, what you expected, what you saw…"
+              placeholder="What you did, what you expected, what happened…"
             />
           </div>
 
@@ -130,7 +130,7 @@ export function FeedbackDialog({
           </div>
 
           <p className="micro text-muted-foreground">
-            Sent from {pathname}. We attach your page and browser so bugs are reproducible.
+            Sent from {pathname}. We include the page and browser you're on so we can reproduce it.
           </p>
         </div>
 

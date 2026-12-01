@@ -107,8 +107,7 @@ export function StyleNotes() {
 
       {!advice.isPending && !saved.isPending && !data ? (
         <p className="mt-6 max-w-md text-sm text-muted-foreground">
-          Nothing written yet. Press the button and your stylist reads your wardrobe, your colours and
-          your measurements before answering.
+          Nothing yet. Tap the button and your stylist looks at your wardrobe, colours and measurements first.
         </p>
       ) : null}
 
@@ -189,7 +188,7 @@ export function StyleNotes() {
             </p>
           ) : heroSrc ? null : (
             <p className="border-l-2 border-accent pl-4 text-sm text-muted-foreground">
-              Add a body shot in Try on and the stylist reads your colouring too.
+              Add a photo of yourself in Try on and the stylist can read your colouring too.
             </p>
           )}
 
@@ -214,7 +213,7 @@ export function StyleNotes() {
               mobileCols={1}
               desktopCols={2}
               keyFor={(outfit, index) => `${outfit.title}-${index}`}
-              title={<h2 className="micro text-muted-foreground">Pairings from your wardrobe</h2>}
+              title={<h2 className="micro text-muted-foreground">Outfits from your wardrobe</h2>}
               gridClassName="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2"
               renderItem={(outfit, index) => (
                 <OutfitSuggestionCard

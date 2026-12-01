@@ -16,7 +16,6 @@
     "@cf-wasm/og": "^0.5.0",
     "@cf-wasm/photon": "^0.4.0",
     "@hookform/resolvers": "^5.2.2",
-    "@huggingface/transformers": "^4.2.0",
     "@neon/neon-js": "^0.10.2",
     "@neondatabase/serverless": "^1.2.2",
     "@radix-ui/react-accordion": "^1.2.12",

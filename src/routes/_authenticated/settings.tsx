@@ -41,17 +41,17 @@ const ENGINES = [
     id: "cloudflare_klein" as const,
     name: "Drapr Free (included)",
     blurb:
-      "Draws your whole outfit at once, layers included, at no cost. Runs on Cloudflare, which keeps no copy of your photos and doesn't train on them.",
+      "Puts your whole outfit on you at once, layers and all, for free. Runs on Cloudflare, which doesn't keep your photos or train on them.",
   },
   {
     id: "gemini_byok" as const,
     name: "Gemini (your key)",
-    blurb: "Google's image model, billed to your own Google AI Studio key. Image generation needs billing on in that project.",
+    blurb: "Google's image model, on your own Google AI Studio key. Needs billing turned on in that project.",
   },
   {
     id: "openai_byok" as const,
     name: "OpenAI (your key)",
-    blurb: "OpenAI's image model, billed to your own OpenAI account.",
+    blurb: "OpenAI's image model, on your own OpenAI account.",
   },
 ];
 
@@ -191,8 +191,7 @@ function SettingsPage() {
                 Background removal
               </Label>
               <p className="copy-sm mt-2 text-muted-foreground">
-                Cuts the background out of garment photos in your browser. Off by default; the first
-                cutout downloads a small model once.
+                Removes the background from piece photos, right in your browser. Off by default. The first time downloads a small model.
               </p>
             </div>
             <Switch id="cutout" checked={cutout} onCheckedChange={setCutout} />
@@ -222,7 +221,7 @@ function SettingsPage() {
             ))}
           </div>
           <p className="copy-sm mt-2 text-muted-foreground">
-            Light by default. System follows your device. Saved on this device only.
+            Light unless you change it. System matches your device. Saved on this device only.
           </p>
         </div>
 
@@ -235,8 +234,7 @@ function SettingsPage() {
             <p className="micro mt-2 text-muted-foreground">Keys updated {savedAt}</p>
           ) : null}
           <p className="copy-sm mt-3 max-w-2xl text-muted-foreground">
-            Free from Google AI Studio. Powers draping and auto-tagging. Stored server-side and
-            never sent back to the browser.{" "}
+            Optional, from Google AI Studio. Used first for tagging and the stylist. Kept on our server and never sent back to your browser.{" "}
             {settings.data?.hasGeminiKey ? "A key is saved." : "No key saved yet."}
           </p>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
@@ -278,7 +276,7 @@ function SettingsPage() {
             <p className="micro mt-2 text-muted-foreground">Keys updated {savedAt}</p>
           ) : null}
           <p className="copy-sm mt-3 max-w-2xl text-muted-foreground">
-            Optional. Stored server-side and never sent back to the browser.{" "}
+            Optional. Kept on our server and never sent back to your browser.{" "}
             {settings.data?.hasOpenAiKey ? "A key is saved." : "No key saved yet."}
           </p>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
@@ -321,8 +319,7 @@ function SettingsPage() {
                 Delete try-ons after 30 days
               </Label>
               <p className="copy-sm mt-2 text-muted-foreground">
-                Try-ons you haven't saved are deleted once they're 30 days old, files included. Saved
-                ones, and ones a shared look shows, are kept. Off by default.
+                Try-ons you haven't saved are deleted after 30 days, files and all. Saved ones and ones in shared looks stay. Off by default.
               </p>
             </div>
             <Switch
@@ -340,8 +337,7 @@ function SettingsPage() {
                 Read my colouring from my photo
               </Label>
               <p className="copy-sm mt-2 text-muted-foreground">
-                The stylist reads your skin tone, face shape and build from your main body shot and
-                uses it in its advice. Turning this off deletes the read. Off by default.
+                The stylist looks at your skin tone, face shape and build in your main photo to tailor its advice. Turn it off and that read is deleted. Off by default.
               </p>
             </div>
             <Switch
@@ -359,8 +355,7 @@ function SettingsPage() {
                 Send my measurements to the try-on engines
               </Label>
               <p className="copy-sm mt-2 text-muted-foreground">
-                Your saved height, weight and sizes go with each try-on, so clothes are drawn to your
-                proportions. Off by default.
+                Your height, weight and sizes go along with each try-on so clothes fit you properly. Off by default.
               </p>
             </div>
             <Switch
@@ -373,8 +368,7 @@ function SettingsPage() {
             />
           </div>
           <p className="copy-sm mt-6 max-w-2xl text-muted-foreground">
-            Download everything Drapr holds about you as one file, or clear whole sections at once,
-            including older items the app no longer lists.
+            Download everything Drapr has about you in one file, or clear whole sections at once, including old things the app doesn't show anymore.
           </p>
           <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <button
@@ -387,7 +381,7 @@ function SettingsPage() {
             </button>
             <ConfirmDelete
               title="Delete every try-on?"
-              description="Every render and its files are erased, saved ones included. Your photos and pieces stay. This can't be undone."
+              description="Every try-on and its files go, saved ones too. Your photos and pieces stay. You can't undo this."
               onConfirm={() => clearTryOns.mutate()}
             >
               {(ask) => (
@@ -403,7 +397,7 @@ function SettingsPage() {
             </ConfirmDelete>
             <ConfirmDelete
               title="Delete every chat and rating?"
-              description="All stylist chats, outfit ratings and the photos you sent are erased. This can't be undone."
+              description="All stylist chats, ratings and the photos you sent are deleted. You can't undo this."
               onConfirm={() => clearChats.mutate()}
             >
               {(ask) => (
@@ -423,12 +417,11 @@ function SettingsPage() {
         <div className="mt-8 border-t border-border pt-6">
           <h3 className="micro">Delete account</h3>
           <p className="copy-sm mt-2 max-w-2xl text-muted-foreground">
-            Permanently deletes your account and everything in it: pieces, photos, try-ons, looks,
-            chats, ratings, measurements and saved keys. Shared links stop working.
+            Deletes your account and everything in it: pieces, photos, try-ons, looks, chats, ratings, measurements and keys. Shared links stop working.
           </p>
           <ConfirmDelete
             title="Delete your account?"
-            description="Everything is erased for good, including every photo. This can't be undone."
+            description="Everything goes for good, every photo included. You can't undo this."
             confirmText="DELETE"
             onConfirm={() => deleteAccount.mutate()}
           >

@@ -76,7 +76,7 @@ function StudioPage() {
               <h2 className="display text-display-sm">Your recent drapes</h2>
             </div>
             <p className="copy py-12 text-muted-foreground sm:py-16">
-              No renders yet. Pick a piece in Try on and drape it.
+              Nothing here yet. Pick something in Try on and see it on you.
             </p>
           </>
         ) : (

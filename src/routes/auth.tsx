@@ -103,8 +103,7 @@ function AuthPage() {
           Claim your closet.
         </h1>
         <p className="copy mt-4 text-muted-foreground">
-          Sign in to save your wardrobe across all your devices. The pieces you have already
-          added in this browser will be saved to your account.
+          Sign in to keep your wardrobe on every device. Anything you've added here comes with you.
         </p>
       </div>
 
@@ -226,7 +225,7 @@ function AuthPage() {
         </p>
 
         <p className="copy-sm text-center text-muted-foreground">
-          No account? Keep browsing. This device already has a private closet.
+          No account? No problem. Your closet already works on this device.
         </p>
       </div>
     </div>

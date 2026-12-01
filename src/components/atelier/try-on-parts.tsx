@@ -220,7 +220,7 @@ export function BodyShotsDialog({
                   </IconAction>
                   <ConfirmDelete
                     title="Delete this photo?"
-                    description="Every try-on made from this photo is deleted with it. This can't be undone."
+                    description="Try-ons made from this photo go too. You can't undo this."
                     onConfirm={() => onDelete(photo.id)}
                   >
                     {(ask) => (

@@ -11,6 +11,8 @@ export type Profile = {
   hipsCm: number | null;
   shoeSize: string | null;
   preferredSize: string | null;
+  /** What the wearer mostly wears: Try on hides pieces cut for the other. */
+  dressesAs: "men" | "women" | "any";
 };
 
 export type Account = {
@@ -29,6 +31,7 @@ const EMPTY: Profile = {
   hipsCm: null,
   shoeSize: null,
   preferredSize: null,
+  dressesAs: "any",
 };
 
 export async function loadAccount(): Promise<Account> {
@@ -60,6 +63,7 @@ export async function loadAccount(): Promise<Account> {
       hipsCm: data.hips_cm,
       shoeSize: data.shoe_size,
       preferredSize: data.preferred_size,
+      dressesAs: (data.dresses_as as "men" | "women" | "any" | undefined) ?? "any",
     },
   };
 }
@@ -74,6 +78,7 @@ export type ProfileInput = {
   hipsCm?: number | null | undefined;
   shoeSize?: string | null | undefined;
   preferredSize?: string | null | undefined;
+  dressesAs?: "men" | "women" | "any" | undefined;
 };
 
 export async function saveProfile(input: ProfileInput): Promise<Account> {
@@ -94,6 +99,7 @@ export async function saveProfile(input: ProfileInput): Promise<Account> {
         hips_cm: input.hipsCm ?? null,
         shoe_size: input.shoeSize?.trim() || null,
         preferred_size: input.preferredSize?.trim() || null,
+        ...(input.dressesAs ? { dresses_as: input.dressesAs } : {}),
         updated_at: new Date().toISOString(),
       },
       { onConflict: "user_id" },

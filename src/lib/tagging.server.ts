@@ -11,17 +11,22 @@ export type GarmentTags = {
   category: (typeof CATEGORIES)[number];
   season: (typeof SEASONS)[number];
   occasion: (typeof OCCASIONS)[number];
+  /** Who the piece is cut for, so Try on can skip pieces that won't suit the wearer. */
+  fitFor: (typeof FIT_FOR)[number];
   notes: string | null;
 };
 
+export const FIT_FOR = ["men", "women", "unisex"] as const;
+
 const OUTFIT_SYSTEM = `You are a fashion archivist cataloguing every separate item worn in one photograph.
 Reply with a single JSON object and nothing else - no prose, no code fences.
-Shape: {"pieces":[{"name":string,"brand":string|null,"colour":string|null,"category":string,"season":string,"occasion":string,"notes":string|null,"box_2d":[ymin,xmin,ymax,xmax]}]}
+Shape: {"pieces":[{"name":string,"brand":string|null,"colour":string|null,"category":string,"season":string,"occasion":string,"fit_for":string,"notes":string|null,"box_2d":[ymin,xmin,ymax,xmax]}]}
 List EVERY distinct garment and accessory you can see, not just the top: tops, bottoms, dresses, outerwear, footwear, caps, eyewear, bags, jewellery and watches. Two to six items is typical for a full look.
 If the person wears a one-piece dress or jumpsuit, record it as a dress and do not invent a separate top and bottom.
 - category must be one of: ${CATEGORIES.join(", ")}
 - season must be one of: ${SEASONS.join(", ")}
 - occasion must be one of: ${OCCASIONS.join(", ")}
+- fit_for: "men" or "women" when the cut, sizing or styling is clearly made for one; otherwise "unisex"
 - name: 2-5 words each, e.g. "High-waisted straight jeans".
 - colour: one or two plain colour words.
 - notes: one short styling line, under 100 characters, or null.
@@ -43,6 +48,7 @@ function normalise(parsed: Partial<GarmentTags>): GarmentTags {
     category: pick(CATEGORIES, parsed.category, "tops"),
     season: pick(SEASONS, parsed.season, "all_season"),
     occasion: pick(OCCASIONS, parsed.occasion, "casual"),
+    fitFor: pick(FIT_FOR, (parsed as { fit_for?: unknown }).fit_for, "unisex"),
     notes: text(parsed.notes),
   };
 }
@@ -86,10 +92,11 @@ export async function autoTagOutfit(imageDataUrl: string): Promise<OutfitPiece[]
 
 const SYSTEM = `You are a fashion archivist cataloguing a single garment photograph.
 Reply with a single JSON object and nothing else - no prose, no code fences.
-Shape: {"name":string,"brand":string|null,"colour":string|null,"category":string,"season":string,"occasion":string,"notes":string|null}
+Shape: {"name":string,"brand":string|null,"colour":string|null,"category":string,"season":string,"occasion":string,"fit_for":string,"notes":string|null}
 - category must be one of: ${CATEGORIES.join(", ")}
 - season must be one of: ${SEASONS.join(", ")}
 - occasion must be one of: ${OCCASIONS.join(", ")}
+- fit_for: "men" or "women" when the cut, sizing or styling is clearly made for one; otherwise "unisex"
 Be specific but brief:
 - name: 2-5 words, e.g. "Oversized wool blazer". No brand unless it is clearly printed.
 - colour: one or two plain colour words, e.g. "charcoal", "off-white".
@@ -132,6 +139,7 @@ export async function autoTagGarment(imageDataUrl: string): Promise<GarmentTags>
     category: pick(CATEGORIES, parsed.category, "tops"),
     season: pick(SEASONS, parsed.season, "all_season"),
     occasion: pick(OCCASIONS, parsed.occasion, "casual"),
+    fitFor: pick(FIT_FOR, (parsed as { fit_for?: unknown }).fit_for, "unisex"),
     notes: typeof parsed.notes === "string" && parsed.notes.trim() ? parsed.notes.trim() : null,
   };
 }

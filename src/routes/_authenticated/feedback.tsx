@@ -80,7 +80,7 @@ function FeedbackAdminPage() {
       <header className="border-b border-border pb-6">
         <h1 className="display text-display-lg leading-none tracking-tight">Owner board</h1>
         <p className="copy-sm mt-3 max-w-prose text-muted-foreground">
-          How Drapr is used: counts only, no names, emails or photos. Refreshes every minute.
+          How Drapr is being used. Counts only, no names, emails or photos. Updates every minute.
         </p>
       </header>
 
@@ -292,7 +292,7 @@ function Board({ data }: { data: OwnerBoard }) {
               ))}
             </div>
             <p className="micro mt-4 text-muted-foreground">
-              A Drapr Free try-on is about 130 neurons; resets at 00:00 UTC (05:30 IST).
+              One try-on is about 120 neurons. Resets at 5:30 am IST.
             </p>
           </div>
         ) : (

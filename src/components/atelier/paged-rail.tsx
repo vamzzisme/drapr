@@ -8,10 +8,14 @@ import { useIsMobile } from "@/hooks/use-mobile";
  * A single- or double-row rail with paging controls, so long collections never
  * turn a page into an endless scroll. Column counts mirror the fitting room.
  *
- * Phones skip paging entirely: tapping arrows to walk a two-column page is
- * worse than the scrolling people already do everywhere else on a phone, so
- * the whole collection renders at once and the pager is dropped.
+ * Phones get a sideways-scrolling row instead (two rows for a two-row rail).
+ * Tiles are sized so the next one peeks in at the edge, which is how people
+ * can tell the row scrolls.
  */
+
+/** Tile width on phones: two-up rails show 2 and a bit; one-up rails 1 and a bit. */
+const MOBILE_TILE: Record<number, string> = { 1: "auto-cols-[82%]", 2: "auto-cols-[44%]", 3: "auto-cols-[30%]" };
+const MOBILE_ROWS: Record<number, string> = { 1: "grid-rows-1", 2: "grid-rows-2" };
 export function PagedRail<T>({
   items,
   rows = 1,
@@ -75,13 +79,27 @@ export function PagedRail<T>({
           </div>
         </div>
       ) : null}
-      <div className={gridClassName}>
-        {visible.map((item, index) => (
-          <div key={keyFor(item, index)} className="contents">
-            {renderItem(item, index)}
+      {isMobile ? (
+        <div className="-mx-4 mt-4 overflow-x-auto overscroll-x-contain px-4 pb-2 [scrollbar-width:none] snap-x snap-mandatory scroll-px-4">
+          <div
+            className={`grid grid-flow-col ${MOBILE_ROWS[Math.min(rows, 2)] ?? "grid-rows-1"} ${MOBILE_TILE[mobileCols] ?? "auto-cols-[44%]"} gap-3`}
+          >
+            {visible.map((item, index) => (
+              <div key={keyFor(item, index)} className="min-w-0 snap-start">
+                {renderItem(item, index)}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </div>
+      ) : (
+        <div className={gridClassName}>
+          {visible.map((item, index) => (
+            <div key={keyFor(item, index)} className="contents">
+              {renderItem(item, index)}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

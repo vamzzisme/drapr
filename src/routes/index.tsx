@@ -54,27 +54,27 @@ const HOW_IT_WORKS = [
 const FAQS = [
   {
     q: "What exactly does the free drape do?",
-    a: "You give it a photo of yourself and a photo of a garment. The model redraws your photo with that piece actually draped on your body, including fabric fall, shadows and fit. It is not a sticker pasted on top.",
+    a: "You add a photo of yourself and a photo of a piece. Drapr redraws your photo with you wearing it, folds, shadows and fit included. It's not a sticker on top.",
   },
   {
     q: "Do I need an account?",
-    a: "Not for the first drape. Sign in when you want to keep results, catalogue what you own, compose looks and get styling reads on your colouring.",
+    a: "Not for your first one. Sign in when you want to keep your results, save what you own and build looks.",
   },
   {
     q: "What photo works best?",
-    a: "Stand front on, full body, plain background, even light, arms slightly away from your sides. For the garment, a flat lay or clean product shot beats a crowded photo.",
+    a: "A full-length photo, facing the camera, in good light, arms a little away from your body. For the piece, a clean product photo works best.",
   },
   {
     q: "Where do my photos go?",
-    a: "They are sent to the try-on engine and returned to your screen. The free demo keeps nothing on your device beyond the current page, and signed-in wardrobes are locked to your account only.",
+    a: "They go to the try-on engine and straight back to you. The free try-on keeps nothing, and once you sign in, your wardrobe is only visible to you.",
   },
   {
     q: "Does it cost anything?",
-    a: "No. Drapr runs on free tiers. If you push heavy volume you can plug in your own AI key from Settings.",
+    a: "No, it's free. If you'd rather use your own Gemini or OpenAI key, you can add it in Settings.",
   },
   {
     q: "Can I use it on my phone?",
-    a: "Yes, and you can install it to your home screen so it opens full screen without the browser bars. Steps are just above.",
+    a: "Yes. Add it to your home screen and it opens like an app. The steps are just above.",
   },
 ];
 
@@ -150,8 +150,7 @@ function HomePage() {
             </h1>
 
             <p className="rise copy-lg mt-8 max-w-lg text-muted-foreground">
-              Photograph what you own, compose looks from it, then drape any piece over your own
-              body shot. Free, in your browser.
+              Photograph what you own, put outfits together, and see any piece on your own photo. Free, right in your browser.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
@@ -255,7 +254,7 @@ function HomePage() {
         <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
           <h2 className="display text-display-sm">Keep it in your pocket</h2>
           <p className="copy mt-3 max-w-xl text-muted-foreground">
-            Drapr installs straight to your home screen. No store, no download queue.
+            Add Drapr to your home screen. No app store needed.
           </p>
           <div className="mt-8 grid gap-px bg-border sm:grid-cols-2">
             {INSTALL_STEPS.map((guide) => (

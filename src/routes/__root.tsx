@@ -16,7 +16,6 @@ import { siteOrigin } from "@/lib/seo";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { backend } from "@/lib/backend";
 import { SiteChrome } from "@/components/atelier/site-chrome";
-import { BootCurtain } from "@/components/atelier/boot-curtain";
 import { RouteLoader } from "@/components/atelier/route-loader";
 import appCss from "../styles.css?url";
 import { startContrastGuard } from "../lib/contrast-guard";
@@ -53,8 +52,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <p className="micro text-muted-foreground">Something went wrong</p>
         <h1 className="display mt-4 text-display-sm">This page didn't load.</h1>
         <p className="copy mt-4 text-muted-foreground">
-          Something on our side failed. Try again, and if it keeps happening, head home and come
-          back in a moment.
+          Something broke on our end. Try again, and if it keeps happening, go home and come back in a bit.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <button
@@ -171,7 +169,6 @@ function RootComponent() {
           <Outlet />
         </SiteChrome>
         <Toaster position="top-center" />
-        <BootCurtain />
         <RouteLoader />
       </TooltipProvider>
     </QueryClientProvider>

@@ -39,7 +39,7 @@ function PageError({ error, reset }: ErrorComponentProps) {
     <div className="mx-auto w-full max-w-[900px] px-4 py-16 sm:px-8 sm:py-24">
       <h1 className="display text-display-sm">This page didn't load.</h1>
       <p className="copy mt-4 max-w-md text-muted-foreground">
-        Something on our side failed. Try again, or open another part of Drapr in the meantime.
+        Something broke on our end. Try again, or head somewhere else for a minute.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
         <button

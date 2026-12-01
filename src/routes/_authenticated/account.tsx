@@ -52,6 +52,7 @@ type Draft = {
   hipsCm: string;
   shoeSize: string;
   preferredSize: string;
+  dressesAs: "men" | "women" | "any";
 };
 
 const EMPTY: Draft = {
@@ -64,6 +65,7 @@ const EMPTY: Draft = {
   hipsCm: "",
   shoeSize: "",
   preferredSize: "",
+  dressesAs: "any",
 };
 
 function AccountPage() {
@@ -87,6 +89,7 @@ function AccountPage() {
       hipsCm: profile.hipsCm?.toString() ?? "",
       shoeSize: profile.shoeSize ?? "",
       preferredSize: profile.preferredSize ?? "",
+      dressesAs: profile.dressesAs ?? "any",
     });
   }, [data?.profile]);
 
@@ -103,6 +106,7 @@ function AccountPage() {
           hipsCm: draft.hipsCm ? Number(draft.hipsCm) : null,
           shoeSize: draft.shoeSize || null,
           preferredSize: draft.preferredSize || null,
+          dressesAs: draft.dressesAs,
         },
       }),
     onSuccess: () => {
@@ -135,8 +139,7 @@ function AccountPage() {
       <div className="mx-auto w-full max-w-[900px] px-4 py-16 sm:px-8 sm:py-24">
         <h1 className="display text-display-lg">Not signed in.</h1>
         <p className="copy mt-6 max-w-md text-muted-foreground">
-          Your closet is currently tied to this device. Make an account and it follows you
-          everywhere. The pieces you have already added come with you.
+          Right now your closet only lives on this device. Make an account and it goes everywhere with you, along with everything you've added.
         </p>
         <Link
           to="/auth"
@@ -225,7 +228,7 @@ function AccountPage() {
             </div>
             <ConfirmDelete
               title="Log out of Drapr?"
-              description="Your wardrobe stays saved to your account. Sign back in any time to pick up where you left off."
+              description="Your wardrobe stays in your account. Sign back in any time."
               actionLabel="Log out"
               onConfirm={() => void signOut()}
             >
@@ -287,6 +290,19 @@ function AccountPage() {
               onChange={(e) => setDraft((prev) => ({ ...prev, preferredSize: e.target.value }))}
               placeholder="M"
             />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="micro" htmlFor="profile-dresses-as">I mostly wear</Label>
+            <select
+              id="profile-dresses-as"
+              value={draft.dressesAs}
+              onChange={(e) => setDraft((prev) => ({ ...prev, dressesAs: e.target.value as Draft["dressesAs"] }))}
+              className="h-10 w-full border border-input bg-background px-3 text-sm"
+            >
+              <option value="any">Everything</option>
+              <option value="men">Menswear</option>
+              <option value="women">Womenswear</option>
+            </select>
           </div>
         </div>
         <button

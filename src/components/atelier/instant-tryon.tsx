@@ -132,7 +132,7 @@ export function InstantTryOn() {
       setResult(output.imageDataUrl);
       localStorage.setItem(USED_KEY, "1");
       setUsed(true);
-      toast.success("Draped. That was your free drape.");
+      toast.success("Done! That was your free try-on.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "The drape failed");
     } finally {
@@ -202,8 +202,7 @@ export function InstantTryOn() {
             </p>
           </div>
           <p className="micro mt-3 text-muted-foreground">
-            Both photos go to Drapr Free on Cloudflare (no copies kept, no training) to make the
-            render. Drapr doesn't keep them either.{" "}
+            Your photos go to Cloudflare just to make the picture. Nobody keeps them, and they're never used for training.{" "}
             <Link to="/privacy" hash="ai" className="underline underline-offset-4">
               Privacy policy
             </Link>

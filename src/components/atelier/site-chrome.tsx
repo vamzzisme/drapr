@@ -535,7 +535,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       <FeedbackDialog trigger={null} open={feedbackOpen} onOpenChange={setFeedbackOpen} />
       <ConfirmDelete
         title="Log out of Drapr?"
-        description="Your wardrobe stays saved to your account. Sign back in any time to pick up where you left off."
+        description="Your wardrobe stays in your account. Sign back in any time."
         actionLabel="Log out"
         open={confirmSignOut}
         onOpenChange={setConfirmSignOut}
@@ -561,11 +561,16 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                       active ? "text-foreground" : "text-muted-foreground"
                     }`}
                   >
-                    <span className="relative">
+                    {/* The active icon fills up from the bottom, like liquid rising. */}
+                    <span className={`relative h-5 w-5 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${active ? "scale-110" : "scale-100"}`}>
                       <Icon className="h-5 w-5" aria-hidden="true" />
-                      {active ? (
-                        <span className="absolute -right-1.5 -top-1 h-1.5 w-1.5 rounded-full bg-accent" />
-                      ) : null}
+                      <Icon
+                        className="absolute inset-0 h-5 w-5 transition-[clip-path] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                        fill="currentColor"
+                        fillOpacity={0.9}
+                        style={{ clipPath: active ? "inset(0 0 0 0)" : "inset(100% 0 0 0)" }}
+                        aria-hidden="true"
+                      />
                     </span>
                     <span className="text-[10px] font-medium uppercase tracking-wider">
                       {item.label}
@@ -637,14 +642,12 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 </p>
                 {account?.signedIn ? (
                   <p className="copy mt-5 max-w-sm text-muted-foreground">
-                    Your closet is synced. Everything you upload follows you to any device
-                    you sign in from.
+                    Synced. Your closet follows you to any device you sign in on.
                   </p>
                 ) : (
                   <div className="mt-5 max-w-sm">
                     <p className="copy text-muted-foreground">
-                      Your closet lives in this browser only. Close the tab and
-                      everything here is gone.
+                      This closet only lives in this browser. Clear the browser and it's gone.
                     </p>
                     <p className="copy mt-2 text-foreground">
                       Sign in to keep it.

@@ -49,7 +49,7 @@ export function ShareDialog({
           <DialogHeader>
             <DialogTitle className="display text-display-xs">{title}</DialogTitle>
             <DialogDescription>
-              Anyone with the link can see the pieces. Choose what else is on the page.
+              Anyone with the link sees the pieces. Choose what else to show.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">

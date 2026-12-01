@@ -191,8 +191,7 @@ export function RatingCard({
           </ul>
           {garmentFor.size && [...garmentFor.values()].some(Boolean) ? (
             <p className="micro mt-3 text-muted-foreground">
-              Visualise on me saves this photo to your body shots. Delete it there when you're done;
-              deleting this chat doesn't remove it.
+              Visualise on me saves this photo to your body shots. Delete it there when you're done, deleting this chat won't.
             </p>
           ) : null}
         </div>

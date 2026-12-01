@@ -56,6 +56,7 @@ export type GarmentInput = {
   colour?: string | null | undefined;
   season: Database["public"]["Enums"]["garment_season"];
   occasion: Database["public"]["Enums"]["garment_occasion"];
+  fitFor?: "men" | "women" | "unisex" | undefined;
   notes?: string | null | undefined;
   imageDataUrl?: string | null | undefined;
   /** Optional shopping details - only link-imported pieces carry these. */
@@ -267,6 +268,8 @@ export async function createGarment(input: GarmentInput) {
       colour: input.colour?.trim() || null,
       season: input.season,
       occasion: input.occasion,
+    ...(input.fitFor ? { fit_for: input.fitFor } : {}),
+      fit_for: input.fitFor ?? "unisex",
       notes: input.notes?.trim() || null,
       image_key: stored?.key ?? null,
       thumb_key: stored?.thumbKey ?? null,
@@ -301,6 +304,7 @@ export async function createGarments(pieces: GarmentInput[]) {
     colour: piece.colour?.trim() || null,
     season: piece.season,
     occasion: piece.occasion,
+    fit_for: piece.fitFor ?? "unisex",
     notes: piece.notes?.trim() || null,
     image_key: imageKeys[index]?.key ?? null,
     thumb_key: imageKeys[index]?.thumbKey ?? null,
@@ -322,6 +326,7 @@ export async function updateGarment(input: GarmentInput & { id: string }) {
     colour: input.colour?.trim() || null,
     season: input.season,
     occasion: input.occasion,
+    ...(input.fitFor ? { fit_for: input.fitFor } : {}),
     notes: input.notes?.trim() || null,
     updated_at: new Date().toISOString(),
     ...commerceFields(input),
