@@ -33,7 +33,7 @@ const { deleteBodyPhoto } = await import("../../src/lib/wardrobe.server");
 const { deleteAllChats } = await import("../../src/lib/account-data.server");
 const { slotFor, SLOT_ORDER } = await import("../../src/lib/tryon.server");
 const { loadSavedAdvice, forgetAppearanceRead, refreshColouring } = await import("../../src/lib/stylist.server");
-const { configuredSpaces, runChain, spacesFor, splitPasses } = await import(
+const { buildChain, configuredSpaces, kleinOutputSize, kleinPrompt, runChain, spacesFor, splitPasses } = await import(
   "../../src/lib/tryon/providers.server"
 );
 
@@ -176,5 +176,37 @@ describe("privacy opt-ins (P12, P13)", () => {
     await forgetAppearanceRead();
     const payload = (await db.from("stylist_reports").select("payload").eq("id", "r").single()).data?.payload;
     expect(payload).toEqual({ complexion: null, palette: ["ink"] });
+  });
+});
+
+describe("Drapr Free engine (Cloudflare FLUX.2 klein)", () => {
+  const input = { personUrl: "p", garmentUrl: "g", garmentDescription: "shirt" };
+
+  test("is the first engine for everyone without their own key, and retired picks fall back to it", () => {
+    process.env["CLOUDFLARE_AI_TOKEN"] = "t";
+    process.env["R2_ACCOUNT_ID"] = "a";
+    for (const picked of ["hf_spaces", "mock", "gemini_shared", "cloudflare_klein"] as const) {
+      expect(buildChain(picked, input)[0]?.id).toBe("cloudflare_klein");
+    }
+    // An own key still goes first.
+    expect(buildChain("gemini_byok", { ...input, geminiKey: "k" })[0]?.id).toBe("gemini_byok");
+    expect(buildChain("cloudflare_klein", input).map((p) => p.id)).not.toContain("lovable_ai");
+  });
+
+  test("keeps the photo's shape at about 0.8 MP in multiples of 16", () => {
+    expect(kleinOutputSize(3, 4)).toEqual({ width: 768, height: 1024 });
+    const wide = kleinOutputSize(1600, 900);
+    expect(wide.width % 16).toBe(0);
+    expect(wide.width).toBeGreaterThan(wide.height);
+  });
+
+  test("numbers pieces from image 1, since image 0 is the person", () => {
+    const prompt = kleinPrompt([
+      { id: "a", url: "", description: "olive shirt", slot: "top" },
+      { id: "b", url: "", description: "brown jacket", slot: "outer" },
+    ]);
+    expect(prompt).toContain("Image 0 is a photo of a person");
+    expect(prompt).toContain("- Image 1: olive shirt");
+    expect(prompt).toContain("- Image 2: brown jacket. Wear it as the outer layer");
   });
 });

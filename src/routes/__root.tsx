@@ -19,7 +19,6 @@ import { SiteChrome } from "@/components/atelier/site-chrome";
 import { BootCurtain } from "@/components/atelier/boot-curtain";
 import { RouteLoader } from "@/components/atelier/route-loader";
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 import { startContrastGuard } from "../lib/contrast-guard";
 
 function NotFoundComponent() {
@@ -46,7 +45,6 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
   return (

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import {
   checkIsAdmin,
   getAccount,
-  getAdminUsage,
+  getOwnerBoard,
   getFittingRoom,
   getStylistChat,
   getStylistChats,
@@ -149,9 +149,9 @@ export const adminStatusQuery = queryOptions({
   staleTime: 60_000,
 });
 
-export const adminUsageQuery = queryOptions({
-  queryKey: ["admin-usage"],
-  queryFn: () => getAdminUsage(),
+export const ownerBoardQuery = queryOptions({
+  queryKey: ["owner-board"],
+  queryFn: () => getOwnerBoard(),
   staleTime: 30_000,
 });
 

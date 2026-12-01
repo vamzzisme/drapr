@@ -4,7 +4,7 @@ import type { OwnKeyProvider } from "./key-health.server";
  * Picks a chat-capable endpoint for text/vision calls.
  *
  * The closet's own Gemini or OpenAI key goes first, then Drapr's Gemini and
- * OpenAI keys, then the Lovable AI gateway. Every failure moves on to the next
+ * OpenAI keys, then Cloudflare Workers AI (free allowance, no data retention). Every failure moves on to the next
  * one, so a feature only fails when all of them do. When the closet's own key
  * is the one that failed, the reason is stored so the app can ask for a new key.
  */
@@ -80,9 +80,12 @@ export async function resolveChatTarget(tier: ChatTier = "smart"): Promise<ChatT
     { ...gemini, apiKey: process.env["GEMINI_API_KEY"] ?? "" },
     { ...openai, apiKey: process.env["OPENAI_API_KEY"] ?? "" },
     {
-      endpoint: "https://ai.gateway.lovable.dev/v1/chat/completions",
-      apiKey: process.env["LOVABLE_API_KEY"] ?? "",
-      models: ["google/gemini-2.5-flash", "google/gemini-3.5-flash"],
+      // OpenAI-compatible; both models read images (tagging, rating photos).
+      endpoint: `https://api.cloudflare.com/client/v4/accounts/${
+        process.env["CLOUDFLARE_ACCOUNT_ID"] || process.env["R2_ACCOUNT_ID"] || ""
+      }/ai/v1/chat/completions`,
+      apiKey: process.env["CLOUDFLARE_AI_TOKEN"] ?? "",
+      models: ["@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/meta/llama-4-scout-17b-16e-instruct"],
     },
   ]
     .map((target) => ({ ...target, apiKey: target.apiKey.trim() }))

@@ -591,7 +591,7 @@ function TryOnPage() {
               />
               <GarmentBento
                 title="Accessories"
-                hint="Pick as many as you like. The outer layer and accessories go on after the clothes, which takes a little longer."
+                hint="Pick as many as you like. Up to three pieces are drawn together; more go on in another pass, which takes a little longer."
                 garments={accessoryRail}
                 empty="No accessories catalogued yet."
                 isSelected={(id) => accessoryIds.includes(id)}

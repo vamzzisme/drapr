@@ -18,7 +18,7 @@ export const EXTENSION_HELP = [
   },
   {
     q: "Verify fails with a network or CORS error",
-    a: "Check the Drapr address field in the popup. It must be the full origin you actually use, for example https://drapr.lovable.app, with no trailing slash and no /auth path. Self-hosted or preview builds need their own address.",
+    a: "Check the Drapr address field in the popup. It must be the full origin you actually use, for example https://drapr.vercel.app, with no trailing slash and no /auth path. Self-hosted or preview builds need their own address.",
   },
   {
     q: "“No product detected on this page”",

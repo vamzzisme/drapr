@@ -4,7 +4,7 @@ import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
 import { LegalPage, type LegalSection } from "@/components/atelier/legal-page";
 import { pageSeo } from "@/lib/seo";
 
-const EFFECTIVE = "20 November 2026";
+const EFFECTIVE = "1 December 2026";
 const CONTACT_EMAIL = "heyvamz11@gmail.com";
 
 export const Route = createFileRoute("/privacy")({
@@ -135,40 +135,38 @@ const SECTIONS: LegalSection[] = [
         <ul>
           <li>
             <strong>Try-on</strong> sends your body shot and the selected garment images (plus your
-            saved measurements, only if you turn that on in Settings) to the engine in your Settings: Google Gemini, OpenAI (with your
-            key), the Lovable AI gateway, or the free engine. The free engine runs on community
-            Hugging Face Spaces operated by independent developers (WeShopAI, IDM-VTON, CatVTON,
-            OOTDiffusion).
+            saved measurements, only if you turn that on in Settings) to the engine in your Settings:
+            Drapr Free, or Google Gemini or OpenAI with your own key. Drapr Free runs the FLUX.2
+            [klein] model on Cloudflare Workers AI, which keeps no copy of the images and does not
+            use them to train models.
           </li>
           <li>
-            <strong>Jackets, coats and accessories on the free engine</strong> are added in a
-            second step that runs in your browser: it sends the try-on image and the photos of
-            those pieces straight from your browser to a public Hugging Face Space running the
-            Qwen Image Edit model (operated by an independent developer), never through Drapr's
-            servers. The finished image is then saved to your account like any try-on. This uses
-            Hugging Face's free daily allowance for your connection; when it runs out, the try-on
-            says which pieces weren't added.
+            <strong>Last resort only.</strong> If Drapr Free and your own keys all fail, the
+            try-on goes to community Hugging Face Spaces run by independent developers (WeShopAI,
+            IDM-VTON, CatVTON, OOTDiffusion). Jackets and accessories they can't draw are then
+            added from your browser by a public Hugging Face Space running Qwen Image Edit. The
+            try-on says when this happened.
           </li>
           <li>
             <strong>Fallbacks, so nothing fails.</strong> If you saved your own Gemini or OpenAI
             key, it is always used first. If it fails or runs out, Drapr moves on to the next
-            engine instead of stopping: for try-on the free engine, then Drapr's own engines; for
-            everything else Drapr's own Gemini or OpenAI key, then the Lovable AI gateway. When
+            engine instead of stopping: for try-on Drapr Free, then the last-resort engine above; for
+            everything else Drapr's own Gemini or OpenAI key, then Cloudflare Workers AI. When
             that happens, the app tells you your key needs replacing, and your photos and text go
             to whichever provider handled the request.
           </li>
           <li>
             <strong>Tagging, ratings, style notes and the Stylist chat</strong> send the relevant
             photo and text, plus your measurements, colouring and a summary of your wardrobe, to a
-            language model: your own key if you saved one, otherwise Drapr's Google Gemini key, with
-            OpenAI or the Lovable AI gateway as fallbacks. In a Stylist chat, the latest photo or
+            language model: your own key if you saved one, otherwise Drapr's own keys or the
+            Mistral and Llama models on Cloudflare Workers AI. In a Stylist chat, the latest photo or
             try-on in that chat goes along with each new message, so follow-up questions can refer
             to it.
           </li>
           <li>
             <strong>The free try-on on the home page</strong>, without an account, sends your
-            photo and the garment photo to Google Gemini, the Lovable AI gateway or the free
-            engine. Drapr doesn't store either photo or the result.
+            photo and the garment photo to Drapr Free (Cloudflare Workers AI), or the last-resort
+            engine above. Drapr doesn't store either photo or the result.
           </li>
           <li>
             <strong>Background removal</strong> runs entirely in your browser. Those photos are not
@@ -234,13 +232,12 @@ const SECTIONS: LegalSection[] = [
       <>
         <p>We use these providers to run Drapr. They process data on our behalf under their own terms:</p>
         <ul>
-          <li><strong>Supabase</strong> - accounts, database and file storage.</li>
-          <li><strong>Cloudflare R2</strong> - file storage.</li>
-          <li><strong>Vercel</strong>, <strong>Cloudflare</strong> and <strong>Lovable</strong> - hosting. When the app runs on Lovable's hosting, error reports are sent to Lovable.</li>
+          <li><strong>Neon</strong> - accounts, sign-in and the database (servers in Singapore).</li>
+          <li><strong>Cloudflare</strong> - file storage (R2) and AI models (Workers AI: Drapr Free try-on, tagging and the Stylist).</li>
+          <li><strong>Vercel</strong> - hosting.</li>
           <li><strong>Google</strong> - Gemini AI models and Google sign-in.</li>
           <li><strong>OpenAI</strong>: your own OpenAI key, or Drapr's as a fallback.</li>
-          <li><strong>Lovable AI gateway</strong>: AI models (Google Gemini) as a fallback for try-on and the stylist.</li>
-          <li><strong>Hugging Face</strong> and the independent developers of the community Spaces named above: the free try-on engine, the Qwen Image Edit Space that adds jackets and accessories from your browser, and the background-removal model your browser downloads.</li>
+          <li><strong>Hugging Face</strong> and the independent developers of the community Spaces named above: the last-resort try-on engine, the Qwen Image Edit Space that adds jackets and accessories from your browser, and the background-removal model your browser downloads.</li>
           <li><strong>Open-Meteo</strong>: weather forecasts, only when you ask the Stylist to dress you for the weather (see above).</li>
         </ul>
         <p>

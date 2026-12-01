@@ -220,14 +220,14 @@ export function SiteChrome({ children }: { children: ReactNode }) {
     : ([{ to: "/", label: "Home" }, { to: "/extension", label: "Extension" }] as const);
 
   const navItems = adminStatus?.isAdmin
-    ? [...baseNav, { to: "/feedback", label: "Feedback" } as const]
+    ? [...baseNav, { to: "/feedback", label: "Owner" } as const]
     : baseNav;
 
   // Phones: the main tabs live in the bottom bar, so the menu keeps only the rest.
   const menuItems = account?.signedIn
     ? [
         ...FOOTER_PRODUCT,
-        ...(adminStatus?.isAdmin ? [{ to: "/feedback", label: "Feedback" } as const] : []),
+        ...(adminStatus?.isAdmin ? [{ to: "/feedback", label: "Owner" } as const] : []),
       ]
     : navItems;
 

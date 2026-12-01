@@ -37,3 +37,4 @@ tests/visual/output/
 .neon
 .env.neon
 .migration/
+.lab/

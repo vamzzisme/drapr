@@ -71,10 +71,12 @@ Do NOT paste, overlay or collage the flat garment images on top of the photo. No
 }
 
 const MAX_FETCH_BYTES = 12 * 1024 * 1024;
+/** A source image that hasn't arrived by now won't; fail and let the next engine try. */
+const SOURCE_FETCH_MS = 45_000;
 
 async function fetchAsDataUrl(url: string): Promise<string> {
   if (url.startsWith("data:")) return url;
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(SOURCE_FETCH_MS) });
   if (!res.ok) throw new Error(`Could not read source image (${res.status})`);
   const buffer = await res.arrayBuffer();
   if (buffer.byteLength > MAX_FETCH_BYTES) throw new Error("Source image is too large");
@@ -88,7 +90,7 @@ async function fetchAsBlob(url: string): Promise<Blob> {
     const contentType = header?.slice(5).split(";")[0] || "image/jpeg";
     return new Blob([fromBase64(payload ?? "") as unknown as BlobPart], { type: contentType });
   }
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(SOURCE_FETCH_MS) });
   if (!res.ok) throw new Error(`Could not read source image (${res.status})`);
   return res.blob();
 }
@@ -124,105 +126,139 @@ const mockProvider: TryOnProvider = {
 };
 
 /* ------------------------------------------------------------------ */
-/* Lovable AI - generative try-on, drapes the garment on the person.   */
+/* Drapr Free - FLUX.2 [klein] 4B on Cloudflare Workers AI.            */
+/* Free daily allowance, zero data retention, no training on inputs.   */
+/* Takes the person plus up to 3 pieces per pass, so a whole outfit    */
+/* (top, bottom, outer layer) is drawn together; more pieces (glasses, */
+/* jewellery) go on in a further pass over the result.                 */
 /* ------------------------------------------------------------------ */
 
-const LOVABLE_MODEL = "google/gemini-3.1-flash-image";
+const KLEIN_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+/** Workers AI refuses reference images of 512px or more on a side. */
+const KLEIN_INPUT_EDGE = 504;
+/** Output area: 768x1024 for a portrait photo (4 billing tiles). */
+const KLEIN_OUTPUT_PIXELS = 768 * 1024;
+const KLEIN_PIECES_PER_PASS = 3;
 
-function findImageUrl(node: unknown, depth = 0): string | null {
-  if (depth > 8 || node == null) return null;
-  if (typeof node === "string") {
-    return node.startsWith("data:image") || /^https?:\/\/\S+$/.test(node) ? node : null;
-  }
-  if (Array.isArray(node)) {
-    for (const child of node) {
-      const found = findImageUrl(child, depth + 1);
-      if (found) return found;
-    }
-    return null;
-  }
-  if (typeof node === "object") {
-    const record = node as Record<string, unknown>;
-    const b64 = record["b64_json"];
-    if (typeof b64 === "string") return `data:image/png;base64,${b64}`;
-    for (const key of ["url", "image_url", "images", "data", "message", "choices", "content"]) {
-      if (key in record) {
-        const found = findImageUrl(record[key], depth + 1);
-        if (found) return found;
-      }
-    }
-    for (const value of Object.values(record)) {
-      const found = findImageUrl(value, depth + 1);
-      if (found) return found;
-    }
-  }
-  return null;
+function cloudflareAccount(): { account: string; token: string } | null {
+  const token = process.env["CLOUDFLARE_AI_TOKEN"];
+  const account = process.env["CLOUDFLARE_ACCOUNT_ID"] || process.env["R2_ACCOUNT_ID"];
+  return token && account ? { account, token } : null;
 }
 
-async function toBytes(source: string): Promise<TryOnOutput> {
-  if (source.startsWith("data:")) {
-    const [header, payload] = source.split(",", 2);
-    const contentType = header?.slice(5).split(";")[0] || "image/png";
-    return { bytes: fromBase64(payload ?? ""), contentType };
+/** A reference image shrunk under the model's input limit, as JPEG. */
+async function kleinImage(bytes: Uint8Array): Promise<{ blob: Blob; width: number; height: number }> {
+  const { PhotonImage, resize, SamplingFilter } = await import("@cf-wasm/photon");
+  const image = PhotonImage.new_from_byteslice(bytes);
+  try {
+    const width = image.get_width();
+    const height = image.get_height();
+    const scale = Math.min(1, KLEIN_INPUT_EDGE / Math.max(width, height));
+    const small =
+      scale < 1
+        ? resize(image, Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)), SamplingFilter.Lanczos3)
+        : image;
+    try {
+      return {
+        blob: new Blob([small.get_bytes_jpeg(90) as BlobPart], { type: "image/jpeg" }),
+        width,
+        height,
+      };
+    } finally {
+      if (small !== image) small.free();
+    }
+  } finally {
+    image.free();
   }
-  const res = await fetch(source);
-  if (!res.ok) throw new Error("Could not download the try-on result");
+}
+
+/** Output size with the person photo's shape, in multiples of 16. */
+export function kleinOutputSize(width: number, height: number): { width: number; height: number } {
+  const aspect = width / height;
+  const round16 = (value: number) => Math.max(256, Math.round(value / 16) * 16);
   return {
-    bytes: new Uint8Array(await res.arrayBuffer()),
-    contentType: res.headers.get("content-type") ?? "image/png",
+    width: round16(Math.sqrt(KLEIN_OUTPUT_PIXELS * aspect)),
+    height: round16(Math.sqrt(KLEIN_OUTPUT_PIXELS / aspect)),
   };
 }
 
-const lovableProvider: TryOnProvider = {
-  id: "lovable_ai",
-  label: "Lovable AI",
-  isAvailable: () => Boolean(process.env["LOVABLE_API_KEY"]),
+const KLEIN_SLOT: Record<TryOnPiece["slot"], string> = {
+  top: "the inner top layer on the upper body, replacing what the person wears there now",
+  bottom: "the bottoms, at full length, replacing the trousers, skirt or shorts the person wears now",
+  full: "a single full-length garment, replacing the current outfit",
+  outer: "the outer layer, worn open over the top so the top still shows at the collar and down the front",
+  accessory:
+    "an accessory, worn where that item belongs (glasses on the face, necklace at the neck, earrings on the ears, watch or bracelet on the wrist, ring on a finger, cap or hat on the head, bag on the shoulder or in hand)",
+};
+
+/** Klein numbers its images from 0; image 0 is always the person. */
+export function kleinPrompt(pieces: TryOnPiece[], fit?: FitProfile | null): string {
+  const lines = pieces.map(
+    (piece, index) => `- Image ${index + 1}: ${piece.description || "a clothing item"}. Wear it as ${KLEIN_SLOT[piece.slot]}.`,
+  );
+  return `Virtual try-on. Image 0 is a photo of a person. Dress the SAME person from image 0 in these pieces, all worn together:
+${lines.join("\n")}
+Take only the garment or accessory itself from each image; ignore any model, other clothing or background shown with it.
+Keep the person's face, hair, glasses, skin tone, body shape, pose, hands, anything they hold, and the background exactly as in image 0.
+Every piece must be genuinely worn, with realistic fit, folds, shadows and seams, and must match its exact colour, pattern, fabric, collar, buttons and pockets.${fitBrief(fit)}
+Photorealistic. No text, labels or borders.`;
+}
+
+const kleinProvider: TryOnProvider = {
+  id: "cloudflare_klein",
+  label: "Drapr Free",
+  isAvailable: () => cloudflareAccount() !== null,
   run: async (input) => {
-    const key = process.env["LOVABLE_API_KEY"];
-    if (!key) throw new Error("Lovable AI is not configured");
+    const cf = cloudflareAccount();
+    if (!cf) throw new Error("Drapr Free is not configured");
 
-    const pieces = pieceList(input);
-    const [person, ...garments] = await Promise.all([
-      fetchAsDataUrl(input.personUrl),
-      ...pieces.map((piece) => fetchAsDataUrl(piece.url)),
+    // Garments before accessories, in layering order, so the first pass
+    // draws the outfit and later passes only add finishing pieces.
+    const order: Record<TryOnPiece["slot"], number> = { full: 0, top: 1, bottom: 2, outer: 3, accessory: 4 };
+    const pieces = [...pieceList(input)].sort((a, b) => order[a.slot] - order[b.slot]);
+    const [personBlob, ...pieceBlobs] = await Promise.all([
+      fetchAsBlob(input.personUrl),
+      ...pieces.map((piece) => fetchAsBlob(piece.url)),
     ]);
+    let person = await kleinImage(new Uint8Array(await personBlob!.arrayBuffer()));
+    const size = kleinOutputSize(person.width, person.height);
+    const refs = await Promise.all(
+      pieceBlobs.map(async (blob) => (await kleinImage(new Uint8Array(await blob.arrayBuffer()))).blob),
+    );
 
-    const prompt = buildTryOnPrompt(input);
+    let result: Uint8Array | null = null;
+    for (let start = 0; start < pieces.length; start += KLEIN_PIECES_PER_PASS) {
+      const batch = pieces.slice(start, start + KLEIN_PIECES_PER_PASS);
+      const form = new FormData();
+      form.append("prompt", kleinPrompt(batch, start === 0 ? input.fit : null));
+      form.append("width", String(size.width));
+      form.append("height", String(size.height));
+      form.append("input_image_0", person.blob, "person.jpg");
+      batch.forEach((_, index) => form.append(`input_image_${index + 1}`, refs[start + index]!, `piece-${index + 1}.jpg`));
 
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
-      method: "POST",
-      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        model: LOVABLE_MODEL,
-        modalities: ["image", "text"],
-        stream: false,
-        messages: [
-          {
-            role: "user",
-            content: [
-              { type: "text", text: prompt },
-              { type: "image_url", image_url: { url: person! } },
-              ...garments.map((url) => ({
-                type: "image_url" as const,
-                image_url: { url },
-              })),
-            ],
-          },
-        ],
-      }),
-    });
-
-    if (!res.ok) {
-      if (res.status === 429)
-        throw new Error("Try-on is busy right now. Try again shortly.");
-      if (res.status === 402) throw new Error("AI credits are exhausted for this workspace");
-      throw new Error(`Lovable AI rejected the try-on (${res.status})`);
+      const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cf.account}/ai/run/${KLEIN_MODEL}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${cf.token}` },
+        body: form,
+      });
+      const json = (await res.json().catch(() => null)) as {
+        result?: { image?: string };
+        errors?: Array<{ message?: string; code?: number }>;
+      } | null;
+      const image = json?.result?.image;
+      if (!res.ok || !image) {
+        const message = json?.errors?.[0]?.message ?? "";
+        if (res.status === 429 || /neuron|daily|limit|quota/i.test(message)) {
+          throw new Error("Drapr Free has used today's free allowance. Try again tomorrow.");
+        }
+        throw new Error(`Drapr Free couldn't render this (${res.status}${message ? `: ${message.slice(0, 120)}` : ""})`);
+      }
+      result = fromBase64(image);
+      // The next pass adds its pieces onto this result.
+      if (start + KLEIN_PIECES_PER_PASS < pieces.length) person = await kleinImage(result);
     }
-
-    const json: unknown = await res.json();
-    const image = findImageUrl(json);
-    if (!image) throw new Error("Lovable AI returned no image");
-    return toBytes(image);
+    if (!result) throw new Error("Drapr Free had nothing to render");
+    return { bytes: result, contentType: "image/png", detail: "flux-2-klein-4b" };
   },
 };
 
@@ -819,8 +855,8 @@ const openaiProvider: TryOnProvider = {
 };
 
 const providers: Record<TryOnEngine, TryOnProvider> = {
+  cloudflare_klein: kleinProvider,
   gemini_shared: geminiSharedProvider,
-  lovable_ai: lovableProvider,
   mock: mockProvider,
   hf_spaces: hfProvider,
   openai_byok: openaiProvider,
@@ -833,20 +869,19 @@ export function providerLabel(engine: TryOnEngine): string {
 
 /** Ordered fallback chain, starting from the visitor's preferred engine. */
 export function buildChain(requested: TryOnEngine, input: TryOnInput): TryOnProvider[] {
-  // Closets that picked the retired mock get the default engine instead.
-  const preferred: TryOnEngine = requested === "mock" ? "gemini_shared" : requested;
+  // Retired choices (the mock, Lovable AI, the free Spaces as a first pick)
+  // render with Drapr Free; the Spaces stay only as the very last fallback.
+  const preferred: TryOnEngine =
+    requested === "gemini_byok" || requested === "openai_byok" ? requested : "cloudflare_klein";
   // A try-on should never fail while any engine can render it, so every
   // available engine is in the chain; only the order changes.
-  const ownFirst =
-    Boolean(input.geminiKey || input.openaiKey) ||
-    preferred === "gemini_byok" ||
-    preferred === "openai_byok";
+  const ownFirst = Boolean(input.geminiKey || input.openaiKey) || preferred !== "cloudflare_klein";
 
-  // Own-key users: their keys, then the free Spaces, then Drapr's engines.
-  // Everyone else: Drapr's Gemini, Lovable's credits, then the free Spaces.
+  // Own-key users: their keys, then Drapr Free. Everyone else: Drapr Free.
+  // Drapr Studio (Drapr's own Gemini key) runs only if that key is ever set.
   const order: TryOnEngine[] = ownFirst
-    ? [preferred, "gemini_byok", "openai_byok", "hf_spaces", "gemini_shared", "lovable_ai"]
-    : [preferred, "gemini_shared", "lovable_ai", "hf_spaces", "gemini_byok", "openai_byok"];
+    ? [preferred, "gemini_byok", "openai_byok", "cloudflare_klein", "gemini_shared", "hf_spaces"]
+    : ["cloudflare_klein", "gemini_shared", "gemini_byok", "openai_byok", "hf_spaces"];
   const seen = new Set<TryOnEngine>();
   const chain: TryOnProvider[] = [];
   for (const id of order) {

@@ -785,6 +785,7 @@ export type Database = {
         | "lovable_ai"
         | "gemini_byok"
         | "gemini_shared"
+        | "cloudflare_klein"
       tryon_status: "queued" | "running" | "succeeded" | "failed"
     }
     CompositeTypes: {
@@ -945,6 +946,7 @@ export const Constants = {
         "lovable_ai",
         "gemini_byok",
         "gemini_shared",
+        "cloudflare_klein",
       ],
       tryon_status: ["queued", "running", "succeeded", "failed"],
     },

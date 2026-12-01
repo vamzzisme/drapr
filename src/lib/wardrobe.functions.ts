@@ -20,7 +20,7 @@ const engine = z.enum([
   "hf_spaces",
   "openai_byok",
   "gemini_byok",
-  "lovable_ai",
+  "cloudflare_klein",
   "gemini_shared",
 ]);
 
@@ -286,9 +286,9 @@ export const checkIsAdmin = createServerFn({ method: "GET" }).handler(async () =
   return { isAdmin: await viewerIsAdmin() };
 });
 
-export const getAdminUsage = createServerFn({ method: "GET" }).handler(async () => {
-  const { loadUsageStats } = await import("./admin.server");
-  return loadUsageStats();
+export const getOwnerBoard = createServerFn({ method: "GET" }).handler(async () => {
+  const { loadOwnerBoard } = await import("./admin.server");
+  return loadOwnerBoard();
 });
 
 export const getFeedbackList = createServerFn({ method: "POST" })

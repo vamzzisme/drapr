@@ -152,7 +152,7 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
 
     const profile = account.profile;
 
-    const result = await runChain((settings?.preferred_engine ?? "gemini_shared") as TryOnEngine, {
+    const result = await runChain((settings?.preferred_engine ?? "cloudflare_klein") as TryOnEngine, {
       personUrl,
       garmentUrl: pieces[0]!.url,
       garmentDescription: pieces[0]!.description,

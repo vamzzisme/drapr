@@ -1,5 +1,5 @@
 export type TryOnEngine =
-  "lovable_ai" | "mock" | "hf_spaces" | "openai_byok" | "gemini_byok" | "gemini_shared";
+  "cloudflare_klein" | "mock" | "hf_spaces" | "openai_byok" | "gemini_byok" | "gemini_shared";
 
 /** One piece being draped, in layering order. */
 export type TryOnPiece = {

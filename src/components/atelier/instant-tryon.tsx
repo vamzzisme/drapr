@@ -202,8 +202,8 @@ export function InstantTryOn() {
             </p>
           </div>
           <p className="micro mt-3 text-muted-foreground">
-            Both photos go to an AI provider (Google Gemini, the Lovable AI gateway or a free Hugging
-            Face Space) to make the render. Drapr doesn't keep them.{" "}
+            Both photos go to Drapr Free on Cloudflare (no copies kept, no training) to make the
+            render. Drapr doesn't keep them either.{" "}
             <Link to="/privacy" hash="ai" className="underline underline-offset-4">
               Privacy policy
             </Link>

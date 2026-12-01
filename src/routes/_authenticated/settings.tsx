@@ -38,26 +38,20 @@ export const Route = createFileRoute("/_authenticated/settings")({
 
 const ENGINES = [
   {
-    id: "gemini_shared" as const,
-    name: "Drapr Studio (included)",
+    id: "cloudflare_klein" as const,
+    name: "Drapr Free (included)",
     blurb:
-      "Drapr's own image model. Sharpest results; the free Spaces pick up if it is unavailable.",
-  },
-  {
-    id: "hf_spaces" as const,
-    name: "Free engine (no key needed)",
-    blurb:
-      "WeShopAI and other public Spaces render the drape at no cost. Slower, and can queue. Drapr Studio picks up if they are all down.",
+      "Draws your whole outfit at once, layers included, at no cost. Runs on Cloudflare, which keeps no copy of your photos and doesn't train on them.",
   },
   {
     id: "gemini_byok" as const,
     name: "Gemini (your key)",
-    blurb: "Same image model, billed to your own Google AI Studio key.",
+    blurb: "Google's image model, billed to your own Google AI Studio key. Image generation needs billing on in that project.",
   },
   {
     id: "openai_byok" as const,
     name: "OpenAI (your key)",
-    blurb: "Highest quality, billed to your own OpenAI account.",
+    blurb: "OpenAI's image model, billed to your own OpenAI account.",
   },
 ];
 
@@ -141,7 +135,7 @@ function SettingsPage() {
     onError: (error: Error) => toast.error(error.message),
   });
 
-  const engine = settings.data?.preferredEngine ?? "gemini_shared";
+  const engine = settings.data?.preferredEngine ?? "cloudflare_klein";
   const savedAt = settings.data?.keysUpdatedAt
     ? new Date(settings.data.keysUpdatedAt).toLocaleString(undefined, {
         day: "numeric",

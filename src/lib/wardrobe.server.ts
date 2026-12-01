@@ -192,10 +192,10 @@ export async function loadSettings() {
     .maybeSingle();
 
   return {
-    // "mock" is retired; buildChain renders those closets with the default.
-    preferredEngine: (data?.preferred_engine && data.preferred_engine !== "mock"
+    // Only your own keys are a choice; everything else renders with Drapr Free.
+    preferredEngine: (data?.preferred_engine === "gemini_byok" || data?.preferred_engine === "openai_byok"
       ? data.preferred_engine
-      : "gemini_shared") as TryOnEngine,
+      : "cloudflare_klein") as TryOnEngine,
     hasOpenAiKey: Boolean(data?.openai_key),
     hasGeminiKey: Boolean(data?.gemini_key),
     keysUpdatedAt: data?.updated_at ?? null,

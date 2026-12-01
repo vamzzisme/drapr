@@ -4,18 +4,19 @@ import { useEffect, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FEEDBACK_KINDS, adminStatusQuery, adminUsageQuery, pretty } from "@/lib/queries";
+import { FEEDBACK_KINDS, adminStatusQuery, ownerBoardQuery, pretty } from "@/lib/queries";
+import type { OwnerBoard } from "@/lib/admin.server";
 import { getFeedbackList } from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/_authenticated/feedback")({
   head: () => ({
     meta: [
-      { title: "Feedback inbox · Drapr" },
+      { title: "Owner board · Drapr" },
       {
         name: "description",
-        content: "Admin-only inbox for reviewing and searching feedback submitted through Drapr.",
+        content: "Owner-only board: how Drapr is used, engine health and feedback.",
       },
-      { property: "og:title", content: "Feedback inbox · Drapr" },
+      { property: "og:title", content: "Owner board · Drapr" },
       { property: "og:description", content: "Review submitted Drapr feedback." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -50,7 +51,7 @@ function FeedbackAdminPage() {
     enabled: isAdmin,
   });
 
-  const usage = useQuery({ ...adminUsageQuery, enabled: isAdmin });
+  const board = useQuery({ ...ownerBoardQuery, enabled: isAdmin, refetchInterval: 60_000 });
 
   if (checking) {
     return (
@@ -66,7 +67,7 @@ function FeedbackAdminPage() {
       <div className="mx-auto w-full max-w-[1200px] px-4 py-20 sm:px-6 md:px-8">
         <h1 className="display text-display-md leading-none tracking-tight">Restricted</h1>
         <p className="copy-sm mt-4 max-w-prose text-muted-foreground">
-          The feedback inbox is available to Drapr administrators only.
+          The owner board is available to Drapr administrators only.
         </p>
       </div>
     );
@@ -77,65 +78,26 @@ function FeedbackAdminPage() {
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 md:px-8 md:py-14">
       <header className="border-b border-border pb-6">
-        <h1 className="display text-display-lg leading-none tracking-tight">
-          Feedback inbox
-        </h1>
+        <h1 className="display text-display-lg leading-none tracking-tight">Owner board</h1>
         <p className="copy-sm mt-3 max-w-prose text-muted-foreground">
-          Everything submitted through the in-app feedback form, newest first.
+          How Drapr is used: counts only, no names, emails or photos. Refreshes every minute.
         </p>
       </header>
 
-      <section className="mt-8">
-        <h2 className="micro border-b border-border pb-3">Usage dashboard</h2>
-        {usage.isPending ? (
-          <div className="mt-5 grid grid-cols-2 md:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, index) => (
-              <div key={index} className="-ml-px -mt-px border border-border p-4">
-                <Skeleton className="h-3 w-24 rounded-none" />
-                <Skeleton className="mt-3 h-7 w-16 rounded-none" />
-              </div>
-            ))}
-          </div>
-        ) : usage.error ? (
-          <p className="copy-sm mt-4 text-destructive">{(usage.error as Error).message}</p>
-        ) : usage.data ? (
-          <>
-            <div className="mt-5 grid grid-cols-2 md:grid-cols-4">
-              {[
-                { label: "Renders (all time)", value: usage.data.totalRenders },
-                { label: "Renders (30 days)", value: usage.data.rendersLast30Days },
-                { label: "Succeeded", value: usage.data.succeeded },
-                { label: "Failed", value: usage.data.failed },
-                { label: "Garments", value: usage.data.taggedGarments },
-                { label: "Closets", value: usage.data.closets },
-                { label: "Feedback", value: usage.data.feedbackCount },
-                {
-                  label: "Success rate",
-                  value: usage.data.totalRenders
-                    ? `${Math.round((usage.data.succeeded / usage.data.totalRenders) * 100)}%`
-                    : "-",
-                },
-              ].map((stat) => (
-                <div key={stat.label} className="-ml-px -mt-px border border-border p-4">
-                  <p className="micro text-muted-foreground">{stat.label}</p>
-                  <p className="display mt-2 text-display-sm leading-none">{stat.value}</p>
-                </div>
-              ))}
+      {board.isPending ? (
+        <div className="mt-8 grid grid-cols-2 md:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <div key={index} className="-ml-px -mt-px border border-border p-4">
+              <Skeleton className="h-3 w-24 rounded-none" />
+              <Skeleton className="mt-3 h-7 w-16 rounded-none" />
             </div>
-            <div className="mt-6 flex flex-wrap gap-2">
-              {usage.data.byEngine.map((row) => (
-                <span key={row.engine} className="micro border border-border px-3 py-2">
-                  {pretty(row.engine)} · {row.count}
-                </span>
-              ))}
-            </div>
-            <p className="micro mt-4 text-muted-foreground">
-              Provider credit balances (OpenAI, Google AI, Lovable) are not exposed to apps. Check
-              them in each provider console. These counters track every render Drapr has spent.
-            </p>
-          </>
-        ) : null}
-      </section>
+          ))}
+        </div>
+      ) : board.error ? (
+        <p className="copy-sm mt-6 text-destructive">{(board.error as Error).message}</p>
+      ) : board.data ? (
+        <Board data={board.data} />
+      ) : null}
 
       <h2 className="micro mt-12 border-b border-border pb-3">Feedback</h2>
 
@@ -202,6 +164,173 @@ function FeedbackAdminPage() {
       {!isPending && items.length === 0 && !error ? (
         <p className="copy-sm mt-8 text-muted-foreground">No feedback matches this filter yet.</p>
       ) : null}
+    </div>
+  );
+}
+
+function Stat({ label, value, note }: { label: string; value: string | number; note?: string }) {
+  return (
+    <div className="-ml-px -mt-px border border-border p-4">
+      <p className="micro text-muted-foreground">{label}</p>
+      <p className="display mt-2 text-display-sm leading-none">{value}</p>
+      {note ? <p className="micro mt-2 text-muted-foreground">{note}</p> : null}
+    </div>
+  );
+}
+
+function ago(value: string | null): string {
+  if (!value) return "never";
+  const days = Math.floor((Date.now() - new Date(value).getTime()) / 86_400_000);
+  return days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+}
+
+function Board({ data }: { data: OwnerBoard }) {
+  const { people, renders30d, wardrobe, cloudflare } = data;
+  const peak = Math.max(1, ...data.daily.map((day) => Math.max(day.activeClosets, day.renders, day.pieces)));
+  const used = cloudflare.ok ? cloudflare.neuronsToday : 0;
+  const share = Math.min(100, Math.round((used / 10_000) * 100));
+
+  return (
+    <div className="mt-8 space-y-10">
+      <section>
+        <h2 className="micro border-b border-border pb-3">People</h2>
+        <div className="mt-5 grid grid-cols-2 md:grid-cols-4">
+          <Stat label="Accounts" value={people.accounts} note={`+${people.newAccounts7d} this week, +${people.newAccounts30d} in 30 days`} />
+          <Stat label="Active accounts (7 days)" value={people.activeAccounts7d} note={`${people.activeAccounts30d} in 30 days`} />
+          <Stat label="Guest closets" value={people.guestClosets} note={`${people.activeGuests7d} active this week`} />
+          <Stat label="Stylist messages (7 days)" value={data.stylistMessages7d} />
+        </div>
+      </section>
+
+      <section>
+        <h2 className="micro border-b border-border pb-3">Last 14 days</h2>
+        <div className="mt-5 overflow-x-auto">
+          <table className="w-full min-w-[480px] text-left">
+            <thead>
+              <tr className="micro text-muted-foreground">
+                <th className="py-2 pr-4 font-normal">Day</th>
+                <th className="py-2 pr-4 font-normal">Active closets</th>
+                <th className="py-2 pr-4 font-normal">Try-ons (failed)</th>
+                <th className="py-2 font-normal">Pieces added</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...data.daily].reverse().map((day) => (
+                <tr key={day.day} className="copy-sm border-t border-border">
+                  <td className="py-2 pr-4 tabular-nums">{day.day.slice(5)}</td>
+                  {[day.activeClosets, day.renders, day.pieces].map((value, index) => (
+                    <td key={index} className="py-2 pr-4">
+                      <span className="flex items-center gap-2 tabular-nums">
+                        <span
+                          className="inline-block h-2 bg-foreground"
+                          style={{ width: `${Math.round((value / peak) * 80)}px` }}
+                          aria-hidden="true"
+                        />
+                        {value}
+                        {index === 1 && day.failed ? (
+                          <span className="text-destructive">({day.failed})</span>
+                        ) : null}
+                      </span>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h2 className="micro border-b border-border pb-3">Try-ons (30 days)</h2>
+        <div className="mt-5 grid grid-cols-2 md:grid-cols-4">
+          <Stat label="Try-ons" value={renders30d.total} />
+          <Stat
+            label="Success rate"
+            value={renders30d.total ? `${Math.round((renders30d.succeeded / renders30d.total) * 100)}%` : "-"}
+            note={`${renders30d.failed} failed`}
+          />
+          <Stat label="Typical time" value={renders30d.medianSeconds == null ? "-" : `${renders30d.medianSeconds}s`} note="median, successful" />
+          <Stat label="Pieces" value={wardrobe.pieces} note={`${wardrobe.owned} owned, ${wardrobe.wishlist} wishlist, +${wardrobe.added7d} this week`} />
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {data.byEngine30d.map((row) => (
+            <span key={row.engine} className="micro border border-border px-3 py-2">
+              {pretty(row.engine)} · {row.count}
+            </span>
+          ))}
+        </div>
+        {data.topRetailers.length ? (
+          <>
+            <p className="micro mt-6 text-muted-foreground">Imported from</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {data.topRetailers.map((row) => (
+                <span key={row.retailer} className="micro border border-border px-3 py-2">
+                  {row.retailer} · {row.count}
+                </span>
+              ))}
+            </div>
+          </>
+        ) : null}
+      </section>
+
+      <section>
+        <h2 className="micro border-b border-border pb-3">Cloudflare free allowance (today, UTC)</h2>
+        {cloudflare.ok ? (
+          <div className="mt-5">
+            <div className="flex items-baseline justify-between gap-4">
+              <p className="display text-display-sm leading-none">{used.toLocaleString()}</p>
+              <p className="micro text-muted-foreground">of 10,000 neurons · {share}%</p>
+            </div>
+            <div className="mt-3 h-2 w-full bg-muted" role="meter" aria-valuemin={0} aria-valuemax={10000} aria-valuenow={used} aria-label="Cloudflare neurons used today">
+              <div className={share >= 80 ? "h-2 bg-destructive" : "h-2 bg-foreground"} style={{ width: `${share}%` }} />
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {cloudflare.byModel.map((row) => (
+                <span key={row.model} className="micro border border-border px-3 py-2">
+                  {row.model} · {row.requests} calls · {row.neurons.toLocaleString()}
+                </span>
+              ))}
+            </div>
+            <p className="micro mt-4 text-muted-foreground">
+              A Drapr Free try-on is about 130 neurons; resets at 00:00 UTC (05:30 IST).
+            </p>
+          </div>
+        ) : (
+          <p className="copy-sm mt-4 text-muted-foreground">{cloudflare.reason}</p>
+        )}
+      </section>
+
+      <section>
+        <h2 className="micro border-b border-border pb-3">Accounts</h2>
+        <div className="mt-5 overflow-x-auto">
+          <table className="w-full min-w-[560px] text-left">
+            <thead>
+              <tr className="micro text-muted-foreground">
+                <th className="py-2 pr-4 font-normal">Account</th>
+                <th className="py-2 pr-4 font-normal">Sign-in</th>
+                <th className="py-2 pr-4 font-normal">Joined</th>
+                <th className="py-2 pr-4 font-normal">Pieces</th>
+                <th className="py-2 pr-4 font-normal">Try-ons (7 days)</th>
+                <th className="py-2 font-normal">Last active</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.accounts.map((row) => (
+                <tr key={row.code} className="copy-sm border-t border-border">
+                  <td className="py-2 pr-4 font-mono">{row.code}</td>
+                  <td className="py-2 pr-4">{row.signIn}</td>
+                  <td className="py-2 pr-4 tabular-nums">{row.joined.slice(0, 10)}</td>
+                  <td className="py-2 pr-4 tabular-nums">{row.pieces}</td>
+                  <td className="py-2 pr-4 tabular-nums">
+                    {row.renders} ({row.renders7d})
+                  </td>
+                  <td className="py-2">{ago(row.lastActive)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

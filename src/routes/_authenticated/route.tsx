@@ -10,7 +10,6 @@ import {
 import { useEffect } from "react";
 
 import { backend } from "@/lib/backend";
-import { reportLovableError } from "@/lib/lovable-error-reporting";
 import { makeMissingThumbnails } from "@/lib/wardrobe.functions";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -34,7 +33,6 @@ function PageError({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   useEffect(() => {
     console.error(error);
-    reportLovableError(error, { boundary: "authenticated_route" });
   }, [error]);
 
   return (
