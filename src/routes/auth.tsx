@@ -35,7 +35,7 @@ export const Route = createFileRoute("/auth")({
 });
 
 function AuthPage() {
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mode, setMode] = useState<"signin" | "signup" | "reset">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -130,7 +130,17 @@ function AuthPage() {
           ))}
         </div>
 
-        {sent ? (
+        {mode === "reset" ? (
+          <ResetPassword
+            email={email}
+            setEmail={setEmail}
+            onDone={() => {
+              setMode("signin");
+              void queryClient.invalidateQueries();
+              void navigate({ to: "/studio", replace: true });
+            }}
+          />
+        ) : sent ? (
           <div className="py-10">
             <h2 className="display text-display-sm">Check your inbox.</h2>
             <p className="copy mt-4 text-muted-foreground">
@@ -175,6 +185,15 @@ function AuthPage() {
             >
               {busy ? "One moment…" : mode === "signin" ? "Sign in" : "Create account"}
             </button>
+            {mode === "signin" ? (
+              <button
+                type="button"
+                onClick={() => setMode("reset")}
+                className="micro w-full text-center text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                Forgot password?
+              </button>
+            ) : null}
           </form>
         )}
 
@@ -211,5 +230,117 @@ function AuthPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+type OtpResult = Promise<{ error: { message?: string } | null }>;
+type EmailOtpClient = {
+  emailOtp: {
+    sendVerificationOtp(input: { email: string; type: "forget-password" }): OtpResult;
+    resetPassword(input: { email: string; otp: string; password: string }): OtpResult;
+  };
+};
+
+/**
+ * Password reset by emailed code. Codes work with Neon Auth's built-in sender,
+ * and this is also how accounts moved from the old backend (whose passwords
+ * could not be carried over) set a new password.
+ */
+function ResetPassword({
+  email,
+  setEmail,
+  onDone,
+}: {
+  email: string;
+  setEmail: (value: string) => void;
+  onDone: () => void;
+}) {
+  const [step, setStep] = useState<"email" | "code">("email");
+  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      // The adapter's own Better Auth client carries the email-OTP plugin
+      // (signInWithOtp uses it); its published type just leaves it out.
+      const auth = backend.auth.getBetterAuthInstance() as unknown as EmailOtpClient;
+      if (step === "email") {
+        const { error } = await auth.emailOtp.sendVerificationOtp({ email, type: "forget-password" });
+        if (error) throw new Error(error.message ?? "Could not send the code");
+        toast.success(`We sent a code to ${email}`);
+        setStep("code");
+        return;
+      }
+      const { error } = await auth.emailOtp.resetPassword({ email, otp: code.trim(), password });
+      if (error) throw new Error(error.message ?? "That code didn't work");
+      const signIn = await backend.auth.signInWithPassword({ email, password });
+      if (signIn.error) throw signIn.error;
+      toast.success("Password set. Welcome back.");
+      onDone();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not reset your password");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4 pt-6">
+      <p className="copy-sm text-muted-foreground">
+        {step === "email"
+          ? "Enter your email and we'll send you a code to set a new password."
+          : `Enter the code we sent to ${email} and choose a new password.`}
+      </p>
+      <div className="space-y-1.5">
+        <Label className="micro" htmlFor="reset-email">Email</Label>
+        <Input
+          id="reset-email"
+          type="email"
+          required
+          readOnly={step === "code"}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@example.com"
+        />
+      </div>
+      {step === "code" ? (
+        <>
+          <div className="space-y-1.5">
+            <Label className="micro" htmlFor="reset-code">Code</Label>
+            <Input
+              id="reset-code"
+              required
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="micro" htmlFor="reset-password">New password</Label>
+            <Input
+              id="reset-password"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 8 characters"
+            />
+          </div>
+        </>
+      ) : null}
+      <button
+        type="submit"
+        disabled={busy}
+        className="micro w-full bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40"
+      >
+        {busy ? "One moment…" : step === "email" ? "Send code" : "Set password"}
+      </button>
+    </form>
   );
 }
