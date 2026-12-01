@@ -10,9 +10,11 @@ _Drafted 2026-12-01. Status: built on branch `neon-move`, tested on its Vercel p
 
 ## Left before the switch
 
-1. Copy legacy files to R2: 378 objects (120 still referenced) were uploaded to Lovable storage before 2026-10-04; unknown how many the read-time copy already moved.
-2. Own Google OAuth client ("Drapr") on the `main` branch's Neon Auth; Neon's shared Google client shows Neon's name and is for development only.
-3. Custom SMTP for auth emails (password reset for the 3 password users).
+1. Copy legacy files to R2: of 378 objects in Lovable storage, 342 are in R2 and 36 are not (34 still referenced: 26 in the owner's closet, which the old code copies when the owner opens them on production; 4 of one other account, to be downloaded from Lovable's storage browser into `.migration/legacy/`). Re-check with `bun --env-file=.env.local .migration/r2check.ts .migration/legacy-keys.txt .migration/missing.txt`.
+2. Done: own Google OAuth client on `main`; `https://drapr.vercel.app` trusted on `main`. Google brand verification pending (Search Console tag is live; Neon's redirect domain may block it).
+3. Optional: custom SMTP. Password reset uses emailed codes, which work on Neon's shared sender.
+
+Migration working files (backup, data dumps, Google secret) live in `drapr/.migration/`, which git ignores. Delete it after the switch.
 4. Cutover: fresh backup, `neon/convert-schema.ts` is only needed if the schema changed; load users + data into `main` (same steps as `dev`), Production env vars, trust `drapr.vercel.app`, deploy.
 
 ## Found while testing (not caused by the move)

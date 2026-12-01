@@ -36,3 +36,4 @@ tests/visual/output/
 # Neon link state
 .neon
 .env.neon
+.migration/
