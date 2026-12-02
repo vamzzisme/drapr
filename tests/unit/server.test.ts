@@ -182,11 +182,20 @@ describe("privacy opt-ins (P12, P13)", () => {
 describe("Drapr Free engine (Cloudflare FLUX.2 klein)", () => {
   const input = { personUrl: "p", garmentUrl: "g", garmentDescription: "shirt" };
 
-  test("is the first engine for everyone without their own key, and retired picks fall back to it", () => {
+  test("leads for outfits; a single piece goes to the Spaces first", () => {
     process.env["CLOUDFLARE_AI_TOKEN"] = "t";
     process.env["R2_ACCOUNT_ID"] = "a";
+    const outfit = {
+      ...input,
+      pieces: [
+        { id: "t", url: "t", description: "shirt", slot: "top" as const },
+        { id: "b", url: "b", description: "trousers", slot: "bottom" as const },
+      ],
+    };
     for (const picked of ["hf_spaces", "mock", "gemini_shared", "cloudflare_klein"] as const) {
-      expect(buildChain(picked, input)[0]?.id).toBe("cloudflare_klein");
+      expect(buildChain(picked, outfit)[0]?.id).toBe("cloudflare_klein");
+      // A single piece goes to the Spaces first: they keep the face untouched.
+      expect(buildChain(picked, input).map((p) => p.id).slice(0, 2)).toEqual(["hf_spaces", "cloudflare_klein"]);
     }
     // An own key still goes first.
     expect(buildChain("gemini_byok", { ...input, geminiKey: "k" })[0]?.id).toBe("gemini_byok");

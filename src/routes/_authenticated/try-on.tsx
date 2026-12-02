@@ -36,7 +36,9 @@ import {
   addOutfit,
   askAboutTryOn,
   getEditPassInputs,
+  getFacePasteInputs,
   saveEditedTryOn,
+  saveFacePastedTryOn,
   getComboFeedback,
   makeBodyShotPrimary,
   processTryOn,
@@ -283,6 +285,25 @@ function TryOnPage() {
     },
   });
 
+  /**
+   * Drapr Free redraws the face; this puts the wearer's real face back, in the
+   * browser. Quietly does nothing when it can't line the faces up.
+   */
+  const keepFace = useMutation({
+    mutationFn: async (jobId: string) => {
+      const { person, render } = await getFacePasteInputs({ data: { jobId } });
+      if (!person || !render) return false;
+      const { pasteFace } = await import("@/lib/face-paste");
+      const image = await pasteFace(person, render);
+      if (!image) return false;
+      await saveFacePastedTryOn({ data: { jobId, imageDataUrl: image } });
+      return true;
+    },
+    onSettled: () => void invalidateJobs(),
+    // The render is still good without it, so a failure here isn't the user's problem.
+    onError: (error) => console.warn("[face-paste]", error),
+  });
+
   const run = useMutation({
     mutationFn: async () => {
       if (!activePhoto) throw new Error("Add a body photo first");
@@ -303,6 +324,7 @@ function TryOnPage() {
         return;
       }
       toast.success("Fit ready");
+      keepFace.mutate(result.id);
       addPieces.mutate(result.id);
     },
     onError: (error: Error) => {
@@ -454,8 +476,14 @@ function TryOnPage() {
   /** The live stage: the render for the current picks, in progress, or a prompt. */
   const stage = (
     <Stage
-      draping={run.isPending || addPieces.isPending}
-      drapingLabel={addPieces.isPending ? "Adding the outer layer and accessories" : undefined}
+      draping={run.isPending || addPieces.isPending || keepFace.isPending}
+      drapingLabel={
+        addPieces.isPending
+          ? "Adding the outer layer and accessories"
+          : keepFace.isPending
+            ? "Putting your face back"
+            : undefined
+      }
       photoSrc={activePhotoSrc}
       render={existingRender?.resultSrc ? existingRender : null}
       onOpen={(id) => setPreviewId(id)}
@@ -766,7 +794,7 @@ function TryOnPage() {
         <StageBar
           open={sheetOpen}
           onToggle={() => setSheetOpen((open) => !open)}
-          draping={run.isPending || addPieces.isPending}
+          draping={run.isPending || addPieces.isPending || keepFace.isPending}
           render={existingRender ?? null}
           picked={selectedIds.length}
           canRun={Boolean(activePhoto)}

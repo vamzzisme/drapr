@@ -621,11 +621,30 @@ export function splitPasses(pieces: TryOnPiece[]): { garments: TryOnPiece[]; edi
   return { garments, edits };
 }
 
+/**
+ * The Spaces queue on shared GPUs and can take minutes. Past this, give up so
+ * Drapr Free still has time to render before Vercel's 300 s function limit.
+ */
+const HF_BUDGET_MS = 150_000;
+
+function withBudget<T>(work: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+}
+
 const hfProvider: TryOnProvider = {
   id: "hf_spaces",
   label: "Free engine (Hugging Face)",
   isAvailable: () => true,
-  run: async (input) => {
+  run: (input) =>
+    withBudget(runHfSpaces(input), HF_BUDGET_MS, "The free Hugging Face engine is too busy right now"),
+};
+
+async function runHfSpaces(input: TryOnInput): Promise<TryOnOutput> {
+  {
     const spaces = configuredSpaces();
     // These spaces drape exactly one garment per call, so an outfit is layered
     // by feeding each result back in as the person for the next piece.
@@ -682,8 +701,8 @@ const hfProvider: TryOnProvider = {
       };
     }
     return { ...last, skipped };
-  },
-};
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Gemini, using the visitor's own Google AI Studio key.               */
@@ -869,19 +888,25 @@ export function providerLabel(engine: TryOnEngine): string {
 
 /** Ordered fallback chain, starting from the visitor's preferred engine. */
 export function buildChain(requested: TryOnEngine, input: TryOnInput): TryOnProvider[] {
-  // Retired choices (the mock, Lovable AI, the free Spaces as a first pick)
-  // render with Drapr Free; the Spaces stay only as the very last fallback.
+  // Retired choices (the mock, Lovable AI, the Spaces as a pick) fall back to
+  // the free engines, ordered by how many pieces there are.
   const preferred: TryOnEngine =
     requested === "gemini_byok" || requested === "openai_byok" ? requested : "cloudflare_klein";
   // A try-on should never fail while any engine can render it, so every
   // available engine is in the chain; only the order changes.
   const ownFirst = Boolean(input.geminiKey || input.openaiKey) || preferred !== "cloudflare_klein";
 
-  // Own-key users: their keys, then Drapr Free. Everyone else: Drapr Free.
-  // Drapr Studio (Drapr's own Gemini key) runs only if that key is ever set.
+  // One piece (a dress, a shirt): the Hugging Face Spaces repaint only the
+  // clothing area, so the face stays exactly as photographed. Two or more
+  // pieces or any layering: Drapr Free draws them together in one pass.
+  const single = pieceList(input).length === 1;
+  const free: TryOnEngine[] = single ? ["hf_spaces", "cloudflare_klein"] : ["cloudflare_klein", "hf_spaces"];
+
+  // Own-key users: their keys, then the free engines. Drapr Studio (Drapr's
+  // own Gemini key) runs only if that key is ever set.
   const order: TryOnEngine[] = ownFirst
-    ? [preferred, "gemini_byok", "openai_byok", "cloudflare_klein", "gemini_shared", "hf_spaces"]
-    : ["cloudflare_klein", "gemini_shared", "gemini_byok", "openai_byok", "hf_spaces"];
+    ? [preferred, "gemini_byok", "openai_byok", ...free, "gemini_shared"]
+    : [...free, "gemini_shared", "gemini_byok", "openai_byok"];
   const seen = new Set<TryOnEngine>();
   const chain: TryOnProvider[] = [];
   for (const id of order) {

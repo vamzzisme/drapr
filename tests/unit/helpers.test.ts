@@ -6,6 +6,7 @@ import { matchPieces } from "../../src/lib/match-garments";
 import type { Garment } from "../../src/lib/wardrobe.server";
 import { extractLink } from "../../src/lib/utils";
 import { estimatedPercent } from "../../src/components/atelier/restyle-canvas";
+import { alignFaces } from "../../src/lib/face-paste";
 
 describe("colour shades", () => {
   test("reads 'name #hex' and keeps the name", () => {
@@ -55,5 +56,20 @@ describe("estimated draping percentage", () => {
     expect(estimatedPercent(10)).toBeLessThan(estimatedPercent(20));
     expect(estimatedPercent(40)).toBe(80);
     expect(estimatedPercent(10_000)).toBe(99);
+  });
+});
+
+describe("face paste alignment", () => {
+  const size = { w: 768, h: 1024 };
+  test("scales and moves the original face onto the render's face", () => {
+    const fit = alignFaces({ x: 450, y: 168, w: 204, h: 204 }, { x: 329, y: 121, w: 151, h: 151 }, size)!;
+    expect(fit.scale).toBeCloseTo(151 / 204);
+    // The original face centre lands on the render face centre.
+    expect(fit.dx + fit.scale * (450 + 102)).toBeCloseTo(329 + 75.5);
+    expect(fit.dy + fit.scale * (168 + 102)).toBeCloseTo(121 + 75.5);
+  });
+  test("refuses faces that don't plausibly match", () => {
+    expect(alignFaces({ x: 0, y: 0, w: 200, h: 200 }, { x: 0, y: 0, w: 20, h: 20 }, size)).toBeNull();
+    expect(alignFaces({ x: 0, y: 0, w: 100, h: 100 }, { x: 0, y: 0, w: 100, h: 160 }, size)).toBeNull();
   });
 });

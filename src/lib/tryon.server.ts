@@ -477,6 +477,67 @@ export async function saveEditPass(input: {
   return { id: input.jobId };
 }
 
+/** Marks a render whose face was put back, so it's only done once. */
+const FACE_PASTED = "flux-2-klein-4b + your face";
+
+/**
+ * What the browser needs to put the wearer's real face back on a Drapr Free
+ * render: the body photo and the render, as data URLs. Nulls when the render
+ * isn't a Drapr Free one or already has the face back.
+ */
+export async function facePasteInputs(jobId: string): Promise<{ person: string | null; render: string | null }> {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const { data: job } = await admin
+    .from("tryon_jobs")
+    .select("status, engine, engine_detail, result_key, result_url, body_photo_id")
+    .eq("id", jobId)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  if (!job || job.status !== "succeeded" || job.engine !== "cloudflare_klein" || job.engine_detail === FACE_PASTED) {
+    return { person: null, render: null };
+  }
+  const { data: photo } = await admin
+    .from("body_photos")
+    .select("image_key, image_url")
+    .eq("id", job.body_photo_id ?? "")
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  if (!photo) return { person: null, render: null };
+  const { storedDataUrl } = await import("./storage.server");
+  const [person, render] = await Promise.all([
+    storedDataUrl(photo.image_key, photo.image_url ?? null),
+    storedDataUrl(job.result_key, job.result_url ?? null),
+  ]);
+  return { person, render };
+}
+
+/** Saves the render with the real face back in place of the old one. */
+export async function saveFacePaste(input: { jobId: string; imageDataUrl: string }): Promise<{ id: string }> {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const { data: job } = await admin
+    .from("tryon_jobs")
+    .select("result_key, thumb_key")
+    .eq("id", input.jobId)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  if (!job) throw new Error("That try-on no longer exists");
+  const { storeImageWithThumb, removeObjects } = await import("./wardrobe.server");
+  const stored = await storeImageWithThumb("tryon", input.imageDataUrl);
+  const { error } = await admin
+    .from("tryon_jobs")
+    .update({ result_key: stored.key, thumb_key: stored.thumbKey, engine_detail: FACE_PASTED })
+    .eq("id", input.jobId)
+    .eq("closet_id", closetId);
+  if (error) {
+    await removeObjects(stored.key, stored.thumbKey);
+    throw new Error("Couldn't save the try-on with your face. The original is kept.");
+  }
+  await removeObjects(job.result_key, job.thumb_key);
+  return { id: input.jobId };
+}
+
 /**
  * A finished render's bytes as a data URL, read here on the server. The browser
  * can't reliably fetch the storage link itself (cross-origin), so downloads

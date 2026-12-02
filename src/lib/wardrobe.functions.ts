@@ -360,6 +360,27 @@ export const saveEditedTryOn = createServerFn({ method: "POST" })
     return saveEditPass(data);
   });
 
+export const getFacePasteInputs = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ jobId: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { facePasteInputs } = await import("./tryon.server");
+    return facePasteInputs(data.jobId);
+  });
+
+export const saveFacePastedTryOn = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        jobId: z.string().uuid(),
+        imageDataUrl: z.string().max(12_000_000).refine((v) => v.startsWith("data:image/")),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { saveFacePaste } = await import("./tryon.server");
+    return saveFacePaste(data);
+  });
+
 export const downloadTryOn = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
