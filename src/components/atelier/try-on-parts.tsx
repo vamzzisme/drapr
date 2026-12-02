@@ -338,7 +338,7 @@ export function StageBar({
   children: ReactNode;
 }) {
   return (
-    <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-border bg-background/95 backdrop-blur md:bottom-0 lg:hidden">
+    <div className="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 border-t border-border bg-background/95 backdrop-blur md:bottom-0 lg:hidden">
       <div className="flex items-center gap-2 px-3 py-2">
         <button
           type="button"

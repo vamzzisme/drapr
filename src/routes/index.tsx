@@ -231,9 +231,8 @@ function HomePage() {
         id="instant-try-on"
         className="mx-auto w-full max-w-[1600px] scroll-mt-24 px-4 py-12 sm:px-8 sm:py-16"
       >
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
-          <h2 className="display text-display-sm">One free drape. No account.</h2>
-          <p className="micro text-muted-foreground">Two photos in, one fit out</p>
+        <div className="border-b border-border pb-4">
+          <h2 className="display text-display-sm">One free drape.</h2>
         </div>
         <div className="mt-8">
           <InstantTryOn />

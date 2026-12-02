@@ -668,8 +668,12 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 <p className="micro text-muted-foreground">Product</p>
                 <ul className="mt-4 space-y-2">
                   {[...NAV, ...FOOTER_PRODUCT].map((item) => (
-                    <li key={item.to}>
-                      <Link to={item.to} className="micro nav-underline relative inline-block">
+                    <li key={item.label}>
+                      <Link
+                        to={item.to}
+                        search={"view" in item ? { view: item.view } : {}}
+                        className="micro nav-underline relative inline-block"
+                      >
                         <RollText text={item.label} />
                       </Link>
                     </li>

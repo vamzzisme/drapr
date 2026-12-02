@@ -198,12 +198,12 @@ export function InstantTryOn() {
             <p className="micro text-muted-foreground">
             {used
               ? "Sign in to keep rendering and save looks."
-              : "No account, no card. One render per browser."}
+              : "One free render per browser."}
             </p>
           </div>
-          <p className="micro mt-3 text-muted-foreground">
-            Your photos go to Cloudflare just to make the picture. Nobody keeps them, and they're never used for training.{" "}
-            <Link to="/privacy" hash="ai" className="underline underline-offset-4">
+          <p className="copy-sm mt-4 border-l-2 border-accent bg-accent/15 px-3 py-2 text-foreground">
+            Your photos are only used to make this picture, and Drapr doesn't keep them.{" "}
+            <Link to="/privacy" hash="ai" className="whitespace-nowrap underline underline-offset-4">
               Privacy policy
             </Link>
           </p>
