@@ -47,6 +47,8 @@ export type TryOnJob = Omit<TryOnJobRow, "result_key" | "thumb_key"> & {
   noteOverall: string | null;
   /** 1-10 for how the render suits the wearer; null for older or unrated jobs. */
   noteScore: number | null;
+  /** Rendered, but the browser hasn't put the face back yet: listed as running meanwhile. */
+  finishing: boolean;
 };
 
 export type GarmentInput = {

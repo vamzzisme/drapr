@@ -381,6 +381,13 @@ export const saveEditedTryOn = createServerFn({ method: "POST" })
     return saveEditPass(data);
   });
 
+export const finishTryOnJob = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ jobId: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { finishTryOn } = await import("./tryon.server");
+    return finishTryOn(data.jobId);
+  });
+
 export const getFacePasteInputs = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ jobId: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {

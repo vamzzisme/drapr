@@ -37,6 +37,7 @@ import {
   addOutfit,
   askAboutTryOn,
   getEditPassInputs,
+  finishTryOnJob,
   getFacePasteInputs,
   getGarmentForCutout,
   saveCutout,
@@ -347,6 +348,27 @@ function TryOnPage() {
   }
 
   /**
+   * The steps after the render, one after the other (both replace the render, so
+   * running them together could lose one), then the server releases the result.
+   */
+  async function finishSteps(jobId: string) {
+    await addPieces.mutateAsync(jobId).catch(() => {});
+    await keepFace.mutateAsync(jobId).catch(() => {});
+    await finishTryOnJob({ data: { jobId } }).catch(() => {});
+  }
+
+  // A drape left half-done (the page closed before the face went back) is finished
+  // the next time this page is open, once, while nothing else is draping.
+  const resumed = useRef(new Set<string>());
+  useEffect(() => {
+    if (run.isPending) return;
+    const left = (jobs.data ?? []).find((job) => job.finishing && job.id !== finishingId && !resumed.current.has(job.id));
+    if (!left) return;
+    resumed.current.add(left.id);
+    void finishSteps(left.id).finally(() => void invalidateJobs());
+  });
+
+  /**
    * One drape, start to end: cut the pieces out, render, add the outer layer and
    * accessories, then put the face back. The percentage covers all of it, and
    * the result only shows (and "Fit ready" only fires) once the last step is done.
@@ -365,11 +387,7 @@ function TryOnPage() {
       setFinishingId(job.id);
       void invalidateJobs();
       const result = await processTryOn({ data: { jobId: job.id } });
-      if (result.status !== "failed") {
-        // One after the other: both replace the render, so running them together could lose one.
-        await addPieces.mutateAsync(result.id).catch(() => {});
-        await keepFace.mutateAsync(result.id).catch(() => {});
-      }
+      if (result.status !== "failed") await finishSteps(result.id);
       return result;
     },
     onSuccess: (result) => {

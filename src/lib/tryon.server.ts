@@ -245,7 +245,9 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
       .update({
         status: "succeeded",
         engine: result.engine,
-        engine_detail: result.output.detail ?? null,
+        // A render whose face gets put back in the browser is held as "finishing"
+        // until that's done, so nobody sees it with the redrawn face first.
+        engine_detail: `${result.output.detail ?? "render"}${FACE_ENGINES.has(result.engine) ? FINISHING : ""}`,
         attempted_engines: result.attempted,
         result_key: key,
         thumb_key: thumbKey,
@@ -363,10 +365,16 @@ export async function listTryOnJobs(): Promise<TryOnJob[]> {
         thumbKey ? resolveImage(thumbKey, null) : Promise.resolve(null),
         garments ? resolveImage(garments.image_key, garments.image_url) : Promise.resolve(null),
       ]);
+      const finishing = isFinishing(rest.engine_detail);
+      // Held back while the browser finishes it; shown anyway if that never happened (page left).
+      const hold = finishing && rest.status === "succeeded" && Date.now() - Date.parse(rest.finished_at ?? "") < HOLD_MS;
       return {
         ...rest,
-        resultSrc,
-        resultThumb: resultThumb ?? resultSrc,
+        status: hold ? "running" : rest.status,
+        engine_detail: finishing ? (rest.engine_detail ?? "").slice(0, -FINISHING.length) : rest.engine_detail,
+        finishing,
+        resultSrc: hold ? null : resultSrc,
+        resultThumb: hold ? null : (resultThumb ?? resultSrc),
         garmentName: garments?.name ?? null,
         garmentImage,
         pieces,
@@ -450,7 +458,7 @@ export async function saveEditPass(input: {
   const admin = getAdmin();
   const { data: job } = await admin
     .from("tryon_jobs")
-    .select("result_key, thumb_key, skipped_garment_ids")
+    .select("result_key, thumb_key, skipped_garment_ids, engine_detail")
     .eq("id", input.jobId)
     .eq("closet_id", closetId)
     .maybeSingle();
@@ -465,7 +473,7 @@ export async function saveEditPass(input: {
       result_key: stored.key,
       thumb_key: stored.thumbKey,
       skipped_garment_ids: (job.skipped_garment_ids ?? []).filter((id) => !added.has(id)),
-      engine_detail: "free engine + in-browser edit pass",
+      engine_detail: `free engine + in-browser edit pass${isFinishing(job.engine_detail) ? FINISHING : ""}`,
     })
     .eq("id", input.jobId)
     .eq("closet_id", closetId);
@@ -482,6 +490,11 @@ export async function saveEditPass(input: {
 
 /** Suffix on engine_detail once the face was put back, so it's only done once. */
 const FACE_PASTED = " + your face";
+/** Suffix while the browser is still adding layers and the face: the job lists as running. */
+const FINISHING = " · finishing";
+const isFinishing = (detail: string | null | undefined) => (detail ?? "").endsWith(FINISHING);
+/** How long a finishing render stays hidden if the browser never comes back to finish it. */
+const HOLD_MS = 10 * 60_000;
 /** Engines that redraw the face: both free ones (the Spaces drift a little too). */
 const FACE_ENGINES = new Set(["cloudflare_klein", "hf_spaces"]);
 
@@ -540,7 +553,7 @@ export async function saveFacePaste(input: { jobId: string; imageDataUrl: string
     .update({
       result_key: stored.key,
       thumb_key: stored.thumbKey,
-      engine_detail: `${job.engine_detail ?? "render"}${FACE_PASTED}`,
+      engine_detail: `${(job.engine_detail ?? "render").replace(FINISHING, "")}${FACE_PASTED}`,
     })
     .eq("id", input.jobId)
     .eq("closet_id", closetId);
@@ -550,6 +563,26 @@ export async function saveFacePaste(input: { jobId: string; imageDataUrl: string
   }
   await removeObjects(job.result_key, job.thumb_key);
   return { id: input.jobId };
+}
+
+/** Releases a finishing render once the browser is done with it (face back, or none to put back). */
+export async function finishTryOn(jobId: string): Promise<{ id: string }> {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const { data: job } = await admin
+    .from("tryon_jobs")
+    .select("engine_detail")
+    .eq("id", jobId)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  if (job && isFinishing(job.engine_detail)) {
+    await admin
+      .from("tryon_jobs")
+      .update({ engine_detail: (job.engine_detail ?? "").slice(0, -FINISHING.length) })
+      .eq("id", jobId)
+      .eq("closet_id", closetId);
+  }
+  return { id: jobId };
 }
 
 /**
