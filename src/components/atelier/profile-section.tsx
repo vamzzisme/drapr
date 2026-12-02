@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDelete } from "@/components/atelier/confirm-delete";
+import { InfoTip } from "@/components/atelier/info-tip";
 import { PhotoEditor } from "@/components/atelier/photo-editor";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -146,8 +147,7 @@ export function ProfileSection() {
 
   return (
     <section className="py-8">
-      <h2 className="micro border-b border-border pb-3">You</h2>
-      <div className="mt-6">
+      <div>
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
           {/* Phones: portrait centred with Log out right below it. */}
           <div className="flex shrink-0 flex-col items-center gap-4 self-center sm:self-start">
@@ -223,11 +223,14 @@ export function ProfileSection() {
         </div>
       </div>
 
-        <p className="micro mt-8 text-muted-foreground">Measurements</p>
-        <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+        <div className="mt-8 flex items-center gap-1.5">
+          <p className="micro text-muted-foreground">Measurements</p>
+          <InfoTip>All optional. They help the stylist and, if you allow it in Privacy, the try-on fit.</InfoTip>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 md:grid-cols-4">
           {MEASUREMENTS.map((field) => (
             <div key={field.key} className="space-y-1.5">
-              <Label className="micro" htmlFor={`profile-${field.key}`}>
+              <Label className="text-[11px] text-muted-foreground" htmlFor={`profile-${field.key}`}>
                 {field.label}
               </Label>
               <Input
@@ -240,7 +243,7 @@ export function ProfileSection() {
             </div>
           ))}
           <div className="space-y-1.5">
-            <Label className="micro" htmlFor="profile-shoe-size">Shoe size</Label>
+            <Label className="text-[11px] text-muted-foreground" htmlFor="profile-shoe-size">Shoe size</Label>
             <Input
               id="profile-shoe-size"
               value={draft.shoeSize}
@@ -249,7 +252,7 @@ export function ProfileSection() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="micro" htmlFor="profile-preferred-size">Preferred size</Label>
+            <Label className="text-[11px] text-muted-foreground" htmlFor="profile-preferred-size">Preferred size</Label>
             <Input
               id="profile-preferred-size"
               value={draft.preferredSize}
@@ -258,7 +261,7 @@ export function ProfileSection() {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="micro" htmlFor="profile-dresses-as">I mostly wear</Label>
+            <Label className="text-[11px] text-muted-foreground" htmlFor="profile-dresses-as">I mostly wear</Label>
             <select
               id="profile-dresses-as"
               value={draft.dressesAs}

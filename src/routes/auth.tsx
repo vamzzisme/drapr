@@ -224,9 +224,6 @@ function AuthPage() {
           .
         </p>
 
-        <p className="copy-sm text-center text-muted-foreground">
-          No account? No problem. Your closet already works on this device.
-        </p>
       </div>
     </div>
   );

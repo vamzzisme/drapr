@@ -15,6 +15,7 @@ import {
   Shirt,
   Sparkles,
   X as CloseIcon,
+  Images,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -43,14 +44,24 @@ function XLogo({ className }: { className?: string }) {
   );
 }
 
-/** The four places a signed-in user lives - one level, no inner tabs. Home is the studio dashboard.
- * Looks is archived for now (little use); its route redirects home. */
+/** The places a signed-in user lives - one level, no inner tabs. Home is the studio dashboard.
+ * Results is Try on's results view (?view=results). Looks is archived for now. */
 const NAV = [
   { to: "/studio", label: "Home", icon: House },
   { to: "/wardrobe", label: "Wardrobe", icon: Shirt },
   { to: "/try-on", label: "Try on", icon: Sparkles },
+  { to: "/try-on", label: "Results", icon: Images, view: "results" },
   { to: "/stylist", label: "Stylist", icon: MessageCircle },
 ] as const;
+
+type NavItem = { to: string; view?: string };
+
+/** Try on and Results share a route; the `view` search param tells them apart. */
+function isActive(item: NavItem, pathname: string, view: unknown): boolean {
+  if (item.to === "/") return pathname === "/";
+  if (!pathname.startsWith(item.to)) return false;
+  return item.to !== "/try-on" || (item.view === "results") === (view === "results");
+}
 
 /** Instagram, GitHub and X, shared by the footer and the mobile menu. */
 function SocialLinks() {
@@ -99,6 +110,7 @@ const MARQUEE = [
 
 export function SiteChrome({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const view = useRouterState({ select: (state) => (state.location.search as { view?: unknown }).view });
   const { data: account } = useQuery(accountQuery);
   const { data: adminStatus } = useQuery(adminStatusQuery);
   const queryClient = useQueryClient();
@@ -256,7 +268,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   return (
     <div
       className={`flex min-h-screen flex-col bg-background ${
-        showTabBar ? "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0" : ""
+        showTabBar ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0" : ""
       }`}
     >
       <a
@@ -277,12 +289,12 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           {/* Desktop nav */}
           <nav className="hidden items-center gap-x-5 md:flex lg:gap-x-7">
             {navItems.map((item) => {
-              const active =
-                item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+              const active = isActive(item, pathname, view);
               return (
                 <Link
-                  key={item.to}
+                  key={item.label}
                   to={item.to}
+                  search={"view" in item ? { view: item.view } : {}}
                   className={`micro nav-underline relative block transition-colors ${active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                     }`}
                 >
@@ -448,12 +460,12 @@ export function SiteChrome({ children }: { children: ReactNode }) {
               </div>
             ) : null}
             {menuItems.map((item) => {
-              const active =
-                item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+              const active = isActive(item, pathname, view);
               return (
                 <Link
-                  key={item.to}
+                  key={item.label}
                   to={item.to}
+                  search={"view" in item ? { view: item.view } : {}}
                   aria-current={active ? "page" : undefined}
                   className={`display flex items-center justify-between border-b border-border py-3 text-display-xs ${active ? "text-foreground" : "text-muted-foreground"
                     }`}
@@ -524,39 +536,46 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         onConfirm={() => void signOut()}
       />
 
-      {/* Phones: app-style tab bar for the five main places. */}
+      {/* Phones: a floating pill tab bar. The highlight slides between tabs. */}
       {showTabBar ? (
         <nav
           aria-label="Main"
-          className="fixed inset-x-0 bottom-0 z-40 [view-transition-name:tab-bar] border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+          className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-40 rounded-full border border-border bg-background/90 shadow-[0_8px_30px_rgb(0_0_0/0.08)] backdrop-blur md:hidden"
         >
-          <ul className="grid h-16 grid-cols-4">
+          <ul className="relative grid h-16 grid-cols-5 p-1.5">
+            {/* One highlight that glides to the active tab (transform only, so it stays smooth). */}
+            {NAV.some((item) => isActive(item, pathname, view)) ? (
+              <li
+                aria-hidden
+                className="pointer-events-none absolute inset-y-1.5 left-1.5 rounded-full bg-foreground/[0.07] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                style={{
+                  width: `calc((100% - 0.75rem) / ${NAV.length})`,
+                  transform: `translateX(${NAV.findIndex((item) => isActive(item, pathname, view)) * 100}%)`,
+                }}
+              />
+            ) : null}
             {NAV.map((item) => {
-              const active = pathname.startsWith(item.to);
+              const active = isActive(item, pathname, view);
               const Icon = item.icon;
               return (
-                <li key={item.to}>
+                <li key={item.label} className="relative">
                   <Link
                     to={item.to}
+                    search={"view" in item ? { view: item.view } : {}}
+                    // Live animation: a page transition would animate the bar from snapshots.
+                    viewTransition={false}
                     aria-current={active ? "page" : undefined}
-                    className={`flex h-full flex-col items-center justify-center gap-1 transition-colors ${
+                    className={`flex h-full flex-col items-center justify-center gap-0.5 rounded-full transition-colors duration-300 ${
                       active ? "text-foreground" : "text-muted-foreground"
                     }`}
                   >
-                    {/* The active icon fills up from the bottom, like liquid rising. */}
-                    <span className={`relative h-5 w-5 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${active ? "scale-110" : "scale-100"}`}>
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                      <Icon
-                        className="absolute inset-0 h-5 w-5 transition-[clip-path] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-                        fill="currentColor"
-                        fillOpacity={0.9}
-                        style={{ clipPath: active ? "inset(0 0 0 0)" : "inset(100% 0 0 0)" }}
-                        aria-hidden="true"
-                      />
-                    </span>
-                    <span className="text-[10px] font-medium uppercase tracking-wider">
-                      {item.label}
-                    </span>
+                    <Icon
+                      className="h-5 w-5 transition-[fill-opacity,transform] duration-300 ease-out motion-reduce:transition-none"
+                      fill="currentColor"
+                      style={{ fillOpacity: active ? 0.9 : 0, transform: active ? "scale(1.06)" : "scale(1)" }}
+                      aria-hidden="true"
+                    />
+                    <span className="text-[9px] font-medium uppercase tracking-wider">{item.label}</span>
                   </Link>
                 </li>
               );

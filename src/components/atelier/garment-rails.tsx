@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/atelier/info-tip";
 import { SmartImage } from "@/components/atelier/smart-image";
 
 /**
@@ -49,9 +50,9 @@ function GarmentTile({
 
 function RailHeader({ title, hint }: { title: string; hint?: string | undefined }) {
   return (
-    <div className="flex flex-wrap items-baseline justify-between gap-2">
+    <div className="flex items-center gap-1.5">
       <h3 className="copy-sm uppercase tracking-[0.18em]">{title}</h3>
-      {hint ? <p className="micro text-muted-foreground">{hint}</p> : null}
+      {hint ? <InfoTip>{hint}</InfoTip> : null}
     </div>
   );
 }

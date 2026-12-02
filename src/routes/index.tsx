@@ -66,11 +66,15 @@ const FAQS = [
   },
   {
     q: "Where do my photos go?",
-    a: "They go to the try-on engine and straight back to you. The free try-on keeps nothing, and once you sign in, your wardrobe is only visible to you.",
+    a: "They go to the try-on engine and straight back to you. Keeping your real face on the result happens in your browser. The free try-on keeps nothing, and once you sign in, your wardrobe is only visible to you.",
   },
   {
     q: "Does it cost anything?",
-    a: "No, it's free. If you'd rather use your own Gemini or OpenAI key, you can add it in Settings.",
+    a: "It's free, with a daily number of try-ons per account so there's enough for everyone. Paid try-ons beyond that may come later, and we'll say so first. You can also use your own Gemini or OpenAI key in Settings.",
+  },
+  {
+    q: "How many photos of myself can I keep?",
+    a: "Two body shots. Delete one to add another. A clear, full-length photo facing the camera works best.",
   },
   {
     q: "Can I use it on my phone?",
@@ -153,7 +157,9 @@ function HomePage() {
               Photograph what you own, put outfits together, and see any piece on your own photo. Free, right in your browser.
             </p>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
+            <div
+              className={`mt-8 flex gap-3 sm:flex-row sm:flex-wrap sm:items-start ${signedIn ? "flex-row [&>*]:flex-1 sm:[&>*]:flex-none" : "flex-col"}`}
+            >
               {signedIn ? (
                 <>
                   <Link

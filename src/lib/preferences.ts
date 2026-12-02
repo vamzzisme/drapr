@@ -38,58 +38,11 @@ export function useBgRemoval(): [boolean, (value: boolean) => void] {
   return [enabled, update];
 }
 
-export type Theme = "light" | "dark" | "system";
-const THEME_KEY = "drapr.theme";
-
 /**
- * Applies the saved theme before first paint. Inlined into <head> by the root
- * shell, so it must stay self-contained - no imports, no closures.
+ * Drapr is light-only. Clears the old saved theme (from when dark mode was a
+ * setting) before first paint. Inlined into <head>, so it stays self-contained.
  */
-export const THEME_BOOT_SCRIPT = `try{var t=localStorage.getItem("${THEME_KEY}");if(t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;
-
-function readTheme(): Theme {
-  try {
-    const value = window.localStorage.getItem(THEME_KEY);
-    return value === "dark" || value === "system" ? value : "light";
-  } catch {
-    return "light";
-  }
-}
-
-/** Device-scoped light / dark / system choice. Light unless chosen; "system" follows the OS live. */
-export function useTheme(): [Theme, (value: Theme) => void] {
-  // null until storage is read, so the first render never overrides the boot script.
-  const [theme, setTheme] = useState<Theme | null>(null);
-
-  useEffect(() => {
-    setTheme(readTheme());
-  }, []);
-
-  useEffect(() => {
-    if (!theme) return;
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () =>
-      document.documentElement.classList.toggle(
-        "dark",
-        theme === "dark" || (theme === "system" && media.matches),
-      );
-    apply();
-    if (theme !== "system") return;
-    media.addEventListener("change", apply);
-    return () => media.removeEventListener("change", apply);
-  }, [theme]);
-
-  function update(value: Theme) {
-    setTheme(value);
-    try {
-      window.localStorage.setItem(THEME_KEY, value);
-    } catch {
-      // Private mode: the choice lasts for this visit only.
-    }
-  }
-
-  return [theme ?? "light", update];
-}
+export const THEME_BOOT_SCRIPT = `try{localStorage.removeItem("drapr.theme");document.documentElement.classList.remove("dark")}catch(e){}`;
 
 /** What the fitting room had selected last time, kept per device. */
 export type FittingRoomSelection = {

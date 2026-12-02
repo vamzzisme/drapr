@@ -133,7 +133,8 @@ function WardrobePage() {
 
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-8 sm:py-8">
-      <div className="flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-6">
+      {/* Title and Add piece always share one row, on every screen. */}
+      <div className="flex items-end justify-between gap-3 border-b border-border pb-6 sm:gap-6">
         <div className="min-w-0">
           <h1 className="display text-display-lg">The Wardrobe</h1>
         </div>
@@ -142,7 +143,7 @@ function WardrobePage() {
             setEditing(null);
             setDialogOpen(true);
           }}
-          className="micro inline-flex w-full items-center justify-center gap-2 bg-foreground px-6 py-4 text-background ink-fill ink-fill-invert sm:w-auto"
+          className="micro inline-flex shrink-0 items-center justify-center gap-2 bg-foreground px-4 py-3 text-background ink-fill ink-fill-invert sm:px-6 sm:py-4"
         >
           <Plus className="h-4 w-4" /> Add piece
         </button>

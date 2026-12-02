@@ -4,7 +4,7 @@ import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
 import { LegalPage, type LegalSection } from "@/components/atelier/legal-page";
 import { pageSeo } from "@/lib/seo";
 
-const EFFECTIVE = "1 December 2026";
+const EFFECTIVE = "2 December 2026";
 const CONTACT_EMAIL = "heyvamz11@gmail.com";
 
 export const Route = createFileRoute("/privacy")({
@@ -80,17 +80,11 @@ const SECTIONS: LegalSection[] = [
           server-side against your closet and is never sent back to your browser.
         </p>
         <p>
-          <strong>Feedback</strong> you send us, and <strong>browser-extension tokens</strong> you
-          create.
+          <strong>Feedback</strong> you send us.
         </p>
         <p>
           <strong>Engine error logs.</strong> When an AI engine fails during your try-on, we log the
           error with your account ID (never your email) so we can fix it.
-        </p>
-        <p>
-          <strong>Browser extension.</strong> The extension does nothing until you click its icon.
-          Then it reads the one tab you're on to find the product image, title, brand and price,
-          and sends only those to Drapr. It can't see other tabs or sites.
         </p>
         <p>
           <strong>Device storage.</strong> A sign-in session, a device cookie that ties a guest
@@ -120,6 +114,7 @@ const SECTIONS: LegalSection[] = [
         <li>To run Drapr: store your wardrobe, render try-ons, tag garments and import from links.</li>
         <li>To personalise styling: ratings, style notes and Stylist replies use your measurements, colouring, wardrobe and rating history.</li>
         <li>To keep you signed in and keep your closet in sync across devices.</li>
+        <li>To share the free try-on allowance fairly: each account gets a number of free try-ons a day (counted from your try-on history) and can keep up to two body shots.</li>
         <li>To prevent abuse, such as rate-limiting guest try-ons.</li>
         <li>To fix problems and improve the product, including reading feedback you send.</li>
         <li>To meet legal obligations.</li>
@@ -135,22 +130,35 @@ const SECTIONS: LegalSection[] = [
         <ul>
           <li>
             <strong>Try-on</strong> sends your body shot and the selected garment images (plus your
-            saved measurements, only if you turn that on in Settings) to the engine in your Settings:
-            Drapr Free, or Google Gemini or OpenAI with your own key. Drapr Free runs the FLUX.2
-            [klein] model on Cloudflare Workers AI, which keeps no copy of the images and does not
-            use them to train models.
+            saved measurements, only if you turn that on in Settings) to an AI engine. If you saved
+            your own Gemini or OpenAI key, that goes first. Otherwise:
+            <ul>
+              <li>
+                <strong>One piece</strong> goes first to community Hugging Face Spaces run by
+                independent developers (WeShopAI, IDM-VTON, CatVTON, OOTDiffusion). They only
+                repaint the clothing, so your face stays as photographed.
+              </li>
+              <li>
+                <strong>Two or more pieces</strong> go to Drapr Free: the FLUX.2 [klein] model on
+                Cloudflare Workers AI, which keeps no copy of the images and does not use them to
+                train models.
+              </li>
+            </ul>
+            If the first engine fails, the other one is tried. Jackets and accessories the Spaces
+            can't draw may be added from your browser by a public Hugging Face Space running Qwen
+            Image Edit; the try-on says when this happened.
           </li>
           <li>
-            <strong>Last resort only.</strong> If Drapr Free and your own keys all fail, the
-            try-on goes to community Hugging Face Spaces run by independent developers (WeShopAI,
-            IDM-VTON, CatVTON, OOTDiffusion). Jackets and accessories they can't draw are then
-            added from your browser by a public Hugging Face Space running Qwen Image Edit. The
-            try-on says when this happened.
+            <strong>Keeping your face.</strong> After a Drapr Free try-on, your browser finds where
+            your face is in your photo and in the result, and copies your real face onto the result
+            so the likeness stays true. This runs on your device with Google's MediaPipe face
+            detector, which your browser downloads; your photo isn't sent anywhere for this step.
+            It only locates a face, it doesn't recognise who you are.
           </li>
           <li>
             <strong>Fallbacks, so nothing fails.</strong> If you saved your own Gemini or OpenAI
             key, it is always used first. If it fails or runs out, Drapr moves on to the next
-            engine instead of stopping: for try-on Drapr Free, then the last-resort engine above; for
+            engine instead of stopping: for try-on the free engines above; for
             everything else Drapr's own Gemini or OpenAI key, then Cloudflare Workers AI. When
             that happens, the app tells you your key needs replacing, and your photos and text go
             to whichever provider handled the request.
@@ -165,8 +173,8 @@ const SECTIONS: LegalSection[] = [
           </li>
           <li>
             <strong>The free try-on on the home page</strong>, without an account, sends your
-            photo and the garment photo to Drapr Free (Cloudflare Workers AI), or the last-resort
-            engine above. Drapr doesn't store either photo or the result.
+            photo and the garment photo to the free engines above. Drapr doesn't store either
+            photo or the result.
           </li>
           <li>
             <strong>Background removal</strong> runs entirely in your browser. Those photos are not
@@ -217,7 +225,7 @@ const SECTIONS: LegalSection[] = [
           ask search engines not to list them.
         </p>
         <p>
-          You can stop sharing any look at any time from the Looks page; the page stops working
+          You can stop sharing any look at any time from Settings, under "Manage shared looks"; the page stops working
           immediately and its preview image within 5 minutes. Apps that already showed a preview
           may keep their copy, and previously opened image links can keep working for a few hours.
         </p>
@@ -235,9 +243,10 @@ const SECTIONS: LegalSection[] = [
           <li><strong>Neon</strong> - accounts, sign-in and the database (servers in Singapore).</li>
           <li><strong>Cloudflare</strong> - file storage (R2) and AI models (Workers AI: Drapr Free try-on, tagging and the Stylist).</li>
           <li><strong>Vercel</strong> - hosting.</li>
-          <li><strong>Google</strong> - Gemini AI models and Google sign-in.</li>
+          <li><strong>Google</strong> - Gemini AI models, Google sign-in, and the MediaPipe face detector your browser downloads to keep your face true in try-ons.</li>
           <li><strong>OpenAI</strong>: your own OpenAI key, or Drapr's as a fallback.</li>
-          <li><strong>Hugging Face</strong> and the independent developers of the community Spaces named above: the last-resort try-on engine, the Qwen Image Edit Space that adds jackets and accessories from your browser, and the background-removal model your browser downloads.</li>
+          <li><strong>Hugging Face</strong> and the independent developers of the community Spaces named above: the single-piece try-on engine, the Qwen Image Edit Space that adds jackets and accessories from your browser, and the background-removal model your browser downloads.</li>
+          <li><strong>jsDelivr</strong> - a public code library network your browser downloads the background-removal and face-detection code from. It receives your IP address, like any website.</li>
           <li><strong>Open-Meteo</strong>: weather forecasts, only when you ask the Stylist to dress you for the weather (see above).</li>
         </ul>
         <p>

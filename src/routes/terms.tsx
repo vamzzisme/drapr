@@ -4,7 +4,7 @@ import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
 import { LegalPage, type LegalSection } from "@/components/atelier/legal-page";
 import { pageSeo } from "@/lib/seo";
 
-const EFFECTIVE = "3 October 2026";
+const EFFECTIVE = "2 December 2026";
 
 export const Route = createFileRoute("/terms")({
   head: () => {
@@ -40,7 +40,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         These terms apply to Drapr, a product of the VXMZ studio ("we", "us"). By creating an account
-        or using Drapr (including as a guest or through the browser extension), you agree to them.
+        or using Drapr (including as a guest), you agree to them.
         If you do not agree, please do not use Drapr.
       </p>
     ),
@@ -52,7 +52,10 @@ const SECTIONS: LegalSection[] = [
       <p>
         Drapr lets you catalogue your wardrobe, try garments on your own photos with AI, get outfit
         ratings and styling advice, and share looks. Features may change, be limited, or be removed
-        as the product develops, and parts of Drapr are labelled beta.
+        as the product develops, and parts of Drapr are labelled beta. Try-ons are free within a
+        daily allowance per account, which depends on how many people are using Drapr, and each
+        account can keep up to two body shots. We may offer paid try-ons beyond the free allowance
+        later; we'll tell you before anything costs money.
       </p>
     ),
   },
@@ -143,7 +146,7 @@ const SECTIONS: LegalSection[] = [
     title: "Third-party services and shops",
     body: (
       <p>
-        Drapr relies on third-party services (for example Supabase, Google, OpenAI and Hugging Face)
+        Drapr relies on third-party services (for example Neon, Cloudflare, Vercel, Google, OpenAI and Hugging Face)
         and links to third-party shops. We are not responsible for their content, products, prices or
         availability, and your purchases are between you and the retailer.
       </p>

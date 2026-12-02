@@ -448,18 +448,28 @@ async function deleteGarmentRow(id: string) {
 
 /* -------------------------- body photos --------------------------- */
 
+export const MAX_BODY_PHOTOS = 2;
+
 export async function addBodyPhoto(input: {
   label?: string | null | undefined;
   imageDataUrl: string;
 }) {
   const closetId = await requireClosetId();
   const admin = getAdmin();
-  const stored = await storeImageWithThumb("body", input.imageDataUrl);
 
   const { count } = await admin
     .from("body_photos")
     .select("id", { count: "exact", head: true })
     .eq("closet_id", closetId);
+  // Two body shots per account keeps storage and try-on costs predictable;
+  // the owner is exempt for testing.
+  if ((count ?? 0) >= MAX_BODY_PHOTOS) {
+    const { viewerIsAdmin } = await import("./admin.server");
+    if (!(await viewerIsAdmin())) {
+      throw new Error(`You can keep ${MAX_BODY_PHOTOS} body shots. Delete one to add another.`);
+    }
+  }
+  const stored = await storeImageWithThumb("body", input.imageDataUrl);
 
   const { data, error } = await admin
     .from("body_photos")

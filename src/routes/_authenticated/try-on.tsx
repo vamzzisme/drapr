@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
+import { InfoTip } from "@/components/atelier/info-tip";
 import { FitDetails } from "@/components/atelier/fit-details";
 import { GarmentBento, GarmentRail } from "@/components/atelier/garment-rails";
 import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
@@ -531,40 +532,6 @@ function TryOnPage() {
 
       <KeyIssueNotice className="mt-6" />
 
-      {/* Two views instead of one long page: build the outfit, or browse what's been draped. */}
-      <div role="tablist" aria-label="Try on" className="mt-6 flex border-b border-border">
-        {(
-          [
-            { id: "pick", label: "Pick" },
-            { id: "results", label: `Results${allJobs.length ? ` (${allJobs.length})` : ""}` },
-          ] as const
-        ).map((tab) => {
-          const active = (tab.id === "results") === showResults;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() =>
-                void navigate({
-                  to: "/try-on",
-                  search: (prev) => ({ ...prev, view: tab.id === "results" ? "results" : undefined }),
-                  viewTransition: false,
-                })
-              }
-              className={`micro -mb-px border-b-2 px-4 py-3 transition-colors ${
-                active
-                  ? "border-foreground text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
-
       <GarmentDialog open={addOpen} onOpenChange={setAddOpen} />
 
       {/* Both views stay mounted, so switching tabs keeps picks and scroll positions. */}
@@ -599,6 +566,9 @@ function TryOnPage() {
             <p className="micro ml-1 hidden text-muted-foreground sm:block">
               {bodyPhotos.length ? "Your body shots" : "Add a body shot to start"}
             </p>
+            <InfoTip>
+              A clear, full-length photo facing the camera works best. You can keep two.
+            </InfoTip>
           </div>
 
           <h2 className="micro mt-8 border-b border-border pb-3">The outfit</h2>

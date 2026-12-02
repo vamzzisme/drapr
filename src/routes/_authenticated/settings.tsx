@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { ConfirmDelete } from "@/components/atelier/confirm-delete";
+import { InfoTip } from "@/components/atelier/info-tip";
 import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
 import { ProfileSection } from "@/components/atelier/profile-section";
 import { backend } from "@/lib/backend";
@@ -11,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { useBgRemoval, useTheme } from "@/lib/preferences";
+import { useBgRemoval } from "@/lib/preferences";
 import { refreshColouringInBackground, settingsQuery, stylistAdviceQuery } from "@/lib/queries";
 import type { TryOnEngine } from "@/lib/tryon/types";
 import {
@@ -61,7 +62,6 @@ function SettingsPage() {
   const [openaiKey, setOpenaiKey] = useState("");
   const [geminiKey, setGeminiKey] = useState("");
   const [cutout, setCutout] = useBgRemoval();
-  const [theme, setTheme] = useTheme();
   const navigate = useNavigate();
 
   const deleteAccount = useMutation({
@@ -158,7 +158,10 @@ function SettingsPage() {
           <Skeleton className="h-10 w-full max-w-md rounded-none" />
         ) : (
           <div className="max-w-md space-y-2">
-            <Label className="micro" htmlFor="engine">Engine</Label>
+            <div className="flex items-center gap-1.5">
+              <Label className="micro" htmlFor="engine">Engine</Label>
+              <InfoTip>{ENGINES.find((option) => option.id === engine)?.blurb}</InfoTip>
+            </div>
             <select
               id="engine"
               value={engine}
@@ -174,9 +177,6 @@ function SettingsPage() {
                 </option>
               ))}
             </select>
-            <p className="copy-sm text-muted-foreground">
-              {ENGINES.find((option) => option.id === engine)?.blurb}
-            </p>
           </div>
         )}
         <ToggleRow
@@ -186,25 +186,6 @@ function SettingsPage() {
           checked={cutout}
           onChange={setCutout}
         />
-        <div className="flex items-center justify-between gap-6">
-          <span className="micro">Theme</span>
-          <div role="radiogroup" aria-label="Theme" className="inline-flex border border-border">
-            {(["light", "dark", "system"] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={theme === value}
-                onClick={() => setTheme(value)}
-                className={`micro px-3 py-1.5 capitalize transition-colors ${
-                  theme === value ? "bg-foreground text-background" : "hover:bg-secondary"
-                }`}
-              >
-                {value}
-              </button>
-            ))}
-          </div>
-        </div>
       </Section>
 
       <Section title="Privacy">
@@ -240,8 +221,7 @@ function SettingsPage() {
           <span aria-hidden className="text-muted-foreground transition-transform group-open:rotate-45">+</span>
         </summary>
         <p className="copy-sm mt-3 max-w-2xl text-muted-foreground">
-          Drapr works without these. A key you add is tried first and kept on our server, never sent back to your browser.
-          {savedAt ? ` Last changed ${savedAt}.` : ""}
+          Drapr works without these. A key you add is tried first.{savedAt ? ` Last changed ${savedAt}.` : ""}
         </p>
         {[
           {
@@ -302,6 +282,13 @@ function SettingsPage() {
 
       <Section title="Your data">
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <Link
+            to="/looks"
+            search={{ pieces: undefined, name: undefined }}
+            className="micro inline-flex w-full items-center justify-center border border-border px-6 py-3 hover:border-foreground sm:w-auto"
+          >
+            Manage shared looks
+          </Link>
           <button
             type="button"
             onClick={() => exportData.mutate()}
@@ -391,12 +378,12 @@ function ToggleRow({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <div className="flex items-start justify-between gap-6">
-      <div className="min-w-0">
+    <div className="flex items-center justify-between gap-6">
+      <div className="flex min-w-0 items-center gap-1.5">
         <Label className="copy-sm font-medium" htmlFor={id}>
           {label}
         </Label>
-        <p className="copy-sm mt-1 text-muted-foreground">{hint}</p>
+        <InfoTip>{hint}</InfoTip>
       </div>
       <Switch id={id} checked={checked} disabled={disabled ?? false} onCheckedChange={onChange} />
     </div>
