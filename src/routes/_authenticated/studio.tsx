@@ -4,6 +4,7 @@ import { Check, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { PagedRail } from "@/components/atelier/paged-rail";
+import { PieceStack } from "@/components/atelier/piece-stack";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isPendingId, pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import { buildStudioFeed } from "@/lib/studio-feed";
@@ -105,13 +106,14 @@ function StudioPage() {
                 search={{ view: "results" }}
                 className="group -ml-px -mt-px border border-border bg-background p-2 transition-colors hover:bg-secondary sm:p-3"
               >
-                <div className="aspect-[3/4] overflow-hidden bg-secondary">
+                <div className="relative aspect-[3/4] overflow-hidden bg-secondary">
                   <img
                     src={job.resultThumb ?? ""}
                     alt={job.pieces.map((piece) => piece.name).join(", ") || "Draped fit"}
                     loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
+                  <PieceStack pieces={job.pieces} />
                 </div>
                 <p className="copy-sm mt-3 truncate font-medium">
                   {job.pieces.map((piece) => piece.name).join(" + ") || job.garmentName || "Fit"}

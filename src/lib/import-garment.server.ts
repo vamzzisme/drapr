@@ -1,3 +1,4 @@
+import { cleanBrand } from "./brand";
 import type { GarmentTags } from "./tagging.server";
 import { assertPublicUrl, safeFetch } from "./safe-fetch.server";
 import { extractLink } from "./utils";
@@ -257,7 +258,7 @@ function readCommerce(html: string, url: URL, siteName: string | null): Omit<Gar
   const size = metaContent(html, "product:size");
 
   return {
-    retailer: siteName ?? url.hostname.replace(/^www\./, ""),
+    retailer: cleanBrand(siteName ?? url.hostname),
     price,
     currency: currency ? currency.toUpperCase().slice(0, 3) : price ? "INR" : null,
     size: size ? size.slice(0, 12) : null,
@@ -354,10 +355,12 @@ export async function importGarmentFromUrl(
     decodeEntities(html.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1] ?? "") ??
     "";
   const brand =
-    hint?.brand ??
-    metaContent(html, "product:brand") ??
-    metaContent(html, "og:site_name") ??
-    url.hostname.replace(/^www\./, "");
+    cleanBrand(
+      hint?.brand ??
+        metaContent(html, "product:brand") ??
+        metaContent(html, "og:site_name") ??
+        url.hostname,
+    ) ?? url.hostname;
 
   const scraped = readCommerce(html, url, metaContent(html, "og:site_name"));
   const commerce: GarmentCommerce = {
@@ -415,7 +418,7 @@ export async function importGarmentFromUrl(
     tags: {
       ...tags,
       name: tags.name || title.slice(0, 120) || "Imported piece",
-      brand: tags.brand ?? brand,
+      brand: cleanBrand(tags.brand) ?? brand,
     },
   };
 }

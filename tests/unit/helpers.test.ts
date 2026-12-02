@@ -6,6 +6,8 @@ import { matchPieces } from "../../src/lib/match-garments";
 import type { Garment } from "../../src/lib/wardrobe.server";
 import { extractLink } from "../../src/lib/utils";
 import { estimatedPercent } from "../../src/components/atelier/restyle-canvas";
+import { garmentRegion } from "../../src/lib/background-removal";
+import { cleanBrand } from "../../src/lib/brand";
 import { alignFaces, distinctFaces, matchingFace, wearerFace, type Face } from "../../src/lib/face-paste";
 import { dailyCap } from "../../src/lib/render-cap.server";
 
@@ -101,5 +103,54 @@ describe("daily try-on cap", () => {
     expect(dailyCap(5)).toBe(13);
     expect(dailyCap(20)).toBe(3);
     expect(dailyCap(0)).toBe(15);
+  });
+});
+
+describe("shop names from links", () => {
+  test("drop www. and domain endings, keep real brand casing", () => {
+    expect(cleanBrand("myntra.com")).toBe("Myntra");
+    expect(cleanBrand("www.ajio.com")).toBe("Ajio");
+    expect(cleanBrand("nykaa.in")).toBe("Nykaa");
+    expect(cleanBrand("shop.snitch.co.in")).toBe("Snitch");
+    expect(cleanBrand("Veirdo | Shop Online")).toBe("Veirdo");
+    expect(cleanBrand("H&M")).toBe("H&M");
+    expect(cleanBrand("Levi's")).toBe("Levi's");
+    expect(cleanBrand("  ")).toBeNull();
+  });
+});
+
+describe("garment cut-out region", () => {
+  /** Box blur standing in for the canvas blur filter. */
+  const boxBlur = (mask: ArrayLike<number>, w: number, h: number, radius: number) => {
+    const r = Math.max(1, Math.round(radius));
+    const out = new Float32Array(w * h);
+    for (let y = 0; y < h; y += 1)
+      for (let x = 0; x < w; x += 1) {
+        let sum = 0;
+        let n = 0;
+        for (let dy = -r; dy <= r; dy += 1)
+          for (let dx = -r; dx <= r; dx += 1) {
+            const yy = y + dy;
+            const xx = x + dx;
+            if (yy < 0 || yy >= h || xx < 0 || xx >= w) continue;
+            sum += mask[yy * w + xx]!;
+            n += 1;
+          }
+        out[y * w + x] = sum / n;
+      }
+    return out;
+  };
+
+  test("fills the small holes the clothes model leaves and drops nothing far outside", () => {
+    const w = 200;
+    const h = 200;
+    const mask = new Uint8ClampedArray(w * h);
+    // A garment square from 50 to 150, with a 3px hole in the middle.
+    for (let y = 50; y < 150; y += 1) for (let x = 50; x < 150; x += 1) mask[y * w + x] = 255;
+    for (let y = 99; y < 102; y += 1) for (let x = 99; x < 102; x += 1) mask[y * w + x] = 0;
+    const region = garmentRegion([mask], w, h, boxBlur);
+    expect(region[100 * w + 100]).toBeGreaterThan(200); // the hole is filled
+    expect(region[10 * w + 10]).toBe(0); // far outside stays out
+    expect(region[100 * w + 60]).toBeGreaterThan(200); // inside stays in
   });
 });

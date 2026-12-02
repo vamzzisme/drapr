@@ -182,7 +182,7 @@ function SettingsPage() {
         <ToggleRow
           id="cutout"
           label="Remove photo backgrounds"
-          hint="Done in your browser. The first time downloads a small model."
+          hint="Done in your browser. The first time downloads two models (about 145 MB), kept for next time."
           checked={cutout}
           onChange={setCutout}
         />

@@ -4,6 +4,7 @@ import { ChevronDown, Download, Sparkles, Star, Trash2 } from "lucide-react";
 import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { IconAction } from "@/components/atelier/icon-action";
 import { ImageField } from "@/components/atelier/image-field";
+import { PieceStack } from "@/components/atelier/piece-stack";
 import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -85,16 +86,24 @@ export function ResultCard({
 }) {
   return (
     <article className="group -ml-px -mt-px border border-border bg-background p-2 sm:p-3">
-      <div className="flex aspect-[3/4] items-center justify-center overflow-hidden bg-secondary">
+      <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-secondary">
         {job.status === "succeeded" && job.resultSrc ? (
-          <button type="button" onClick={onOpen} aria-label="Open result" className="h-full w-full">
-            <SmartImage
-              src={job.resultThumb}
-              alt="Try-on result"
-              fallback="Result unavailable"
-              imgClassName="transition-transform duration-500 group-hover:scale-[1.03]"
-            />
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={onOpen}
+              aria-label="Open result"
+              className="h-full w-full"
+            >
+              <SmartImage
+                src={job.resultThumb}
+                alt="Try-on result"
+                fallback="Result unavailable"
+                imgClassName="transition-transform duration-500 group-hover:scale-[1.03]"
+              />
+            </button>
+            <PieceStack pieces={job.pieces} />
+          </>
         ) : job.status === "failed" ? (
           <span className="micro px-3 text-center text-destructive">Failed</span>
         ) : (
@@ -276,7 +285,11 @@ export function Stage({
     return (
       <div className="aspect-[3/4] w-full border border-border">
         {/* The edit pass works on the render, so show that rather than the bare photo. */}
-        <RestyleCanvas src={render?.resultSrc ?? photoSrc} label={drapingLabel} startedAt={drapingSince} />
+        <RestyleCanvas
+          src={render?.resultSrc ?? photoSrc}
+          label={drapingLabel}
+          startedAt={drapingSince}
+        />
       </div>
     );
   }

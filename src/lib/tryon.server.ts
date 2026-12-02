@@ -566,8 +566,17 @@ export async function tryOnDownload(id: string): Promise<{ dataUrl: string; file
     .eq("closet_id", closetId)
     .maybeSingle();
   const { storedDataUrl } = await import("./storage.server");
-  const dataUrl = job ? await storedDataUrl(job.result_key, job.result_url ?? null) : null;
+  let dataUrl = job ? await storedDataUrl(job.result_key, job.result_url ?? null) : null;
   if (!dataUrl) throw new Error("Couldn't download this try-on. Try again.");
+  // The saved copy carries the "DRAPR." mark, like a shared look. The stored
+  // render stays clean: face paste, edits and the stylist reuse it.
+  const { watermarkedJpeg } = await import("./og-card");
+  const jpeg = await watermarkedJpeg(dataUrl, 2048).catch(() => null);
+  if (jpeg) {
+    let binary = "";
+    for (let i = 0; i < jpeg.length; i += 8192) binary += String.fromCharCode(...jpeg.subarray(i, i + 8192));
+    dataUrl = `data:image/jpeg;base64,${btoa(binary)}`;
+  }
   const type = dataUrl.slice(5, dataUrl.indexOf(";"));
 
   const firstId = job?.garment_ids?.[0] ?? job?.garment_id ?? null;

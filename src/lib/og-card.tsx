@@ -115,3 +115,26 @@ export async function loadPhoto(
     image.free();
   }
 }
+
+/**
+ * The photo at `src` (any URL, data URLs too) as JPEG bytes with the
+ * "DRAPR." mark burned in, scaled to `maxEdge`. Null when it can't be read.
+ */
+export async function watermarkedJpeg(src: string, maxEdge: number): Promise<Uint8Array | null> {
+  const photo = await loadPhoto(src, maxEdge).catch(() => null);
+  if (!photo) return null;
+  const { ImageResponse, GoogleFont } = await import("@cf-wasm/og");
+  const png = await ImageResponse.async(<Watermarked {...photo} />, {
+    width: photo.width,
+    height: photo.height,
+    fonts: [new GoogleFont("Bodoni Moda", { weight: 500 })],
+  });
+  // satori answers in PNG; a photo is far smaller as JPEG.
+  const { PhotonImage } = await import("@cf-wasm/photon");
+  const image = PhotonImage.new_from_byteslice(new Uint8Array(await png.arrayBuffer()));
+  try {
+    return image.get_bytes_jpeg(88);
+  } finally {
+    image.free();
+  }
+}
