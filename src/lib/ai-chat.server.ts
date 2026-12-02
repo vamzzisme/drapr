@@ -114,6 +114,11 @@ function describeFailure(status: number, detail: string): string {
   return `the provider failed (${status || "no response"})`;
 }
 
+/** Longest wait for one model's answer (or a stream's first byte). */
+const CALL_TIMEOUT_MS = 20_000;
+/** Longest the whole fallback chain may run before the user gets an error. */
+const CHAIN_BUDGET_MS = 45_000;
+
 /** One credential: walks its model list and returns the response or why it failed. */
 async function tryTarget(
   target: ChatTarget,
@@ -125,11 +130,17 @@ async function tryTarget(
   for (const model of target.models) {
     // One quick retry first: free-tier overload is usually a passing spike.
     for (let attempt = 0; attempt < 2; attempt += 1) {
+      // A hung provider must not hold the request until Vercel's 300s kill: give up and move on.
+      const abort = new AbortController();
+      const timer = setTimeout(() => abort.abort(), CALL_TIMEOUT_MS);
       const result = await fetch(target.endpoint, {
         method: "POST",
         headers: { Authorization: `Bearer ${target.apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({ model, messages, ...extra }),
-      }).catch(() => null);
+        signal: abort.signal,
+      })
+        .catch(() => null)
+        .finally(() => clearTimeout(timer));
       if (result?.ok) return result;
       lastStatus = result?.status ?? 0;
       lastDetail = result ? await result.text().catch(() => "") : "network error";
@@ -155,8 +166,10 @@ async function openCompletion(
   const { clearKeyIssue, noteKeyIssue } = await import("./key-health.server");
   const chain = [{ ...target, fallbacks: [] }, ...(target.fallbacks ?? [])];
   let last = { status: 0, detail: "" };
+  const started = Date.now();
 
   for (const [index, current] of chain.entries()) {
+    if (Date.now() - started > CHAIN_BUDGET_MS) break;
     const result = await tryTarget(current, messages, extra);
     if (result instanceof Response) {
       if (current.own?.hadIssue) void clearKeyIssue(current.own.closetId);
@@ -175,6 +188,7 @@ async function openCompletion(
   if (isRejectedKey(last.status, last.detail)) {
     throw new Error("The AI key was rejected. Check the key in Settings.");
   }
+  if (last.status === 0) throw new Error("The AI didn't answer in time. Try again.");
   throw new Error(`The model failed (${last.status}): ${last.detail.slice(0, 180) || "no detail"}`);
 }
 

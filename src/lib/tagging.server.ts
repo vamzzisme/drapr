@@ -114,7 +114,8 @@ export async function autoTagGarment(imageDataUrl: string): Promise<GarmentTags>
   if (!imageDataUrl.startsWith("data:image/")) throw new Error("Add a photo first");
 
   const { chatJson, resolveChatTarget } = await import("./ai-chat.server");
-  const target = await resolveChatTarget();
+  // The lite model reads a single garment as well and answers in a couple of seconds.
+  const target = await resolveChatTarget("fast");
   const json = await chatJson(target, [
     { role: "system", content: SYSTEM },
     {

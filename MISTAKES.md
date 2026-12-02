@@ -69,3 +69,10 @@
 - Symptom: `bun install --frozen-lockfile` in `.github/workflows/checks.yml` → `GET https://europe-west1-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/... - 403`.
 - Cause: `bun.lock` entries written in the Lovable sandbox point at Lovable's private npm cache; it works locally only from bun's cache. Vercel's build doesn't care, CI does.
 - Rule: after a push, also reproduce CI on a clean copy (`git archive HEAD | tar -x -C $(mktemp -d)` → `bun install --frozen-lockfile && bunx tsc --noEmit -p . && bun run test`). `grep -c lovable-core-prod bun.lock` must be 0; rewrite any hits to `https://registry.npmjs.org/` (same sha512).
+
+## "Tag it for me" hung for 5 minutes, then "error with your deployment"
+- When: `tagGarmentPhoto` → `autoTagGarment` → `chatJson` in `src/lib/ai-chat.server.ts`.
+- Did: model calls in `tryTarget` used `fetch` with no timeout, and tagging used the "smart" tier, whose Gemini models were all answering 503/429.
+- Symptom: Vercel log "Task timed out after 300 seconds", request 504; the browser showed a deployment error.
+- Cause: a provider that never answers holds the function until Vercel kills it; retries on overloaded models added more waiting.
+- Rule: every outbound AI fetch gets an abort timeout (`CALL_TIMEOUT_MS`) and the chain a total budget (`CHAIN_BUDGET_MS`); quick user-facing calls use `resolveChatTarget("fast")` (flash-lite answered in 2.8s).
