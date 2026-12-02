@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { FallbackCard, HEIGHT, INK, LINE, LIME, MUTED, PAPER, STONE, WIDTH, Watermarked, Wordmark } from "@/lib/og-card";
+import { FallbackCard, HEIGHT, INK, LINE, LIME, MUTED, PAPER, STONE, WIDTH, Watermarked, Wordmark, cardAsJpeg } from "@/lib/og-card";
 
 /** PNG and JPEG under this size go straight into the card; anything else is re-encoded. */
 const PASS_THROUGH_BYTES = 1_500_000;
@@ -221,13 +221,13 @@ export const Route = createFileRoute("/api/og/look/$slug")({
         try {
           const { loadSharedLook } = await import("@/lib/share.server");
           const look = await loadSharedLook(params.slug);
-          if (!look) return ImageResponse.async(<FallbackCard />, options);
+          if (!look) return cardAsJpeg(await ImageResponse.async(<FallbackCard />, options));
 
           const [hero, ...images] = await Promise.all([
             inline(look.hero),
             ...look.pieces.slice(0, 4).map((piece) => inline(piece.imageSrc)),
           ]);
-          return await ImageResponse.async(
+          return await cardAsJpeg(await ImageResponse.async(
             <LookCard
               name={look.name}
               owner={look.owner.name}
@@ -236,9 +236,9 @@ export const Route = createFileRoute("/api/og/look/$slug")({
               pieces={look.pieces.map((piece, index) => ({ name: piece.name, image: images[index] ?? null }))}
             />,
             options,
-          );
+          ));
         } catch {
-          return ImageResponse.async(<FallbackCard />, options);
+          return cardAsJpeg(await ImageResponse.async(<FallbackCard />, options));
         }
       },
     },

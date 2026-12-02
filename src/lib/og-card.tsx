@@ -164,3 +164,21 @@ export async function watermarkedJpeg(
     image.free();
   }
 }
+
+/**
+ * A rendered card (satori PNG, ~650 KB) re-sent as JPEG (~100 KB) with its
+ * length. WhatsApp and other chat apps skip preview images much over 300 KB.
+ */
+export async function cardAsJpeg(png: Response): Promise<Response> {
+  const { PhotonImage } = await import("@cf-wasm/photon");
+  const image = PhotonImage.new_from_byteslice(new Uint8Array(await png.arrayBuffer()));
+  try {
+    const bytes = image.get_bytes_jpeg(85);
+    const headers = new Headers(png.headers);
+    headers.set("content-type", "image/jpeg");
+    headers.set("content-length", String(bytes.byteLength));
+    return new Response(new Blob([bytes as Uint8Array<ArrayBuffer>]), { status: png.status, headers });
+  } finally {
+    image.free();
+  }
+}

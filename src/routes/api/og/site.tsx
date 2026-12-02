@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { FallbackCard, HEIGHT, WIDTH } from "@/lib/og-card";
+import { FallbackCard, HEIGHT, WIDTH, cardAsJpeg } from "@/lib/og-card";
 
 /** The default 1200x630 link-preview card (og:image) for every public page. */
 export const Route = createFileRoute("/api/og/site")({
@@ -8,7 +8,7 @@ export const Route = createFileRoute("/api/og/site")({
     handlers: {
       GET: async () => {
         const { ImageResponse, GoogleFont } = await import("@cf-wasm/og");
-        return ImageResponse.async(<FallbackCard />, {
+        return cardAsJpeg(await ImageResponse.async(<FallbackCard />, {
           width: WIDTH,
           height: HEIGHT,
           fonts: [
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/api/og/site")({
             new GoogleFont("Outfit", { weight: 400 }),
           ],
           headers: { "cache-control": "public, max-age=86400, s-maxage=604800" },
-        });
+        }));
       },
     },
   },
