@@ -14,7 +14,7 @@ const MODEL =
 
 type Box = { x: number; y: number; w: number; h: number };
 type Detector = {
-  detect(image: HTMLImageElement): { detections: Array<{ boundingBox?: { originX: number; originY: number; width: number; height: number }; categories?: Array<{ score: number }> }> };
+  detect(image: HTMLImageElement | HTMLCanvasElement): { detections: Array<{ boundingBox?: { originX: number; originY: number; width: number; height: number }; categories?: Array<{ score: number }> }> };
 };
 
 let detectorPromise: Promise<Detector> | null = null;
@@ -47,14 +47,39 @@ function load(src: string): Promise<HTMLImageElement> {
   });
 }
 
-/** The biggest confident face, or null. */
-function largestFace(detector: Detector, image: HTMLImageElement): Box | null {
-  const boxes = detector
+type Scored = Box & { score: number };
+
+/** Confident faces, most confident first. */
+function facesIn(detector: Detector, image: HTMLImageElement | HTMLCanvasElement): Scored[] {
+  return detector
     .detect(image)
     .detections.filter((d) => (d.categories?.[0]?.score ?? 0) >= 0.5 && d.boundingBox)
-    .map((d) => d.boundingBox!)
-    .map((b) => ({ x: b.originX, y: b.originY, w: b.width, h: b.height }));
-  return boxes.sort((a, b) => b.w * b.h - a.w * a.h)[0] ?? null;
+    .map((d) => ({ b: d.boundingBox!, score: d.categories![0]!.score }))
+    .map(({ b, score }) => ({ x: b.originX, y: b.originY, w: b.width, h: b.height, score }))
+    .sort((a, b) => b.score - a.score);
+}
+
+/**
+ * The most confident face, or null. The detector is a selfie model, so in a
+ * full-length photo (a mirror selfie, say) the face is too small for it and
+ * it may call the chest a face; so it also looks at the top-centre of the
+ * frame enlarged 2x, and the surer of the two wins.
+ */
+function largestFace(detector: Detector, image: HTMLImageElement): Box | null {
+  const whole = facesIn(detector, image)[0];
+  const W = image.naturalWidth;
+  const H = image.naturalHeight;
+  const crop = { x: W * 0.2, y: 0, w: W * 0.6, h: H * 0.5 };
+  const zoom = 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(crop.w * zoom);
+  canvas.height = Math.round(crop.h * zoom);
+  canvas.getContext("2d")!.drawImage(image, crop.x, crop.y, crop.w, crop.h, 0, 0, canvas.width, canvas.height);
+  const near = facesIn(detector, canvas)[0];
+  if (near && near.score > (whole?.score ?? 0)) {
+    return { x: crop.x + near.x / zoom, y: crop.y + near.y / zoom, w: near.w / zoom, h: near.h / zoom };
+  }
+  return whole ?? null;
 }
 
 /**
