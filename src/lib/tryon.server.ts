@@ -1,6 +1,6 @@
 import { requireClosetId } from "./closet.server";
 import { getAdmin } from "./db.server";
-import { putObject, resolveImage } from "./storage.server";
+import { cleanKey, isMarked, MARKED, putObject, resolveImage } from "./storage.server";
 import { runChain } from "./tryon/providers.server";
 import type { TryOnEngine, TryOnPiece } from "./tryon/types";
 import type { TryOnJob, TryOnPieceDetail } from "./wardrobe.server";
@@ -80,12 +80,17 @@ export async function createTryOnJobForCloset(
   return { id: data.id };
 }
 
+/** From the app: the browser finishes the render (layers, face) and then releases it. */
 export async function runTryOnJob(jobId: string) {
-  return runTryOnJobForCloset(await requireClosetId(), jobId);
+  return runTryOnJobForCloset(await requireClosetId(), jobId, true);
 }
 
-/** Same as {@link runTryOnJob} but for a closet resolved outside the request session. */
-export async function runTryOnJobForCloset(closetId: string, jobId: string) {
+/**
+ * Same as {@link runTryOnJob} but for a closet resolved outside the request
+ * session. `held`: a browser will finish the render, so it is saved as
+ * "finishing" and marked on release; otherwise it is marked and shown at once.
+ */
+export async function runTryOnJobForCloset(closetId: string, jobId: string, held = false) {
   const admin = getAdmin();
 
   const { data: job } = await admin
@@ -247,9 +252,9 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
       .update({
         status: "succeeded",
         engine: result.engine,
-        // A render whose face gets put back in the browser is held as "finishing"
-        // until that's done, so nobody sees it with the redrawn face first.
-        engine_detail: `${result.output.detail ?? "render"}${FACE_ENGINES.has(result.engine) ? FINISHING : ""}`,
+        // Held as "finishing" while the browser adds layers and puts the face back,
+        // so nobody sees it before it's final (and marked).
+        engine_detail: `${result.output.detail ?? "render"}${held ? FINISHING : ""}`,
         attempted_engines: result.attempted,
         result_key: key,
         thumb_key: thumbKey,
@@ -261,6 +266,8 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
         finished_at: new Date().toISOString(),
       })
       .eq("id", job.id);
+    // Nothing will finish it in a browser: it's final now, so mark it now.
+    if (!held) await burnMark(closetId, job.id).catch(() => undefined);
 
     if (result.failures.length) {
       const { reportEngineFailures } = await import("./feedback.server");
@@ -428,7 +435,7 @@ export async function editPassInputs(
   if (editable.length === 0) return { person: null, items: [] };
 
   const [person, ...images] = await Promise.all([
-    storedDataUrl(job.result_key, job.result_url ?? null),
+    storedDataUrl(cleanKey(job.result_key), job.result_url ?? null),
     ...editable.map((row) => storedDataUrl(row.cutout_key ?? row.image_key, row.image_url ?? null)),
   ]);
   const items = editable.flatMap((row, index) => {
@@ -484,6 +491,7 @@ export async function saveEditPass(input: {
     throw new Error("Couldn't save the updated try-on. Try again.");
   }
   await removeObjects(job.result_key, job.thumb_key);
+  if (!isFinishing(job.engine_detail)) await burnMark(closetId, input.jobId);
   // The old note and score described the clothes-only render; rate the new image.
   // A failed note never fails the save.
   await rateTryOnJob(input.jobId).catch(() => null);
@@ -532,7 +540,7 @@ export async function facePasteInputs(jobId: string): Promise<{ person: string |
   const { storedDataUrl } = await import("./storage.server");
   const [person, render] = await Promise.all([
     storedDataUrl(photo.image_key, photo.image_url ?? null),
-    storedDataUrl(job.result_key, job.result_url ?? null),
+    storedDataUrl(cleanKey(job.result_key), job.result_url ?? null),
   ]);
   return { person, render };
 }
@@ -584,7 +592,47 @@ export async function finishTryOn(jobId: string): Promise<{ id: string }> {
       .eq("id", jobId)
       .eq("closet_id", closetId);
   }
+  await burnMark(closetId, jobId);
   return { id: jobId };
+}
+
+/**
+ * Burns the "DRAPR." mark into a finished result, bottom left. The marked copy
+ * becomes the result and its thumbnail; the clean render stays beside it
+ * (see MARKED) for later edits. Does nothing if it's already marked.
+ */
+async function burnMark(closetId: string, jobId: string) {
+  const admin = getAdmin();
+  const { data: job } = await admin
+    .from("tryon_jobs")
+    .select("status, result_key, thumb_key")
+    .eq("id", jobId)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  const key = job?.result_key;
+  if (!job || job.status !== "succeeded" || !key || isMarked(key) || key.endsWith(".svg")) return;
+  const [{ storedDataUrl }, { watermarkedJpeg }, { storeThumbnail }] = await Promise.all([
+    import("./storage.server"),
+    import("./og-card"),
+    import("./thumbnail.server"),
+  ]);
+  const source = await storedDataUrl(key, null);
+  const jpeg = source ? await watermarkedJpeg(source, 2048).catch(() => null) : null;
+  if (!jpeg) return;
+  const marked = `${key}${MARKED}`;
+  const [, thumbKey] = await Promise.all([putObject(marked, jpeg, "image/jpeg"), storeThumbnail(marked, jpeg)]);
+  // ponytail: a race with another save leaves the marked file orphaned; harmless, rare.
+  const { data: updated } = await admin
+    .from("tryon_jobs")
+    .update({ result_key: marked, thumb_key: thumbKey ?? job.thumb_key })
+    .eq("id", jobId)
+    .eq("closet_id", closetId)
+    .eq("result_key", key)
+    .select("id");
+  if (updated?.length && thumbKey && job.thumb_key && job.thumb_key !== thumbKey) {
+    const { removeObjects } = await import("./wardrobe.server");
+    await removeObjects(job.thumb_key);
+  }
 }
 
 /**
@@ -604,10 +652,9 @@ export async function tryOnDownload(id: string): Promise<{ dataUrl: string; file
   const { storedDataUrl } = await import("./storage.server");
   let dataUrl = job ? await storedDataUrl(job.result_key, job.result_url ?? null) : null;
   if (!dataUrl) throw new Error("Couldn't download this try-on. Try again.");
-  // The saved copy carries the "DRAPR." mark, like a shared look. The stored
-  // render stays clean: face paste, edits and the stylist reuse it.
+  // Results finished before the mark was burned in get it here instead.
   const { watermarkedJpeg } = await import("./og-card");
-  const jpeg = await watermarkedJpeg(dataUrl, 2048).catch(() => null);
+  const jpeg = isMarked(job?.result_key) ? null : await watermarkedJpeg(dataUrl, 2048).catch(() => null);
   if (jpeg) {
     let binary = "";
     for (let i = 0; i < jpeg.length; i += 8192) binary += String.fromCharCode(...jpeg.subarray(i, i + 8192));

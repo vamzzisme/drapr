@@ -15,7 +15,7 @@ export const Route = createFileRoute("/api/og/look-hero/$slug")({
       GET: async ({ params }) => {
         const { loadSharedLook } = await import("@/lib/share.server");
         const look = await loadSharedLook(params.slug).catch(() => null);
-        const jpeg = look?.hero ? await watermarkedJpeg(look.hero, MAX_EDGE) : null;
+        const jpeg = look?.hero ? await watermarkedJpeg(look.hero, MAX_EDGE, look.heroMarked) : null;
         if (!jpeg) return new Response("Not found", { status: 404 });
         return new Response(jpeg as unknown as BodyInit, {
           headers: {

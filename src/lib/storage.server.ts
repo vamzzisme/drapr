@@ -109,10 +109,23 @@ async function mintSignedUrl(key: string, seconds: number, windowStart: number):
   return signed.url;
 }
 
+/**
+ * A try-on result with the "DRAPR." mark burned in is stored at
+ * `<clean key>.marked.jpg`; the clean render stays beside it for edits,
+ * the face swap and the stylist.
+ */
+export const MARKED = ".marked.jpg";
+export const isMarked = (key: string | null | undefined) => Boolean(key?.endsWith(MARKED));
+export const cleanKey = <T extends string | null | undefined>(key: T): T =>
+  (isMarked(key) ? key!.slice(0, -MARKED.length) : key) as T;
+
 export async function removeObject(key: string): Promise<void> {
   const r2 = r2Config();
-  await r2Client(r2).fetch(`${r2.endpoint}/${key}`, { method: "DELETE" });
-  urlCache.delete(key);
+  // Deleting a marked result takes its clean copy with it.
+  for (const target of isMarked(key) ? [key, cleanKey(key)] : [key]) {
+    await r2Client(r2).fetch(`${r2.endpoint}/${target}`, { method: "DELETE" });
+    urlCache.delete(target);
+  }
 }
 
 /** Resolves a stored object key or an external URL into something the browser can render. */

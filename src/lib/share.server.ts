@@ -1,6 +1,6 @@
 import { requireClosetId } from "./closet.server";
 import { getAdmin, ownerSql } from "./db.server";
-import { resolveImage } from "./storage.server";
+import { isMarked, resolveImage } from "./storage.server";
 
 const ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
 
@@ -135,6 +135,8 @@ export type SharedLook = {
   sharedAt: string | null;
   owner: { name: string | null; avatarUrl: string | null };
   hero: string | null;
+  /** The hero already has the "DRAPR." mark burned in, so nothing adds another. */
+  heroMarked: boolean;
   pieces: SharedPiece[];
 };
 
@@ -218,6 +220,7 @@ export async function loadSharedLook(slug: string): Promise<SharedLook | null> {
     sharedAt: look.sharedAt,
     owner: { name: look.owner?.display_name ?? null, avatarUrl: safeUrl(look.owner?.avatar_url ?? null) },
     hero,
+    heroMarked: isMarked(look.hero?.result_key),
     pieces,
   };
 }

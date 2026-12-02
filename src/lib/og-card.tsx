@@ -16,7 +16,15 @@ export const HEIGHT = 630;
 /** The navbar logo: "DRAPR" with the full stop in the accent colour. */
 export function Wordmark() {
   return (
-    <div style={{ display: "flex", fontFamily: "Bodoni Moda", fontSize: 40, letterSpacing: -1, color: INK }}>
+    <div
+      style={{
+        display: "flex",
+        fontFamily: "Bodoni Moda",
+        fontSize: 40,
+        letterSpacing: -1,
+        color: INK,
+      }}
+    >
       DRAPR<span style={{ color: LIME }}>.</span>
     </div>
   );
@@ -48,31 +56,44 @@ export function FallbackCard() {
   );
 }
 
-
 /**
- * A try-on render with the "DRAPR." mark in its bottom-right corner, sized
+ * A try-on render with the "DRAPR." mark in its bottom-left corner, sized
  * against the box it is drawn in so a cropped panel never cuts it off.
  */
-export function Watermarked(props: { src: string; width: number; height: number }) {
+export function Watermarked(props: {
+  src: string;
+  width: number;
+  height: number;
+  marked?: boolean;
+}) {
   const size = Math.round(Math.max(18, props.width * 0.05));
   const pad = Math.round(size * 0.8);
   return (
-    <div style={{ width: props.width, height: props.height, display: "flex", position: "relative" }}>
-      <img src={props.src} width={props.width} height={props.height} style={{ objectFit: "cover" }} />
-      <div
-        style={{
-          position: "absolute",
-          right: pad,
-          bottom: pad,
-          fontFamily: "Bodoni Moda",
-          fontSize: size,
-          lineHeight: 1,
-          color: "rgba(255, 255, 255, 0.92)",
-          textShadow: `0 0 ${Math.round(size * 0.4)}px rgba(0, 0, 0, 0.45)`,
-        }}
-      >
-        DRAPR.
-      </div>
+    <div
+      style={{ width: props.width, height: props.height, display: "flex", position: "relative" }}
+    >
+      <img
+        src={props.src}
+        width={props.width}
+        height={props.height}
+        style={{ objectFit: "cover" }}
+      />
+      {props.marked ? null : (
+        <div
+          style={{
+            position: "absolute",
+            left: pad,
+            bottom: pad,
+            fontFamily: "Bodoni Moda",
+            fontSize: size,
+            lineHeight: 1,
+            color: "rgba(255, 255, 255, 0.92)",
+            textShadow: `0 0 ${Math.round(size * 0.4)}px rgba(0, 0, 0, 0.45)`,
+          }}
+        >
+          DRAPR.
+        </div>
+      )}
     </div>
   );
 }
@@ -120,9 +141,14 @@ export async function loadPhoto(
  * The photo at `src` (any URL, data URLs too) as JPEG bytes with the
  * "DRAPR." mark burned in, scaled to `maxEdge`. Null when it can't be read.
  */
-export async function watermarkedJpeg(src: string, maxEdge: number): Promise<Uint8Array | null> {
+export async function watermarkedJpeg(
+  src: string,
+  maxEdge: number,
+  alreadyMarked = false,
+): Promise<Uint8Array | null> {
   const photo = await loadPhoto(src, maxEdge).catch(() => null);
   if (!photo) return null;
+  if (alreadyMarked) return Uint8Array.from(atob(photo.src.split(",")[1]!), (c) => c.charCodeAt(0));
   const { ImageResponse, GoogleFont } = await import("@cf-wasm/og");
   const png = await ImageResponse.async(<Watermarked {...photo} />, {
     width: photo.width,

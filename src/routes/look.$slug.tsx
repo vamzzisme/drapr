@@ -7,7 +7,7 @@ import type { SharedLook } from "@/lib/share.server";
 import { getSharedLook } from "@/lib/wardrobe.functions";
 
 /** Cache-buster for the preview card and hero (v7: navbar-style wordmark). */
-const OG_VERSION = 7;
+const OG_VERSION = 8;
 
 export const Route = createFileRoute("/look/$slug")({
   // Loaded on the server so link previews (WhatsApp, iMessage, X, Slack) see this look's tags.

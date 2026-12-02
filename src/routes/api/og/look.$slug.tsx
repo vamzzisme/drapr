@@ -114,6 +114,7 @@ function LookCard(props: {
   name: string;
   owner: string | null;
   hero: string | null;
+  heroMarked?: boolean;
   pieces: Array<{ name: string; image: string | null }>;
 }) {
   const thumbs = props.pieces.filter((piece) => piece.image).slice(0, 4);
@@ -122,7 +123,7 @@ function LookCard(props: {
       {/* Left: the render, or a grid of the pieces when the look was never rendered. */}
       <div style={{ width: 472, height: HEIGHT, display: "flex", flexWrap: "wrap", background: STONE }}>
         {props.hero ? (
-          <Watermarked src={props.hero} width={472} height={HEIGHT} />
+          <Watermarked src={props.hero} width={472} height={HEIGHT} marked={props.heroMarked ?? false} />
         ) : (
           thumbs.map((piece, index) => (
             <img
@@ -231,6 +232,7 @@ export const Route = createFileRoute("/api/og/look/$slug")({
               name={look.name}
               owner={look.owner.name}
               hero={hero}
+              heroMarked={look.heroMarked}
               pieces={look.pieces.map((piece, index) => ({ name: piece.name, image: images[index] ?? null }))}
             />,
             options,
