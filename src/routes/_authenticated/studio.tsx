@@ -126,7 +126,7 @@ function StudioPage() {
       </section>
 
       {feed.untried.length > 0 ? (
-        <section className="border-t border-border py-12 sm:py-16">
+        <section className="border-border py-8 sm:py-16 md:border-t">
           <PagedRail
             items={feed.untried}
             rows={1}
@@ -174,7 +174,7 @@ function StudioPage() {
       ) : null}
 
       {feed.pairs.length > 0 ? (
-        <section className="border-t border-border py-12 sm:py-16">
+        <section className="border-border py-8 sm:py-16 md:border-t">
           <PagedRail
             items={feed.pairs}
             rows={1}

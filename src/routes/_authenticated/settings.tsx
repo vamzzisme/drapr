@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
-import { ExtensionTokens } from "@/components/atelier/extension-tokens";
+import { ProfileSection } from "@/components/atelier/profile-section";
 import { backend } from "@/lib/backend";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -147,64 +147,48 @@ function SettingsPage() {
     : null;
 
   return (
-    <div className="mx-auto w-full max-w-[1100px] px-4 py-10 sm:px-8 sm:py-12">
-      <div className="border-b border-border pb-6">
-        <h1 className="display text-display-lg">Settings</h1>
-      </div>
-      <section className="py-8 sm:py-10">
-        <KeyIssueNotice className="mb-6" />
+    <div className="mx-auto w-full max-w-[900px] px-4 py-10 sm:px-8 sm:py-12">
+      <h1 className="display text-display-lg">Settings</h1>
+      <KeyIssueNotice className="mt-6" />
 
-        <div className="border-border pt-6">
-          <h3 className="micro">Try-on engine</h3>
-          {settings.isPending ? (
-            <Skeleton className="mt-4 h-10 w-full max-w-md rounded-none" />
-          ) : (
-            <div className="mt-4 max-w-md space-y-2">
-              <select
-                id="engine"
-                aria-label="Try-on engine"
-                value={engine}
-                onChange={(event) =>
-                  saveSettings.mutate({ preferredEngine: event.target.value as TryOnEngine })
-                }
-                disabled={saveSettings.isPending}
-                className="h-10 w-full border border-input bg-background px-3 text-sm outline-none focus-visible:border-foreground disabled:opacity-50"
-              >
-                {ENGINES.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.name}
-                  </option>
-                ))}
-              </select>
-              <p className="copy-sm text-muted-foreground">
-                {ENGINES.find((option) => option.id === engine)?.blurb}
-              </p>
-            </div>
-          )}
-        </div>
+      <ProfileSection />
 
-        <div className="mt-8 border-t border-border pt-6">
-          <h3 className="micro">Garment cutouts</h3>
-          <div className="mt-4 flex max-w-2xl items-start justify-between gap-6">
-            <div className="min-w-0">
-              <Label className="micro" htmlFor="cutout">
-                Background removal
-              </Label>
-              <p className="copy-sm mt-2 text-muted-foreground">
-                Removes the background from piece photos, right in your browser. Off by default. The first time downloads a small model.
-              </p>
-            </div>
-            <Switch id="cutout" checked={cutout} onCheckedChange={setCutout} />
+      <Section title="Try-on">
+        {settings.isPending ? (
+          <Skeleton className="h-10 w-full max-w-md rounded-none" />
+        ) : (
+          <div className="max-w-md space-y-2">
+            <Label className="micro" htmlFor="engine">Engine</Label>
+            <select
+              id="engine"
+              value={engine}
+              onChange={(event) =>
+                saveSettings.mutate({ preferredEngine: event.target.value as TryOnEngine })
+              }
+              disabled={saveSettings.isPending}
+              className="h-10 w-full border border-input bg-background px-3 text-sm outline-none focus-visible:border-foreground disabled:opacity-50"
+            >
+              {ENGINES.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+            <p className="copy-sm text-muted-foreground">
+              {ENGINES.find((option) => option.id === engine)?.blurb}
+            </p>
           </div>
-        </div>
-
-        <div className="mt-8 border-t border-border pt-6">
-          <h3 className="micro">Appearance</h3>
-          <div
-            role="radiogroup"
-            aria-label="Theme"
-            className="mt-4 inline-flex border border-border"
-          >
+        )}
+        <ToggleRow
+          id="cutout"
+          label="Remove photo backgrounds"
+          hint="Done in your browser. The first time downloads a small model."
+          checked={cutout}
+          onChange={setCutout}
+        />
+        <div className="flex items-center justify-between gap-6">
+          <span className="micro">Theme</span>
+          <div role="radiogroup" aria-label="Theme" className="inline-flex border border-border">
             {(["light", "dark", "system"] as const).map((value) => (
               <button
                 key={value}
@@ -212,7 +196,7 @@ function SettingsPage() {
                 role="radio"
                 aria-checked={theme === value}
                 onClick={() => setTheme(value)}
-                className={`micro px-4 py-2 capitalize transition-colors ${
+                className={`micro px-3 py-1.5 capitalize transition-colors ${
                   theme === value ? "bg-foreground text-background" : "hover:bg-secondary"
                 }`}
               >
@@ -220,224 +204,201 @@ function SettingsPage() {
               </button>
             ))}
           </div>
-          <p className="copy-sm mt-2 text-muted-foreground">
-            Light unless you change it. System matches your device. Saved on this device only.
-          </p>
         </div>
+      </Section>
 
-        <div className="mt-8 border-t border-border pt-6">
-          <h3 className="micro">
-            Gemini key
-            <span className="ml-2 border border-border px-1.5 py-0.5 text-accent">Beta</span>
-          </h3>
-          {savedAt && settings.data?.hasGeminiKey ? (
-            <p className="micro mt-2 text-muted-foreground">Keys updated {savedAt}</p>
-          ) : null}
-          <p className="copy-sm mt-3 max-w-2xl text-muted-foreground">
-            Optional, from Google AI Studio. Used first for tagging and the stylist. Kept on our server and never sent back to your browser.{" "}
-            {settings.data?.hasGeminiKey ? "A key is saved." : "No key saved yet."}
-          </p>
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-            <div className="w-full min-w-0 space-y-1.5 sm:w-auto sm:min-w-[280px] sm:flex-1">
-              <Label className="micro" htmlFor="settings-api-key">API key</Label>
+      <Section title="Privacy">
+        <ToggleRow
+          id="appearance-read"
+          label="Read my colouring from my photo"
+          hint="The stylist uses your skin tone, face shape and build. Turning it off deletes the read."
+          checked={settings.data?.appearanceRead ?? false}
+          disabled={!settings.data || saveSettings.isPending}
+          onChange={(checked) => saveSettings.mutate({ preferredEngine: engine, appearanceRead: checked })}
+        />
+        <ToggleRow
+          id="share-measurements"
+          label="Use my measurements in try-ons"
+          hint="Your height, weight and sizes go with each try-on so clothes fit you."
+          checked={settings.data?.shareMeasurements ?? false}
+          disabled={!settings.data || saveSettings.isPending}
+          onChange={(checked) => saveSettings.mutate({ preferredEngine: engine, shareMeasurements: checked })}
+        />
+        <ToggleRow
+          id="auto-delete-tryons"
+          label="Delete unsaved try-ons after 30 days"
+          hint="Saved ones and ones in shared looks stay."
+          checked={settings.data?.autoDeleteTryOns ?? false}
+          disabled={!settings.data || saveSettings.isPending}
+          onChange={(checked) => saveSettings.mutate({ preferredEngine: engine, autoDeleteTryOns: checked })}
+        />
+      </Section>
+
+      <details className="group border-t border-border py-6">
+        <summary className="micro flex cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden">
+          Your own AI keys (optional)
+          <span aria-hidden className="text-muted-foreground transition-transform group-open:rotate-45">+</span>
+        </summary>
+        <p className="copy-sm mt-3 max-w-2xl text-muted-foreground">
+          Drapr works without these. A key you add is tried first and kept on our server, never sent back to your browser.
+          {savedAt ? ` Last changed ${savedAt}.` : ""}
+        </p>
+        {[
+          {
+            id: "settings-api-key",
+            name: "Gemini",
+            placeholder: "AIza...",
+            value: geminiKey,
+            set: setGeminiKey,
+            saved: settings.data?.hasGeminiKey,
+            save: () => saveSettings.mutate({ preferredEngine: engine, geminiKey }),
+            remove: () => saveSettings.mutate({ preferredEngine: engine, geminiKey: null }),
+          },
+          {
+            id: "settings-secret-key",
+            name: "OpenAI",
+            placeholder: "sk-...",
+            value: openaiKey,
+            set: setOpenaiKey,
+            saved: settings.data?.hasOpenAiKey,
+            save: () => saveSettings.mutate({ preferredEngine: engine, openaiKey }),
+            remove: () => saveSettings.mutate({ preferredEngine: engine, openaiKey: null }),
+          },
+        ].map((key) => (
+          <div key={key.id} className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-end">
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <Label className="micro" htmlFor={key.id}>
+                {key.name} key {key.saved ? "· saved" : ""}
+              </Label>
               <Input
-                id="settings-api-key"
+                id={key.id}
                 type="password"
-                value={geminiKey}
-                onChange={(event) => setGeminiKey(event.target.value)}
-                placeholder="AIza..."
+                value={key.value}
+                onChange={(event) => key.set(event.target.value)}
+                placeholder={key.placeholder}
                 autoComplete="off"
               />
             </div>
-            <button
-              onClick={() => saveSettings.mutate({ preferredEngine: engine, geminiKey })}
-              disabled={!geminiKey.trim() || saveSettings.isPending}
-              className="micro w-full bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:w-auto"
-            >
-              Save key
-            </button>
-            {settings.data?.hasGeminiKey ? (
+            <div className="flex gap-2">
               <button
-                onClick={() => saveSettings.mutate({ preferredEngine: engine, geminiKey: null })}
-                className="micro w-full border border-border px-6 py-3 hover:border-destructive hover:text-destructive sm:w-auto"
+                onClick={key.save}
+                disabled={!key.value.trim() || saveSettings.isPending}
+                className="micro flex-1 bg-foreground px-5 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:flex-none"
               >
-                Remove key
+                Save
               </button>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="mt-8 border-t border-border pt-6">
-          <h3 className="micro">
-            OpenAI key
-            <span className="ml-2 border border-border px-1.5 py-0.5 text-accent">Beta</span>
-          </h3>
-          {savedAt && settings.data?.hasOpenAiKey ? (
-            <p className="micro mt-2 text-muted-foreground">Keys updated {savedAt}</p>
-          ) : null}
-          <p className="copy-sm mt-3 max-w-2xl text-muted-foreground">
-            Optional. Kept on our server and never sent back to your browser.{" "}
-            {settings.data?.hasOpenAiKey ? "A key is saved." : "No key saved yet."}
-          </p>
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-            <div className="w-full min-w-0 space-y-1.5 sm:w-auto sm:min-w-[280px] sm:flex-1">
-              <Label className="micro" htmlFor="settings-secret-key">Secret key</Label>
-              <Input
-                id="settings-secret-key"
-                type="password"
-                value={openaiKey}
-                onChange={(event) => setOpenaiKey(event.target.value)}
-                placeholder="sk-..."
-                autoComplete="off"
-              />
-            </div>
-            <button
-              onClick={() => saveSettings.mutate({ preferredEngine: engine, openaiKey })}
-              disabled={!openaiKey.trim() || saveSettings.isPending}
-              className="micro w-full bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:w-auto"
-            >
-              Save key
-            </button>
-            {settings.data?.hasOpenAiKey ? (
-              <button
-                onClick={() => saveSettings.mutate({ preferredEngine: engine, openaiKey: null })}
-                className="micro w-full border border-border px-6 py-3 hover:border-destructive hover:text-destructive sm:w-auto"
-              >
-                Remove key
-              </button>
-            ) : null}
-          </div>
-        </div>
-
-        <ExtensionTokens />
-
-        <div className="mt-8 border-t border-border pt-6">
-          <h3 className="micro">Your data</h3>
-          <div className="mt-4 flex max-w-2xl items-start justify-between gap-6">
-            <div className="min-w-0">
-              <Label className="micro" htmlFor="auto-delete-tryons">
-                Delete try-ons after 30 days
-              </Label>
-              <p className="copy-sm mt-2 text-muted-foreground">
-                Try-ons you haven't saved are deleted after 30 days, files and all. Saved ones and ones in shared looks stay. Off by default.
-              </p>
-            </div>
-            <Switch
-              id="auto-delete-tryons"
-              checked={settings.data?.autoDeleteTryOns ?? false}
-              disabled={!settings.data || saveSettings.isPending}
-              onCheckedChange={(checked) =>
-                saveSettings.mutate({ preferredEngine: engine, autoDeleteTryOns: checked })
-              }
-            />
-          </div>
-          <div className="mt-6 flex max-w-2xl items-start justify-between gap-6">
-            <div className="min-w-0">
-              <Label className="micro" htmlFor="appearance-read">
-                Read my colouring from my photo
-              </Label>
-              <p className="copy-sm mt-2 text-muted-foreground">
-                The stylist looks at your skin tone, face shape and build in your main photo to tailor its advice. Turn it off and that read is deleted. Off by default.
-              </p>
-            </div>
-            <Switch
-              id="appearance-read"
-              checked={settings.data?.appearanceRead ?? false}
-              disabled={!settings.data || saveSettings.isPending}
-              onCheckedChange={(checked) =>
-                saveSettings.mutate({ preferredEngine: engine, appearanceRead: checked })
-              }
-            />
-          </div>
-          <div className="mt-6 flex max-w-2xl items-start justify-between gap-6">
-            <div className="min-w-0">
-              <Label className="micro" htmlFor="share-measurements">
-                Send my measurements to the try-on engines
-              </Label>
-              <p className="copy-sm mt-2 text-muted-foreground">
-                Your height, weight and sizes go along with each try-on so clothes fit you properly. Off by default.
-              </p>
-            </div>
-            <Switch
-              id="share-measurements"
-              checked={settings.data?.shareMeasurements ?? false}
-              disabled={!settings.data || saveSettings.isPending}
-              onCheckedChange={(checked) =>
-                saveSettings.mutate({ preferredEngine: engine, shareMeasurements: checked })
-              }
-            />
-          </div>
-          <p className="copy-sm mt-6 max-w-2xl text-muted-foreground">
-            Download everything Drapr has about you in one file, or clear whole sections at once, including old things the app doesn't show anymore.
-          </p>
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <button
-              type="button"
-              onClick={() => exportData.mutate()}
-              disabled={exportData.isPending}
-              className="micro w-full border border-foreground px-6 py-3 ink-fill disabled:opacity-40 sm:w-auto"
-            >
-              {exportData.isPending ? "Preparing…" : "Download my data"}
-            </button>
-            <ConfirmDelete
-              title="Delete every try-on?"
-              description="Every try-on and its files go, saved ones too. Your photos and pieces stay. You can't undo this."
-              onConfirm={() => clearTryOns.mutate()}
-            >
-              {(ask) => (
+              {key.saved ? (
                 <button
-                  type="button"
-                  onClick={ask}
-                  disabled={clearTryOns.isPending}
-                  className="micro w-full border border-border px-6 py-3 hover:border-destructive hover:text-destructive disabled:opacity-40 sm:w-auto"
+                  onClick={key.remove}
+                  className="micro flex-1 border border-border px-5 py-3 hover:border-destructive hover:text-destructive sm:flex-none"
                 >
-                  {clearTryOns.isPending ? "Deleting…" : "Delete all try-ons"}
+                  Remove
                 </button>
-              )}
-            </ConfirmDelete>
-            <ConfirmDelete
-              title="Delete every chat and rating?"
-              description="All stylist chats, ratings and the photos you sent are deleted. You can't undo this."
-              onConfirm={() => clearChats.mutate()}
-            >
-              {(ask) => (
-                <button
-                  type="button"
-                  onClick={ask}
-                  disabled={clearChats.isPending}
-                  className="micro w-full border border-border px-6 py-3 hover:border-destructive hover:text-destructive disabled:opacity-40 sm:w-auto"
-                >
-                  {clearChats.isPending ? "Deleting…" : "Delete all chats and ratings"}
-                </button>
-              )}
-            </ConfirmDelete>
+              ) : null}
+            </div>
           </div>
-        </div>
+        ))}
+      </details>
 
-        <div className="mt-8 border-t border-border pt-6">
-          <h3 className="micro">Delete account</h3>
-          <p className="copy-sm mt-2 max-w-2xl text-muted-foreground">
-            Deletes your account and everything in it: pieces, photos, try-ons, looks, chats, ratings, measurements and keys. Shared links stop working.
-          </p>
+      <Section title="Your data">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <button
+            type="button"
+            onClick={() => exportData.mutate()}
+            disabled={exportData.isPending}
+            className="micro w-full border border-foreground px-6 py-3 ink-fill disabled:opacity-40 sm:w-auto"
+          >
+            {exportData.isPending ? "Preparing…" : "Download my data"}
+          </button>
           <ConfirmDelete
-            title="Delete your account?"
-            description="Everything goes for good, every photo included. You can't undo this."
-            confirmText="DELETE"
-            onConfirm={() => deleteAccount.mutate()}
+            title="Delete every try-on?"
+            description="Every try-on and its files go, saved ones too. Your photos and pieces stay. You can't undo this."
+            onConfirm={() => clearTryOns.mutate()}
           >
             {(ask) => (
               <button
                 type="button"
                 onClick={ask}
-                disabled={deleteAccount.isPending}
-                className="micro mt-4 w-full border border-destructive px-6 py-3 text-destructive hover:bg-destructive hover:text-destructive-foreground disabled:opacity-40 sm:w-auto"
+                disabled={clearTryOns.isPending}
+                className="micro w-full border border-border px-6 py-3 hover:border-destructive hover:text-destructive disabled:opacity-40 sm:w-auto"
               >
-                {deleteAccount.isPending ? "Deleting…" : "Delete my account"}
+                {clearTryOns.isPending ? "Deleting…" : "Delete all try-ons"}
+              </button>
+            )}
+          </ConfirmDelete>
+          <ConfirmDelete
+            title="Delete every chat and rating?"
+            description="All stylist chats, ratings and the photos you sent are deleted. You can't undo this."
+            onConfirm={() => clearChats.mutate()}
+          >
+            {(ask) => (
+              <button
+                type="button"
+                onClick={ask}
+                disabled={clearChats.isPending}
+                className="micro w-full border border-border px-6 py-3 hover:border-destructive hover:text-destructive disabled:opacity-40 sm:w-auto"
+              >
+                {clearChats.isPending ? "Deleting…" : "Delete all chats and ratings"}
               </button>
             )}
           </ConfirmDelete>
         </div>
-      </section>
+        <ConfirmDelete
+          title="Delete your account?"
+          description="Everything goes for good, every photo included. Shared links stop working. You can't undo this."
+          confirmText="DELETE"
+          onConfirm={() => deleteAccount.mutate()}
+        >
+          {(ask) => (
+            <button
+              type="button"
+              onClick={ask}
+              disabled={deleteAccount.isPending}
+              className="micro self-start text-destructive underline-offset-4 hover:underline disabled:opacity-40"
+            >
+              {deleteAccount.isPending ? "Deleting…" : "Delete my account"}
+            </button>
+          )}
+        </ConfirmDelete>
+      </Section>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="border-t border-border py-8">
+      <h2 className="micro">{title}</h2>
+      <div className="mt-5 flex flex-col gap-6">{children}</div>
+    </section>
+  );
+}
+
+/** One setting: a short label, one line of help, and its switch. */
+function ToggleRow({
+  id,
+  label,
+  hint,
+  checked,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-6">
+      <div className="min-w-0">
+        <Label className="copy-sm font-medium" htmlFor={id}>
+          {label}
+        </Label>
+        <p className="copy-sm mt-1 text-muted-foreground">{hint}</p>
+      </div>
+      <Switch id={id} checked={checked} disabled={disabled ?? false} onCheckedChange={onChange} />
     </div>
   );
 }

@@ -304,7 +304,12 @@ function TryOnPage() {
     onError: (error) => console.warn("[face-paste]", error),
   });
 
+  // When the current drape began: the sheet can close and reopen mid-drape,
+  // and the percentage should carry on rather than restart at 0.
+  const [drapingSince, setDrapingSince] = useState<number | undefined>(undefined);
+
   const run = useMutation({
+    onMutate: () => setDrapingSince(Date.now()),
     mutationFn: async () => {
       if (!activePhoto) throw new Error("Add a body photo first");
       if (selectedIds.length === 0) throw new Error("Pick at least one piece to try on");
@@ -477,6 +482,7 @@ function TryOnPage() {
   const stage = (
     <Stage
       draping={run.isPending || addPieces.isPending || keepFace.isPending}
+      drapingSince={drapingSince}
       drapingLabel={
         addPieces.isPending
           ? "Adding the outer layer and accessories"

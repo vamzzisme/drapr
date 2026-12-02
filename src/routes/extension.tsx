@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 
 import {
   CHROME_STEPS,
@@ -14,6 +14,11 @@ import {
 import { pageSeo } from "@/lib/seo";
 
 export const Route = createFileRoute("/extension")({
+  // Archived for now: the page redirects home. Its code stays for when the
+  // extension comes back (it also needs Neon sign-in, see extension.server.ts).
+  beforeLoad: () => {
+    throw redirect({ to: "/" });
+  },
   head: () => {
     const seo = pageSeo("/extension");
     return {

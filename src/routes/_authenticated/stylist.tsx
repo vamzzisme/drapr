@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { RatingCard } from "@/components/atelier/rate-outfit";
 import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
+import { StyleNotes } from "@/components/atelier/style-notes";
 import { ZoomImage } from "@/components/atelier/zoom-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
@@ -326,6 +327,15 @@ function ChatPage() {
       </div>
 
       <KeyIssueNotice className="mt-5" />
+
+      {/* Your palette, pairings and colouring read (moved here from the old Profile page). */}
+      <details className="group border-b border-border py-4">
+        <summary className="micro flex cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden">
+          Your style notes
+          <span aria-hidden className="text-muted-foreground transition-transform group-open:rotate-45">+</span>
+        </summary>
+        <StyleNotes />
+      </details>
 
       {/* minmax(0,1fr): a grid column otherwise grows to its widest child, so the
           chat row widened the page instead of scrolling on phones. */}

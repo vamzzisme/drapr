@@ -13,7 +13,7 @@ export const siteOrigin = createIsomorphicFn()
   .client(() => window.location.origin);
 
 /** Public pages listed in the sitemap. Signed-in app pages are not indexable. */
-export const PUBLIC_PATHS = ["/", "/pricing", "/extension", "/privacy", "/terms", "/auth"] as const;
+export const PUBLIC_PATHS = ["/", "/pricing", "/privacy", "/terms", "/auth"] as const;
 
 /**
  * Canonical link, og:url and the default preview image for a public page.

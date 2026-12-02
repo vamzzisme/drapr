@@ -671,7 +671,7 @@ export function GarmentDialog({
               />
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-1.5">
                 <Label className="micro" htmlFor="piece-brand">Brand</Label>
                 <Input
@@ -694,7 +694,7 @@ export function GarmentDialog({
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-1.5">
                 <Label className="micro" htmlFor="piece-category">Category</Label>
                 <select
@@ -773,17 +773,17 @@ export function GarmentDialog({
               <Label className="micro" htmlFor="piece-notes">Notes</Label>
               <Textarea
                 id="piece-notes"
-                rows={3}
+                rows={2}
                 value={draft.notes}
                 onChange={(event) => setDraft((prev) => ({ ...prev, notes: event.target.value }))}
                 placeholder="Fits big, wear with the tapered trousers"
               />
             </div>
 
-            {/* Shopping details - optional, and only meaningful for link imports. */}
+            {/* Own it or want it, then the optional shop details folded away. */}
             <div className="border-t border-border pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="micro text-muted-foreground">Shopping details (optional)</p>
+                <p className="micro text-muted-foreground">Do you own it?</p>
                 <div className="flex">
                   {(["owned", "wishlist"] as const).map((value) => (
                     <button
@@ -803,6 +803,14 @@ export function GarmentDialog({
                 </div>
               </div>
 
+              <details
+                className="group mt-4"
+                open={Boolean(draft.sourceUrl || draft.price || draft.retailer) || undefined}
+              >
+                <summary className="micro flex cursor-pointer list-none items-center justify-between text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                  Shop details (optional)
+                  <span aria-hidden className="transition-transform group-open:rotate-45">+</span>
+                </summary>
               <div className="mt-3 space-y-4">
                 <div className="space-y-1.5">
                   <Label className="micro" htmlFor="piece-product-link-2">Product link</Label>
@@ -816,8 +824,8 @@ export function GarmentDialog({
                     inputMode="url"
                   />
                 </div>
-                <div className="grid gap-4 sm:grid-cols-4">
-                  <div className="space-y-1.5 sm:col-span-2">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+                  <div className="space-y-1.5 col-span-2">
                     <Label className="micro" htmlFor="piece-retailer">Retailer</Label>
                     <Input
                       id="piece-retailer"
@@ -858,7 +866,7 @@ export function GarmentDialog({
                     />
                   </div>
                 </div>
-                <div className="space-y-1.5 sm:w-1/3">
+                <div className="space-y-1.5 w-1/2 sm:w-1/3">
                   <Label className="micro" htmlFor="piece-size">Size</Label>
                   <Input
                     id="piece-size"
@@ -870,6 +878,7 @@ export function GarmentDialog({
                   />
                 </div>
               </div>
+              </details>
             </div>
           </div>
         </div>
@@ -901,11 +910,12 @@ export function GarmentDialog({
           </div>
         ) : null}
 
-        <DialogFooter className="flex-col gap-2 sm:flex-row">
+        {/* Pinned to the bottom so saving never needs a scroll. */}
+        <DialogFooter className="sticky bottom-0 z-10 -mx-5 -mb-5 flex-row gap-2 border-t border-border bg-background px-5 py-3 sm:-mx-6 sm:-mb-6 sm:px-6">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="micro w-full border border-border px-6 py-3 transition-colors hover:border-foreground sm:w-auto"
+            className="micro border border-border px-5 py-3 transition-colors hover:border-foreground"
           >
             Cancel
           </button>
@@ -913,7 +923,7 @@ export function GarmentDialog({
             type="button"
             disabled={!draft.name.trim() || blockedByTwin}
             onClick={submit}
-            className="micro w-full bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:w-auto"
+            className="micro flex-1 bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:flex-none"
           >
             {blockedByTwin ? "Duplicate photo" : garment ? "Save changes" : "Add piece"}
           </button>

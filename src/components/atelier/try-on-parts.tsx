@@ -254,9 +254,12 @@ export function Stage({
   onDelete,
   emptyHint,
   drapingLabel = "Draping the garment",
+  drapingSince,
   onAddMissing,
 }: {
   draping: boolean;
+  /** When this drape started (ms), so the percentage survives closing the sheet. */
+  drapingSince?: number | undefined;
   /** What the canvas says while working, e.g. while the edit pass adds accessories. */
   drapingLabel?: string | undefined;
   onAddMissing?: ((id: string) => void) | undefined;
@@ -273,7 +276,7 @@ export function Stage({
     return (
       <div className="aspect-[3/4] w-full border border-border">
         {/* The edit pass works on the render, so show that rather than the bare photo. */}
-        <RestyleCanvas src={render?.resultSrc ?? photoSrc} label={drapingLabel} />
+        <RestyleCanvas src={render?.resultSrc ?? photoSrc} label={drapingLabel} startedAt={drapingSince} />
       </div>
     );
   }

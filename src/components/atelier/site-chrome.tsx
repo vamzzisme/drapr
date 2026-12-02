@@ -14,7 +14,6 @@ import {
   Settings as SettingsIcon,
   Shirt,
   Sparkles,
-  UserRound,
   X as CloseIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -79,8 +78,8 @@ function SocialLinks() {
 }
 
 /** Footer-only product links - deliberately kept out of the navbar. */
+// The extension is archived for now; its page redirects home.
 const FOOTER_PRODUCT = [
-  { to: "/extension", label: "Extension" },
   { to: "/pricing", label: "Pricing" },
 ] as const;
 
@@ -213,10 +212,8 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   }, []);
 
   // Studio, wardrobe and stylist are account-only surfaces; guests see the
-  // public home and the extension guide instead.
-  const baseNav = account?.signedIn
-    ? NAV
-    : ([{ to: "/", label: "Home" }, { to: "/extension", label: "Extension" }] as const);
+  // public home instead.
+  const baseNav = account?.signedIn ? NAV : ([{ to: "/", label: "Home" }] as const);
 
   const navItems = adminStatus?.isAdmin
     ? [...baseNav, { to: "/feedback", label: "Owner" } as const]
@@ -239,7 +236,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   const accountLabel = account?.signedIn
     ? account.profile?.displayName || account.email || "Account"
     : "Sign in";
-  const accountTo = account?.signedIn ? "/account" : "/auth";
+  const accountTo = account?.signedIn ? "/settings" : "/auth";
   const accountInitial = (accountLabel.trim().charAt(0) || "D").toUpperCase();
 
   async function signOut() {
@@ -290,9 +287,6 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                     }`}
                 >
                   <RollText text={item.label} />
-                  {item.to === "/extension" ? (
-                    <sup className="micro ml-1 align-super text-micro-sm text-accent">Beta</sup>
-                  ) : null}
                 </Link>
               );
             })}
@@ -326,12 +320,6 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                     <p className="copy-sm mt-1 truncate text-muted-foreground">{account.email}</p>
                   </div>
                   <DropdownMenuSeparator className="m-0 bg-border" />
-                  <DropdownMenuItem asChild className="rounded-none px-4 py-3 focus:bg-secondary">
-                    <Link to="/account" className="ui-label cursor-pointer">
-                      <UserRound aria-hidden="true" />
-                      Profile & measurements
-                    </Link>
-                  </DropdownMenuItem>
                   <DropdownMenuItem asChild className="rounded-none px-4 py-3 focus:bg-secondary">
                     <Link to="/settings" className="ui-label cursor-pointer">
                       <SettingsIcon aria-hidden="true" />
@@ -430,7 +418,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             {account?.signedIn ? (
               <div className="mb-2 flex flex-col items-center border border-border px-4 py-5 text-center">
                 <Link
-                  to="/account"
+                  to="/settings"
                   aria-label={`Account: ${accountLabel}`}
                   className="flex min-w-0 max-w-full flex-col items-center"
                 >
@@ -471,11 +459,6 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                     }`}
                 >
                   {item.label}
-                  {item.to === "/extension" ? (
-                    <span className="micro ml-2 border border-border px-1.5 py-0.5 text-accent">
-                      Beta
-                    </span>
-                  ) : null}
                   {active ? (
                     <span className="text-accent" aria-hidden="true">
                       •

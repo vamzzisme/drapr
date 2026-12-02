@@ -234,23 +234,7 @@ function HomePage() {
         </div>
       </section>
 
-      <section id="extension" className="border-y border-border bg-secondary">
-        <div className="mx-auto flex w-full max-w-[1600px] flex-col items-start justify-between gap-6 px-4 py-12 sm:flex-row sm:items-center sm:px-8 sm:py-16">
-          <div>
-            <p className="micro text-muted-foreground">Chrome · Edge · Brave · Arc · Opera</p>
-            <h2 className="display mt-3 text-display-sm">Drape while you shop</h2>
-          </div>
-          <Link
-            to="/extension"
-            className="micro group inline-flex items-center justify-center gap-2 bg-foreground px-7 py-4 text-background ink-fill ink-fill-invert"
-          >
-            Install the extension
-            <ArrowUpRight className="arrow-nudge h-4 w-4" />
-          </Link>
-        </div>
-      </section>
-
-      <section className="border-b border-border">
+      <section className="border-y border-border">
         <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
           <h2 className="display text-display-sm">Keep it in your pocket</h2>
           <p className="copy mt-3 max-w-xl text-muted-foreground">

@@ -7,6 +7,7 @@ import type { Garment } from "../../src/lib/wardrobe.server";
 import { extractLink } from "../../src/lib/utils";
 import { estimatedPercent } from "../../src/components/atelier/restyle-canvas";
 import { alignFaces } from "../../src/lib/face-paste";
+import { dailyCap } from "../../src/lib/render-cap.server";
 
 describe("colour shades", () => {
   test("reads 'name #hex' and keeps the name", () => {
@@ -71,5 +72,14 @@ describe("face paste alignment", () => {
   test("refuses faces that don't plausibly match", () => {
     expect(alignFaces({ x: 0, y: 0, w: 200, h: 200 }, { x: 0, y: 0, w: 20, h: 20 }, size)).toBeNull();
     expect(alignFaces({ x: 0, y: 0, w: 100, h: 100 }, { x: 0, y: 0, w: 100, h: 160 }, size)).toBeNull();
+  });
+});
+
+describe("daily try-on cap", () => {
+  test("shares the free renders among active accounts, within 3 to 15 each", () => {
+    expect(dailyCap(1)).toBe(15);
+    expect(dailyCap(5)).toBe(13);
+    expect(dailyCap(20)).toBe(3);
+    expect(dailyCap(0)).toBe(15);
   });
 });

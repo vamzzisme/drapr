@@ -42,6 +42,8 @@ export async function createTryOnJobForCloset(
 
   const ids = Array.from(new Set(input.garmentIds));
   if (ids.length === 0) throw new Error("Pick at least one piece to try on");
+  const { assertUnderDailyCap } = await import("./render-cap.server");
+  await assertUnderDailyCap(closetId);
 
   const [{ data: ownedPhoto }, { data: ownedGarments }] = await Promise.all([
     admin
