@@ -164,7 +164,14 @@ const SECTIONS: LegalSection[] = [
             to whichever provider handled the request.
           </li>
           <li>
-            <strong>Tagging, ratings, style notes and the Stylist chat</strong> send the relevant
+            <strong>Auto-tagging</strong> ("Tag it for me", or reading every piece in a look
+            photo) sends only that photo to Google's Gemini: the quick Flash-Lite model for a
+            single piece, a larger Gemini Flash model for a full look. It runs on your own key if
+            you saved one, otherwise on Drapr's Gemini key. Your measurements, colouring and
+            wardrobe don't go with it. If Gemini doesn't answer in time, the fallbacks above apply.
+          </li>
+          <li>
+            <strong>Ratings, style notes and the Stylist chat</strong> send the relevant
             photo and text, plus your measurements, colouring and a summary of your wardrobe, to a
             language model: your own key if you saved one, otherwise Drapr's own keys or the
             Mistral and Llama models on Cloudflare Workers AI. In a Stylist chat, the latest photo or
