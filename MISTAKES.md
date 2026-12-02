@@ -76,3 +76,17 @@
 - Symptom: Vercel log "Task timed out after 300 seconds", request 504; the browser showed a deployment error.
 - Cause: a provider that never answers holds the function until Vercel kills it; retries on overloaded models added more waiting.
 - Rule: every outbound AI fetch gets an abort timeout (`CALL_TIMEOUT_MS`) and the chain a total budget (`CHAIN_BUDGET_MS`); quick user-facing calls use `resolveChatTarget("fast")` (flash-lite answered in 2.8s).
+
+## Garment cut-outs silently never ran; the drape copied the shop model's outfit
+- When: `isolateGarment` / `cutPieces` in `src/lib/background-removal.ts`, called from `cutOutPieces` in `src/routes/_authenticated/try-on.tsx` before every drape.
+- Did: ran BiRefNet_lite on WebGPU on every device with a WebGPU adapter, and trusted the `console.warn` fallback.
+- Symptom: `garments.cutout_key` stayed null for new pieces; the engine got the raw shop photo (model's face, other clothes, "Brand Rating" badge) and drew a plaid shirt for a white-and-plaid top. In the browser: "Too many storage buffers in shader. Current: 11, Max is 10".
+- Cause: BiRefNet's WebGPU shaders need 11 storage buffers per stage; many GPUs allow 10. On wasm it hits `std::bad_alloc`. After one failed WebGPU run, every later ONNX run in the page fails too, so a same-page CPU retry doesn't work.
+- Rule: BiRefNet runs only when `adapter.limits.maxStorageBuffersPerShaderStage >= 11` (`matteFits`); otherwise the segformer outline alone is the cut-out. Check `cutout_key` in the DB after a drape, not just the result.
+
+## Try-on prompt trusted a tagged colour word over the picture
+- When: `description` for each piece in `src/lib/tryon.server.ts` (engine and edit pass) feeding `kleinPrompt`.
+- Did: sent `colour brand name category` ("beige Mynta Colorblocked plaid snap-front top tops").
+- Symptom: FLUX.2 klein 4b followed "beige"/"plaid" and drew an all-plaid shirt.
+- Cause: the tagger's single colour word was wrong for a two-colour piece, and `notes` is styling advice ("Pair with a simple white top"), not a description.
+- Rule: send the piece's name only and tell the model to copy colours and panels from the image. Never put `notes` in an engine prompt.

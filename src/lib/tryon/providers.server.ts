@@ -232,7 +232,8 @@ export function kleinPrompt(pieces: TryOnPiece[], fit?: FitProfile | null): stri
 ${lines.join("\n")}
 Take only the garment or accessory itself from each image; ignore any model, other clothing or background shown with it.
 Keep the person's face, hair, glasses, skin tone, body shape, pose, hands, anything they hold, and the background exactly as in image 0.
-Every piece must be genuinely worn, with realistic fit, folds, shadows and seams, and must match its exact colour, pattern, fabric, collar, buttons and pockets.${fitBrief(fit)}
+Every piece must be genuinely worn, with realistic fit, folds, shadows and seams, and must match its exact colour, pattern, fabric, collar, buttons and pockets.
+Copy every colour, pattern and panel from the images, not from the names: a piece with different colours on the body and sleeves keeps them.${fitBrief(fit)}
 Photorealistic. No text, labels or borders.`;
 }
 

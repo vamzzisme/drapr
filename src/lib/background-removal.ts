@@ -31,7 +31,7 @@ type Segment = { label: string; mask: { data: Uint8Array | number[]; width: numb
 /** transformers.js RawImage, as much of it as is used here. */
 type Matte = { data: Uint8Array | Uint8ClampedArray; width: number; height: number; channels: number };
 
-const webgpu = () => typeof navigator !== "undefined" && "gpu" in navigator;
+const gpu = typeof navigator !== "undefined" && "gpu" in navigator;
 
 function lazy<T>(load: () => Promise<T>): () => Promise<T> {
   let promise: Promise<T> | null = null;
@@ -44,6 +44,21 @@ function lazy<T>(load: () => Promise<T>): () => Promise<T> {
   };
 }
 
+/**
+ * BiRefNet only runs where it fits. Its WebGPU shaders need 11 storage buffers
+ * per stage and many GPUs allow 10 (phones, Chromium on a Mac); on the CPU it
+ * runs out of memory. A failed run also breaks every later model run in the
+ * page, so it is never tried on a GPU that can't hold it. Without it the
+ * clothes model's own outline is used.
+ */
+const matteFits = lazy(async () => {
+  if (!gpu) return false;
+  type Gpu = { requestAdapter: () => Promise<{ limits: { maxStorageBuffersPerShaderStage: number } } | null> };
+  const adapter = await (navigator as unknown as { gpu: Gpu }).gpu.requestAdapter().catch(() => null);
+  return (adapter?.limits.maxStorageBuffersPerShaderStage ?? 0) >= 11;
+});
+let matteBroken = false;
+
 const getLibrary = lazy(async () => {
   const library = (await import(/* @vite-ignore */ TRANSFORMERS_URL)) as Transformers;
   library.env.allowLocalModels = false;
@@ -53,18 +68,20 @@ const getLibrary = lazy(async () => {
 const getSegmenter = lazy(async () => {
   const { pipeline } = await getLibrary();
   return (await pipeline("image-segmentation", CLOTHES_MODEL, {
-    device: webgpu() ? "webgpu" : "wasm",
-    dtype: webgpu() ? "fp16" : "q8",
+    device: gpu ? "webgpu" : "wasm",
+    dtype: gpu ? "fp16" : "q8",
   })) as (input: string) => Promise<Segment[]>;
 });
 
 const getRemover = lazy(async () => {
   const { pipeline } = await getLibrary();
   return (await pipeline("background-removal", MATTE_MODEL, {
-    device: webgpu() ? "webgpu" : "wasm",
+    device: "webgpu",
     dtype: "fp16",
   })) as (input: string) => Promise<Matte>;
 });
+
+const segment = async (canvas: HTMLCanvasElement) => (await getSegmenter())(canvas.toDataURL("image/png"));
 
 function drawToCanvas(image: HTMLImageElement) {
   const scale = Math.min(1, MAX_EDGE / Math.max(image.naturalWidth, image.naturalHeight));
@@ -87,10 +104,15 @@ function loadImage(dataUrl: string) {
   });
 }
 
-/** The outline's alpha (0-255) at the canvas size. */
-async function matteOf(canvas: HTMLCanvasElement): Promise<Uint8ClampedArray> {
-  const remover = await getRemover();
-  const cut = await remover(canvas.toDataURL("image/png"));
+/** The outline's alpha (0-255) at the canvas size, or null where BiRefNet can't run. */
+async function matteOf(canvas: HTMLCanvasElement): Promise<Uint8ClampedArray | null> {
+  if (matteBroken || !(await matteFits())) return null;
+  const cut = await (async () => (await getRemover())(canvas.toDataURL("image/png")))().catch((error) => {
+    console.warn("[cutout] outline model failed, using the clothes model alone", error);
+    matteBroken = true;
+    return null;
+  });
+  if (!cut) return null;
   const { width, height } = canvas;
   if (cut.width === width && cut.height === height && cut.channels === 4) {
     const alpha = new Uint8ClampedArray(width * height);
@@ -177,8 +199,15 @@ function hasPerson(segments: Segment[], pixels: number) {
 export async function removeBackground(dataUrl: string): Promise<string> {
   const image = await loadImage(dataUrl);
   const { canvas, ctx } = drawToCanvas(image);
-  const alpha = await matteOf(canvas);
-  const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const { width, height } = canvas;
+  const alpha =
+    (await matteOf(canvas)) ??
+    garmentRegion(
+      (await segment(canvas)).filter((s) => s.label !== "Background").map((s) => s.mask.data),
+      width,
+      height,
+    );
+  const frame = ctx.getImageData(0, 0, width, height);
   let kept = 0;
   for (let i = 0; i < alpha.length; i += 1) {
     frame.data[i * 4 + 3] = alpha[i]!;
@@ -216,17 +245,16 @@ export async function isolateGarment(dataUrl: string, category: string): Promise
   const image = await loadImage(dataUrl);
   const { canvas, ctx } = drawToCanvas(image);
   const { width, height } = canvas;
-  const segmenter = await getSegmenter();
-  const segments = await segmenter(canvas.toDataURL("image/png"));
+  const segments = await segment(canvas);
   const matte = await matteOf(canvas);
 
-  let alpha: ArrayLike<number> = matte;
-  if (hasPerson(segments, width * height)) {
-    const keep = segments.filter((segment) => labels.includes(segment.label));
-    if (keep.length === 0) throw new Error("Couldn't find the garment");
-    const region = garmentRegion(keep.map((segment) => segment.mask.data), width, height);
-    alpha = matte.map((value, i) => (value * region[i]!) / 255);
-  }
+  // On a model: just this category's classes. A flat-lay: the whole outline.
+  const person = hasPerson(segments, width * height);
+  const keep = segments.filter((segment) => (person ? labels.includes(segment.label) : segment.label !== "Background"));
+  if (keep.length === 0) throw new Error("Couldn't find the garment");
+  const region = person || !matte ? garmentRegion(keep.map((segment) => segment.mask.data), width, height) : null;
+  const alpha: ArrayLike<number> =
+    matte && region ? matte.map((value, i) => (value * region[i]!) / 255) : (matte ?? region!);
 
   const frame = ctx.getImageData(0, 0, width, height);
   let kept = 0;
@@ -259,8 +287,7 @@ export async function cutPieces(
   let matte: Uint8ClampedArray | null = null;
   if (cutout) {
     try {
-      const segmenter = await getSegmenter();
-      segments = await segmenter(canvas.toDataURL("image/png"));
+      segments = await segment(canvas);
       matte = await matteOf(canvas);
     } catch {
       segments = [];
@@ -290,7 +317,9 @@ export async function cutPieces(
     const labels = CATEGORY_LABELS[category] ?? [];
     const masks = segments.filter((segment) => labels.includes(segment.label)).map((s) => s.mask.data);
     // The clothes model picks the garment; the outline gives it clean edges.
-    const mask = masks.length && matte ? garmentRegion(masks, width, height).map((v, i) => (v * matte![i]!) / 255) : null;
+    const mask = masks.length
+      ? garmentRegion(masks, width, height).map((v, i) => (matte ? (v * matte[i]!) / 255 : v))
+      : null;
     // Source alpha is kept, so an already cut-out upload stays transparent.
     const plain = new Uint8ClampedArray(w * h);
     let kept = 0;

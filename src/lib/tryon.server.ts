@@ -148,7 +148,9 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
         id: row.id,
         // The cut-out when there is one: the engine copies whatever else is in the photo.
         url: await absoluteSource(row.cutout_key ?? row.image_key, row.image_url),
-        description: [row.colour, row.brand, row.name, row.category].filter(Boolean).join(" "),
+        // The name only: a tagged colour word can be wrong ("beige" for a white and plaid top)
+        // and the engine trusts words over the picture. The image carries colour and pattern.
+        description: row.name,
         slot: slotFor(row.category),
       })),
     );
@@ -437,7 +439,7 @@ export async function editPassInputs(
         id: row.id,
         slot: slotFor(row.category) as EditPassItem["slot"],
         category: row.category,
-        description: [row.colour, row.brand, row.name].filter(Boolean).join(" "),
+        description: row.name,
         imageDataUrl,
       },
     ];
