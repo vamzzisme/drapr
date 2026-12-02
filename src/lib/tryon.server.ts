@@ -1,6 +1,7 @@
 import { requireClosetId } from "./closet.server";
 import { getAdmin } from "./db.server";
-import { cleanKey, isMarked, MARKED, putObject, resolveImage } from "./storage.server";
+import { cleanKey, isMarked, MARKED } from "./marked";
+import { putObject, resolveImage } from "./storage.server";
 import { runChain } from "./tryon/providers.server";
 import type { TryOnEngine, TryOnPiece } from "./tryon/types";
 import type { TryOnJob, TryOnPieceDetail } from "./wardrobe.server";

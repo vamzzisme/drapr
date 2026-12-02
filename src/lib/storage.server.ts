@@ -1,3 +1,4 @@
+import { cleanKey, isMarked } from "./marked";
 import { AwsClient } from "aws4fetch";
 
 type R2Config = { accessKeyId: string; secretAccessKey: string; endpoint: string };
@@ -108,16 +109,6 @@ async function mintSignedUrl(key: string, seconds: number, windowStart: number):
   });
   return signed.url;
 }
-
-/**
- * A try-on result with the "DRAPR." mark burned in is stored at
- * `<clean key>.marked.jpg`; the clean render stays beside it for edits,
- * the face swap and the stylist.
- */
-export const MARKED = ".marked.jpg";
-export const isMarked = (key: string | null | undefined) => Boolean(key?.endsWith(MARKED));
-export const cleanKey = <T extends string | null | undefined>(key: T): T =>
-  (isMarked(key) ? key!.slice(0, -MARKED.length) : key) as T;
 
 export async function removeObject(key: string): Promise<void> {
   const r2 = r2Config();

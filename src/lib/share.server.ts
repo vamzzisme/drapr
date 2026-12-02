@@ -1,6 +1,7 @@
 import { requireClosetId } from "./closet.server";
 import { getAdmin, ownerSql } from "./db.server";
-import { isMarked, resolveImage } from "./storage.server";
+import { isMarked } from "./marked";
+import { resolveImage } from "./storage.server";
 
 const ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
 

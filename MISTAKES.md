@@ -90,3 +90,10 @@
 - Symptom: FLUX.2 klein 4b followed "beige"/"plaid" and drew an all-plaid shirt.
 - Cause: the tagger's single colour word was wrong for a two-colour piece, and `notes` is styling advice ("Pair with a simple white top"), not a description.
 - Rule: send the piece's name only and tell the model to copy colours and panels from the image. Never put `notes` in an engine prompt.
+
+## Pushed with a failing test
+- When: shipping 024c541 with `bun run test 2>&1 | grep -E "^ *[0-9]+ (pass|fail)" && git commit … && git push`.
+- Did: gated the commit on grep finding the summary line, which it finds whether tests pass or fail.
+- Symptom: "27 pass, 1 fail" and the push went out anyway; `tests/unit/server.test.ts` crashed with "Export named 'cleanKey' not found" because it mocks `src/lib/storage.server` with a fixed export list.
+- Cause: grep's exit code says the line exists, not that it says "0 fail"; and new exports on a mocked module break every test that mocks it.
+- Rule: gate on `bun run test` itself (`bun run test && git commit …`). Put pure helpers in their own module (like `src/lib/marked.ts`), not in `storage.server.ts`, which tests mock.

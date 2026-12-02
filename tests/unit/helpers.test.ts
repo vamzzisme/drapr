@@ -8,6 +8,7 @@ import { extractLink } from "../../src/lib/utils";
 import { estimatedPercent } from "../../src/components/atelier/restyle-canvas";
 import { garmentRegion } from "../../src/lib/background-removal";
 import { cleanBrand } from "../../src/lib/brand";
+import { cleanKey, isMarked, MARKED } from "../../src/lib/marked";
 import { distinctFaces, fitFaces, matchingFace, wearerFace, type Face } from "../../src/lib/face-paste";
 import { dailyCap } from "../../src/lib/render-cap.server";
 
@@ -157,5 +158,16 @@ describe("garment cut-out region", () => {
     expect(region[100 * w + 100]).toBeGreaterThan(200); // the hole is filled
     expect(region[10 * w + 10]).toBe(0); // far outside stays out
     expect(region[100 * w + 60]).toBeGreaterThan(200); // inside stays in
+  });
+});
+
+describe("marked results", () => {
+  test("the clean render sits beside its marked copy", () => {
+    const marked = `tryon/abc.png${MARKED}`;
+    expect(isMarked(marked)).toBe(true);
+    expect(cleanKey(marked)).toBe("tryon/abc.png");
+    expect(isMarked("tryon/abc.png")).toBe(false);
+    expect(cleanKey("tryon/abc.png")).toBe("tryon/abc.png");
+    expect(cleanKey(null)).toBe(null);
   });
 });
