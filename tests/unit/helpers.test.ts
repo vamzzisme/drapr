@@ -6,7 +6,7 @@ import { matchPieces } from "../../src/lib/match-garments";
 import type { Garment } from "../../src/lib/wardrobe.server";
 import { extractLink } from "../../src/lib/utils";
 import { estimatedPercent } from "../../src/components/atelier/restyle-canvas";
-import { alignFaces } from "../../src/lib/face-paste";
+import { alignFaces, distinctFaces, matchingFace, wearerFace, type Face } from "../../src/lib/face-paste";
 import { dailyCap } from "../../src/lib/render-cap.server";
 
 describe("colour shades", () => {
@@ -60,18 +60,38 @@ describe("estimated draping percentage", () => {
   });
 });
 
-describe("face paste alignment", () => {
+describe("face paste", () => {
   const size = { w: 768, h: 1024 };
-  test("scales and moves the original face onto the render's face", () => {
-    const fit = alignFaces({ x: 450, y: 168, w: 204, h: 204 }, { x: 329, y: 121, w: 151, h: 151 }, size)!;
+  /** A square face whose eyes sit 30% / 70% across and 40% down its box. */
+  const face = (x: number, y: number, w: number, score = 0.95): Face => ({
+    x, y, w, h: w, score,
+    eyes: [{ x: x + w * 0.3, y: y + w * 0.4 }, { x: x + w * 0.7, y: y + w * 0.4 }],
+  });
+
+  test("scales and moves the original face onto the render's face, eye to eye", () => {
+    const fit = alignFaces(face(450, 168, 204), face(329, 121, 151), size)!;
     expect(fit.scale).toBeCloseTo(151 / 204);
-    // The original face centre lands on the render face centre.
     expect(fit.dx + fit.scale * (450 + 102)).toBeCloseTo(329 + 75.5);
-    expect(fit.dy + fit.scale * (168 + 102)).toBeCloseTo(121 + 75.5);
+    expect(fit.dy + fit.scale * (168 + 204 * 0.4)).toBeCloseTo(121 + 151 * 0.4);
   });
   test("refuses faces that don't plausibly match", () => {
-    expect(alignFaces({ x: 0, y: 0, w: 200, h: 200 }, { x: 0, y: 0, w: 20, h: 20 }, size)).toBeNull();
-    expect(alignFaces({ x: 0, y: 0, w: 100, h: 100 }, { x: 0, y: 0, w: 100, h: 160 }, size)).toBeNull();
+    expect(alignFaces(face(0, 0, 200), face(0, 0, 20), size)).toBeNull();
+    expect(alignFaces(face(0, 0, 100), { ...face(0, 0, 100), h: 160 }, size)).toBeNull();
+  });
+  test("picks the wearer, not a bystander, and finds them again in the render", () => {
+    const photo = { w: 1000, h: 1400 };
+    const wearer = face(400, 300, 120);
+    const bystander = face(800, 250, 40, 0.98);
+    expect(wearerFace([bystander, wearer])).toBe(wearer);
+    // Weak guesses only: the surest one.
+    expect(wearerFace([face(0, 0, 200, 0.55), face(10, 10, 50, 0.6)])?.score).toBe(0.6);
+    const renderWearer = face(310, 230, 95);
+    const renderBystander = face(620, 190, 30);
+    expect(matchingFace([renderBystander, renderWearer], wearer, photo, size)).toBe(renderWearer);
+    expect(matchingFace([renderBystander], wearer, photo, size)).toBeNull();
+  });
+  test("the same face found in several tiles counts once", () => {
+    expect(distinctFaces([face(100, 100, 80, 0.7), face(104, 98, 82, 0.9), face(500, 100, 80)])).toHaveLength(2);
   });
 });
 
