@@ -62,3 +62,10 @@
 - Symptom: adding a piece failed with `column "fit_for" of relation "garments" does not exist`, though `information_schema` showed the column.
 - Cause: the app talks to the database through Neon's Data API (PostgREST), which caches the table layout. psql DDL doesn't refresh that cache.
 - Rule: after every schema change, run `neon data-api refresh-schema --database neondb --branch <main|dev>` for each branch you migrated, then check a real request reads the new column before shipping code that uses it.
+
+## CI "Checks" failed on every push, unnoticed
+- When: pushing to `main` (2026-12-01/02); only checked the Vercel deploy, never GitHub Actions.
+- Did: treated a Ready Vercel deploy as "shipped"; the user got "Run failed" emails.
+- Symptom: `bun install --frozen-lockfile` in `.github/workflows/checks.yml` → `GET https://europe-west1-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/... - 403`.
+- Cause: `bun.lock` entries written in the Lovable sandbox point at Lovable's private npm cache; it works locally only from bun's cache. Vercel's build doesn't care, CI does.
+- Rule: after a push, also reproduce CI on a clean copy (`git archive HEAD | tar -x -C $(mktemp -d)` → `bun install --frozen-lockfile && bunx tsc --noEmit -p . && bun run test`). `grep -c lovable-core-prod bun.lock` must be 0; rewrite any hits to `https://registry.npmjs.org/` (same sha512).
