@@ -911,7 +911,7 @@ export function GarmentDialog({
         ) : null}
 
         {/* Pinned to the bottom so saving never needs a scroll. */}
-        <DialogFooter className="sticky bottom-0 z-10 -mx-5 -mb-5 flex-row gap-2 border-t border-border bg-background px-5 py-3 sm:-mx-6 sm:-mb-6 sm:px-6">
+        <DialogFooter className="sticky bottom-0 z-10 -mx-1 flex-row gap-2 border-t border-border bg-background px-1 py-3">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
