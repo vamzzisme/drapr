@@ -131,7 +131,10 @@ function TryOnPage() {
   );
   const activePhoto = selectedPhoto ?? bodyPhotos.find((p) => p.is_primary)?.id ?? bodyPhotos[0]?.id ?? null;
   const activePhotoSrc = bodyPhotos.find((photo) => photo.id === activePhoto)?.imageSrc ?? null;
-  const allJobs = jobs.data ?? [];
+  // The drape in progress stays hidden (stage and results) until every step has run,
+  // so its face and layers never change after it shows up.
+  const [finishingId, setFinishingId] = useState<string | null>(null);
+  const allJobs = (jobs.data ?? []).filter((job) => job.id !== finishingId);
   const pageCount = Math.max(1, Math.ceil(allJobs.length / pageSize));
   const safePage = Math.min(page, pageCount - 1);
   const pagedJobs = allJobs.slice(safePage * pageSize, safePage * pageSize + pageSize);
@@ -182,7 +185,7 @@ function TryOnPage() {
   );
   const selectionKey = selectedIds.slice().sort().join("+");
   const pairKey = activePhoto && selectionKey ? `${activePhoto}::${selectionKey}` : null;
-  const existingRender = (jobs.data ?? []).find((job) => {
+  const existingRender = allJobs.find((job) => {
     if (job.status !== "succeeded" || job.body_photo_id !== activePhoto) return false;
     const ids = job.garment_ids?.length ? job.garment_ids : job.garment_id ? [job.garment_id] : [];
     return ids.slice().sort().join("+") === selectionKey;
@@ -343,20 +346,33 @@ function TryOnPage() {
     }
   }
 
+  /**
+   * One drape, start to end: cut the pieces out, render, add the outer layer and
+   * accessories, then put the face back. The percentage covers all of it, and
+   * the result only shows (and "Fit ready" only fires) once the last step is done.
+   */
   const run = useMutation({
     onMutate: () => setDrapingSince(Date.now()),
     mutationFn: async () => {
       if (!activePhoto) throw new Error("Add a body photo first");
       if (selectedIds.length === 0) throw new Error("Pick at least one piece to try on");
+      // Load the face models while the render runs, so the last step doesn't wait on a download.
+      void import("@/lib/face-paste").then((module) => module.warmFacePaste()).catch(() => {});
       await cutOutPieces(selectedIds);
       const job = await queueTryOn({
         data: { bodyPhotoId: activePhoto, garmentIds: selectedIds },
       });
+      setFinishingId(job.id);
       void invalidateJobs();
-      return processTryOn({ data: { jobId: job.id } });
+      const result = await processTryOn({ data: { jobId: job.id } });
+      if (result.status !== "failed") {
+        // One after the other: both replace the render, so running them together could lose one.
+        await addPieces.mutateAsync(result.id).catch(() => {});
+        await keepFace.mutateAsync(result.id).catch(() => {});
+      }
+      return result;
     },
     onSuccess: (result) => {
-      void invalidateJobs();
       haptic(result.status === "failed" ? [30, 60, 30] : [15, 40, 15]);
       // A failed own key is recorded server-side; refresh so the notice shows.
       void queryClient.invalidateQueries({ queryKey: ["settings"] });
@@ -365,12 +381,12 @@ function TryOnPage() {
         return;
       }
       toast.success("Fit ready");
-      keepFace.mutate(result.id);
-      addPieces.mutate(result.id);
     },
-    onError: (error: Error) => {
-      void invalidateJobs();
-      toast.error(error.message);
+    onError: (error: Error) => toast.error(error.message),
+    onSettled: async () => {
+      // Fetch the finished render first, then reveal it, so the old picture never flashes.
+      await invalidateJobs();
+      setFinishingId(null);
     },
   });
 

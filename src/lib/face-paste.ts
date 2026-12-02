@@ -224,6 +224,11 @@ function landmarksOf(landmarker: Landmarker, image: HTMLImageElement, box: Box):
   return points?.length ? points.map((p) => ({ x: x0 + p.x * side, y: y0 + p.y * side })) : null;
 }
 
+/** Starts loading both face models, so a later pasteFace doesn't wait on the download. */
+export function warmFacePaste(): Promise<unknown> {
+  return Promise.all([getDetector(), getLandmarker()]);
+}
+
 /**
  * Returns the render with the original face blended in, as a JPEG data URL,
  * or null when it can't be done safely (no face found, or faces don't line up).
