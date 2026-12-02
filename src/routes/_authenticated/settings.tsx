@@ -182,7 +182,7 @@ function SettingsPage() {
         <ToggleRow
           id="cutout"
           label="Remove photo backgrounds"
-          hint="Done in your browser. The first time downloads two models (about 145 MB), kept for next time."
+          hint="When you split an outfit photo into pieces. Your wardrobe keeps photos as added; a cut-out goes only to the drape. Done in your browser; the first time downloads about 145 MB."
           checked={cutout}
           onChange={setCutout}
         />

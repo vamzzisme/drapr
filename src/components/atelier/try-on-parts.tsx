@@ -5,7 +5,7 @@ import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { IconAction } from "@/components/atelier/icon-action";
 import { ImageField } from "@/components/atelier/image-field";
 import { PieceStack } from "@/components/atelier/piece-stack";
-import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
+import { RestyleCanvas, formatElapsed, useDrapeClock } from "@/components/atelier/restyle-canvas";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { pretty } from "@/lib/queries";
@@ -326,6 +326,16 @@ export function Stage({
   );
 }
 
+/** "Draping 42% · 0:12" for the closed bar. */
+function DrapeClock({ since }: { since: number | undefined }) {
+  const { percent, seconds } = useDrapeClock(since, true);
+  return (
+    <span className="tabular-nums">
+      Draping {percent}% · {formatElapsed(seconds)}
+    </span>
+  );
+}
+
 /**
  * Phones: one slim bar above the tab bar - only once there is something to run
  * or show - with Drape built in, so the outfit never needs a scroll back up.
@@ -335,6 +345,7 @@ export function StageBar({
   open,
   onToggle,
   draping,
+  drapingSince,
   render,
   picked,
   canRun,
@@ -344,6 +355,8 @@ export function StageBar({
   open: boolean;
   onToggle: () => void;
   draping: boolean;
+  /** When the drape began (ms), so the closed bar shows its percent and time too. */
+  drapingSince?: number | undefined;
   render: TryOnJob | null;
   picked: number;
   canRun: boolean;
@@ -368,7 +381,7 @@ export function StageBar({
           </span>
           <span className="micro min-w-0 flex-1 truncate">
             {draping
-              ? "Draping the fit…"
+              ? <DrapeClock since={drapingSince} />
               : render
                 ? "Your fit"
                 : `${picked} ${picked === 1 ? "piece" : "pieces"} picked`}

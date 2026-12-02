@@ -321,7 +321,7 @@ function TryOnPage() {
   async function cutOutPieces(ids: string[]) {
     const pending = ids.filter((id) => {
       const garment = garments.find((item) => item.id === id);
-      return garment && !garment.original_key;
+      return garment && !garment.cutout_key;
     });
     if (pending.length === 0) return;
     setCuttingOut(true);
@@ -803,6 +803,7 @@ function TryOnPage() {
           open={sheetOpen}
           onToggle={() => setSheetOpen((open) => !open)}
           draping={run.isPending || addPieces.isPending || keepFace.isPending}
+          drapingSince={drapingSince}
           render={existingRender ?? null}
           picked={selectedIds.length}
           canRun={Boolean(activePhoto)}

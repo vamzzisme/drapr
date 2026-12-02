@@ -3,14 +3,18 @@
  *
  * FLUX.2 [klein] only sees a small copy of the photo, so it redraws the face
  * and the likeness drifts. Here, in the browser, the wearer's face is found in both
- * images, the original is scaled and moved onto the render's face, and faded
- * in from the chin up. The neck and clothes stay the render's. Free, and the
- * photo never leaves the device for this step.
+ * images, 478 landmarks are read off each, and the original is scaled, turned
+ * and moved so eyes, nose and mouth sit on the render's, then blended inside
+ * the render's face outline with its skin tone matched. Hair, neck and clothes
+ * stay the render's. Free, and the photo never leaves the device for this step.
  */
 
 const MEDIAPIPE = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35";
 const MODEL =
   "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite";
+
+const LANDMARK_MODEL =
+  "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 
 type Box = { x: number; y: number; w: number; h: number };
 type Pt = { x: number; y: number };
@@ -24,6 +28,10 @@ type Detector = {
       keypoints?: Array<{ x: number; y: number }>;
     }>;
   };
+};
+
+type Landmarker = {
+  detect(image: HTMLCanvasElement): { faceLandmarks?: Array<Array<{ x: number; y: number }>> };
 };
 
 let detectorPromise: Promise<Detector> | null = null;
@@ -140,29 +148,80 @@ export function matchingFace(
   return near.length ? near.reduce((a, b) => (dist(b) < dist(a) ? b : a)) : null;
 }
 
-const eyeGap = (f: Face) => Math.hypot(f.eyes[0].x - f.eyes[1].x, f.eyes[0].y - f.eyes[1].y);
-const eyeMid = (f: Face) => ({ x: (f.eyes[0].x + f.eyes[1].x) / 2, y: (f.eyes[0].y + f.eyes[1].y) / 2 });
+/** Landmarks used to line the faces up: eye corners, nose, mouth, chin, brow. */
+const FIT = [33, 133, 362, 263, 61, 291, 1, 168, 13, 14, 152, 10];
+/** The face outline, forehead round to chin. */
+const OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377,
+  152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
 
 /**
- * Where the original face lands on the render, lined up by the eyes (steadier
- * than the detector's box), or null when the faces don't plausibly match.
+ * The best scale + rotation + shift taking `from` points onto `to` (least
+ * squares), as a canvas transform, with how far off the points still land.
  */
-export function alignFaces(original: Face, render: Face, renderSize: { w: number; h: number }) {
-  const scale = eyeGap(render) / eyeGap(original);
-  const boxScale = render.w / original.w;
-  const aspect = (render.h / render.w) / (original.h / original.w);
-  const faceShare = render.w / renderSize.w;
-  if (
-    scale < 0.25 || scale > 4 ||
-    scale / boxScale < 0.75 || scale / boxScale > 1.33 ||
-    aspect < 0.8 || aspect > 1.25 ||
-    faceShare < 0.03
-  ) {
-    return null;
+export function fitFaces(from: Pt[], to: Pt[]) {
+  const n = from.length;
+  const mean = (ps: Pt[]) => ({ x: ps.reduce((t, p) => t + p.x, 0) / n, y: ps.reduce((t, p) => t + p.y, 0) / n });
+  const ms = mean(from);
+  const md = mean(to);
+  // In complex numbers the transform is one multiplier k = scale * e^(i angle).
+  let re = 0;
+  let im = 0;
+  let norm = 0;
+  for (let i = 0; i < n; i += 1) {
+    const ax = from[i]!.x - ms.x;
+    const ay = from[i]!.y - ms.y;
+    const bx = to[i]!.x - md.x;
+    const by = to[i]!.y - md.y;
+    re += ax * bx + ay * by;
+    im += ax * by - ay * bx;
+    norm += ax * ax + ay * ay;
   }
-  const to = eyeMid(render);
-  const from = eyeMid(original);
-  return { scale, dx: to.x - scale * from.x, dy: to.y - scale * from.y };
+  const a = re / norm;
+  const b = im / norm;
+  const tx = md.x - (a * ms.x - b * ms.y);
+  const ty = md.y - (b * ms.x + a * ms.y);
+  let error = 0;
+  for (let i = 0; i < n; i += 1) {
+    const p = from[i]!;
+    error += Math.hypot(a * p.x - b * p.y + tx - to[i]!.x, b * p.x + a * p.y + ty - to[i]!.y);
+  }
+  return { a, b, tx, ty, scale: Math.hypot(a, b), degrees: (Math.atan2(b, a) * 180) / Math.PI, error: error / n };
+}
+
+let landmarkerPromise: Promise<Landmarker> | null = null;
+
+function getLandmarker(): Promise<Landmarker> {
+  landmarkerPromise ??= (async () => {
+    const vision = (await import(/* @vite-ignore */ `${MEDIAPIPE}/vision_bundle.mjs`)) as {
+      FilesetResolver: { forVisionTasks(base: string): Promise<unknown> };
+      FaceLandmarker: { createFromOptions(files: unknown, options: unknown): Promise<Landmarker> };
+    };
+    const files = await vision.FilesetResolver.forVisionTasks(`${MEDIAPIPE}/wasm`);
+    return vision.FaceLandmarker.createFromOptions(files, {
+      baseOptions: { modelAssetPath: LANDMARK_MODEL },
+      runningMode: "IMAGE",
+      numFaces: 1,
+    });
+  })().catch((error) => {
+    landmarkerPromise = null;
+    throw error;
+  });
+  return landmarkerPromise;
+}
+
+/**
+ * The 478 face landmarks of the face in `box`, in image pixels. The landmarker
+ * wants a selfie, so it gets a square crop about twice the face's size.
+ */
+function landmarksOf(landmarker: Landmarker, image: HTMLImageElement, box: Box): Pt[] | null {
+  const side = Math.round(Math.max(box.w, box.h) * 2.2);
+  const x0 = box.x + box.w / 2 - side / 2;
+  const y0 = box.y + box.h / 2 - side / 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  canvas.getContext("2d")!.drawImage(image, x0, y0, side, side, 0, 0, 512, 512);
+  const points = landmarker.detect(canvas).faceLandmarks?.[0];
+  return points?.length ? points.map((p) => ({ x: x0 + p.x * side, y: y0 + p.y * side })) : null;
 }
 
 /**
@@ -170,51 +229,100 @@ export function alignFaces(original: Face, render: Face, renderSize: { w: number
  * or null when it can't be done safely (no face found, or faces don't line up).
  */
 export async function pasteFace(personSrc: string, renderSrc: string): Promise<string | null> {
-  const [detector, person, render] = await Promise.all([getDetector(), load(personSrc), load(renderSrc)]);
+  const [detector, landmarker, person, render] = await Promise.all([
+    getDetector(),
+    getLandmarker(),
+    load(personSrc),
+    load(renderSrc),
+  ]);
   const W = render.naturalWidth;
   const H = render.naturalHeight;
   const from = wearerFace(allFaces(detector, person));
   if (!from) return null;
   const to = matchingFace(allFaces(detector, render), from, { w: person.naturalWidth, h: person.naturalHeight }, { w: W, h: H });
   if (!to) return null;
-  const fit = alignFaces(from, to, { w: W, h: H });
-  if (!fit) return null;
+  const src = landmarksOf(landmarker, person, from);
+  const dst = landmarksOf(landmarker, render, to);
+  if (!src || !dst) return null;
 
-  // The original photo, scaled and moved so its face sits on the render's face.
+  // Lined up on eyes, nose, mouth, chin and brow, turned to the render's head tilt.
+  const fit = fitFaces(FIT.map((i) => src[i]!), FIT.map((i) => dst[i]!));
+  const eyeSpan = Math.hypot(dst[33]!.x - dst[263]!.x, dst[33]!.y - dst[263]!.y);
+  if (fit.scale < 0.25 || fit.scale > 4 || Math.abs(fit.degrees) > 35 || fit.error > eyeSpan * 0.1) return null;
+
   const face = document.createElement("canvas");
   face.width = W;
   face.height = H;
   const fctx = face.getContext("2d")!;
-  fctx.drawImage(person, fit.dx, fit.dy, person.naturalWidth * fit.scale, person.naturalHeight * fit.scale);
+  fctx.setTransform(fit.a, fit.b, -fit.b, fit.a, fit.tx, fit.ty);
+  fctx.drawImage(person, 0, 0);
+  fctx.setTransform(1, 0, 0, 1, 0, 0);
 
-  // Face oval only (forehead to chin, cheek to cheek): hair, ears and the
-  // background stay the render's, so the original photo's wall never shows.
-  // Cut at the chin first, blur after, so the edge fades instead of a line.
+  // The render's own face outline, pulled in a touch, with a soft edge: hair,
+  // ears, neck and background all stay the render's.
+  const oval = OVAL.map((i) => dst[i]!);
+  const cx = oval.reduce((t, p) => t + p.x, 0) / oval.length;
+  const cy = oval.reduce((t, p) => t + p.y, 0) / oval.length;
   const shape = document.createElement("canvas");
   shape.width = W;
   shape.height = H;
   const sctx = shape.getContext("2d")!;
   sctx.fillStyle = "#fff";
   sctx.beginPath();
-  sctx.ellipse(to.x + to.w / 2, to.y + to.h * 0.45, to.w * 0.48, to.h * 0.62, 0, 0, Math.PI * 2);
+  oval.forEach((p, i) => {
+    const x = cx + (p.x - cx) * 0.94;
+    const y = cy + (p.y - cy) * 0.94;
+    if (i) sctx.lineTo(x, y);
+    else sctx.moveTo(x, y);
+  });
+  sctx.closePath();
   sctx.fill();
-  sctx.clearRect(0, to.y + to.h * 1.0, W, H);
+
+  // Skin tone: nudge the pasted face's average colour toward the render's light.
+  const box = {
+    x: Math.max(0, Math.floor(cx - eyeSpan)),
+    y: Math.max(0, Math.floor(cy - eyeSpan)),
+  };
+  const bw = Math.min(W - box.x, Math.ceil(eyeSpan * 2));
+  const bh = Math.min(H - box.y, Math.ceil(eyeSpan * 2));
+  const out = document.createElement("canvas");
+  out.width = W;
+  out.height = H;
+  const octx = out.getContext("2d", { willReadFrequently: true })!;
+  octx.drawImage(render, 0, 0);
+  if (bw > 0 && bh > 0) {
+    const inside = sctx.getImageData(box.x, box.y, bw, bh).data;
+    const base = octx.getImageData(box.x, box.y, bw, bh).data;
+    const mine = fctx.getImageData(box.x, box.y, bw, bh).data;
+    const sum = [0, 0, 0, 0, 0, 0];
+    let count = 0;
+    for (let i = 0; i < inside.length; i += 4) {
+      if (inside[i + 3]! < 255 || mine[i + 3]! < 255) continue;
+      for (let c = 0; c < 3; c += 1) {
+        sum[c]! += base[i + c]!;
+        sum[c + 3]! += mine[i + c]!;
+      }
+      count += 1;
+    }
+    if (count) {
+      const shift = [0, 1, 2].map((c) => ((sum[c]! - sum[c + 3]!) / count) * 0.8);
+      const all = fctx.getImageData(0, 0, W, H);
+      for (let i = 0; i < all.data.length; i += 4) {
+        for (let c = 0; c < 3; c += 1) all.data[i + c] = all.data[i + c]! + shift[c]!;
+      }
+      fctx.putImageData(all, 0, 0);
+    }
+  }
 
   const mask = document.createElement("canvas");
   mask.width = W;
   mask.height = H;
   const mctx = mask.getContext("2d")!;
-  mctx.filter = `blur(${Math.max(2, to.w * 0.06)}px)`;
+  mctx.filter = `blur(${Math.max(2, eyeSpan * 0.08)}px)`;
   mctx.drawImage(shape, 0, 0);
 
   fctx.globalCompositeOperation = "destination-in";
   fctx.drawImage(mask, 0, 0);
-
-  const out = document.createElement("canvas");
-  out.width = W;
-  out.height = H;
-  const octx = out.getContext("2d")!;
-  octx.drawImage(render, 0, 0);
   octx.drawImage(face, 0, 0);
   return out.toDataURL("image/jpeg", 0.92);
 }

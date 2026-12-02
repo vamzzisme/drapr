@@ -89,7 +89,7 @@ function previewGarment(payload: GarmentPayload, previous: Garment | null, id: s
     is_favourite: previous?.is_favourite ?? false,
     image_url: previous?.image_url ?? null,
     last_priced_at: previous?.last_priced_at ?? null,
-    original_key: previous?.original_key ?? null,
+    cutout_key: previous?.cutout_key ?? null,
     id,
     name: payload.name.trim(),
     brand: payload.brand,
@@ -539,7 +539,6 @@ export function GarmentDialog({
               value={preview}
               onChange={(value) => setDraft((prev) => ({ ...prev, imageDataUrl: value }))}
               label="Garment photo"
-              enableCutout
               acceptPaste={open}
             />
             {needsPhoto && !preview ? (

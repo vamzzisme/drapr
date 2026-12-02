@@ -120,7 +120,7 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
         admin
           .from("garments")
           .select(
-            "id, name, brand, colour, category, image_key, image_url, acquisition, price, currency",
+            "id, name, brand, colour, category, image_key, cutout_key, image_url, acquisition, price, currency",
           )
           .in("id", garmentIds.length ? garmentIds : ["00000000-0000-0000-0000-000000000000"])
           .eq("closet_id", closetId),
@@ -146,7 +146,8 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string) {
     const pieces: TryOnPiece[] = await Promise.all(
       rows.map(async (row) => ({
         id: row.id,
-        url: await absoluteSource(row.image_key, row.image_url),
+        // The cut-out when there is one: the engine copies whatever else is in the photo.
+        url: await absoluteSource(row.cutout_key ?? row.image_key, row.image_url),
         description: [row.colour, row.brand, row.name, row.category].filter(Boolean).join(" "),
         slot: slotFor(row.category),
       })),
@@ -406,7 +407,7 @@ export async function editPassInputs(
 
   const { data: rows } = await admin
     .from("garments")
-    .select("id, name, brand, colour, category, image_key, image_url")
+    .select("id, name, brand, colour, category, image_key, cutout_key, image_url")
     .in("id", skipped)
     .eq("closet_id", closetId);
   const { storedDataUrl } = await import("./storage.server");
@@ -418,7 +419,7 @@ export async function editPassInputs(
 
   const [person, ...images] = await Promise.all([
     storedDataUrl(job.result_key, job.result_url ?? null),
-    ...editable.map((row) => storedDataUrl(row.image_key, row.image_url ?? null)),
+    ...editable.map((row) => storedDataUrl(row.cutout_key ?? row.image_key, row.image_url ?? null)),
   ]);
   const items = editable.flatMap((row, index) => {
     const imageDataUrl = images[index];

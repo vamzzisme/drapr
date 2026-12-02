@@ -37,7 +37,14 @@ export function estimatedPercent(elapsedSeconds: number, expectedSeconds = EXPEC
   return Math.min(99, Math.max(1, Math.round(100 * (1 - Math.exp(-Math.max(0, elapsedSeconds) / tau)))));
 }
 
-function useEstimatedPercent(startedAt: number | undefined, active: boolean): number {
+/** "0:42", "1:05": time since a drape began. */
+export function formatElapsed(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** Estimated percent and seconds elapsed since `startedAt`, ticking while `active`. */
+export function useDrapeClock(startedAt: number | undefined, active: boolean): { percent: number; seconds: number } {
   const [origin] = useState(() => startedAt ?? Date.now());
   const begin = startedAt ?? origin;
   const [now, setNow] = useState(() => Date.now());
@@ -46,7 +53,8 @@ function useEstimatedPercent(startedAt: number | undefined, active: boolean): nu
     const id = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(id);
   }, [active]);
-  return estimatedPercent((now - begin) / 1000);
+  const seconds = (now - begin) / 1000;
+  return { percent: estimatedPercent(seconds), seconds };
 }
 
 export function RestyleCanvas({
@@ -64,7 +72,7 @@ export function RestyleCanvas({
   showProgress?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const percent = useEstimatedPercent(startedAt, showProgress);
+  const { percent, seconds } = useDrapeClock(startedAt, showProgress);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -256,6 +264,7 @@ export function RestyleCanvas({
         <p className="micro flex items-center gap-2 text-foreground">
           <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
           {label}…
+          {showProgress ? <span className="ml-auto tabular-nums">{formatElapsed(seconds)}</span> : null}
         </p>
         {showProgress ? (
           <div className="mt-2 h-0.5 w-full bg-foreground/15" aria-hidden="true">

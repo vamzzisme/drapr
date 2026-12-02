@@ -8,7 +8,7 @@ import { extractLink } from "../../src/lib/utils";
 import { estimatedPercent } from "../../src/components/atelier/restyle-canvas";
 import { garmentRegion } from "../../src/lib/background-removal";
 import { cleanBrand } from "../../src/lib/brand";
-import { alignFaces, distinctFaces, matchingFace, wearerFace, type Face } from "../../src/lib/face-paste";
+import { distinctFaces, fitFaces, matchingFace, wearerFace, type Face } from "../../src/lib/face-paste";
 import { dailyCap } from "../../src/lib/render-cap.server";
 
 describe("colour shades", () => {
@@ -70,15 +70,20 @@ describe("face paste", () => {
     eyes: [{ x: x + w * 0.3, y: y + w * 0.4 }, { x: x + w * 0.7, y: y + w * 0.4 }],
   });
 
-  test("scales and moves the original face onto the render's face, eye to eye", () => {
-    const fit = alignFaces(face(450, 168, 204), face(329, 121, 151), size)!;
-    expect(fit.scale).toBeCloseTo(151 / 204);
-    expect(fit.dx + fit.scale * (450 + 102)).toBeCloseTo(329 + 75.5);
-    expect(fit.dy + fit.scale * (168 + 204 * 0.4)).toBeCloseTo(121 + 151 * 0.4);
-  });
-  test("refuses faces that don't plausibly match", () => {
-    expect(alignFaces(face(0, 0, 200), face(0, 0, 20), size)).toBeNull();
-    expect(alignFaces(face(0, 0, 100), { ...face(0, 0, 100), h: 160 }, size)).toBeNull();
+  test("lines faces up with scale, tilt and shift, and says how well", () => {
+    const from = [{ x: 100, y: 100 }, { x: 160, y: 100 }, { x: 130, y: 160 }, { x: 130, y: 130 }];
+    // Half size, turned 10 degrees, moved.
+    const r = (10 * Math.PI) / 180;
+    const to = from.map((p) => ({
+      x: 0.5 * (p.x * Math.cos(r) - p.y * Math.sin(r)) + 300,
+      y: 0.5 * (p.x * Math.sin(r) + p.y * Math.cos(r)) + 40,
+    }));
+    const fit = fitFaces(from, to);
+    expect(fit.scale).toBeCloseTo(0.5);
+    expect(fit.degrees).toBeCloseTo(10);
+    expect(fit.error).toBeLessThan(1e-6);
+    // A face that doesn't match lands badly.
+    expect(fitFaces(from, [to[0]!, to[2]!, to[1]!, to[3]!]).error).toBeGreaterThan(5);
   });
   test("picks the wearer, not a bystander, and finds them again in the render", () => {
     const photo = { w: 1000, h: 1400 };
