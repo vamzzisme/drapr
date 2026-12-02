@@ -136,7 +136,7 @@ const SECTIONS: LegalSection[] = [
               <li>
                 <strong>One piece</strong> goes first to community Hugging Face Spaces run by
                 independent developers (WeShopAI, IDM-VTON, CatVTON, OOTDiffusion). They only
-                repaint the clothing, so your face stays as photographed.
+                repaint the clothing, though the face can still shift a little.
               </li>
               <li>
                 <strong>Two or more pieces</strong> go to Drapr Free: the FLUX.2 [klein] model on
@@ -149,7 +149,7 @@ const SECTIONS: LegalSection[] = [
             Image Edit; the try-on says when this happened.
           </li>
           <li>
-            <strong>Keeping your face.</strong> After a Drapr Free try-on, your browser finds where
+            <strong>Keeping your face.</strong> After a try-on from either free engine, your browser finds where
             your face is in your photo and in the result, and copies your real face onto the result
             so the likeness stays true. This runs on your device with Google's MediaPipe face
             detector, which your browser downloads; your photo isn't sent anywhere for this step.
@@ -178,7 +178,9 @@ const SECTIONS: LegalSection[] = [
           </li>
           <li>
             <strong>Background removal</strong> runs entirely in your browser. Those photos are not
-            sent anywhere for that step.
+            sent anywhere for that step. It is on unless you turn it off in Settings.
+            Before a piece is first draped, your browser also cuts the garment out of its photo (no
+            model, no background) so the engine only sees the clothing; the original photo is kept.
           </li>
         </ul>
         <p>
