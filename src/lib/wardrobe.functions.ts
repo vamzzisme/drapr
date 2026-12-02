@@ -79,6 +79,27 @@ export const addGarment = createServerFn({ method: "POST" })
     return createGarment(data);
   });
 
+export const getGarmentForCutout = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { garmentForCutout } = await import("./wardrobe.server");
+    return garmentForCutout(data.id);
+  });
+
+export const saveCutout = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        imageDataUrl: z.string().max(12_000_000).refine((v) => v.startsWith("data:image/")),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { saveGarmentCutout } = await import("./wardrobe.server");
+    return saveGarmentCutout(data);
+  });
+
 export const editGarment = createServerFn({ method: "POST" })
   .inputValidator((input) => garmentSchema.extend({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {

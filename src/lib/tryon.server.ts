@@ -479,8 +479,10 @@ export async function saveEditPass(input: {
   return { id: input.jobId };
 }
 
-/** Marks a render whose face was put back, so it's only done once. */
-const FACE_PASTED = "flux-2-klein-4b + your face";
+/** Suffix on engine_detail once the face was put back, so it's only done once. */
+const FACE_PASTED = " + your face";
+/** Engines that redraw the face: both free ones (the Spaces drift a little too). */
+const FACE_ENGINES = new Set(["cloudflare_klein", "hf_spaces"]);
 
 /**
  * What the browser needs to put the wearer's real face back on a Drapr Free
@@ -496,7 +498,12 @@ export async function facePasteInputs(jobId: string): Promise<{ person: string |
     .eq("id", jobId)
     .eq("closet_id", closetId)
     .maybeSingle();
-  if (!job || job.status !== "succeeded" || job.engine !== "cloudflare_klein" || job.engine_detail === FACE_PASTED) {
+  if (
+    !job ||
+    job.status !== "succeeded" ||
+    !FACE_ENGINES.has(job.engine ?? "") ||
+    (job.engine_detail ?? "").endsWith(FACE_PASTED)
+  ) {
     return { person: null, render: null };
   }
   const { data: photo } = await admin
@@ -520,7 +527,7 @@ export async function saveFacePaste(input: { jobId: string; imageDataUrl: string
   const admin = getAdmin();
   const { data: job } = await admin
     .from("tryon_jobs")
-    .select("result_key, thumb_key")
+    .select("result_key, thumb_key, engine_detail")
     .eq("id", input.jobId)
     .eq("closet_id", closetId)
     .maybeSingle();
@@ -529,7 +536,11 @@ export async function saveFacePaste(input: { jobId: string; imageDataUrl: string
   const stored = await storeImageWithThumb("tryon", input.imageDataUrl);
   const { error } = await admin
     .from("tryon_jobs")
-    .update({ result_key: stored.key, thumb_key: stored.thumbKey, engine_detail: FACE_PASTED })
+    .update({
+      result_key: stored.key,
+      thumb_key: stored.thumbKey,
+      engine_detail: `${job.engine_detail ?? "render"}${FACE_PASTED}`,
+    })
     .eq("id", input.jobId)
     .eq("closet_id", closetId);
   if (error) {

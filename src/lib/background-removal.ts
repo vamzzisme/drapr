@@ -113,6 +113,37 @@ const CATEGORY_LABELS: Record<string, string[]> = {
 };
 
 /**
+ * Keeps only the garment: the clothing classes for this category, without the
+ * model's skin, hair, face, accessories or the background, so a try-on can't
+ * copy the model's body or watch. PNG with transparency. Throws when the
+ * category has no clothing class (jewellery, watches) or too little is found.
+ */
+export async function isolateGarment(dataUrl: string, category: string): Promise<string> {
+  const labels = CATEGORY_LABELS[category];
+  if (!labels?.length) throw new Error("No garment class for this category");
+  const segmenter = (await getSegmenter()) as (input: string) => Promise<Segment[]>;
+  const image = await loadImage(dataUrl);
+  const { canvas, ctx } = drawToCanvas(image);
+  const segments = await segmenter(canvas.toDataURL("image/png"));
+  const keep = segments.filter((segment) => labels.includes(segment.label));
+  if (keep.length === 0) throw new Error("Couldn't find the garment");
+
+  const { width, height } = canvas;
+  const frame = ctx.getImageData(0, 0, width, height);
+  let kept = 0;
+  for (let i = 0; i < width * height; i += 1) {
+    let alpha = 0;
+    for (const segment of keep) alpha = Math.max(alpha, Number(segment.mask.data[i] ?? 0));
+    frame.data[i * 4 + 3] = alpha;
+    if (alpha > 127) kept += 1;
+  }
+  // Less than 3% of the frame is a mis-read, not a garment: keep the photo.
+  if (kept < width * height * 0.03) throw new Error("Garment too small to trust");
+  ctx.putImageData(frame, 0, 0);
+  return canvas.toDataURL("image/png");
+}
+
+/**
  * Cuts each piece out of one outfit photo: crops to its [ymin,xmin,ymax,xmax]
  * box (0-1000) and, when `cutout` is on, keeps only that garment's pixels so a
  * shirt crop doesn't carry the trousers below it. The model runs once for all

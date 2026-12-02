@@ -38,6 +38,8 @@ import {
   askAboutTryOn,
   getEditPassInputs,
   getFacePasteInputs,
+  getGarmentForCutout,
+  saveCutout,
   saveEditedTryOn,
   saveFacePastedTryOn,
   getComboFeedback,
@@ -309,11 +311,44 @@ function TryOnPage() {
   // and the percentage should carry on rather than restart at 0.
   const [drapingSince, setDrapingSince] = useState<number | undefined>(undefined);
 
+  const [cuttingOut, setCuttingOut] = useState(false);
+
+  /**
+   * Cuts each picked piece out of its photo (garment only, no model or
+   * background) the first time it's draped, so the engine can't copy the
+   * model's body or watch. Saved for next time; a piece it can't cut drapes as is.
+   */
+  async function cutOutPieces(ids: string[]) {
+    const pending = ids.filter((id) => {
+      const garment = garments.find((item) => item.id === id);
+      return garment && !garment.original_key;
+    });
+    if (pending.length === 0) return;
+    setCuttingOut(true);
+    try {
+      const { isolateGarment } = await import("@/lib/background-removal");
+      for (const id of pending) {
+        try {
+          const source = await getGarmentForCutout({ data: { id } });
+          if (!source) continue;
+          const cut = await isolateGarment(source.imageDataUrl, source.category);
+          await saveCutout({ data: { id, imageDataUrl: cut } });
+        } catch (error) {
+          console.warn("[cutout] kept the original photo", id, error);
+        }
+      }
+      void invalidateWardrobe();
+    } finally {
+      setCuttingOut(false);
+    }
+  }
+
   const run = useMutation({
     onMutate: () => setDrapingSince(Date.now()),
     mutationFn: async () => {
       if (!activePhoto) throw new Error("Add a body photo first");
       if (selectedIds.length === 0) throw new Error("Pick at least one piece to try on");
+      await cutOutPieces(selectedIds);
       const job = await queueTryOn({
         data: { bodyPhotoId: activePhoto, garmentIds: selectedIds },
       });
@@ -485,7 +520,9 @@ function TryOnPage() {
       draping={run.isPending || addPieces.isPending || keepFace.isPending}
       drapingSince={drapingSince}
       drapingLabel={
-        addPieces.isPending
+        cuttingOut
+          ? "Cutting out your pieces"
+          : addPieces.isPending
           ? "Adding the outer layer and accessories"
           : keepFace.isPending
             ? "Putting your face back"
@@ -741,13 +778,8 @@ function TryOnPage() {
         ) : (jobs.data ?? []).length === 0 ? (
           <p className="copy py-10 text-muted-foreground">Nothing here yet.</p>
         ) : (
-          <div
-            className={
-              isMobile
-                ? "-mx-4 mt-6 grid snap-x snap-mandatory scroll-px-4 auto-cols-[62%] grid-flow-col gap-3 overflow-x-auto overscroll-x-contain px-4 pb-2 [scrollbar-width:none] [&>*]:snap-start"
-                : "mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
-            }
-          >
+          <div className="mt-6 grid grid-cols-2 sm:mt-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {/* Phones: every try-on, two per row, scrolling down. Desktop: pages. */}
             {(isMobile ? allJobs : pagedJobs).map((job) => (
               <ResultCard
                 key={job.id}

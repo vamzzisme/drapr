@@ -316,6 +316,51 @@ export async function createGarments(pieces: GarmentInput[]) {
   return Promise.all(data.map(toGarment));
 }
 
+/**
+ * A piece's photo as a data URL, for the browser to cut the garment out of
+ * before a try-on. Null when it's already a cut-out.
+ */
+export async function garmentForCutout(id: string): Promise<{ imageDataUrl: string; category: string } | null> {
+  const closetId = await requireClosetId();
+  const { data } = await getAdmin()
+    .from("garments")
+    .select("image_key, image_url, category, original_key")
+    .eq("id", id)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  if (!data || data.original_key || !data.image_key) return null;
+  const { storedDataUrl } = await import("./storage.server");
+  const imageDataUrl = await storedDataUrl(data.image_key, data.image_url ?? null);
+  return imageDataUrl ? { imageDataUrl, category: data.category } : null;
+}
+
+/** Makes the cut-out the piece's image; the photo it came from is kept. */
+export async function saveGarmentCutout(input: { id: string; imageDataUrl: string }): Promise<{ id: string }> {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const { data } = await admin
+    .from("garments")
+    .select("image_key, thumb_key, original_key")
+    .eq("id", input.id)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  if (!data) throw new Error("That piece no longer exists");
+  if (data.original_key) return { id: input.id };
+  const stored = await storeImageWithThumb("garments", input.imageDataUrl);
+  const { error } = await admin
+    .from("garments")
+    .update({ image_key: stored.key, thumb_key: stored.thumbKey, original_key: data.image_key })
+    .eq("id", input.id)
+    .eq("closet_id", closetId);
+  if (error) {
+    await removeObjects(stored.key, stored.thumbKey);
+    throw new Error("Couldn't save the cut-out");
+  }
+  // The old thumbnail goes; the original photo stays (original_key).
+  await removeObjects(data.thumb_key);
+  return { id: input.id };
+}
+
 export async function updateGarment(input: GarmentInput & { id: string }) {
   const closetId = await requireClosetId();
   const admin = getAdmin();

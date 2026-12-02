@@ -18,13 +18,13 @@ export function clearAccountLocalData(): void {
 
 /** Reads the background-removal preference. Defaults to off. */
 export function getBgRemovalEnabled(): boolean {
-  if (typeof window === "undefined") return false;
-  return window.localStorage.getItem(BG_REMOVAL_KEY) === "on";
+  if (typeof window === "undefined") return true;
+  return window.localStorage.getItem(BG_REMOVAL_KEY) !== "off";
 }
 
 /** Local, device-scoped toggle for client-side garment background removal. */
 export function useBgRemoval(): [boolean, (value: boolean) => void] {
-  const [enabled, setEnabled] = useState(false);
+  const [enabled, setEnabled] = useState(true);
 
   useEffect(() => {
     setEnabled(getBgRemovalEnabled());

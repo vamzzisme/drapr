@@ -733,3 +733,9 @@ select,
 /* VXMZ Kit signature footer: lime hover is too faint on the light theme, so use a deep olive there */
 vxmz-signature { --vxmz-accent: oklch(0.5 0.13 118); }
 .dark vxmz-signature { --vxmz-accent: var(--accent); }
+
+/* Cut-out pieces (transparent PNGs under garments/) sit on a pale blue, so they
+   read as cut-outs against the paper background. */
+img[src*="garments/"][src*=".png"] {
+  background-color: #e8f0fa;
+}

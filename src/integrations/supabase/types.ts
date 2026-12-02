@@ -263,6 +263,7 @@ export type Database = {
           notes: string | null
           occasion: Database["public"]["Enums"]["garment_occasion"]
           fit_for: string
+          original_key: string | null
           price: number | null
           retailer: string | null
           season: Database["public"]["Enums"]["garment_season"]
@@ -288,6 +289,7 @@ export type Database = {
           notes?: string | null
           occasion?: Database["public"]["Enums"]["garment_occasion"]
           fit_for?: string
+          original_key?: string | null
           price?: number | null
           retailer?: string | null
           season?: Database["public"]["Enums"]["garment_season"]
@@ -313,6 +315,7 @@ export type Database = {
           notes?: string | null
           occasion?: Database["public"]["Enums"]["garment_occasion"]
           fit_for?: string
+          original_key?: string | null
           price?: number | null
           retailer?: string | null
           season?: Database["public"]["Enums"]["garment_season"]

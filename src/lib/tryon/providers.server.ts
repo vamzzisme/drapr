@@ -95,6 +95,38 @@ async function fetchAsBlob(url: string): Promise<Blob> {
   return res.blob();
 }
 
+/**
+ * Cut-out pieces are PNGs with a transparent background. Engines read
+ * transparency as black, so it's laid on white first. Opaque images pass through.
+ */
+export async function flattenOnWhite(blob: Blob): Promise<Blob> {
+  if (!/png|webp/i.test(blob.type)) return blob;
+  const { PhotonImage } = await import("@cf-wasm/photon");
+  const image = PhotonImage.new_from_byteslice(new Uint8Array(await blob.arrayBuffer()));
+  try {
+    const pixels = image.get_raw_pixels();
+    let transparent = false;
+    for (let i = 3; i < pixels.length; i += 4) {
+      const a = pixels[i]! / 255;
+      if (a >= 1) continue;
+      transparent = true;
+      pixels[i - 3] = Math.round(pixels[i - 3]! * a + 255 * (1 - a));
+      pixels[i - 2] = Math.round(pixels[i - 2]! * a + 255 * (1 - a));
+      pixels[i - 1] = Math.round(pixels[i - 1]! * a + 255 * (1 - a));
+      pixels[i] = 255;
+    }
+    if (!transparent) return blob;
+    const flat = new PhotonImage(pixels, image.get_width(), image.get_height());
+    try {
+      return new Blob([flat.get_bytes_jpeg(92) as BlobPart], { type: "image/jpeg" });
+    } finally {
+      flat.free();
+    }
+  } finally {
+    image.free();
+  }
+}
+
 function toBase64(bytes: Uint8Array): string {
   let binary = "";
   const chunk = 0x8000;
@@ -223,7 +255,7 @@ const kleinProvider: TryOnProvider = {
     let person = await kleinImage(new Uint8Array(await personBlob!.arrayBuffer()));
     const size = kleinOutputSize(person.width, person.height);
     const refs = await Promise.all(
-      pieceBlobs.map(async (blob) => (await kleinImage(new Uint8Array(await blob.arrayBuffer()))).blob),
+      pieceBlobs.map(async (blob) => (await kleinImage(new Uint8Array(await (await flattenOnWhite(blob)).arrayBuffer()))).blob),
     );
 
     let result: Uint8Array | null = null;
@@ -663,7 +695,7 @@ async function runHfSpaces(input: TryOnInput): Promise<TryOnOutput> {
         garmentUrl: piece.url,
         garmentDescription: piece.description,
       };
-      const garmentBlob = await fetchAsBlob(piece.url);
+      const garmentBlob = await flattenOnWhite(await fetchAsBlob(piece.url));
 
       let draped: TryOnOutput | null = null;
       // Earlier layers must survive this one, so only region-masked spaces once one is on.
