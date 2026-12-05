@@ -74,7 +74,7 @@ export function LayerPicker({ layers }: { layers: PickerLayer[] }) {
         <div
           role="tabpanel"
           aria-label={layer.title}
-          className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 pb-3 pt-1 [scrollbar-width:none] sm:mx-0 sm:px-0"
+          className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 pb-3 pt-2.5 [scrollbar-width:none] sm:mx-0 sm:px-0"
         >
           {layer.garments.map((garment) => {
             const selected = layer.isSelected(garment.id);

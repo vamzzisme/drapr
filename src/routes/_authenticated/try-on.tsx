@@ -31,6 +31,7 @@ import { haptic } from "@/lib/haptics";
 import { IconAction } from "@/components/atelier/icon-action";
 import { BodyShotsDialog, ResultCard, Stage } from "@/components/atelier/try-on-parts";
 import { CompareLooks } from "@/components/atelier/compare-looks";
+import { PillTrack } from "@/components/atelier/pill-track";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -867,30 +868,18 @@ function TryOnPage() {
       <section hidden={!showResults}>
         <div className="flex items-center justify-between gap-3 pb-4">
           <div className="flex items-center gap-2">
-          <div role="radiogroup" aria-label="Show" className="flex rounded-full bg-secondary p-1">
-            {[
-              { value: false, label: "All", count: allJobs.length },
-              { value: true, label: "Saved", count: savedCount },
-            ].map((option) => (
-              <button
-                key={option.label}
-                type="button"
-                role="radio"
-                aria-checked={savedOnly === option.value}
-                onClick={() => {
-                  setSavedOnly(option.value);
-                  setPage(0);
-                }}
-                className={`ui-label inline-flex items-center gap-1.5 rounded-full px-4 py-2 transition-colors ${
-                  savedOnly === option.value ? "bg-foreground text-background shadow-sm" : "text-muted-foreground"
-                }`}
-              >
-                {option.value ? <Bookmark className="h-3.5 w-3.5" /> : null}
-                {option.label}
-                <span className="tabular-nums opacity-60">{option.count}</span>
-              </button>
-            ))}
-          </div>
+          <PillTrack
+            label="Show"
+            value={savedOnly ? "saved" : "all"}
+            onChange={(next) => {
+              setSavedOnly(next === "saved");
+              setPage(0);
+            }}
+            options={[
+              { value: "all", label: "All", count: allJobs.length },
+              { value: "saved", label: "Saved", count: savedCount, icon: <Bookmark className="h-3.5 w-3.5" /> },
+            ]}
+          />
           <button
             type="button"
             onClick={() => setComparing((value) => (value ? null : []))}

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CloudSun, ImagePlus, Palette, Plus, Send, Star, Trash2, X } from "lucide-react";
+import { CloudSun, History, ImagePlus, Palette, Plus, Send, Star, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -9,6 +9,7 @@ import { PageTop } from "@/components/atelier/page-top";
 import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
 import { StyleNotes } from "@/components/atelier/style-notes";
 import { ZoomImage } from "@/components/atelier/zoom-image";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { fileToCompressedDataUrl } from "@/lib/image-compress";
@@ -66,6 +67,7 @@ function ChatPage() {
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   const [occasion, setOccasion] = useState("casual");
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [readingWeather, setReadingWeather] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   /** Set when "Rate my outfit" opened the picker: the chosen photo is rated straight away. */
@@ -311,24 +313,90 @@ function ChatPage() {
     }
   }
 
+  const chatList = (
+    <ul className="flex flex-col gap-1">
+      {(chats.data ?? []).map((item) => (
+        <li
+          key={item.id}
+          className={`group flex items-center rounded-2xl pr-1 ${
+            item.id === chatId ? "bg-foreground text-background" : "hover:bg-card"
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setHistoryOpen(false);
+              void openChat(item.id);
+            }}
+            disabled={sending}
+            aria-current={item.id === chatId ? "page" : undefined}
+            className={`copy-sm min-w-0 flex-1 truncate py-2.5 pl-4 pr-1 text-left disabled:opacity-60 ${
+              item.id === chatId ? "" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {item.title}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (item.id === chatId) void openChat(null);
+              deleteWithUndo(
+                queryClient,
+                stylistChatsQuery.queryKey,
+                (old: StylistChatsData) => old.filter((chat) => chat.id !== item.id),
+                "Chat deleted",
+                () => dropChat.mutate(item.id),
+              );
+            }}
+            disabled={sending}
+            aria-label={`Delete chat: ${item.title}`}
+            className="rounded-full p-2 opacity-60 hover:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col px-4 pb-4 sm:px-8">
       <PageTop
         title="Stylist"
         note="Ask what to wear, or get a fit rated"
         action={
+          <div className="flex items-center gap-2">
+          {(chats.data ?? []).length ? (
+            <button
+              type="button"
+              onClick={() => setHistoryOpen(true)}
+              aria-label="Your chats"
+              className="micro inline-flex items-center gap-2 rounded-full bg-card px-4 py-3 shadow-[0_1px_2px_rgb(0_0_0/0.05),0_6px_16px_-8px_rgb(0_0_0/0.2)] lg:hidden"
+            >
+              <History className="h-3.5 w-3.5" /> {(chats.data ?? []).length}
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => openChat(null)}
             disabled={sending}
+            aria-label="New chat"
             className="micro inline-flex items-center gap-2 rounded-full bg-card px-4 py-3 shadow-[0_1px_2px_rgb(0_0_0/0.05),0_6px_16px_-8px_rgb(0_0_0/0.2)] disabled:opacity-40"
           >
-            <Plus className="h-3.5 w-3.5" /> New chat
+            <Plus className="h-3.5 w-3.5" /> <span className="hidden sm:inline">New chat</span>
           </button>
+          </div>
         }
       />
 
       <KeyIssueNotice className="mb-4" />
+
+      <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
+        <DialogContent className="max-h-[80vh] max-w-md overflow-y-auto p-3 sm:p-4">
+          <DialogTitle className="display text-display-xs px-1 pr-12">Your chats</DialogTitle>
+          {chatList}
+        </DialogContent>
+      </Dialog>
 
       {/* Your palette, pairings and colouring read (moved here from the old Profile page). */}
       <details
@@ -353,48 +421,9 @@ function ChatPage() {
       {/* minmax(0,1fr): a grid column otherwise grows to its widest child, so the
           chat row widened the page instead of scrolling on phones. */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
-        {/* Phones: a scrolling row of chats. Desktop: a sidebar. */}
-        <nav aria-label="Your chats" className="min-w-0 pt-4 lg:pt-6">
-          <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0">
-            {(chats.data ?? []).map((item) => (
-              <li
-                key={item.id}
-                className={`group flex shrink-0 items-center rounded-full pr-1 lg:shrink ${
-                  item.id === chatId ? "bg-foreground text-background" : "bg-card ring-1 ring-border/60"
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => openChat(item.id)}
-                  disabled={sending}
-                  aria-current={item.id === chatId ? "page" : undefined}
-                  className={`copy-sm max-w-44 truncate py-2 pl-4 pr-1 text-left disabled:opacity-60 lg:w-full lg:max-w-none ${
-                    item.id === chatId ? "" : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {item.title}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (item.id === chatId) void openChat(null);
-                    deleteWithUndo(
-                      queryClient,
-                      stylistChatsQuery.queryKey,
-                      (old: StylistChatsData) => old.filter((chat) => chat.id !== item.id),
-                      "Chat deleted",
-                      () => dropChat.mutate(item.id),
-                    );
-                  }}
-                  disabled={sending}
-                  aria-label={`Delete chat: ${item.title}`}
-                  className="rounded-full p-2 opacity-60 hover:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </li>
-            ))}
-          </ul>
+        {/* Desktop: a sidebar of chats. Phones: behind the Chats button up top. */}
+        <nav aria-label="Your chats" className="hidden min-w-0 pt-6 lg:block">
+          {chatList}
         </nav>
 
         <div className="flex min-w-0 flex-col">

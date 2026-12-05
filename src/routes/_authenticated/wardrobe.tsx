@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { CategoryIcon } from "@/components/atelier/category-icon";
+import { PillTrack } from "@/components/atelier/pill-track";
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { cardMedia, PageTop, primaryPill, softCard } from "@/components/atelier/page-top";
@@ -194,39 +195,29 @@ function WardrobePage() {
 
       {/* Category filter: one pill track, same as Results' All / Saved. */}
       <div className="-mx-4 overflow-x-auto px-4 py-5 [scrollbar-width:none] sm:mx-0 sm:px-0">
-        <div role="radiogroup" aria-label="Category" className="flex w-max gap-0.5 rounded-full bg-secondary p-1">
-          {filters.map((value) => {
-            const active = filter === value;
-            const count =
+        <PillTrack
+          label="Category"
+          value={filter}
+          onChange={setFilter}
+          options={filters.map((value) => ({
+            value,
+            label: <span className="capitalize">{pretty(value)}</span>,
+            count:
               value === "all"
                 ? garments.length
                 : value === "favourites"
                   ? garments.filter((item) => item.is_favourite).length
-                  : garments.filter((item) => item.category === value).length;
-            return (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => setFilter(value)}
-                className={`ui-label inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 capitalize transition-colors ${
-                  active ? "bg-foreground text-background shadow-sm" : "text-muted-foreground"
-                }`}
-              >
-                {value === "all" ? (
-                  <LayoutGrid className="h-3.5 w-3.5" />
-                ) : value === "favourites" ? (
-                  <Heart className={`h-3.5 w-3.5 ${active ? "fill-red-500 stroke-red-500" : ""}`} />
-                ) : (
-                  <CategoryIcon category={value} className="h-3.5 w-3.5" />
-                )}
-                {pretty(value)}
-                <span className="tabular-nums opacity-60">{count}</span>
-              </button>
-            );
-          })}
-        </div>
+                  : garments.filter((item) => item.category === value).length,
+            icon:
+              value === "all" ? (
+                <LayoutGrid className="h-3.5 w-3.5" />
+              ) : value === "favourites" ? (
+                <Heart className={`h-3.5 w-3.5 ${filter === "favourites" ? "fill-red-500 stroke-red-500" : ""}`} />
+              ) : (
+                <CategoryIcon category={value} className="h-3.5 w-3.5" />
+              ),
+          }))}
+        />
       </div>
 
       {isLoading ? (
