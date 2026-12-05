@@ -109,7 +109,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // Self-hosted (see styles.css): preload the two faces every page paints first.
       {
         rel: "preload",
-        href: "/fonts/outfit-latin.woff2",
+        href: "/fonts/satoshi-variable.woff2",
         as: "font",
         type: "font/woff2",
         crossOrigin: "anonymous",

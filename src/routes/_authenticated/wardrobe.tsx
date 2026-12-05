@@ -203,8 +203,6 @@ function WardrobePage() {
                 : value === "favourites"
                   ? garments.filter((item) => item.is_favourite).length
                   : garments.filter((item) => item.category === value).length;
-            // Empty categories stay out of the way (unless picked).
-            if (!count && !active && value !== "all" && value !== "favourites") return null;
             return (
               <button
                 key={value}

@@ -58,8 +58,8 @@ solid red heart (`fill-red-500 stroke-red-500`), never the accent.
 | Family | Token | Used for |
 | --- | --- | --- |
 | **Boska** | `--font-display` / `.display` | Headlines. High-contrast didone; only works large — never below ~28px. |
-| **Familjen Grotesk** | `--font-sans` | Body copy, forms, everything default. |
-| **Outfit** | `--font-ui` / `.micro` | Labels, nav, marquee, buttons. ~11.5px, medium, uppercase, 0.16em tracking. |
+| **Satoshi** | `--font-sans` | Body copy, forms, everything default. Self-hosted variable file (300 to 900). |
+| **Satoshi** | `--font-ui` / `.micro` | Labels, nav, marquee, buttons. ~11.5px, medium, uppercase, 0.16em tracking. |
 
 Fonts are loaded via `<link>` in `src/routes/__root.tsx` — **not** `@import` in CSS
 (Tailwind v4's Lightning CSS resolves imports from disk and would fail).
@@ -89,7 +89,7 @@ Helper utilities (all in `src/styles.css`):
   which supplies size, leading and tracking. It adds `padding-bottom: 0.06em` so tight
   leading doesn't clip descenders.
 - `.micro` — Outfit, uppercase, `--text-micro`, 0.16em tracking.
-- `.copy` / `.copy-lg` / `.copy-sm` — body copy in Familjen Grotesk.
+- `.copy` / `.copy-lg` / `.copy-sm` — body copy in Satoshi.
 - `.ui-label` — Outfit, sentence case, for non-uppercase UI text.
 
 ---
