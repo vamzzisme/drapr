@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   Bookmark,
+  Columns2,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
@@ -28,6 +29,7 @@ import { ShareDialog } from "@/components/atelier/share-dialog";
 import { haptic } from "@/lib/haptics";
 import { IconAction } from "@/components/atelier/icon-action";
 import { BodyShotsDialog, ResultCard, Stage } from "@/components/atelier/try-on-parts";
+import { CompareLooks } from "@/components/atelier/compare-looks";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -159,6 +161,8 @@ function TryOnPage() {
   const allJobs = (jobs.data ?? []).filter((job) => job.id !== finishingId);
   /** Results filter: every try-on, or only the saved looks. */
   const [savedOnly, setSavedOnly] = useState(false);
+  /** Compare mode: null is off, otherwise the ids picked so far (two opens the dialog). */
+  const [comparing, setComparing] = useState<string[] | null>(null);
   const savedCount = allJobs.filter((job) => job.is_saved).length;
   const shownJobs = savedOnly ? allJobs.filter((job) => job.is_saved) : allJobs;
   const pageCount = Math.max(1, Math.ceil(shownJobs.length / pageSize));
@@ -856,6 +860,7 @@ function TryOnPage() {
 
       <section hidden={!showResults}>
         <div className="flex items-center justify-between gap-3 pb-4">
+          <div className="flex items-center gap-2">
           <div role="radiogroup" aria-label="Show" className="flex rounded-full bg-secondary p-1">
             {[
               { value: false, label: "All", count: allJobs.length },
@@ -880,6 +885,17 @@ function TryOnPage() {
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            onClick={() => setComparing((value) => (value ? null : []))}
+            aria-pressed={Boolean(comparing)}
+            className={`ui-label inline-flex items-center gap-1.5 rounded-full px-4 py-3 transition-colors ${
+              comparing ? "bg-foreground text-background" : "bg-secondary text-muted-foreground"
+            }`}
+          >
+            <Columns2 className="h-3.5 w-3.5" /> {comparing ? "Cancel" : "Compare"}
+          </button>
+          </div>
         {!isMobile && pageCount > 1 ? (
           <div className="flex items-center justify-end gap-3">
             <span className="micro text-muted-foreground">
@@ -894,6 +910,11 @@ function TryOnPage() {
           </div>
         ) : null}
         </div>
+        {comparing ? (
+          <p className="copy-sm mb-3 rounded-2xl bg-sand/60 px-4 py-2.5">
+            {comparing.length === 0 ? "Pick two looks to compare." : "Now pick one more."}
+          </p>
+        ) : null}
         {jobs.isPending ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
             {Array.from({ length: pageSize }).map((_, index) => (
@@ -916,8 +937,23 @@ function TryOnPage() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
             {/* Phones: every try-on, two per row, scrolling down. Desktop: pages. */}
             {(isMobile ? shownJobs : pagedJobs).map((job) => (
-              <ResultCard
+              <div
                 key={job.id}
+                // In compare mode a tap anywhere on the card picks it instead of acting.
+                onClickCapture={(event) => {
+                  if (!comparing) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  if (job.status !== "succeeded") return;
+                  setComparing((ids) =>
+                    ids?.includes(job.id) ? ids.filter((id) => id !== job.id) : [...(ids ?? []), job.id].slice(-2),
+                  );
+                }}
+                className={`rounded-[1.75rem] transition-shadow ${
+                  comparing?.includes(job.id) ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""
+                } ${comparing && job.status !== "succeeded" ? "opacity-40" : ""}`}
+              >
+              <ResultCard
                 job={job}
                 onOpen={() => setPreviewId(job.id)}
                 onSave={() => saveJob(job)}
@@ -928,10 +964,20 @@ function TryOnPage() {
                 adding={addPieces.isPending && addPieces.variables === job.id}
                 onAddMissing={addPieces.isPending ? undefined : () => addPieces.mutate(job.id)}
               />
+              </div>
             ))}
           </div>
         )}
       </section>
+
+      <CompareLooks
+        looks={
+          comparing?.length === 2
+            ? (comparing.map((id) => allJobs.find((job) => job.id === id)).filter(Boolean) as [TryOnJob, TryOnJob])
+            : null
+        }
+        onClose={() => setComparing(null)}
+      />
 
       {/* Body shots: upload and manage, kept out of the main flow. */}
       <BodyShotsDialog

@@ -1,15 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowUpRight, Check, ChevronRight, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Check, ChevronRight, Clock, Palette, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { cardMedia, softCard } from "@/components/atelier/page-top";
-import { ShuffleFit } from "@/components/atelier/shuffle-fit";
+import { QuickPicks, ShuffleFit } from "@/components/atelier/shuffle-fit";
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { PieceStack } from "@/components/atelier/piece-stack";
 import { Skeleton } from "@/components/ui/skeleton";
-import { accountQuery, isPendingId, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
-import { buildStudioFeed } from "@/lib/studio-feed";
+import { accountQuery, isPendingId, stylistAdviceQuery, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
+import { hexesOf } from "@/lib/colour-shades";
+import { buildStudioFeed, type Style } from "@/lib/studio-feed";
 
 export const Route = createFileRoute("/_authenticated/studio")({
   // Starts this page's data as soon as its nav link is hovered or touched
@@ -55,19 +56,20 @@ function StudioPage() {
     },
   ] as const;
 
+  const [style, setStyle] = useState<Style | null>(null);
   const latest = feed.recent[0];
   const firstName = (account?.profile?.displayName || "").trim().split(/\s+/).find((word) => word.length > 1);
 
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 pb-8 pt-2 sm:px-8 sm:pt-6">
-      <h1 className="display text-display-xs">{firstName ? `Hi, ${firstName}` : "Hi there"}</h1>
-      <p className="copy-sm mt-0.5 text-muted-foreground">What are we wearing today?</p>
+      <h1 className="display text-display-xs">{firstName ? `Hi, ${firstName}.` : "Hi there."}</h1>
+      <p className="copy-sm mt-0.5 text-muted-foreground">Let's find your next look.</p>
 
       {/* Feature card: your latest fit, or a nudge to make the first one. */}
       <Link
         to="/try-on"
         search={latest ? { view: "results" } : {}}
-        className="group relative mt-5 block h-52 overflow-hidden rounded-[2rem] bg-foreground text-background shadow-[0_24px_50px_-28px_rgb(0_0_0/0.6)] sm:h-72"
+        className="group relative mt-5 block h-60 overflow-hidden rounded-[2rem] bg-foreground text-background shadow-[0_24px_50px_-28px_rgb(0_0_0/0.6)] sm:h-72"
       >
         {latest?.resultThumb ? (
           <img
@@ -77,27 +79,48 @@ function StudioPage() {
           />
         ) : null}
         <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-foreground from-40% via-foreground/70 to-transparent" />
-        <div className="relative flex h-full max-w-[62%] flex-col justify-between p-5 sm:p-7">
-          <p className="display text-display-sm text-background">
-            {latest ? (
-              <>
-                Your latest <em className="italic">fit</em>
-              </>
-            ) : (
-              <>
-                See it on <em className="italic">you</em>
-              </>
-            )}
-          </p>
+        <div className="relative flex h-full max-w-[64%] flex-col justify-between p-5 sm:p-7">
+          <span className="micro text-micro-sm inline-flex w-fit items-center gap-1.5 rounded-full bg-sand/20 px-3 py-1.5 text-sand">
+            <Clock className="h-3 w-3" /> {latest ? "Last try-on" : "First try-on"}
+          </span>
+          <div>
+            <p className="display text-display-sm text-background">
+              {latest ? (
+                <>
+                  Your latest <em className="italic">look</em>.
+                </>
+              ) : (
+                <>
+                  See it on <em className="italic">you</em>.
+                </>
+              )}
+            </p>
+            <p className="copy-sm mt-1 text-background/70">
+              {latest ? "Pick up where you left off." : "Your photo, your clothes, one tap."}
+            </p>
+          </div>
           <span className="micro inline-flex w-fit items-center gap-2 rounded-full bg-background px-4 py-2.5 text-foreground">
-            {latest ? "All try-ons" : "Start a try-on"}
+            {latest ? "View your look" : "Start a try-on"}
             <ArrowUpRight className="arrow-nudge h-3.5 w-3.5" />
           </span>
         </div>
       </Link>
 
+      {/* Quick picks by style; a tap spins the roulette from that style. */}
+      {isPending ? null : (
+        <QuickPicks
+          garments={garments}
+          onPick={(picked) => {
+            setStyle(picked);
+            requestAnimationFrame(() => document.getElementById("roulette")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+          }}
+        />
+      )}
+
       {/* A random outfit to drape, instead of shortcuts the tab bar already has. */}
-      {isPending ? null : <ShuffleFit garments={garments} />}
+      {isPending ? null : <ShuffleFit garments={garments} style={style} onClearStyle={() => setStyle(null)} />}
+
+      <StyleProfileCard />
 
       {isPending || !jobs ? null : <GetStarted steps={steps} />}
 
@@ -313,5 +336,42 @@ function GetStarted({
         ))}
       </ol>
     </section>
+  );
+}
+
+/** Your colouring read from the stylist, as a card that opens the full notes. */
+function StyleProfileCard() {
+  const { data } = useQuery(stylistAdviceQuery);
+  const complexion = data?.advice?.complexion ?? null;
+  const shades = complexion ? hexesOf(complexion.flatter).slice(0, 5) : [];
+  return (
+    <Link
+      to="/stylist"
+      hash="style-notes"
+      className="mt-5 flex items-center gap-4 rounded-[1.75rem] bg-card p-4 transition-transform active:scale-[0.99]"
+    >
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sand">
+        <Palette className="h-5 w-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="ui-label block font-semibold">Style profile</span>
+        <span className={`copy-sm block truncate text-muted-foreground ${complexion ? "capitalize" : ""}`}>
+          {complexion
+            ? [complexion.season, complexion.undertone && `${complexion.undertone} undertone`, complexion.build]
+                .filter(Boolean)
+                .join(" · ")
+            : "Discover your colours and what suits you."}
+        </span>
+      </span>
+      {shades.length ? (
+        <span className="flex shrink-0 -space-x-1.5" aria-hidden>
+          {shades.map((hex) => (
+            <span key={hex} className="h-6 w-6 rounded-full ring-2 ring-card" style={{ background: hex }} />
+          ))}
+        </span>
+      ) : (
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+      )}
+    </Link>
   );
 }

@@ -331,7 +331,13 @@ function ChatPage() {
       <KeyIssueNotice className="mb-4" />
 
       {/* Your palette, pairings and colouring read (moved here from the old Profile page). */}
-      <details className="group rounded-3xl bg-card px-4 py-3.5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-border/60">
+      <details
+        id="style-notes"
+        ref={(node) => {
+          // Home's Style profile card links here with #style-notes: open it.
+          if (node && typeof window !== "undefined" && window.location.hash === "#style-notes") node.open = true;
+        }}
+        className="group rounded-3xl bg-card px-4 py-3.5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-border/60">
         <summary className="ui-label flex cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
           <span className="flex items-center gap-2">
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sand">

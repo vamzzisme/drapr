@@ -195,3 +195,23 @@ describe("Spin a fit (rollFit)", () => {
     expect(fits.size).toBeGreaterThan(5);
   });
 });
+
+describe("Quick picks (stylesOf, rollFit with a style)", () => {
+  const g = (id: string, category: string, name: string, occasion = "casual") =>
+    ({ id, category, name, occasion }) as unknown as Garment;
+
+  test("sorts pieces into styles by name and occasion", async () => {
+    const { stylesOf } = await import("../../src/lib/studio-feed");
+    expect(stylesOf(g("a", "tops", "Embroidered black kurta"))).toEqual(["ethnic"]);
+    expect(stylesOf(g("b", "tops", "Graphic oversized tee"))).toContain("streetwear");
+    expect(stylesOf(g("c", "tops", "Linen shirt", "work"))).toEqual(["formal"]);
+    expect(stylesOf(g("d", "tops", "Linen shirt"))).toEqual(["casual"]);
+  });
+
+  test("a style picks its top, and falls back when it has none", async () => {
+    const { rollFit } = await import("../../src/lib/studio-feed");
+    const wardrobe = [g("k", "tops", "Black kurta"), g("s", "tops", "Plain shirt"), g("b", "bottoms", "Trousers")];
+    for (let seed = 1; seed < 30; seed++) expect(rollFit(wardrobe, seed, "ethnic")[0].id).toBe("k");
+    expect(rollFit(wardrobe, 3, "streetwear").length).toBe(2);
+  });
+});
