@@ -104,3 +104,10 @@
 - Symptom: the output ended "Everything up-to-date" / a redirect notice, but `git ls-remote origin refs/heads/main` still showed the old commit.
 - Cause: GitHub now prints "This repository moved ... vamzzisme/drapr.git" on every push, so `tail -1` hides the real result line.
 - Rule: push without `tail`, then confirm with `git ls-remote origin refs/heads/main` that main equals the branch tip before polling Vercel.
+
+## Try on page crashed in production only
+- When: `src/routes/_authenticated/try-on.tsx`, the `wearable` filter reading `selectedIds` (2026-12-05).
+- Did: checked the change on the local dev server only, then shipped.
+- Symptom: live `/try-on` showed "This page didn't load"; console `ReferenceError: Cannot access 'W' before initialization` inside `.filter`.
+- Cause: `selectedIds` was declared ~50 lines below the filter that reads it. The read only runs when `dressesAs` isn't "any" and a piece's `fit_for` doesn't match, so it hit on the live account's data but short-circuited locally. TypeScript doesn't flag a const read before its declaration inside a callback that runs in the same render.
+- Rule: declare a value before any code that reads it in the same render. After a ship, open the changed pages on drapr.vercel.app (signed in, phone size) and read the console.

@@ -171,6 +171,11 @@ function TryOnPage() {
   const safePage = Math.min(page, pageCount - 1);
   const pagedJobs = shownJobs.slice(safePage * pageSize, safePage * pageSize + pageSize);
 
+  // Declared before `wearable`, which reads it (a later const crashed the page).
+  const selectedIds = [topId, bottomId, outerId, ...accessoryIds].filter(
+    (id): id is string => !!id,
+  );
+
   // Pieces cut for the other side don't drape well on this wearer, so they're
   // left out of the rails (anything already picked stays visible).
   const dressesAs = account.data?.profile?.dressesAs ?? "any";
@@ -226,9 +231,6 @@ function TryOnPage() {
     });
   }, [stagedParam, garments, setSelection]);
 
-  const selectedIds = [topId, bottomId, outerId, ...accessoryIds].filter(
-    (id): id is string => !!id,
-  );
   const selectionKey = selectedIds.slice().sort().join("+");
   const pairKey = activePhoto && selectionKey ? `${activePhoto}::${selectionKey}` : null;
   const existingRender = allJobs.find((job) => {
