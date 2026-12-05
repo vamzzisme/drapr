@@ -5,7 +5,7 @@ import { SmartImage } from "@/components/atelier/smart-image";
 
 /**
  * The Try on piece picker: one row of layer tabs (Top, Bottom, Outer,
- * Accessories) over a single swipeable row of that layer's pieces. A tab shows
+ * Accessories, plus Dress) over a single swipeable row of that layer's pieces. A tab shows
  * the piece picked for it, so the whole outfit reads at a glance.
  */
 export type RailGarment = { id: string; name: string; thumbSrc: string | null; category: string };
@@ -18,6 +18,8 @@ export type PickerLayer = {
   garments: RailGarment[];
   isSelected: (id: string) => boolean;
   onPick: (id: string) => void;
+  /** Why this layer can't be picked right now (a dress blocks top and bottom); null when it can. */
+  blockedBy?: string | null;
 };
 
 export function LayerPicker({ layers }: { layers: PickerLayer[] }) {
@@ -40,7 +42,7 @@ export function LayerPicker({ layers }: { layers: PickerLayer[] }) {
               onClick={() => setActiveKey(item.key)}
               className={`ui-label inline-flex shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 transition-colors ${
                 active ? "bg-foreground text-background" : "bg-card text-foreground ring-1 ring-border/70"
-              }`}
+              } ${item.blockedBy && !active ? "opacity-45" : ""}`}
             >
               <span
                 className={`flex h-7 w-7 items-center justify-center overflow-hidden rounded-full ${
@@ -60,7 +62,11 @@ export function LayerPicker({ layers }: { layers: PickerLayer[] }) {
         })}
       </div>
 
-      {layer.hint ? <p className="copy-sm mt-3 text-muted-foreground">{layer.hint}</p> : null}
+      {layer.blockedBy ? (
+        <p className="copy-sm mt-3 rounded-2xl bg-sand/60 px-4 py-2.5 text-sand-foreground">{layer.blockedBy}</p>
+      ) : layer.hint ? (
+        <p className="copy-sm mt-3 text-muted-foreground">{layer.hint}</p>
+      ) : null}
 
       {layer.garments.length === 0 ? (
         <p className="copy-sm mt-4 rounded-2xl bg-card px-4 py-6 text-center text-muted-foreground">{layer.empty}</p>
@@ -78,7 +84,8 @@ export function LayerPicker({ layers }: { layers: PickerLayer[] }) {
                 type="button"
                 onClick={() => layer.onPick(garment.id)}
                 aria-pressed={selected}
-                className="w-[7.25rem] shrink-0 snap-start text-left sm:w-36"
+                disabled={Boolean(layer.blockedBy)}
+                className="w-[7.25rem] shrink-0 snap-start text-left transition-opacity disabled:cursor-not-allowed disabled:opacity-40 sm:w-36"
               >
                 <span
                   className={`relative block aspect-[3/4] overflow-hidden rounded-2xl bg-card transition-all duration-300 ${

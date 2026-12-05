@@ -21,6 +21,12 @@ export function slotFor(category: string): TryOnPiece["slot"] {
   return "accessory";
 }
 
+/** A dress covers top and bottom, so it can't be draped with a top or bottoms. */
+export function dressClash(categories: string[]): boolean {
+  const slots = new Set(categories.map(slotFor));
+  return slots.has("full") && (slots.has("top") || slots.has("bottom"));
+}
+
 /** Draping order: what's worn underneath goes on first. */
 export const SLOT_ORDER: Record<TryOnPiece["slot"], number> = {
   full: 0,
@@ -58,6 +64,9 @@ export async function createTryOnJobForCloset(
   if (!ownedPhoto) throw new Error("That body photo is not in your closet");
   if ((ownedGarments ?? []).length !== ids.length) {
     throw new Error("One of those pieces is not in your closet");
+  }
+  if (dressClash((ownedGarments ?? []).map((row) => row.category))) {
+    throw new Error("A dress already covers top and bottom. Pick a dress, or a top and bottoms.");
   }
 
   // Keep the layering order stable so the render prompt reads top-down.

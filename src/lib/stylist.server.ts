@@ -117,7 +117,7 @@ Reply with a single JSON object and nothing else.
 Shape: {"complexion":{"read":string,"undertone":string|null,"depth":string|null,"contrast":string|null,"season":string|null,"faceShape":string|null,"build":string|null,"bodyShape":string|null,"flatter":string[],"avoid":string[]}|null,"palette":string[],"outfits":[{"title":string,"pieces":string[],"why":string}],"shopping":[{"item":string,"colour":string|null,"why":string}],"note":string|null}
 - complexion: only when a photo of the client is provided, else null. ${COMPLEXION_FIELDS}
 - palette: 5-7 precise shades chosen for their colouring and season, not generic colour words, each written as "shade name #RRGGBB" (e.g. "ink navy #1F2A44", "warm ivory #F3EBDD").
-- outfits: 3-4 combinations built ONLY from the pieces listed, using the exact piece names. Each must suit their colouring AND their build.
+- outfits: 3-4 combinations built ONLY from the pieces listed, using the exact piece names. Each must suit their colouring AND their build. A dress covers top and bottom: an outfit with a dress has no separate top or bottoms (outerwear, shoes and accessories are fine).
 - shopping: 3-5 pieces worth buying next that fill a real gap for their colouring, build and wardrobe - type, cut, fabric and shade. "colour" is written as "shade name #RRGGBB". No shop names or links.
 - why: one sentence each naming the specific colour, proportion or fit reason it works on THIS client.
 - note: one or two lines of fit advice specific to their build and measurements (lengths, rise, shoulder, ease), or null.

@@ -174,7 +174,8 @@ slow phones:
   buttons in the bottom corners (36 to 40px) sit on the card's curve. Text lines up
   8px in from the photo edge. Heart and Save sit on the photo in frosted circles.
 - **Try on picker** (`LayerPicker` in `garment-rails.tsx`): layer pills (Top, Bottom,
-  Outer, Extras) that show the picked piece's thumb, over one sideways row of tiles;
+  Dress, Outer, Extras). A dress drapes top to bottom, so it blocks Top and Bottom and
+  they block it: the blocked layer dims and says why in a sand note that show the picked piece's thumb, over one sideways row of tiles;
   a picked tile gets an ink ring and a check badge.
 - **Stage** (`try-on-parts.tsx`): one big rounded photo. The body-shot switcher sits
   bottom-left, away from the face: collapsed to the current shot, it fans the others out

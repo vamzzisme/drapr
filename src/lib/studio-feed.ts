@@ -49,7 +49,8 @@ export function buildStudioFeed(garments: Garment[], jobs: TryOnJob[]): StudioFe
   for (const top of tops) {
     if (pairs.length >= 4) break;
     if (usedTops.has(top.id)) continue;
-    const candidates = bottoms.length ? bottoms : [null];
+    // A dress covers the legs, so it is suggested on its own.
+    const candidates = top.category !== "dresses" && bottoms.length ? bottoms : [null];
     for (const bottom of candidates) {
       const ids = [top.id, bottom?.id].filter((id): id is string => Boolean(id));
       const key = ids.slice().sort().join("+");

@@ -31,7 +31,7 @@ mock.module("../../src/lib/storage.server", () => ({
 
 const { deleteBodyPhoto } = await import("../../src/lib/wardrobe.server");
 const { deleteAllChats } = await import("../../src/lib/account-data.server");
-const { slotFor, SLOT_ORDER } = await import("../../src/lib/tryon.server");
+const { dressClash, slotFor, SLOT_ORDER } = await import("../../src/lib/tryon.server");
 const { loadSavedAdvice, forgetAppearanceRead, refreshColouring } = await import("../../src/lib/stylist.server");
 const { buildChain, configuredSpaces, kleinOutputSize, kleinPrompt, runChain, spacesFor, splitPasses } = await import(
   "../../src/lib/tryon/providers.server"
@@ -99,6 +99,13 @@ describe("multi-piece try-on", () => {
     expect(SLOT_ORDER.top).toBeLessThan(SLOT_ORDER.bottom);
     expect(SLOT_ORDER.bottom).toBeLessThan(SLOT_ORDER.outer);
     expect(SLOT_ORDER.outer).toBeLessThan(SLOT_ORDER.accessory);
+  });
+
+  test("a dress can't be draped with a top or bottoms, but can with outerwear and extras", () => {
+    expect(dressClash(["dresses", "tops"])).toBe(true);
+    expect(dressClash(["dresses", "bottoms"])).toBe(true);
+    expect(dressClash(["dresses", "outerwear", "footwear", "bags"])).toBe(false);
+    expect(dressClash(["tops", "bottoms", "outerwear"])).toBe(false);
   });
 
   test("the free engine drapes garments and leaves outer layers and accessories to the edit pass", () => {

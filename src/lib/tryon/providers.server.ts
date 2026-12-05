@@ -27,7 +27,7 @@ export function pieceList(input: TryOnInput): TryOnPiece[] {
 const SLOT_WORDS: Record<TryOnPiece["slot"], string> = {
   top: "upper body (replace the existing top layer)",
   bottom: "lower body (replace the existing trousers, skirt or shorts)",
-  full: "whole body as a single full-length garment",
+  full: "whole body as one dress from shoulders to hem, replacing BOTH the current top and the current trousers, skirt or shorts; nothing of the old top or bottoms may show",
   outer: "over the top layer as an outer layer (jacket or coat), keeping the top visible where it would show",
   accessory: "as an accessory, placed where that kind of item is normally worn",
 };
@@ -217,7 +217,7 @@ export function kleinOutputSize(width: number, height: number): { width: number;
 const KLEIN_SLOT: Record<TryOnPiece["slot"], string> = {
   top: "the inner top layer on the upper body, replacing what the person wears there now",
   bottom: "the bottoms, at full length, replacing the trousers, skirt or shorts the person wears now",
-  full: "a single full-length garment, replacing the current outfit",
+  full: "one dress covering the body from the shoulders to its own hem, replacing BOTH the top and the bottoms the person wears now; keep the dress's own length, and show no trace of the old top, trousers, skirt or shorts",
   outer: "the outer layer, worn open over the top so the top still shows at the collar and down the front",
   accessory:
     "an accessory, worn where that item belongs (glasses on the face, necklace at the neck, earrings on the ears, watch or bracelet on the wrist, ring on a finger, cap or hat on the head, bag on the shoulder or in hand)",

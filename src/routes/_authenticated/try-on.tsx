@@ -165,7 +165,14 @@ function TryOnPage() {
       garment.fit_for === dressesAs ||
       selectedIds.includes(garment.id),
   );
-  const topRail = wearable.filter((garment) => ["tops", "dresses"].includes(garment.category));
+  const topRail = wearable.filter((garment) => garment.category === "tops");
+  /** A dress fills the top slot and covers the bottom too. */
+  const dressRail = wearable.filter((garment) => garment.category === "dresses");
+  const dressPicked = garments.find((garment) => garment.id === topId)?.category === "dresses";
+  // An older saved pick may hold a dress and bottoms together; the dress wins.
+  useEffect(() => {
+    if (dressPicked && bottomId) setSelection({ bottomId: null });
+  }, [dressPicked, bottomId, setSelection]);
   /** Jackets and coats layer over the top instead of replacing it. */
   const outerRail = wearable.filter((garment) => garment.category === "outerwear");
   const bottomRail = wearable.filter((garment) => garment.category === "bottoms");
@@ -189,7 +196,10 @@ function TryOnPage() {
     setSelection({
       topId: picked.find((g: Garment) => ["tops", "dresses"].includes(g.category))?.id ?? null,
       outerId: picked.find((g: Garment) => g.category === "outerwear")?.id ?? null,
-      bottomId: picked.find((g: Garment) => g.category === "bottoms")?.id ?? null,
+      // A dress covers the legs, so staged bottoms are dropped when one is picked.
+      bottomId: picked.some((g: Garment) => g.category === "dresses")
+        ? null
+        : (picked.find((g: Garment) => g.category === "bottoms")?.id ?? null),
       accessoryIds: picked
         .filter((g: Garment) => !["tops", "dresses", "outerwear", "bottoms"].includes(g.category))
         .map((g: Garment) => g.id),
@@ -715,6 +725,7 @@ function TryOnPage() {
                     empty: "No tops in your wardrobe yet.",
                     isSelected: (id) => topId === id,
                     onPick: (id) => setSelection({ topId: topId === id ? null : id }),
+                    blockedBy: dressPicked ? "A dress covers top and bottom. Remove the dress to pick a top." : null,
                   },
                   {
                     key: "bottom",
@@ -723,6 +734,20 @@ function TryOnPage() {
                     empty: "No bottoms in your wardrobe yet.",
                     isSelected: (id) => bottomId === id,
                     onPick: (id) => setSelection({ bottomId: bottomId === id ? null : id }),
+                    blockedBy: dressPicked ? "A dress covers top and bottom. Remove the dress to pick bottoms." : null,
+                  },
+                  {
+                    key: "dress",
+                    title: "Dress",
+                    hint: "A dress drapes top to bottom, so it goes on alone (outer layers and extras still work).",
+                    garments: dressRail,
+                    empty: "No dresses in your wardrobe yet.",
+                    isSelected: (id) => topId === id,
+                    onPick: (id) => setSelection({ topId: topId === id ? null : id }),
+                    blockedBy:
+                      !dressPicked && (topId || bottomId)
+                        ? "A dress replaces top and bottom. Remove your top and bottoms to pick one."
+                        : null,
                   },
                   {
                     key: "outer",
