@@ -111,3 +111,10 @@
 - Symptom: live `/try-on` showed "This page didn't load"; console `ReferenceError: Cannot access 'W' before initialization` inside `.filter`.
 - Cause: `selectedIds` was declared ~50 lines below the filter that reads it. The read only runs when `dressesAs` isn't "any" and a piece's `fit_for` doesn't match, so it hit on the live account's data but short-circuited locally. TypeScript doesn't flag a const read before its declaration inside a callback that runs in the same render.
 - Rule: declare a value before any code that reads it in the same render. After a ship, open the changed pages on drapr.vercel.app (signed in, phone size) and read the console.
+
+## Header item added without checking desktop
+- When: adding the notifications bell to `src/components/atelier/site-chrome.tsx` (26251b9).
+- Did: wrapped the bell and the phone menu button in one div as a third header child, and only checked phone width before shipping.
+- Symptom: on desktop the header's `md:flex md:justify-between` spread three items, so the nav links moved to the middle.
+- Cause: the desktop header expects exactly two children (wordmark, nav).
+- Rule: desktop-only additions go inside the `<nav>`; phone-only ones in a `md:hidden` wrapper. Check 1280px and 375px before every header change ships.

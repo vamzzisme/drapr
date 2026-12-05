@@ -4,7 +4,6 @@ import {
   Link,
   Outlet,
   redirect,
-  useRouter,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect } from "react";
@@ -29,10 +28,15 @@ export const Route = createFileRoute("/_authenticated")({
  * A signed-in page failed: show it inside the normal header, nav and tab bar,
  * so the rest of the app stays one tap away instead of a blank error screen.
  */
-function PageError({ error, reset }: ErrorComponentProps) {
-  const router = useRouter();
+function PageError({ error }: ErrorComponentProps) {
   useEffect(() => {
     console.error(error);
+    // A code file from an older deploy is gone: one reload fetches the new build.
+    const key = "drapr.reloaded-for-deploy";
+    if (/dynamically imported module|module script failed|Loading chunk/i.test(String(error instanceof Error ? error.message : error)) && !sessionStorage.getItem(key)) {
+      sessionStorage.setItem(key, "1");
+      window.location.reload();
+    }
   }, [error]);
 
   return (
@@ -44,10 +48,8 @@ function PageError({ error, reset }: ErrorComponentProps) {
       <div className="mt-8 flex flex-wrap gap-3">
         <button
           type="button"
-          onClick={() => {
-            void router.invalidate();
-            reset();
-          }}
+          // A full reload: it also recovers a tab left open across a deploy.
+          onClick={() => window.location.reload()}
           className="micro border border-foreground px-6 py-3 ink-fill"
         >
           Try again
