@@ -45,8 +45,9 @@ All values are `oklch` and live in `src/styles.css`.
 Dark mode inverts paper and ink (`.dark` block) and keeps the same accent.
 
 **Accent discipline:** the accent is a highlighter, not a brand colour. The logo dot, an
-active pulse, a filled heart, the toast icon — one or two marks per viewport. Never an
-accent-filled button. Primary actions are ink pills (`primaryPill`).
+active pulse, the toast icon — one or two marks per viewport. Never an
+accent-filled button. Primary actions are ink pills (`primaryPill`). A favourite is a
+solid red heart (`fill-red-500 stroke-red-500`), never the accent.
 
 ---
 
@@ -112,7 +113,8 @@ Helper utilities (all in `src/styles.css`):
    are icons; the active tab sits in a dark ink pill that glides between tabs and shows
    its label.
 3. **Filters are tiles or pills that scroll sideways** (`-mx-4 overflow-x-auto px-4`),
-   never wrapped rows. Wardrobe uses round photo tiles; Try on uses layer pills.
+   never wrapped rows. Wardrobe uses icon tiles (`CategoryIcon` in `category-icon.tsx`, one
+   icon per category); Try on uses layer pills.
 4. **Dialogs are bottom sheets on phones** (rounded top, grab handle, safe-area padding)
    and centred cards from `sm`. Confirms (`AlertDialog`) stay centred.
 5. **Floating actions:** the page's main action floats as a dark pill just above the tab
@@ -144,9 +146,13 @@ ghost rolls in from below.
 Shown on the stage while a try-on is queued or running. Pure CSS, so it is cheap on
 slow phones:
 - `drape-photo` — the body shot in soft focus (2.5px blur, desaturated) that slowly breathes.
-- `drape-sweep` — a band of light (white with an accent tint) sweeping down the photo.
+- `drape-sweep` — a band of light (white with an accent tint) sweeping down the photo,
+  with a thin glowing scan line through it.
+- `drape-mote` — 22 small glowing motes drifting up and swaying (fixed spread, so server
+  and client match).
 - `drape-glint` — four small sparkles twinkling at staggered delays.
-- A frosted progress pill: pulsing accent dot, label, `42% · 0:14`, and a shimmering bar.
+- Progress on a dark scrim at the bottom: small white text (accent dot, label,
+  `42% · 0:14`) over a thin white-to-accent bar.
 - `drape-reveal` — a finished render unblurs as it wipes in from the top.
 
 ### Other
@@ -163,14 +169,19 @@ slow phones:
   page top row, the dark pill for a page's main action, and the card surface class.
 - **Buttons** are pills. Primary = ink pill (`bg-foreground text-background`, soft shadow).
   Secondary = `bg-secondary` or `bg-card ring-1 ring-border`. Icon buttons are round.
-- **Cards** (pieces, results, drapes): `rounded-3xl bg-card p-1.5` with the photo in a
-  `rounded-[1.15rem]` well, the name under it, and a round ⋮ or small round actions.
-  The heart sits on the photo in a frosted circle.
+- **Cards** (pieces, results, drapes): `softCard` (28px radius, 8px padding) with the
+  photo in `cardMedia` (20px). Radii nest: inner = outer minus padding, and the round
+  buttons in the bottom corners (36 to 40px) sit on the card's curve. Text lines up
+  8px in from the photo edge. Heart and Save sit on the photo in frosted circles.
 - **Try on picker** (`LayerPicker` in `garment-rails.tsx`): layer pills (Top, Bottom,
   Outer, Extras) that show the picked piece's thumb, over one sideways row of tiles;
   a picked tile gets an ink ring and a check badge.
-- **Stage** (`try-on-parts.tsx`): one big rounded photo. Body-shot thumbs float top-left;
-  no photo yet = an upload card with a camera button and short tips.
+- **Stage** (`try-on-parts.tsx`): one big rounded photo. The body-shot switcher sits
+  bottom-left, away from the face: collapsed to the current shot, it fans the others out
+  upward on tap. Hints are small white text on a dark scrim at the bottom, no box.
+  No photo yet = an upload card with a camera button and short tips.
+- **Phone menu** (`site-chrome.tsx`): a floating rounded panel from the right with a
+  profile card, rows with round icon wells in one card, and Log out on its own.
 - **Toasts** are sonner, top-centre: a dark frosted rounded card with the icon in a soft
   circle and an accent pill for the action.
 - **Menus and popovers** are `rounded-2xl` with `rounded-xl` items; focus = `bg-secondary`.

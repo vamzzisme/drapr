@@ -3,6 +3,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight, Check, ChevronRight, Images, MessageCircle, Plus, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { cardMedia, softCard } from "@/components/atelier/page-top";
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { PieceStack } from "@/components/atelier/piece-stack";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -114,8 +115,8 @@ function StudioPage() {
             <SectionHead title="Recent drapes" />
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
               {Array.from({ length: 2 }).map((_, index) => (
-                <div key={index} className="rounded-3xl bg-card p-1.5">
-                  <Skeleton className="aspect-[3/4] rounded-[1.15rem]" />
+                <div key={index} className={softCard}>
+                  <Skeleton className={`aspect-[3/4] ${cardMedia}`} />
                   <Skeleton className="mx-1.5 my-3 h-3 w-2/3 rounded-full" />
                 </div>
               ))}
@@ -139,8 +140,8 @@ function StudioPage() {
             action={<SeeAll to="/try-on" search={{ view: "results" }} />}
             gridClassName="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
             renderItem={(job) => (
-              <Link key={job.id} to="/try-on" search={{ view: "results" }} className="group block rounded-3xl bg-card p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)] transition-transform active:scale-[0.98]">
-                <div className="relative aspect-[3/4] overflow-hidden rounded-[1.15rem] bg-secondary">
+              <Link key={job.id} to="/try-on" search={{ view: "results" }} className={`group block transition-transform active:scale-[0.98] ${softCard}`}>
+                <div className={`relative aspect-[3/4] overflow-hidden bg-secondary ${cardMedia}`}>
                   <img
                     src={job.resultThumb ?? ""}
                     alt={job.pieces.map((piece) => piece.name).join(", ") || "Draped fit"}
@@ -170,8 +171,8 @@ function StudioPage() {
             action={<SeeAll to="/wardrobe" />}
             gridClassName="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
             renderItem={(garment) => (
-              <Link key={garment.id} to="/try-on" search={{ pieces: garment.id }} className="group block rounded-3xl bg-card p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)] transition-transform active:scale-[0.98]">
-                <div className="relative aspect-[3/4] overflow-hidden rounded-[1.15rem] bg-secondary">
+              <Link key={garment.id} to="/try-on" search={{ pieces: garment.id }} className={`group block transition-transform active:scale-[0.98] ${softCard}`}>
+                <div className={`relative aspect-[3/4] overflow-hidden bg-secondary ${cardMedia}`}>
                   {garment.thumbSrc ? (
                     <img
                       src={garment.thumbSrc}

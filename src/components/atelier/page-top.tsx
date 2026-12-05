@@ -21,5 +21,12 @@ export function PageTop({ title, note, action }: { title: ReactNode; note?: Reac
 export const primaryPill =
   "micro inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-5 py-3 text-background shadow-[0_10px_24px_-12px_rgb(0_0_0/0.5)] transition-transform active:scale-[0.97] ink-fill ink-fill-invert disabled:opacity-40";
 
-/** Soft white card surface with a gentle lift. */
-export const softCard = "rounded-3xl bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)]";
+/**
+ * Soft white card with a gentle lift. The radii nest: the card is 28px round
+ * with 8px padding, so the photo inside is 20px round and a 40px round button
+ * in a corner sits on the same curve.
+ */
+export const softCard =
+  "rounded-[1.75rem] bg-card p-2 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)]";
+/** The photo inside a softCard. */
+export const cardMedia = "rounded-[1.25rem]";

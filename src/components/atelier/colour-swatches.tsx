@@ -33,14 +33,14 @@ export function ShadeChip({ raw, muted = false }: { raw: string; muted?: boolean
   const shade = parseShade(raw);
   return (
     <li
-      className={`micro inline-flex items-center gap-2 px-3 py-1.5 capitalize ${
-        muted ? "border border-dashed border-border text-muted-foreground" : "border border-foreground"
+      className={`copy-sm inline-flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3 capitalize ${
+        muted ? "bg-secondary text-muted-foreground line-through decoration-muted-foreground/50" : "bg-background ring-1 ring-border/70"
       }`}
     >
       {shade.hex ? (
         <span
           aria-hidden
-          className="h-3 w-3 shrink-0 rounded-full border border-border"
+          className="h-5 w-5 shrink-0 rounded-full ring-1 ring-black/10"
           style={{ background: shade.hex }}
         />
       ) : null}

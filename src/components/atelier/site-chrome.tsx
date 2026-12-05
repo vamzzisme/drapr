@@ -3,17 +3,21 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ArrowUpRight,
   ChevronDown,
+  ChevronRight,
   Github,
   House,
   Instagram,
   LogOut,
   Menu,
   MessageCircle,
+  MessageSquare,
   Pause,
   Play,
   Settings as SettingsIcon,
+  ShieldCheck,
   Shirt,
   Sparkles,
+  Tag,
   X as CloseIcon,
   Images,
 } from "lucide-react";
@@ -93,6 +97,9 @@ function SocialLinks() {
 const FOOTER_PRODUCT = [
   { to: "/pricing", label: "Pricing" },
 ] as const;
+
+/** Icons for the phone menu rows. */
+const MENU_ICONS: Record<string, typeof House> = { Home: House, Pricing: Tag, Owner: ShieldCheck };
 
 const FOOTER_SUPPORT = [
   { to: "/privacy", label: "Privacy" },
@@ -402,7 +409,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           <div
             aria-hidden="true"
             onClick={() => setMenuOpen(false)}
-            className="fixed inset-0 z-40 bg-foreground/40 backdrop-blur-[2px] animate-in fade-in duration-200"
+            className="fixed inset-0 z-[55] bg-foreground/30 backdrop-blur-sm animate-in fade-in duration-200"
           />
           <nav
             id="mobile-nav-drawer"
@@ -411,9 +418,9 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             aria-modal="true"
             aria-label="Site navigation"
             tabIndex={-1}
-            className="fixed right-0 top-0 z-50 flex h-dvh max-h-dvh w-[min(20rem,84vw)] max-w-[84vw] flex-col overflow-y-auto overscroll-contain border-l border-border bg-background px-5 pb-6 pt-4 shadow-2xl outline-none animate-in slide-in-from-right duration-300 ease-out"
+            className="fixed bottom-2 right-2 top-2 z-[60] flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto overscroll-contain rounded-[2rem] bg-background p-3 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.5)] outline-none animate-in slide-in-from-right duration-300 ease-out"
           >
-            <div className="flex items-center justify-between pb-3">
+            <div className="flex items-center justify-between py-1 pl-2">
               <span className="wordmark text-display-xs leading-none">
                 DRAPR<span className="text-accent">.</span>
               </span>
@@ -421,104 +428,120 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 type="button"
                 aria-label="Close navigation menu"
                 onClick={() => setMenuOpen(false)}
-                className="border border-border p-2 transition-colors hover:border-foreground"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-card shadow-[0_6px_16px_-10px_rgb(0_0_0/0.4)] transition-transform active:scale-95"
               >
                 <CloseIcon className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
             {account?.signedIn ? (
-              <div className="mb-2 flex flex-col items-center border border-border px-4 py-5 text-center">
-                <Link
-                  to="/settings"
-                  aria-label={`Account: ${accountLabel}`}
-                  className="flex min-w-0 max-w-full flex-col items-center"
-                >
-                  <Avatar className="h-16 w-16 rounded-full border border-border">
-                    {account.profile?.avatarUrl ? (
-                      <AvatarImage src={account.profile.avatarUrl} alt="" className="object-cover" />
-                    ) : null}
-                    <AvatarFallback className="micro rounded-full">{accountInitial}</AvatarFallback>
-                  </Avatar>
-                  <span className="micro mt-3 block max-w-full truncate">{accountLabel}</span>
-                  <span className="copy-sm mt-1 block max-w-full truncate text-muted-foreground">
-                    {account.email}
-                  </span>
-                </Link>
-                <button
-                  type="button"
-                  disabled={signingOut}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setConfirmSignOut(true);
-                  }}
-                  className="micro mt-4 inline-flex items-center gap-2 border border-border px-4 py-2 text-destructive transition-colors hover:border-destructive disabled:opacity-40"
-                >
-                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                  {signingOut ? "Logging out…" : "Log out"}
-                </button>
-              </div>
-            ) : null}
-            {menuItems.map((item) => {
-              const active = isActive(item, pathname, view);
-              return (
-                <Link
-                  key={item.label}
-                  to={item.to}
-                  search={"view" in item ? { view: item.view } : {}}
-                  aria-current={active ? "page" : undefined}
-                  className={`display flex items-center justify-between border-b border-border py-3 text-display-xs ${active ? "text-foreground" : "text-muted-foreground"
-                    }`}
-                >
-                  {item.label}
-                  {active ? (
-                    <span className="text-accent" aria-hidden="true">
-                      •
-                    </span>
-                  ) : null}
-                </Link>
-              );
-            })}
-            {account?.signedIn ? (
               <Link
                 to="/settings"
                 onClick={() => setMenuOpen(false)}
-                className="display flex items-center justify-between border-b border-border py-3 text-display-xs text-muted-foreground"
+                aria-label={`Account: ${accountLabel}`}
+                className="flex items-center gap-3 rounded-[1.5rem] bg-card p-2 pr-4 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)]"
               >
-                Settings
-                <SettingsIcon className="h-4 w-4" aria-hidden="true" />
+                <Avatar className="h-12 w-12 rounded-full">
+                  {account.profile?.avatarUrl ? (
+                    <AvatarImage src={account.profile.avatarUrl} alt="" className="object-cover" />
+                  ) : null}
+                  <AvatarFallback className="ui-label rounded-full bg-foreground text-background">
+                    {accountInitial}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="min-w-0 flex-1">
+                  <span className="copy-sm block truncate font-medium">{accountLabel}</span>
+                  <span className="copy-sm block truncate text-muted-foreground">{account.email}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               </Link>
             ) : null}
-            <div className="mt-auto space-y-4 pt-6">
-              {account?.signedIn ? null : (
-                <Button asChild variant="outline" className="ink-fill micro h-auto w-full border-foreground py-3 shadow-none">
-                  <Link to={accountTo}>Sign in</Link>
-                </Button>
-              )}
-              <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
-                <div className="micro flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
-                  {FOOTER_SUPPORT.map((item) => (
-                    <Link
-                      key={item.to}
-                      to={item.to}
-                      onClick={() => setMenuOpen(false)}
-                      className="transition-colors hover:text-foreground"
-                    >
-                      {item.label}
-                    </Link>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setFeedbackOpen(true);
-                    }}
-                    className="micro transition-colors hover:text-foreground"
+            <div className="rounded-[1.5rem] bg-card p-1.5">
+              {[
+                ...menuItems.map((item) => ({
+                  key: item.label,
+                  label: item.label,
+                  icon: MENU_ICONS[item.label] ?? ArrowUpRight,
+                  link: item,
+                })),
+                ...(account?.signedIn
+                  ? [{ key: "settings", label: "Settings", icon: SettingsIcon, link: { to: "/settings" } as const }]
+                  : []),
+              ].map(({ key, label, icon: Icon, link }) => {
+                const active = isActive(link, pathname, view);
+                return (
+                  <Link
+                    key={key}
+                    to={link.to}
+                    search={"view" in link ? { view: link.view } : {}}
+                    onClick={() => setMenuOpen(false)}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex items-center gap-3 rounded-[1.1rem] p-1.5 pr-3 transition-colors ${
+                      active ? "bg-foreground text-background" : "hover:bg-secondary"
+                    }`}
                   >
-                    Feedback
-                  </button>
-                </div>
-                <SocialLinks />
+                    <span
+                      className={`flex h-9 w-9 items-center justify-center rounded-full ${
+                        active ? "bg-background/15" : "bg-secondary"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="copy-sm flex-1 font-medium">{label}</span>
+                    <ChevronRight className="h-4 w-4 opacity-50" aria-hidden="true" />
+                  </Link>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setFeedbackOpen(true);
+                }}
+                className="flex w-full items-center gap-3 rounded-[1.1rem] p-1.5 pr-3 text-left transition-colors hover:bg-secondary"
+              >
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary">
+                  <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="copy-sm flex-1 font-medium">Send feedback</span>
+                <ChevronRight className="h-4 w-4 opacity-50" aria-hidden="true" />
+              </button>
+            </div>
+            {account?.signedIn ? (
+              <button
+                type="button"
+                disabled={signingOut}
+                onClick={() => {
+                  setMenuOpen(false);
+                  setConfirmSignOut(true);
+                }}
+                className="flex items-center gap-3 rounded-[1.5rem] bg-card p-3 pl-3.5 text-left text-destructive transition-colors hover:bg-destructive/5 disabled:opacity-40"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span className="copy-sm font-medium">{signingOut ? "Logging out…" : "Log out"}</span>
+              </button>
+            ) : (
+              <Link
+                to={accountTo}
+                onClick={() => setMenuOpen(false)}
+                className="micro inline-flex items-center justify-center rounded-full bg-foreground px-5 py-3 text-background"
+              >
+                Sign in
+              </Link>
+            )}
+            <div className="mt-auto flex items-center justify-between gap-3 px-2 pt-2">
+              <div className="copy-sm flex items-center gap-3 text-muted-foreground">
+                {FOOTER_SUPPORT.map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMenuOpen(false)}
+                    className="transition-colors hover:text-foreground"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
               </div>
+              <SocialLinks />
             </div>
           </nav>
         </div>

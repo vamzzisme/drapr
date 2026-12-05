@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 
 /** A typical Drapr Free render, end to end. */
@@ -39,6 +40,15 @@ export function useDrapeClock(startedAt: number | undefined, active: boolean): {
  * estimated progress. Pure CSS (see `.drape-*` in styles.css), so it costs
  * nothing on slow phones and goes still under reduced motion.
  */
+/** Fixed spread of drifting motes (fixed so server and client render the same). */
+const MOTES = Array.from({ length: 22 }, (_, i) => ({
+  left: `${(i * 37 + 11) % 96}%`,
+  "--s": `${2 + (i % 3) * 1.5}px`,
+  "--d": `${3.4 + (i % 5) * 0.7}s`,
+  "--delay": `${-((i * 0.53) % 4)}s`,
+  "--dx": `${((i * 13) % 21) - 10}px`,
+})) as unknown as CSSProperties[];
+
 export function RestyleCanvas({
   src,
   label = "Rendering",
@@ -75,25 +85,28 @@ export function RestyleCanvas({
           style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${delay}s` }}
         />
       ))}
+      {MOTES.map((mote, index) => (
+        <span key={index} aria-hidden className="drape-mote" style={mote} />
+      ))}
       <div
-        className="absolute inset-x-3 bottom-3 rounded-2xl bg-background/70 px-4 py-3 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.35)] backdrop-blur-xl"
+        className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/35 to-transparent px-4 pb-4 pt-14 text-white"
         role={showProgress ? "progressbar" : undefined}
         aria-label={label}
         aria-valuemin={showProgress ? 0 : undefined}
         aria-valuemax={showProgress ? 100 : undefined}
         aria-valuenow={showProgress ? percent : undefined}
       >
-        <p className="ui-label flex items-center gap-2 text-foreground">
-          <span className="drape-dot inline-block h-2 w-2 rounded-full bg-accent" />
+        <p className="flex items-center gap-2 text-[12px] font-medium">
+          <span className="drape-dot inline-block h-1.5 w-1.5 rounded-full bg-accent" />
           <span className="min-w-0 truncate">{label}</span>
           {showProgress ? (
-            <span className="ml-auto shrink-0 tabular-nums text-muted-foreground">
+            <span className="ml-auto shrink-0 tabular-nums text-white/70">
               {percent}% · {formatElapsed(seconds)}
             </span>
           ) : null}
         </p>
         {showProgress ? (
-          <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-foreground/10" aria-hidden="true">
+          <div className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-white/20" aria-hidden="true">
             <div
               className="drape-bar h-full rounded-full transition-[width] duration-700 ease-out"
               style={{ width: `${percent}%` }}

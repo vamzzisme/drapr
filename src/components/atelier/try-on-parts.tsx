@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { Camera, Download, Sparkles, Star, Trash2 } from "lucide-react";
+import { Bookmark, Camera, Download, Sparkles, Star, Trash2 } from "lucide-react";
 
 import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { IconAction } from "@/components/atelier/icon-action";
 import { ImageField } from "@/components/atelier/image-field";
+import { cardMedia, softCard } from "@/components/atelier/page-top";
 import { PieceStack } from "@/components/atelier/piece-stack";
 import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
 import { SmartImage } from "@/components/atelier/smart-image";
@@ -85,8 +86,10 @@ export function ResultCard({
   onDelete: () => void;
 }) {
   return (
-    <article className="group flex flex-col rounded-3xl bg-card p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)]">
-      <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden rounded-[1.15rem] bg-secondary">
+    <article className={`group flex flex-col ${softCard}`}>
+      <div
+        className={`relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-secondary ${cardMedia}`}
+      >
         {job.status === "succeeded" && job.resultSrc ? (
           <>
             <button
@@ -113,51 +116,56 @@ export function ResultCard({
             showProgress={job.status === "running"}
           />
         )}
-      </div>
-      <div className="flex flex-1 flex-col px-1.5 pb-1">
-      <p className="copy-sm mt-2.5 truncate font-medium">{job.garmentName ?? "Removed piece"}</p>
-      {job.status !== "succeeded" ? (
-        <p className="copy-sm mt-0.5 truncate capitalize text-muted-foreground">{pretty(job.status)}</p>
-      ) : null}
-      {job.pieces.length ? (
-        <p className="copy-sm mt-0.5 truncate text-muted-foreground">
-          {job.pieces.length} {job.pieces.length === 1 ? "piece" : "pieces"}
-          {(() => {
-            const priced = job.pieces.filter((piece) => piece.price);
-            if (!priced.length) return "";
-            const total = priced.reduce((sum, piece) => sum + (piece.price ?? 0), 0);
-            return ` · from ${formatMoney(total, priced[0]!.currency)}`;
-          })()}
-          {job.status === "succeeded" && job.noteScore ? ` · ★ ${job.noteScore}/10` : ""}
-        </p>
-      ) : null}
-      <NotDraped job={job} adding={adding} onAddMissing={onAddMissing} />
-      {/* One row on phones: Save shrinks to fit, and Download lives in the
-          full-size view there. */}
-      <div className="mt-auto flex items-center gap-1 pt-2.5 sm:gap-1.5 [&>button:not(:first-child)]:rounded-full [&>button:not(:first-child)]:border-0 [&>button:not(:first-child)]:bg-secondary [&>button:not(:first-child)]:p-2 [&>span>button]:rounded-full [&>span>button]:border-0 [&>span>button]:bg-secondary [&>span>button]:p-2">
         {/* One save action: saves the fit and, first time, files it as a look too. */}
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={saving}
-          className={`micro min-w-0 flex-1 truncate rounded-full px-1 py-2 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-            job.is_saved ? "bg-foreground text-background" : "bg-sand text-sand-foreground"
-          }`}
-        >
-          {job.is_saved ? "Saved" : "Save"}
-        </button>
-        {job.status === "succeeded" && job.resultSrc ? (
-          <span className="hidden sm:inline-flex">
-            <IconAction tip="Download" onClick={onDownload}>
-              <Download className="h-3.5 w-3.5" />
-            </IconAction>
-          </span>
+        {job.status === "succeeded" ? (
+          <button
+            type="button"
+            onClick={onSave}
+            disabled={saving}
+            aria-pressed={job.is_saved}
+            aria-label={job.is_saved ? "Saved" : "Save"}
+            className={`absolute right-2 top-2 inline-flex h-9 w-9 items-center justify-center rounded-full backdrop-blur transition-transform active:scale-90 disabled:opacity-40 ${
+              job.is_saved ? "bg-foreground text-background" : "bg-background/75 text-foreground"
+            }`}
+          >
+            <Bookmark className={`h-4 w-4 ${job.is_saved ? "fill-current" : ""}`} />
+          </button>
         ) : null}
-        {job.status === "succeeded" && job.resultSrc ? actions : null}
-        <IconAction tip="Delete result" onClick={onDelete}>
-          <Trash2 className="h-3.5 w-3.5" />
-        </IconAction>
       </div>
+      <div className="flex flex-1 flex-col">
+        <div className="px-2 pt-3">
+          <p className="copy-sm truncate font-medium">{job.garmentName ?? "Removed piece"}</p>
+          {job.status !== "succeeded" ? (
+            <p className="copy-sm mt-0.5 truncate capitalize text-muted-foreground">
+              {pretty(job.status)}
+            </p>
+          ) : null}
+          {job.pieces.length ? (
+            <p className="copy-sm mt-0.5 truncate text-muted-foreground">
+              {job.pieces.length} {job.pieces.length === 1 ? "piece" : "pieces"}
+              {(() => {
+                const priced = job.pieces.filter((piece) => piece.price);
+                if (!priced.length) return "";
+                const total = priced.reduce((sum, piece) => sum + (piece.price ?? 0), 0);
+                return ` · from ${formatMoney(total, priced[0]!.currency)}`;
+              })()}
+              {job.status === "succeeded" && job.noteScore ? ` · ★ ${job.noteScore}/10` : ""}
+            </p>
+          ) : null}
+          <NotDraped job={job} adding={adding} onAddMissing={onAddMissing} />
+        </div>
+        {/* Round actions sit in the card's bottom corners, on the same curve as the card. */}
+        <div className="mt-auto flex items-center justify-between gap-1 pt-3">
+          {job.status === "succeeded" && job.resultSrc ? (
+            <IconAction tip="Download" onClick={onDownload}>
+              <Download className="h-4 w-4" />
+            </IconAction>
+          ) : null}
+          {job.status === "succeeded" && job.resultSrc ? actions : null}
+          <IconAction tip="Delete result" onClick={onDelete}>
+            <Trash2 className="h-4 w-4" />
+          </IconAction>
+        </div>
       </div>
     </article>
   );
@@ -210,7 +218,9 @@ export function BodyShotsDialog({
                 <button
                   onClick={() => onSelect(photo.id)}
                   className={`block aspect-[3/4] w-full overflow-hidden rounded-2xl transition-all ${
-                    activeId === photo.id ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""
+                    activeId === photo.id
+                      ? "ring-2 ring-foreground ring-offset-2 ring-offset-background"
+                      : ""
                   }`}
                 >
                   <SmartImage src={photo.thumbSrc} alt="Body shot" fallback="No photo" />
@@ -287,7 +297,7 @@ export function Stage({
   emptyHint: string;
   /** Opens the body-shot uploader; shown when there is no photo yet. */
   onAddPhoto?: (() => void) | undefined;
-  /** Floats over the top-left of the photo (the body-shot switcher). */
+  /** Floats at the bottom-left of the photo, clear of the face (the body-shot switcher). */
   overlay?: ReactNode;
   /** Sizing of the photo box. */
   className?: string;
@@ -296,7 +306,13 @@ export function Stage({
   let body: ReactNode;
   if (draping) {
     // The edit pass works on the render, so show that rather than the bare photo.
-    body = <RestyleCanvas src={render?.resultSrc ?? photoSrc} label={drapingLabel} startedAt={drapingSince} />;
+    body = (
+      <RestyleCanvas
+        src={render?.resultSrc ?? photoSrc}
+        label={drapingLabel}
+        startedAt={drapingSince}
+      />
+    );
   } else if (render?.resultSrc) {
     body = (
       <>
@@ -324,8 +340,12 @@ export function Stage({
     body = (
       <>
         <SmartImage src={photoSrc} alt="Your body shot" fallback="" loading="eager" />
-        <p className="ui-label absolute inset-x-3 bottom-3 flex items-center gap-2 rounded-2xl bg-background/75 px-4 py-3 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.35)] backdrop-blur-xl">
-          <Sparkles className="h-4 w-4 shrink-0 text-foreground" />
+        <p
+          className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-black/65 via-black/25 to-transparent pb-6 pr-4 pt-16 text-[12px] font-medium text-white ${
+            overlay ? "pl-[4.25rem]" : "pl-4"
+          }`}
+        >
+          <Sparkles className="h-3.5 w-3.5 shrink-0" />
           {emptyHint}
         </p>
       </>
@@ -344,7 +364,9 @@ export function Stage({
         <span className="copy-sm max-w-[16rem] text-muted-foreground">
           Full length, facing the camera, in good light. Fitted clothes work best.
         </span>
-        <span className="micro rounded-full bg-card px-5 py-3 ring-1 ring-border">Upload a photo</span>
+        <span className="micro rounded-full bg-card px-5 py-3 ring-1 ring-border">
+          Upload a photo
+        </span>
       </button>
     );
   }
@@ -352,7 +374,7 @@ export function Stage({
     <div>
       <div className={frame}>
         {body}
-        {overlay && !draping ? <div className="absolute left-3 top-3">{overlay}</div> : null}
+        {overlay && !draping ? <div className="absolute bottom-3 left-3">{overlay}</div> : null}
       </div>
       {render && !draping ? (
         <NotDraped job={render} onAddMissing={onAddMissing && (() => onAddMissing(render.id))} />

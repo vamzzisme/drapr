@@ -8,6 +8,7 @@ import { PagedRail } from "@/components/atelier/paged-rail";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isPendingId, accountQuery, refreshColouringInBackground, settingsQuery, stylistAdviceQuery, wardrobeQuery } from "@/lib/queries";
 import { getStylistAdvice } from "@/lib/wardrobe.functions";
+import { primaryPill } from "@/components/atelier/page-top";
 import { ShadeChip, SwatchStack } from "@/components/atelier/colour-swatches";
 import { hexesOf, parseShade, shopUrl, undertoneShades } from "@/lib/colour-shades";
 
@@ -57,11 +58,10 @@ export function StyleNotes() {
   ).slice(0, 8);
 
   return (
-    <section className="border-t border-border py-8 sm:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <section className="pb-1 pt-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="display text-display-sm">Your style notes</h2>
-          <p className="copy-sm mt-2 max-w-md text-muted-foreground">
+          <p className="copy-sm max-w-md text-muted-foreground">
             {garments.length
               ? `Written against your measurements, your colouring and the ${garments.length} pieces in your wardrobe.`
               : "Hang a few pieces in your wardrobe and your stylist starts writing for you."}
@@ -72,7 +72,7 @@ export function StyleNotes() {
           type="button"
           onClick={() => advice.mutate()}
           disabled={advice.isPending}
-          className="micro w-full border border-foreground px-6 py-3 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground sm:w-auto"
+          className={`w-full sm:w-auto ${primaryPill}`}
         >
           {advice.isPending
             ? "Reading your wardrobe…"
@@ -83,43 +83,43 @@ export function StyleNotes() {
       </div>
 
       {topCategories.length ? (
-        <ul className="mt-6 flex flex-wrap gap-2">
+        <ul className="mt-4 flex flex-wrap gap-2">
           {topCategories.map(([category, count]) => (
-            <li key={category} className="micro border border-border px-3 py-1.5 capitalize">
+            <li key={category} className="copy-sm rounded-full bg-secondary px-3 py-1.5 capitalize">
               {category.replace(/_/g, " ")} · {count}
             </li>
           ))}
         </ul>
       ) : null}
       {colours.length ? (
-        <p className="mt-4 text-sm text-muted-foreground">
+        <p className="copy-sm mt-3 text-muted-foreground">
           Colours you already own: <span className="text-foreground">{colours.join(", ")}</span>
         </p>
       ) : null}
 
       {advice.isPending || (saved.isPending && !data) ? (
-        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
           {Array.from({ length: 4 }).map((_, index) => (
-            <Skeleton key={index} className="h-40 w-full" />
+            <Skeleton key={index} className="h-40 w-full rounded-[1.25rem]" />
           ))}
         </div>
       ) : null}
 
       {!advice.isPending && !saved.isPending && !data ? (
-        <p className="mt-6 max-w-md text-sm text-muted-foreground">
+        <p className="copy-sm mt-4 max-w-md text-muted-foreground">
           Nothing yet. Tap the button and your stylist looks at your wardrobe, colours and measurements first.
         </p>
       ) : null}
 
       {data ? (
-        <div className="mt-10 space-y-12">
+        <div className="mt-6 space-y-6">
           {data.complexion ? (
-            <div className="border border-border p-6 sm:p-8">
-              <h2 className="micro text-muted-foreground">Your colouring</h2>
-              <p className="copy mt-4 max-w-2xl text-base leading-relaxed">
+            <div className="rounded-[1.25rem] bg-background p-4 sm:p-6">
+              <h2 className="ui-label text-base font-semibold">Your colouring</h2>
+              <p className="copy-sm mt-2 max-w-2xl leading-relaxed text-muted-foreground">
                 {data.complexion.read}
               </p>
-              <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+              <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {[
                   { label: "Undertone", value: data.complexion.undertone },
                   { label: "Depth", value: data.complexion.depth },
@@ -131,9 +131,9 @@ export function StyleNotes() {
                 ]
                   .filter((row) => row.value)
                   .map((row) => (
-                    <div key={row.label}>
-                      <dt className="micro text-muted-foreground">{row.label}</dt>
-                      <dd className="ui-label mt-1 flex items-center gap-2 capitalize">
+                    <div key={row.label} className="rounded-2xl bg-card px-3 py-2.5">
+                      <dt className="text-[11px] font-medium text-muted-foreground">{row.label}</dt>
+                      <dd className="ui-label mt-0.5 flex items-center gap-2 capitalize">
                         {row.value}
                         {row.label === "Undertone" ? (
                           <SwatchStack
@@ -146,11 +146,11 @@ export function StyleNotes() {
                     </div>
                   ))}
               </dl>
-              <div className="mt-6 grid gap-6 sm:grid-cols-2">
+              <div className="mt-5 grid gap-5 sm:grid-cols-2">
                 {data.complexion.flatter.length ? (
                   <div>
                     <div className="flex items-center justify-between gap-3">
-                      <p className="micro text-muted-foreground">Colours that lift you</p>
+                      <p className="ui-label font-semibold">Colours that lift you</p>
                       <SwatchStack
                         shades={hexesOf(data.complexion.flatter)}
                         label="Colours that lift you"
@@ -166,7 +166,7 @@ export function StyleNotes() {
                 {data.complexion.avoid.length ? (
                   <div>
                     <div className="flex items-center justify-between gap-3">
-                      <p className="micro text-muted-foreground">Colours that flatten you</p>
+                      <p className="ui-label font-semibold">Colours that flatten you</p>
                       <SwatchStack
                         shades={hexesOf(data.complexion.avoid)}
                         label="Colours that flatten you"
@@ -182,12 +182,12 @@ export function StyleNotes() {
               </div>
             </div>
           ) : !settings.data?.appearanceRead ? (
-            <p className="border-l-2 border-accent pl-4 text-sm text-muted-foreground">
+            <p className="copy-sm rounded-[1.25rem] bg-sand/60 px-4 py-3 text-sand-foreground">
               Want advice on your colouring and build too? Turn on "Read my colouring from my photo"
               in <Link to="/settings" className="underline underline-offset-4">Settings</Link>.
             </p>
           ) : heroSrc ? null : (
-            <p className="border-l-2 border-accent pl-4 text-sm text-muted-foreground">
+            <p className="copy-sm rounded-[1.25rem] bg-sand/60 px-4 py-3 text-sand-foreground">
               Add a photo of yourself in Try on and the stylist can read your colouring too.
             </p>
           )}
@@ -195,8 +195,8 @@ export function StyleNotes() {
           {data.palette.length ? (
             <div>
               <div className="flex items-center gap-4">
-                <h2 className="micro text-muted-foreground">Your palette</h2>
-                <SwatchStack shades={hexesOf(data.palette)} size="h-9 w-9" label="Your palette" />
+                <h2 className="ui-label text-base font-semibold">Your palette</h2>
+                <SwatchStack shades={hexesOf(data.palette)} size="h-7 w-7" label="Your palette" />
               </div>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {data.palette.map((colour) => (
@@ -213,8 +213,8 @@ export function StyleNotes() {
               mobileCols={1}
               desktopCols={2}
               keyFor={(outfit, index) => `${outfit.title}-${index}`}
-              title={<h2 className="micro text-muted-foreground">Outfits from your wardrobe</h2>}
-              gridClassName="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2"
+              title={<h2 className="ui-label text-base font-semibold">Outfits from your wardrobe</h2>}
+              gridClassName="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"
               renderItem={(outfit, index) => (
                 <OutfitSuggestionCard
                   key={`${outfit.title}-${index}`}
@@ -229,20 +229,20 @@ export function StyleNotes() {
           {data.shopping.length ? (
             <div>
               <div className="flex items-center gap-4">
-                <h2 className="micro text-muted-foreground">Worth adding next</h2>
+                <h2 className="ui-label text-base font-semibold">Worth adding next</h2>
                 <SwatchStack
                   shades={hexesOf(data.shopping.map((buy) => buy.colour ?? ""))}
                   label="Colours worth adding"
                 />
               </div>
-              <ul className="mt-4 divide-y divide-border border-y border-border">
+              <ul className="mt-3 space-y-2">
                 {data.shopping.map((buy) => (
-                  <li key={buy.item} className="flex flex-col gap-1 py-4 sm:flex-row sm:gap-6">
-                    <p className="ui-label flex w-56 shrink-0 items-start gap-2">
+                  <li key={buy.item} className="flex flex-col gap-1.5 rounded-[1.25rem] bg-background p-3 pl-4 sm:flex-row sm:items-center sm:gap-6">
+                    <p className="ui-label flex shrink-0 items-start gap-2 font-semibold sm:w-56">
                       {buy.colour && parseShade(buy.colour).hex ? (
                         <span
                           aria-hidden
-                          className="mt-0.5 h-4 w-4 shrink-0 rounded-full border border-border"
+                          className="mt-0.5 h-4 w-4 shrink-0 rounded-full ring-1 ring-black/10"
                           style={{ background: parseShade(buy.colour).hex! }}
                         />
                       ) : null}
@@ -253,14 +253,14 @@ export function StyleNotes() {
                         ) : null}
                       </span>
                     </p>
-                    <p className="flex-1 text-sm text-muted-foreground">{buy.why}</p>
+                    <p className="copy-sm flex-1 text-muted-foreground">{buy.why}</p>
                     <a
                       href={shopUrl(
                         [buy.colour ? parseShade(buy.colour).name : "", buy.item].join(" ").trim(),
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="micro shrink-0 self-start underline underline-offset-4"
+                      className="ui-label mt-1 inline-flex shrink-0 items-center self-start rounded-full bg-foreground px-4 py-2 text-background sm:mt-0 sm:self-center"
                     >
                       Shop it
                     </a>
@@ -271,7 +271,7 @@ export function StyleNotes() {
           ) : null}
 
           {data.note ? (
-            <p className="border-l-2 border-accent pl-4 text-sm text-muted-foreground">
+            <p className="copy-sm rounded-[1.25rem] bg-sand/60 px-4 py-3 text-sand-foreground">
               {data.note}
             </p>
           ) : null}

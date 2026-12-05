@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Heart, LayoutGrid, MoreVertical, Pencil, Plus, Search, Shirt, Trash2 } from "lucide-react";
+import { Heart, LayoutGrid, MoreVertical, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { CategoryIcon } from "@/components/atelier/category-icon";
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
 import { SmartImage } from "@/components/atelier/smart-image";
-import { PageTop, primaryPill, softCard } from "@/components/atelier/page-top";
+import { cardMedia, PageTop, primaryPill, softCard } from "@/components/atelier/page-top";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -191,14 +192,10 @@ function WardrobePage() {
         />
       </label>
 
-      {/* Category tiles: each shows a piece from that category, so the row is your own closet. */}
+      {/* Category tiles, one icon each. */}
       <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-5 pt-5 [scrollbar-width:none] sm:mx-0 sm:px-0">
         {filters.map((value) => {
           const active = filter === value;
-          const sample =
-            value === "all" || value === "favourites"
-              ? null
-              : garments.find((item) => item.category === value && item.thumbSrc);
           return (
             <button
               key={value}
@@ -214,17 +211,11 @@ function WardrobePage() {
                 }`}
               >
                 {value === "all" ? (
-                  <LayoutGrid className="h-5 w-5" />
+                  <LayoutGrid className="h-6 w-6" />
                 ) : value === "favourites" ? (
-                  <Heart className={`h-5 w-5 ${active ? "fill-accent stroke-background" : ""}`} />
-                ) : sample?.thumbSrc ? (
-                  <img
-                    src={sample.thumbSrc}
-                    alt=""
-                    className={`h-full w-full object-cover transition-opacity ${active ? "opacity-90" : ""}`}
-                  />
+                  <Heart className={`h-6 w-6 ${active ? "fill-red-500 stroke-red-500" : ""}`} />
                 ) : (
-                  <Shirt className="h-5 w-5" />
+                  <CategoryIcon category={value} className="h-6 w-6" />
                 )}
               </span>
               <span
@@ -240,10 +231,10 @@ function WardrobePage() {
       {isLoading ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
           {Array.from({ length: 6 }).map((_, index) => (
-            <div key={index} className={`p-1.5 ${softCard}`}>
-              <Skeleton className="aspect-[3/4] rounded-[1.15rem]" />
-              <Skeleton className="mx-1.5 mt-3 h-3 w-2/3 rounded-full" />
-              <Skeleton className="mx-1.5 mb-2 mt-2 h-3 w-1/2 rounded-full" />
+            <div key={index} className={softCard}>
+              <Skeleton className={`aspect-[3/4] ${cardMedia}`} />
+              <Skeleton className="mx-2 mt-3 h-3 w-2/3 rounded-full" />
+              <Skeleton className="mx-2 mb-2 mt-2 h-3 w-1/2 rounded-full" />
             </div>
           ))}
         </div>
@@ -265,11 +256,11 @@ function WardrobePage() {
               <article
                 key={garment.id}
                 aria-busy={pending || undefined}
-                className={`group relative flex flex-col p-1.5 ${softCard}`}
+                className={`group relative flex flex-col ${softCard}`}
               >
                 {/* Shown instantly from the local photo; actions unlock once it's saved. */}
                 {pending ? (
-                  <div className="absolute inset-0 z-10 flex items-end rounded-2xl bg-background/40 p-3">
+                  <div className="absolute inset-0 z-10 flex items-end rounded-[1.75rem] bg-background/40 p-3">
                     <span className="micro animate-pulse rounded-full bg-background px-3 py-1.5">
                       Saving…
                     </span>
@@ -280,7 +271,7 @@ function WardrobePage() {
                     type="button"
                     onClick={edit}
                     aria-label={`Edit ${garment.name}`}
-                    className="block aspect-[3/4] w-full overflow-hidden rounded-[1.15rem] bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                    className={`block aspect-[3/4] w-full overflow-hidden bg-secondary ${cardMedia} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground`}
                   >
                     <SmartImage
                       src={garment.thumbSrc}
@@ -298,15 +289,13 @@ function WardrobePage() {
                       garment.is_favourite ? "Remove from favourites" : "Add to favourites"
                     }
                     aria-pressed={garment.is_favourite}
-                    className="absolute right-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-background/70 text-foreground backdrop-blur transition-transform active:scale-90"
+                    className="absolute right-2 top-2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-background/75 text-foreground backdrop-blur transition-transform active:scale-90"
                   >
-                    <Heart
-                      className={`h-4 w-4 ${garment.is_favourite ? "fill-accent stroke-foreground" : ""}`}
-                    />
+                    <Heart className={`h-4 w-4 transition-colors ${garment.is_favourite ? "fill-red-500 stroke-red-500" : ""}`} />
                   </button>
                 </div>
 
-                <div className="flex items-center gap-2 px-1.5 pb-1 pt-2.5">
+                <div className="flex items-center gap-2 pl-2 pt-3">
                   <div className="min-w-0 flex-1">
                     <p className="copy-sm truncate font-medium">{garment.name}</p>
                     <p className="mt-0.5 flex items-center gap-1.5 text-muted-foreground">
@@ -327,7 +316,7 @@ function WardrobePage() {
                     <DropdownMenu>
                       <DropdownMenuTrigger
                         aria-label={`More for ${garment.name}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-secondary transition-colors hover:bg-sand"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-secondary transition-colors hover:bg-sand"
                       >
                         <MoreVertical className="h-3.5 w-3.5" />
                       </DropdownMenuTrigger>

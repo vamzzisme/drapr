@@ -4,6 +4,7 @@ import {
   Bookmark,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Download,
   Layers,
   MessageCircle,
@@ -18,7 +19,7 @@ import { GarmentDialog } from "@/components/atelier/garment-dialog";
 import { InfoTip } from "@/components/atelier/info-tip";
 import { FitDetails } from "@/components/atelier/fit-details";
 import { LayerPicker } from "@/components/atelier/garment-rails";
-import { PageTop, primaryPill } from "@/components/atelier/page-top";
+import { cardMedia, PageTop, primaryPill, softCard } from "@/components/atelier/page-top";
 import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
 import { ShareDialog } from "@/components/atelier/share-dialog";
 import { haptic } from "@/lib/haptics";
@@ -117,6 +118,7 @@ function TryOnPage() {
   const [addOpen, setAddOpen] = useState(false);
   /** Body-shot uploader lives in a dialog so it never eats the viewport. */
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
   /** Phones: Drape scrolls back up to the stage so the animation is in view. */
   const stageRef = useRef<HTMLDivElement | null>(null);
   const showStage = () => stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -531,7 +533,7 @@ function TryOnPage() {
           onClick={() => askStylist.mutate(job.id)}
         >
           <MessageCircle
-            className={`h-3.5 w-3.5 ${askStylist.isPending && askStylist.variables === job.id ? "animate-pulse" : ""}`}
+            className={`h-4 w-4 ${askStylist.isPending && askStylist.variables === job.id ? "animate-pulse" : ""}`}
           />
         </IconAction>
         <ShareDialog
@@ -542,7 +544,7 @@ function TryOnPage() {
         >
           {(ask) => (
             <IconAction tip="Share a link" disabled={busy} onClick={ask}>
-              <Share2 className={`h-3.5 w-3.5 ${busy ? "animate-pulse" : ""}`} />
+              <Share2 className={`h-4 w-4 ${busy ? "animate-pulse" : ""}`} />
             </IconAction>
           )}
         </ShareDialog>
@@ -550,30 +552,55 @@ function TryOnPage() {
     );
   }
 
-  /** Body shots as small round thumbs floating on the stage, plus one to add or manage. */
+  /** Body shots, collapsed to the current one at the stage's bottom-left (clear
+   * of the face); tap it to fan the rest out upward, plus one to add or manage. */
+  const others = bodyPhotos.filter((photo) => photo.id !== activePhoto);
+  const current = bodyPhotos.find((photo) => photo.id === activePhoto) ?? null;
   const photoSwitcher = (
-    <div className="flex items-center gap-1.5 rounded-full bg-background/75 p-1 shadow-[0_6px_18px_-8px_rgb(0_0_0/0.4)] backdrop-blur-md">
-      {bodyPhotos.map((photo) => (
-        <button
-          key={photo.id}
-          onClick={() => setSelectedPhoto(photo.id)}
-          aria-pressed={activePhoto === photo.id}
-          aria-label={photo.is_primary ? "Default body shot" : "Body shot"}
-          className={`relative h-9 w-9 shrink-0 overflow-hidden rounded-full transition-all ${
-            activePhoto === photo.id ? "ring-2 ring-foreground" : "opacity-60"
-          }`}
-        >
-          <SmartImage src={photo.thumbSrc} alt="" fallback="" loading="eager" />
-        </button>
-      ))}
+    <div className="flex flex-col-reverse items-center gap-2">
       <button
         type="button"
-        onClick={() => setPhotoOpen(true)}
-        aria-label="Add or manage body shots"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-foreground text-background"
+        onClick={() => setSwitcherOpen((open) => !open)}
+        aria-expanded={switcherOpen}
+        aria-label={switcherOpen ? "Hide body shots" : "Change body shot"}
+        className="relative h-11 w-11 shrink-0 rounded-full ring-2 ring-white shadow-[0_8px_20px_-8px_rgb(0_0_0/0.6)] transition-transform active:scale-95"
       >
-        <Plus className="h-4 w-4" />
+        <span className="block h-full w-full overflow-hidden rounded-full">
+          <SmartImage src={current?.thumbSrc ?? null} alt="" fallback="" loading="eager" />
+        </span>
+        <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-foreground text-background ring-2 ring-white">
+          <ChevronUp className={`h-3 w-3 transition-transform ${switcherOpen ? "rotate-180" : ""}`} />
+        </span>
       </button>
+      {switcherOpen ? (
+        <div className="flex flex-col-reverse items-center gap-2 rounded-full bg-black/35 p-1.5 backdrop-blur-md animate-in fade-in slide-in-from-bottom-2 duration-200">
+          {others.map((photo) => (
+            <button
+              key={photo.id}
+              type="button"
+              onClick={() => {
+                setSelectedPhoto(photo.id);
+                setSwitcherOpen(false);
+              }}
+              aria-label={photo.is_primary ? "Use default body shot" : "Use this body shot"}
+              className="h-9 w-9 shrink-0 overflow-hidden rounded-full ring-1 ring-white/70 transition-transform active:scale-95"
+            >
+              <SmartImage src={photo.thumbSrc} alt="" fallback="" loading="eager" />
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              setSwitcherOpen(false);
+              setPhotoOpen(true);
+            }}
+            aria-label="Add or manage body shots"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-black"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+        </div>
+      ) : null}
     </div>
   );
   const stageSize = "h-[min(54vh,32rem)] lg:h-auto lg:aspect-[3/4]";
@@ -801,8 +828,8 @@ function TryOnPage() {
         {jobs.isPending ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
             {Array.from({ length: pageSize }).map((_, index) => (
-              <div key={index} className="rounded-3xl bg-card p-1.5">
-                <Skeleton className="aspect-[3/4] rounded-[1.15rem]" />
+              <div key={index} className={softCard}>
+                <Skeleton className={`aspect-[3/4] ${cardMedia}`} />
                 <Skeleton className="mx-1.5 mt-3 h-3 w-2/3 rounded-full" />
                 <Skeleton className="mx-1.5 mb-2 mt-2 h-3 w-1/3 rounded-full" />
               </div>

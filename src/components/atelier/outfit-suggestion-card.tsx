@@ -37,8 +37,11 @@ export function OutfitSuggestionCard({ outfit, garments, bodyShot = null }: Prop
 
   return (
     <>
-      <article className="flex flex-col border border-border bg-background">
-        <div className="grid grid-cols-3 gap-px bg-border">
+      <article className="flex flex-col rounded-[1.75rem] bg-background p-2">
+        <div
+          className="grid gap-1 overflow-hidden rounded-[1.25rem]"
+          style={{ gridTemplateColumns: `repeat(${Math.min(3, Math.max(1, matched.length))}, minmax(0, 1fr))` }}
+        >
           {matched.slice(0, 3).map((piece, index) => (
             <PieceThumb
               key={`${piece.label}-${index}`}
@@ -48,25 +51,26 @@ export function OutfitSuggestionCard({ outfit, garments, bodyShot = null }: Prop
           ))}
         </div>
 
-        <div className="flex flex-1 flex-col p-5">
-          <h3 className="display text-display-xs">{outfit.title}</h3>
-          <ul className="mt-3 space-y-1">
+        <div className="flex flex-1 flex-col px-2 pb-1 pt-3">
+          <h3 className="ui-label text-base font-semibold">{outfit.title}</h3>
+          <ul className="mt-2 flex flex-wrap gap-1.5">
             {matched.map((piece, index) => (
-              <li key={`${piece.label}-${index}`} className="copy-sm flex items-baseline gap-2">
-                <span className={piece.garment ? "" : "text-muted-foreground"}>- {piece.label}</span>
-                {piece.garment ? null : (
-                  <span className="micro text-muted-foreground">not in your wardrobe</span>
-                )}
+              <li
+                key={`${piece.label}-${index}`}
+                className={`copy-sm rounded-full px-3 py-1 ${piece.garment ? "bg-card" : "border border-dashed border-border text-muted-foreground"}`}
+              >
+                {piece.label}
+                {piece.garment ? null : <span className="sr-only"> (not in your wardrobe)</span>}
               </li>
             ))}
           </ul>
-          <p className="mt-3 flex-1 text-sm text-muted-foreground">{outfit.why}</p>
+          <p className="copy-sm mt-3 flex-1 text-muted-foreground">{outfit.why}</p>
 
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-4 flex gap-2">
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="micro border border-foreground px-4 py-2 ink-fill"
+              className="ui-label flex-1 rounded-full bg-card px-4 py-2.5 transition-colors hover:bg-secondary"
             >
               Preview
             </button>
@@ -74,14 +78,14 @@ export function OutfitSuggestionCard({ outfit, garments, bodyShot = null }: Prop
               type="button"
               onClick={addToComposer}
               disabled={ids.length === 0}
-              className="micro group inline-flex items-center gap-2 border border-foreground px-4 py-2 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground"
+              className="ui-label group inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2.5 text-background disabled:cursor-not-allowed disabled:opacity-40"
             >
               Try it on
               <ArrowRight className="arrow-nudge h-3.5 w-3.5" />
             </button>
           </div>
           {ids.length === 0 ? (
-            <p className="micro mt-2 text-muted-foreground">
+            <p className="copy-sm mt-2 text-muted-foreground">
               None of these pieces are in your wardrobe yet.
             </p>
           ) : null}
@@ -93,11 +97,11 @@ export function OutfitSuggestionCard({ outfit, garments, bodyShot = null }: Prop
           <DialogHeader>
             <DialogTitle className="display text-display-xs">{outfit.title}</DialogTitle>
           </DialogHeader>
-          <div className="grid gap-px bg-border sm:grid-cols-[1.2fr_1fr]">
-            <div className="aspect-[3/4] overflow-hidden bg-secondary">
+          <div className="grid gap-2 sm:grid-cols-[1.2fr_1fr]">
+            <div className="aspect-[3/4] overflow-hidden rounded-[1.25rem] bg-secondary">
               <SmartImage src={bodyShot} alt="" fallback="No portrait yet" />
             </div>
-            <div className="grid auto-rows-fr gap-px bg-border">
+            <div className="grid auto-rows-fr grid-cols-3 gap-2 overflow-hidden rounded-[1.25rem] sm:grid-cols-1">
               {matched.map((piece, index) => (
                 <PieceThumb
                   key={`${piece.label}-${index}`}
@@ -107,14 +111,14 @@ export function OutfitSuggestionCard({ outfit, garments, bodyShot = null }: Prop
               ))}
             </div>
           </div>
-          <p className="text-sm text-muted-foreground">{outfit.why}</p>
+          <p className="copy-sm text-muted-foreground">{outfit.why}</p>
           <button
             type="button"
             onClick={addToComposer}
             disabled={ids.length === 0}
-            className="micro w-full bg-foreground py-3 text-background ink-fill ink-fill-invert disabled:opacity-40"
+            className="micro w-full rounded-full bg-foreground py-3.5 text-background disabled:opacity-40"
           >
-            Add {ids.length || "no"} piece{ids.length === 1 ? "" : "s"} to the composer
+            Try on {ids.length || "no"} piece{ids.length === 1 ? "" : "s"}
           </button>
         </DialogContent>
       </Dialog>

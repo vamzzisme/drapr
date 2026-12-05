@@ -19,7 +19,7 @@ export function PieceStack({ pieces }: { pieces: Pick<TryOnPieceDetail, "id" | "
       aria-label={`Pieces: ${withImage.map((piece) => piece.name).join(", ")}`}
     >
       {more > 0 ? (
-        <span className="micro -ml-2 flex size-7 items-center justify-center rounded-sm border border-background bg-foreground text-background shadow-sm first:ml-0 sm:-ml-2.5 sm:size-9">
+        <span className="micro -ml-2 flex size-7 items-center justify-center rounded-lg border-2 border-background bg-foreground text-background shadow-sm first:ml-0 sm:-ml-2.5 sm:size-9">
           +{more}
         </span>
       ) : null}
@@ -29,7 +29,7 @@ export function PieceStack({ pieces }: { pieces: Pick<TryOnPieceDetail, "id" | "
           src={piece.imageSrc!}
           alt=""
           loading="lazy"
-          className="-ml-2 size-7 rounded-sm border border-background bg-[#e8f0fa] object-contain shadow-sm first:ml-0 sm:-ml-2.5 sm:size-9"
+          className="-ml-2 size-7 rounded-lg border-2 border-background bg-[#e8f0fa] object-contain shadow-sm first:ml-0 sm:-ml-2.5 sm:size-9"
         />
       ))}
     </div>

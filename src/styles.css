@@ -760,7 +760,8 @@ img[src*="garments/"][src*=".png"] {
 
 /* ---------------------------------------------------------------
  * Drape animation (RestyleCanvas): soft-focus photo that breathes, a band of
- * light sweeping down, twinkling glints and a shimmering progress bar. A
+ * light with a glowing scan line sweeping down, motes of light drifting up,
+ * twinkling glints and a shimmering progress bar. A
  * finished render arrives with `.drape-reveal`: it unblurs as it wipes in.
  * --------------------------------------------------------------- */
 .drape-photo {
@@ -787,6 +788,39 @@ img[src*="garments/"][src*=".png"] {
   mix-blend-mode: screen;
   animation: drape-sweep 2.6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
 }
+.drape-sweep::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 52%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, white 20%, var(--color-accent) 50%, white 80%, transparent);
+  box-shadow: 0 0 18px 4px color-mix(in oklab, white 55%, transparent);
+}
+/* Motes: each is a full-height column that slides up (so % moves relative to
+   the stage), carrying one glowing dot that sways and fades. */
+.drape-mote {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 0;
+  animation: drape-rise var(--d) linear var(--delay) infinite;
+}
+.drape-mote::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 9999px;
+  background: white;
+  box-shadow:
+    0 0 6px 1px color-mix(in oklab, white 85%, transparent),
+    0 0 14px 3px color-mix(in oklab, var(--color-accent) 45%, transparent);
+  opacity: 0;
+  animation: drape-mote var(--d) ease-in-out var(--delay) infinite;
+}
 .drape-glint {
   width: 14px;
   height: 14px;
@@ -799,7 +833,7 @@ img[src*="garments/"][src*=".png"] {
   animation: dot-pulse 1.4s ease-in-out infinite;
 }
 .drape-bar {
-  background: linear-gradient(90deg, var(--color-foreground), color-mix(in oklab, var(--color-foreground) 55%, var(--color-accent)), var(--color-foreground));
+  background: linear-gradient(90deg, white, var(--color-accent), white);
   background-size: 200% 100%;
   animation: drape-bar 1.8s linear infinite;
 }
@@ -814,6 +848,17 @@ img[src*="garments/"][src*=".png"] {
 @keyframes drape-sweep {
   from { transform: translateY(-110%); }
   to { transform: translateY(260%); }
+}
+@keyframes drape-rise {
+  from { transform: translateY(102%); }
+  to { transform: translateY(8%); }
+}
+@keyframes drape-mote {
+  0% { opacity: 0; transform: translateX(0) scale(0.5); }
+  20% { opacity: 1; }
+  50% { transform: translateX(var(--dx)) scale(1); }
+  80% { opacity: 0.85; }
+  100% { opacity: 0; transform: translateX(calc(var(--dx) * -0.6)) scale(0.3); }
 }
 @keyframes drape-glint {
   0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
@@ -833,5 +878,5 @@ img[src*="garments/"][src*=".png"] {
   .drape-photo, .drape-aura, .drape-sweep, .drape-glint, .drape-dot, .drape-bar, .drape-reveal {
     animation: none;
   }
-  .drape-sweep, .drape-glint { display: none; }
+  .drape-sweep, .drape-glint, .drape-mote { display: none; }
 }
