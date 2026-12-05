@@ -20,11 +20,14 @@ import {
   Tag,
   X as CloseIcon,
   Images,
+  Compass,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
+import { FirstRun, startTour } from "@/components/atelier/first-run";
+import { NotificationsBell } from "@/components/atelier/notifications-bell";
 import { RollText } from "@/components/atelier/roll-text";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -59,6 +62,9 @@ const NAV = [
 ] as const;
 
 type NavItem = { to: string; view?: string };
+
+/** The walkthrough finds nav buttons by this tag ("Try on" → "try-on"). */
+const tourTag = (label: string) => label.toLowerCase().replace(/\s+/g, "-");
 
 /** Try on and Results share a route; the `view` search param tells them apart. */
 function isActive(item: NavItem, pathname: string, view: unknown): boolean {
@@ -302,6 +308,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                   key={item.label}
                   to={item.to}
                   search={"view" in item ? { view: item.view } : {}}
+                  data-tour={tourTag(item.label)}
                   className={`micro nav-underline relative block transition-colors ${active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                     }`}
                 >
@@ -345,6 +352,13 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                       Settings
                     </Link>
                   </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => window.setTimeout(startTour, 0)}
+                    className="ui-label cursor-pointer px-4 py-3 focus:bg-secondary"
+                  >
+                    <Compass aria-hidden="true" />
+                    How Drapr works
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator className="m-0 bg-border" />
                   {/* Desktop has no footer on most pages, so the legal pages live here too. */}
                   <div className="flex gap-4 px-4 py-3">
@@ -379,6 +393,8 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             )}
           </nav>
 
+          <div className="flex items-center gap-2 md:order-last">
+          {account?.signedIn ? <NotificationsBell /> : null}
           {/* Mobile trigger */}
           <Button
             type="button"
@@ -397,6 +413,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
               <Menu className="h-4 w-4" aria-hidden="true" />
             )}
           </Button>
+          </div>
         </div>
 
       </header>
@@ -491,6 +508,22 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                   </Link>
                 );
               })}
+              {account?.signedIn ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    window.setTimeout(startTour, 350);
+                  }}
+                  className="flex w-full items-center gap-3 rounded-[1.1rem] p-1.5 pr-3 text-left transition-colors hover:bg-secondary"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary">
+                    <Compass className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <span className="copy-sm flex-1 font-medium">How Drapr works</span>
+                  <ChevronRight className="h-4 w-4 opacity-50" aria-hidden="true" />
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={() => {
@@ -549,6 +582,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
 
       {/* Opened from the mobile menu, rendered outside it so the menu's focus trap can't fight it. */}
       <FeedbackDialog trigger={null} open={feedbackOpen} onOpenChange={setFeedbackOpen} />
+      <FirstRun />
       <ConfirmDelete
         title="Log out of Drapr?"
         description="Your wardrobe stays in your account. Sign back in any time."
@@ -588,6 +622,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                     viewTransition={false}
                     aria-current={active ? "page" : undefined}
                     aria-label={item.label}
+                    data-tour={tourTag(item.label)}
                     className={`flex h-full flex-col items-center justify-center gap-1 rounded-full transition-colors duration-300 ${
                       active ? "text-background" : "text-muted-foreground active:text-foreground"
                     }`}
