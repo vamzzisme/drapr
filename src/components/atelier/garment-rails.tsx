@@ -29,7 +29,7 @@ export function LayerPicker({ layers }: { layers: PickerLayer[] }) {
 
   return (
     <div>
-      <div role="tablist" aria-label="Layers" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+      <div role="tablist" aria-label="Layers" className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
         {layers.map((item) => {
           const picked = item.garments.filter((garment) => item.isSelected(garment.id));
           const active = item.key === layer.key;

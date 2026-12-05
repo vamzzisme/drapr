@@ -391,9 +391,9 @@ export function Stage({
           aria-label="Open result full size"
           className="drape-reveal block h-full w-full"
         >
-          <SmartImage src={render.resultSrc} alt="Try-on result" fallback="Result unavailable" />
+          <SmartImage src={render.resultSrc} alt="Try-on result" fallback="Result unavailable" loading="eager" />
         </button>
-        <div className="absolute bottom-3 right-3 flex flex-col gap-2 [&_button]:h-10 [&_button]:w-10 [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-background/80 [&_button]:shadow-[0_6px_18px_-8px_rgb(0_0_0/0.4)] [&_button]:backdrop-blur-md">
+        <div className="absolute bottom-3 right-3 z-10 flex flex-col gap-2 [&_button]:h-10 [&_button]:w-10 [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-background/80 [&_button]:shadow-[0_6px_18px_-8px_rgb(0_0_0/0.4)] [&_button]:backdrop-blur-md">
           <IconAction tip="Download" onClick={() => onDownload(render.id)}>
             <Download className="h-4 w-4" />
           </IconAction>

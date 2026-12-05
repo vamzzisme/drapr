@@ -2,8 +2,9 @@ import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 /**
- * Full-screen circular loader shown while a route transition is resolving,
- * so navigating from the nav or sign-in never leaves the old page on screen.
+ * A thin bar across the top while a page's code or data is on its way. It no
+ * longer covers the page: the old full-screen blur was heavy on phones and
+ * made every slow tap feel like a freeze.
  */
 export function RouteLoader() {
   const pending = useRouterState({
@@ -21,30 +22,15 @@ export function RouteLoader() {
     return () => window.clearTimeout(timer);
   }, [pending]);
 
-  // Freeze the page behind the loader so nothing scrolls while it is up.
-  useEffect(() => {
-    if (!visible) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, [visible]);
-
   if (!visible) return null;
 
   return (
     <div
       role="status"
-      aria-live="polite"
       aria-label="Loading page"
-      className="fixed inset-0 z-[150] flex flex-col items-center justify-center gap-5 bg-background/95 backdrop-blur-sm"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[150] h-0.5 overflow-hidden bg-foreground/10"
     >
-      <span className="relative flex size-14 items-center justify-center">
-        <span className="absolute inset-0 rounded-full border border-border" />
-        <span className="absolute inset-0 animate-spin rounded-full border border-transparent border-t-foreground" />
-      </span>
-      <span className="micro text-muted-foreground">Draping the page…</span>
+      <span className="route-bar block h-full w-2/5 rounded-full bg-foreground" />
     </div>
   );
 }

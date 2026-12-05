@@ -615,7 +615,10 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       ) : null}
 
       <main id="main" ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
-        {children}
+        {/* Keyed by path so each new page fades in; search changes keep state. */}
+        <div key={pathname} className="page-in">
+          {children}
+        </div>
       </main>
 
       {showFooter ? (
