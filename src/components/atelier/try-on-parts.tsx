@@ -162,9 +162,17 @@ export function ResultCard({
             </IconAction>
           ) : null}
           {job.status === "succeeded" && job.resultSrc ? actions : null}
-          <IconAction tip="Delete result" onClick={onDelete}>
-            <Trash2 className="h-4 w-4" />
-          </IconAction>
+          <ConfirmDelete
+            title="Delete this try-on?"
+            description="It goes from your try-ons and any share link stops working."
+            onConfirm={onDelete}
+          >
+            {(ask) => (
+              <IconAction tip="Delete result" onClick={ask}>
+                <Trash2 className="h-4 w-4" />
+              </IconAction>
+            )}
+          </ConfirmDelete>
         </div>
       </div>
     </article>
@@ -336,6 +344,7 @@ export function Stage({
   onAddMissing,
   onAddPhoto,
   overlay,
+  caption,
   className = "aspect-[3/4]",
 }: {
   draping: boolean;
@@ -354,8 +363,10 @@ export function Stage({
   emptyHint: string;
   /** Opens the body-shot uploader; shown when there is no photo yet. */
   onAddPhoto?: (() => void) | undefined;
-  /** Floats at the bottom-left of the photo, clear of the face (the body-shot switcher). */
+  /** Floats at the top-right of the photo (the body-shot switcher). */
   overlay?: ReactNode;
+  /** Small white text along the bottom of a finished render (the stylist's rating). */
+  caption?: ReactNode;
   /** Sizing of the photo box. */
   className?: string;
 }) {
@@ -387,9 +398,17 @@ export function Stage({
             <Download className="h-4 w-4" />
           </IconAction>
           {actions}
-          <IconAction tip="Delete result" onClick={() => onDelete(render.id)}>
-            <Trash2 className="h-4 w-4" />
-          </IconAction>
+          <ConfirmDelete
+            title="Delete this try-on?"
+            description="It goes from your try-ons and any share link stops working."
+            onConfirm={() => onDelete(render.id)}
+          >
+            {(ask) => (
+              <IconAction tip="Delete result" onClick={ask}>
+                <Trash2 className="h-4 w-4" />
+              </IconAction>
+            )}
+          </ConfirmDelete>
         </div>
       </>
     );
@@ -398,9 +417,7 @@ export function Stage({
       <>
         <SmartImage src={photoSrc} alt="Your body shot" fallback="" loading="eager" />
         <p
-          className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-black/65 via-black/25 to-transparent pb-6 pr-4 pt-16 text-[12px] font-medium text-white ${
-            overlay ? "pl-[4.25rem]" : "pl-4"
-          }`}
+          className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-black/65 via-black/25 to-transparent px-4 pb-4 pt-16 text-[12px] font-medium text-white"
         >
           <Sparkles className="h-3.5 w-3.5 shrink-0" />
           {emptyHint}
@@ -431,7 +448,12 @@ export function Stage({
     <div>
       <div className={frame}>
         {body}
-        {overlay && !draping ? <div className="absolute bottom-3 left-3">{overlay}</div> : null}
+        {render?.resultSrc && caption && !draping ? (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent pb-4 pl-4 pr-[4.5rem] pt-20 text-[12px] font-medium leading-snug text-white [&_button]:pointer-events-auto">
+            {caption}
+          </div>
+        ) : null}
+        {overlay && !draping ? <div className="absolute right-3 top-3 z-10">{overlay}</div> : null}
       </div>
       {render && !draping ? (
         <NotDraped job={render} onAddMissing={onAddMissing && (() => onAddMissing(render.id))} />

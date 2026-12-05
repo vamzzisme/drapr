@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowUpRight, Check, ChevronRight, Images, MessageCircle, Plus, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Check, ChevronRight, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { cardMedia, softCard } from "@/components/atelier/page-top";
+import { ShuffleFit } from "@/components/atelier/shuffle-fit";
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { PieceStack } from "@/components/atelier/piece-stack";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -95,17 +96,8 @@ function StudioPage() {
         </div>
       </Link>
 
-      {/* Quick actions as round tiles. */}
-      <div className="mt-5 grid grid-cols-4 gap-2 sm:max-w-xl">
-        {QUICK.map(({ label, to, icon: Icon, search }) => (
-          <Link key={label} to={to} search={search} className="flex flex-col items-center gap-1.5">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-border/70 transition-transform active:scale-95">
-              <Icon className="h-5 w-5" />
-            </span>
-            <span className="text-[11px] font-medium text-muted-foreground">{label}</span>
-          </Link>
-        ))}
-      </div>
+      {/* A random outfit to drape, instead of shortcuts the tab bar already has. */}
+      {isPending ? null : <ShuffleFit garments={garments} />}
 
       {isPending || !jobs ? null : <GetStarted steps={steps} />}
 
@@ -242,13 +234,6 @@ function StudioPage() {
     </div>
   );
 }
-
-const QUICK = [
-  { label: "Add piece", to: "/wardrobe", icon: Plus, search: {} },
-  { label: "Try on", to: "/try-on", icon: Sparkles, search: {} },
-  { label: "Results", to: "/try-on", icon: Images, search: { view: "results" } },
-  { label: "Stylist", to: "/stylist", icon: MessageCircle, search: {} },
-] as const;
 
 function SectionHead({ title }: { title: string }) {
   return <h2 className="ui-label text-base font-semibold">{title}</h2>;

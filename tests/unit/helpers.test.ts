@@ -171,3 +171,27 @@ describe("marked results", () => {
     expect(cleanKey(null)).toBe(null);
   });
 });
+
+describe("Spin a fit (rollFit)", () => {
+  const g = (id: string, category: string) => ({ id, category }) as unknown as Garment;
+  const wardrobe = [g("t1", "tops"), g("b1", "bottoms"), g("d1", "dresses"), g("w1", "watches")];
+
+  test("never pairs a dress with a top or bottoms, and is the same for the same seed", async () => {
+    const { rollFit } = await import("../../src/lib/studio-feed");
+    for (let seed = 1; seed < 200; seed++) {
+      const cats = rollFit(wardrobe, seed).map((piece) => piece.category);
+      if (cats.includes("dresses")) expect(cats.some((c) => c === "tops" || c === "bottoms")).toBe(false);
+      else expect(cats).toEqual(expect.arrayContaining(["tops", "bottoms"]));
+    }
+    expect(rollFit(wardrobe, 42)).toEqual(rollFit(wardrobe, 42));
+  });
+
+  test("the shuffle button (seed + 1) gives a different fit", async () => {
+    const { rollFit } = await import("../../src/lib/studio-feed");
+    const tops = Array.from({ length: 6 }, (_, i) => g(`t${i}`, "tops"));
+    const bottoms = Array.from({ length: 6 }, (_, i) => g(`b${i}`, "bottoms"));
+    const ids = (seed: number) => rollFit([...tops, ...bottoms], seed).map((piece) => piece.id).join();
+    const fits = new Set(Array.from({ length: 10 }, (_, roll) => ids(20_000 * 97 + roll)));
+    expect(fits.size).toBeGreaterThan(5);
+  });
+});

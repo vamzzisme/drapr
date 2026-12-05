@@ -68,3 +68,30 @@ export function buildStudioFeed(garments: Garment[], jobs: TryOnJob[]): StudioFe
 
   return { recent, untried, pairs };
 }
+
+const EXTRAS = ["outerwear", "footwear", "caps", "eyewear", "bags", "jewellery", "watches", "accessories"];
+
+/** Small seeded generator, so the first roll is the same on server and client (and all day). */
+function seeded(seed: number) {
+  // Close seeds (n, n+1) start almost equal, so spread the seed and skip a few steps.
+  let value = Math.abs(Math.imul(seed + 1, 2654435761)) % 2147483647 || 1;
+  const next = () => (value = (value * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 4; i++) next();
+  return next;
+}
+
+/**
+ * Picks a random outfit: a top and bottoms, or a dress on its own (a dress
+ * covers both), plus one extra when there is one.
+ */
+export function rollFit(garments: Garment[], seed: number): Garment[] {
+  const random = seeded(seed);
+  const pick = <T>(list: T[]) => (list.length ? list[Math.floor(random() * list.length)] : undefined);
+  const tops = garments.filter((g) => g.category === "tops");
+  const bottoms = garments.filter((g) => g.category === "bottoms");
+  const dresses = garments.filter((g) => g.category === "dresses");
+  const extras = garments.filter((g) => EXTRAS.includes(g.category));
+  const useDress = dresses.length > 0 && (tops.length === 0 || random() < dresses.length / (dresses.length + tops.length));
+  const base = useDress ? [pick(dresses)] : [pick(tops), pick(bottoms)];
+  return [...base, pick(extras)].filter((g): g is Garment => Boolean(g));
+}

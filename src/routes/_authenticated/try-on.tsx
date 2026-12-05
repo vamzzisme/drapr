@@ -6,16 +6,18 @@ import {
   ChevronRight,
   ChevronUp,
   Download,
-  Layers,
   MessageCircle,
   Pencil,
   Plus,
   Share2,
   Sparkles,
+  Star,
+  Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
 import { InfoTip } from "@/components/atelier/info-tip";
 import { FitDetails } from "@/components/atelier/fit-details";
@@ -30,7 +32,8 @@ import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { accountQuery, deleteWithUndo, isPendingId, optimistic, refreshColouringInBackground, settingsQuery, stylistChatsQuery, tryOnJobsQuery, wardrobeQuery, type StylistChatsData, type TryOnJobsData, type WardrobeData } from "@/lib/queries";
+import { accountQuery, isPendingId, optimistic, refreshColouringInBackground, settingsQuery, stylistChatsQuery, tryOnJobsQuery, wardrobeQuery, type StylistChatsData, type TryOnJobsData, type WardrobeData } from "@/lib/queries";
+import { DRAPE_STALE_MS, getDrape, setDrape, useDrape } from "@/lib/drape-session";
 import { useFittingRoomSelection } from "@/lib/preferences";
 import { downloadResult } from "@/lib/tryon-format";
 import { shareLink } from "@/lib/share-link";
@@ -149,11 +152,18 @@ function TryOnPage() {
   const activePhotoSrc = bodyPhotos.find((photo) => photo.id === activePhoto)?.imageSrc ?? null;
   // The drape in progress stays hidden (stage and results) until every step has run,
   // so its face and layers never change after it shows up.
-  const [finishingId, setFinishingId] = useState<string | null>(null);
+  // The drape in progress lives outside this page (drape-session), so leaving
+  // Try on mid-drape and coming back still shows the animation.
+  const drape = useDrape();
+  const finishingId = drape?.finishingId ?? null;
   const allJobs = (jobs.data ?? []).filter((job) => job.id !== finishingId);
-  const pageCount = Math.max(1, Math.ceil(allJobs.length / pageSize));
+  /** Results filter: every try-on, or only the saved looks. */
+  const [savedOnly, setSavedOnly] = useState(false);
+  const savedCount = allJobs.filter((job) => job.is_saved).length;
+  const shownJobs = savedOnly ? allJobs.filter((job) => job.is_saved) : allJobs;
+  const pageCount = Math.max(1, Math.ceil(shownJobs.length / pageSize));
   const safePage = Math.min(page, pageCount - 1);
-  const pagedJobs = allJobs.slice(safePage * pageSize, safePage * pageSize + pageSize);
+  const pagedJobs = shownJobs.slice(safePage * pageSize, safePage * pageSize + pageSize);
 
   // Pieces cut for the other side don't drape well on this wearer, so they're
   // left out of the rails (anything already picked stays visible).
@@ -336,11 +346,6 @@ function TryOnPage() {
     onError: (error) => console.warn("[face-paste]", error),
   });
 
-  // When the current drape began: the sheet can close and reopen mid-drape,
-  // and the percentage should carry on rather than restart at 0.
-  const [drapingSince, setDrapingSince] = useState<number | undefined>(undefined);
-
-  const [cuttingOut, setCuttingOut] = useState(false);
 
   /**
    * Cuts each picked piece out of its photo (garment only, no model or
@@ -353,7 +358,7 @@ function TryOnPage() {
       return garment && !garment.cutout_key;
     });
     if (pending.length === 0) return;
-    setCuttingOut(true);
+    setDrape({ stage: "cutting" });
     try {
       const { isolateGarment } = await import("@/lib/background-removal");
       for (const id of pending) {
@@ -368,7 +373,7 @@ function TryOnPage() {
       }
       void invalidateWardrobe();
     } finally {
-      setCuttingOut(false);
+      setDrape({ stage: null });
     }
   }
 
@@ -377,7 +382,9 @@ function TryOnPage() {
    * running them together could lose one), then the server releases the result.
    */
   async function finishSteps(jobId: string) {
+    if (getDrape()?.live) setDrape({ stage: "adding" });
     await addPieces.mutateAsync(jobId).catch(() => {});
+    if (getDrape()?.live) setDrape({ stage: "face" });
     await keepFace.mutateAsync(jobId).catch(() => {});
     await finishTryOnJob({ data: { jobId } }).catch(() => {});
   }
@@ -386,12 +393,21 @@ function TryOnPage() {
   // the next time this page is open, once, while nothing else is draping.
   const resumed = useRef(new Set<string>());
   useEffect(() => {
-    if (run.isPending) return;
+    if (drape?.live) return;
     const left = (jobs.data ?? []).find((job) => job.finishing && job.id !== finishingId && !resumed.current.has(job.id));
     if (!left) return;
     resumed.current.add(left.id);
     void finishSteps(left.id).finally(() => void invalidateJobs());
   });
+
+  // After a reload the drape's promise is gone; keep the animation while its job
+  // is still working, and end it once the job is done, failed or too old.
+  useEffect(() => {
+    if (!drape || drape.live || !jobs.data) return;
+    const job = jobs.data.find((item) => item.id === drape.finishingId);
+    const working = job && (job.status === "queued" || job.status === "running" || job.finishing);
+    if (!working || Date.now() - drape.since > DRAPE_STALE_MS) setDrape(null);
+  }, [drape, jobs.data]);
 
   /**
    * One drape, start to end: cut the pieces out, render, add the outer layer and
@@ -399,7 +415,7 @@ function TryOnPage() {
    * the result only shows (and "Fit ready" only fires) once the last step is done.
    */
   const run = useMutation({
-    onMutate: () => setDrapingSince(Date.now()),
+    onMutate: () => setDrape({ since: Date.now(), finishingId: null, stage: null, live: true }),
     mutationFn: async () => {
       if (!activePhoto) throw new Error("Add a body photo first");
       if (selectedIds.length === 0) throw new Error("Pick at least one piece to try on");
@@ -409,7 +425,7 @@ function TryOnPage() {
       const job = await queueTryOn({
         data: { bodyPhotoId: activePhoto, garmentIds: selectedIds },
       });
-      setFinishingId(job.id);
+      setDrape({ finishingId: job.id });
       void invalidateJobs();
       const result = await processTryOn({ data: { jobId: job.id } });
       if (result.status !== "failed") await finishSteps(result.id);
@@ -429,7 +445,7 @@ function TryOnPage() {
     onSettled: async () => {
       // Fetch the finished render first, then reveal it, so the old picture never flashes.
       await invalidateJobs();
-      setFinishingId(null);
+      setDrape(null);
     },
   });
 
@@ -455,15 +471,9 @@ function TryOnPage() {
     ),
   });
 
-  /** Deletes a render with a 5-second Undo instead of a confirm dialog. */
+  /** Deletes a render; every delete button asks first (ConfirmDelete), so no Undo here. */
   function dropResult(id: string) {
-    deleteWithUndo(
-      queryClient,
-      tryOnJobsQuery.queryKey,
-      (old: TryOnJobsData) => old.filter((job) => job.id !== id),
-      "Try-on deleted",
-      () => dropJob.mutate(id),
-    );
+    dropJob.mutate(id, { onSuccess: () => toast.success("Try-on deleted") });
   }
 
   const toggleSaved = useMutation({
@@ -573,12 +583,12 @@ function TryOnPage() {
     );
   }
 
-  /** Body shots, collapsed to the current one at the stage's bottom-left (clear
-   * of the face); tap it to fan the rest out upward, plus one to add or manage. */
+  /** Body shots, collapsed to the current one at the stage's top-right; tap it
+   * to fan the rest out downward, plus a button to edit them. */
   const others = bodyPhotos.filter((photo) => photo.id !== activePhoto);
   const current = bodyPhotos.find((photo) => photo.id === activePhoto) ?? null;
   const photoSwitcher = (
-    <div data-photo-switcher className="flex flex-col-reverse items-center gap-2">
+    <div data-photo-switcher className="flex flex-col items-center gap-2">
       <button
         type="button"
         onClick={() => setSwitcherOpen((open) => !open)}
@@ -589,12 +599,12 @@ function TryOnPage() {
         <span className="block h-full w-full overflow-hidden rounded-full">
           <SmartImage src={current?.thumbSrc ?? null} alt="" fallback="" loading="eager" />
         </span>
-        <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-foreground text-background ring-2 ring-white">
-          <ChevronUp className={`h-3 w-3 transition-transform ${switcherOpen ? "rotate-180" : ""}`} />
+        <span className="absolute -bottom-1 -left-1 flex h-5 w-5 items-center justify-center rounded-full bg-foreground text-background ring-2 ring-white">
+          <ChevronUp className={`h-3 w-3 transition-transform ${switcherOpen ? "" : "rotate-180"}`} />
         </span>
       </button>
       {switcherOpen ? (
-        <div className="flex flex-col-reverse items-center gap-2 rounded-full bg-black/35 p-1.5 backdrop-blur-md animate-in fade-in slide-in-from-bottom-2 duration-200">
+        <div className="flex flex-col items-center gap-2 rounded-full bg-black/35 p-1.5 backdrop-blur-md animate-in fade-in slide-in-from-top-2 duration-200">
           {others.map((photo) => (
             <button
               key={photo.id}
@@ -629,14 +639,14 @@ function TryOnPage() {
   /** The live stage: the render for the current picks, in progress, or a prompt. */
   const stage = (
     <Stage
-      draping={run.isPending || addPieces.isPending || keepFace.isPending}
-      drapingSince={drapingSince}
+      draping={Boolean(drape) || addPieces.isPending || keepFace.isPending}
+      drapingSince={drape?.since}
       drapingLabel={
-        cuttingOut
+        drape?.stage === "cutting"
           ? "Cutting out your pieces"
-          : addPieces.isPending
+          : drape?.stage === "adding" || addPieces.isPending
           ? "Adding the outer layer and accessories"
-          : keepFace.isPending
+          : drape?.stage === "face" || keepFace.isPending
             ? "Putting your face back"
             : undefined
       }
@@ -649,6 +659,26 @@ function TryOnPage() {
       onAddMissing={addPieces.isPending ? undefined : (id) => addPieces.mutate(id)}
       onAddPhoto={() => setPhotoOpen(true)}
       overlay={bodyPhotos.length ? photoSwitcher : null}
+      caption={
+        existingRender ? (
+          existingRender.noteScore != null ? (
+            <p aria-live="polite">
+              <span className="font-semibold">★ {existingRender.noteScore}/10</span>
+              {existingRender.noteOverall ? <span className="text-white/85"> · {existingRender.noteOverall}</span> : null}
+            </p>
+          ) : rateJob.isPending && rateJob.variables === existingRender.id ? (
+            <p aria-live="polite">Rating the try-on…</p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => rateJob.mutate(existingRender.id)}
+              className="inline-flex items-center gap-1.5 underline underline-offset-4"
+            >
+              <Star className="h-3.5 w-3.5" /> Rate this try-on
+            </button>
+          )
+        ) : null
+      }
       className={stageSize}
       emptyHint={
         activePhoto
@@ -660,8 +690,8 @@ function TryOnPage() {
     />
   );
 
-  const canDrape = !run.isPending && Boolean(activePhoto) && selectedIds.length > 0;
-  const drapeLabel = run.isPending ? "Draping the fit…" : existingRender ? "Drape again" : "Drape it";
+  const canDrape = !drape && Boolean(activePhoto) && selectedIds.length > 0;
+  const drapeLabel = drape ? "Draping the fit…" : existingRender ? "Drape again" : "Drape it";
 
   return (
     <div
@@ -771,31 +801,8 @@ function TryOnPage() {
             )}
           </div>
 
-          {existingRender ? (
-            <div className="mt-4 rounded-3xl bg-card p-4" aria-live="polite">
-              <p className="micro text-muted-foreground">How it looks on you</p>
-              {existingRender.noteScore != null ? (
-                <p className="copy-sm mt-2">
-                  <span className="font-medium">{existingRender.noteScore}/10</span>
-                  {existingRender.noteOverall ? <> · {existingRender.noteOverall}</> : null}
-                </p>
-              ) : (
-                <p className="copy-sm mt-2 text-muted-foreground">
-                  {rateJob.isPending && rateJob.variables === existingRender.id ? (
-                    "Rating the try-on…"
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => rateJob.mutate(existingRender.id)}
-                      className="underline underline-offset-4 hover:text-foreground"
-                    >
-                      Rate this try-on
-                    </button>
-                  )}
-                </p>
-              )}
-            </div>
-          ) : selectedIds.length > 1 && jobs.isSuccess ? (
+          {/* A draped fit's rating sits on the photo itself (Stage caption). */}
+          {existingRender ? null : selectedIds.length > 1 && jobs.isSuccess ? (
             <div className="mt-4 rounded-3xl bg-card p-4" aria-live="polite">
               <p className="micro text-muted-foreground">Stylist's take</p>
               {feedbackKey !== selectionKey || feedback.isFetching ? (
@@ -848,8 +855,33 @@ function TryOnPage() {
       ) : null}
 
       <section hidden={!showResults}>
+        <div className="flex items-center justify-between gap-3 pb-4">
+          <div role="radiogroup" aria-label="Show" className="flex rounded-full bg-secondary p-1">
+            {[
+              { value: false, label: "All", count: allJobs.length },
+              { value: true, label: "Saved", count: savedCount },
+            ].map((option) => (
+              <button
+                key={option.label}
+                type="button"
+                role="radio"
+                aria-checked={savedOnly === option.value}
+                onClick={() => {
+                  setSavedOnly(option.value);
+                  setPage(0);
+                }}
+                className={`ui-label inline-flex items-center gap-1.5 rounded-full px-4 py-2 transition-colors ${
+                  savedOnly === option.value ? "bg-foreground text-background shadow-sm" : "text-muted-foreground"
+                }`}
+              >
+                {option.value ? <Bookmark className="h-3.5 w-3.5" /> : null}
+                {option.label}
+                <span className="tabular-nums opacity-60">{option.count}</span>
+              </button>
+            ))}
+          </div>
         {!isMobile && pageCount > 1 ? (
-          <div className="flex items-center justify-end gap-3 pb-4">
+          <div className="flex items-center justify-end gap-3">
             <span className="micro text-muted-foreground">
               {safePage + 1} / {pageCount}
             </span>
@@ -861,6 +893,7 @@ function TryOnPage() {
             </IconAction>
           </div>
         ) : null}
+        </div>
         {jobs.isPending ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
             {Array.from({ length: pageSize }).map((_, index) => (
@@ -875,10 +908,14 @@ function TryOnPage() {
           <p className="copy py-10 text-destructive">{(jobs.error as Error).message}</p>
         ) : (jobs.data ?? []).length === 0 ? (
           <p className="copy rounded-3xl bg-card px-5 py-12 text-center text-muted-foreground">Nothing here yet. Drape a fit and it lands here.</p>
+        ) : shownJobs.length === 0 ? (
+          <p className="copy rounded-3xl bg-card px-5 py-12 text-center text-muted-foreground">
+            No saved looks yet. Tap the bookmark on a try-on to keep it here.
+          </p>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
             {/* Phones: every try-on, two per row, scrolling down. Desktop: pages. */}
-            {(isMobile ? allJobs : pagedJobs).map((job) => (
+            {(isMobile ? shownJobs : pagedJobs).map((job) => (
               <ResultCard
                 key={job.id}
                 job={job}
@@ -912,35 +949,51 @@ function TryOnPage() {
       />
 
       <Dialog open={Boolean(previewJob)} onOpenChange={(open) => !open && setPreviewId(null)}>
-        <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto border-border p-3 sm:p-4">
-          <DialogTitle className="micro">
+        <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto p-3 sm:p-4">
+          <DialogTitle className="ui-label truncate px-1 pr-12 font-semibold">
             {previewJob?.garmentName ?? "Try-on result"}
           </DialogTitle>
           {previewJob?.resultSrc ? (
             <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_260px]">
               <div className="min-w-0 space-y-3">
-                <img
-                  src={previewJob.resultSrc}
-                  alt={previewJob.garmentName ?? "Try-on result"}
-                  className="max-h-[70vh] w-full rounded-2xl object-contain"
-                />
-                <div className="flex flex-wrap gap-2">
+                <div className="relative overflow-hidden rounded-[1.25rem] bg-secondary">
+                  <img
+                    src={previewJob.resultSrc}
+                    alt={previewJob.garmentName ?? "Try-on result"}
+                    className="max-h-[68vh] w-full object-contain"
+                  />
+                  {/* Save sits on the photo, as on the result cards. */}
                   <button
-                    onClick={() =>
-                      saveImage(previewJob.id)
-                    }
-                    className="micro inline-flex items-center justify-center gap-2 bg-secondary px-4 py-2.5 transition-colors hover:bg-sand"
+                    type="button"
+                    onClick={() => saveJob(previewJob)}
+                    disabled={toggleSaved.isPending}
+                    aria-pressed={previewJob.is_saved}
+                    aria-label={previewJob.is_saved ? "Saved" : "Save"}
+                    className={`absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-full backdrop-blur transition-transform active:scale-90 disabled:opacity-40 ${
+                      previewJob.is_saved ? "bg-foreground text-background" : "bg-background/80 text-foreground"
+                    }`}
                   >
-                    <Download className="h-3.5 w-3.5" /> Download
+                    <Bookmark className={`h-4 w-4 ${previewJob.is_saved ? "fill-current" : ""}`} />
                   </button>
-                  <button
-                    onClick={() => askStylist.mutate(previewJob.id)}
-                    disabled={askStylist.isPending}
-                    className="micro inline-flex items-center justify-center gap-2 bg-secondary px-4 py-2.5 transition-colors hover:bg-sand disabled:opacity-40"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    {askStylist.isPending ? "Opening…" : "Ask the stylist"}
-                  </button>
+                </div>
+                {/* The other four, evenly spaced under the photo. */}
+                <div className="grid grid-cols-4 gap-2">
+                  {[
+                    { label: "Download", icon: Download, onClick: () => saveImage(previewJob.id) },
+                    {
+                      label: askStylist.isPending ? "Opening…" : "Stylist",
+                      icon: MessageCircle,
+                      onClick: () => askStylist.mutate(previewJob.id),
+                      disabled: askStylist.isPending,
+                    },
+                  ].map(({ label, icon: Icon, onClick, disabled }) => (
+                    <button key={label} type="button" onClick={onClick} disabled={disabled} className={previewAction}>
+                      <span className={previewIcon}>
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      {label}
+                    </button>
+                  ))}
                   <ShareDialog
                     title="Share this fit"
                     renderAvailable
@@ -949,31 +1002,36 @@ function TryOnPage() {
                   >
                     {(ask) => (
                       <button
+                        type="button"
                         onClick={ask}
                         disabled={shareJob.isPending && shareJob.variables?.id === previewJob.id}
-                        className="micro inline-flex items-center justify-center gap-2 bg-secondary px-4 py-2.5 transition-colors hover:bg-sand disabled:opacity-40"
+                        className={previewAction}
                       >
-                        <Share2 className="h-3.5 w-3.5" />
-                        {shareJob.isPending && shareJob.variables?.id === previewJob.id
-                          ? "Sharing…"
-                          : "Share"}
+                        <span className={previewIcon}>
+                          <Share2 className="h-4 w-4" />
+                        </span>
+                        {shareJob.isPending && shareJob.variables?.id === previewJob.id ? "Sharing…" : "Share"}
                       </button>
                     )}
                   </ShareDialog>
-                  <button
-                    onClick={() => saveJob(previewJob)}
-                    disabled={toggleSaved.isPending}
-                    className={`micro inline-flex items-center justify-center gap-2 px-4 py-2.5 transition-colors disabled:opacity-40 ${
-                      previewJob.is_saved ? "bg-foreground text-background" : "bg-sand text-sand-foreground"
-                    }`}
+                  <ConfirmDelete
+                    title="Delete this try-on?"
+                    description="It goes from your try-ons and any share link stops working."
+                    onConfirm={() => {
+                      const id = previewJob.id;
+                      setPreviewId(null);
+                      dropResult(id);
+                    }}
                   >
-                    {previewJob.is_saved ? (
-                      <Bookmark className="h-3.5 w-3.5 fill-current" />
-                    ) : (
-                      <Layers className="h-3.5 w-3.5" />
+                    {(ask) => (
+                      <button type="button" onClick={ask} className={`${previewAction} text-destructive`}>
+                        <span className={previewIcon}>
+                          <Trash2 className="h-4 w-4" />
+                        </span>
+                        Delete
+                      </button>
                     )}
-                    {previewJob.is_saved ? "Saved" : "Save"}
-                  </button>
+                  </ConfirmDelete>
                 </div>
               </div>
               <FitDetails
@@ -988,3 +1046,8 @@ function TryOnPage() {
     </div>
   );
 }
+
+/** The four actions under a result in its full-size view. */
+const previewAction =
+  "ui-label flex flex-col items-center gap-1.5 rounded-2xl py-1 text-[12px] transition-opacity disabled:opacity-40";
+const previewIcon = "flex h-11 w-11 items-center justify-center rounded-full bg-secondary transition-colors hover:bg-sand";
