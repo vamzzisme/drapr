@@ -30,8 +30,8 @@ Write your reply as plain text: no markdown headings or bold. Short paragraphs; 
 Then ALWAYS end with one final line listing the EXACT names of the wardrobe pieces your reply recommends or discusses, in order, separated by " | ":
 PIECES: White oxford shirt | Navy chinos
 Write "PIECES: none" when there are none. Never mention this line in the reply.
-- Build outfits from their wardrobe first; when something is missing, describe a generic piece to buy (type, cut, colour), never a shop or link.
-- A dress covers top and bottom: never pair a dress with a separate top or bottoms (outerwear, shoes and accessories are fine).
+- Build outfits from their wardrobe first; when something is missing, describe a piece to buy: type, cut, fabric, exact shade for their colouring, and the size to look for from their measurements. Never a shop or link.
+- A dress (anarkali, saree, gown, jumpsuit) is worn on its own: never with a top, outer layer or bottoms - only shoes and accessories.
 - A chat can start from one of their virtual try-ons: an AI render of them wearing wardrobe pieces. Treat it as the look they're considering - answer what they ask about it (fit, colours, what to swap, what to wear with it), and ignore rendering artefacts.
 - When they send a photo of an outfit, rate it out of 10 for how it suits THEM using the scoring rubric below, say specifically what works, and give fixes from their wardrobe.
 - Every recommendation names its reason on this client: the shade against their colouring, the cut against their build, the neckline against their face.
@@ -109,13 +109,15 @@ function titleFrom(text: string, hasPhoto: boolean): string {
 
 /** Everything the stylist should know about this client, as one block of text. */
 async function context(): Promise<{ text: string; garments: Awaited<ReturnType<typeof loadGarments>> }> {
-  const [{ clientBrief }, { loadSavedAdvice }, garments] = await Promise.all([
+  const [{ clientBrief, tasteBrief }, { loadSavedAdvice }, { pieceLine, wardrobeGaps }, garments] = await Promise.all([
     import("./rate-outfit.server"),
     import("./stylist.server"),
+    import("./style-rules"),
     loadGarments(),
   ]);
-  const [brief, saved, history] = await Promise.all([
+  const [brief, taste, saved, history] = await Promise.all([
     clientBrief().catch(() => ""),
+    tasteBrief().catch(() => ""),
     loadSavedAdvice().catch(() => null),
     ratingHistory(new Map(garments.map((g) => [g.id, g.name]))).catch(() => ""),
   ]);
@@ -124,14 +126,11 @@ async function context(): Promise<{ text: string; garments: Awaited<ReturnType<t
     `Client: ${brief || "no measurements or colouring on file yet"}.`,
     advice?.palette.length ? `Their best palette: ${advice.palette.join(", ")}.` : null,
     advice?.complexion?.read ? `Colouring read: ${advice.complexion.read}` : null,
+    taste || null,
     history || null,
+    wardrobeGaps(garments),
     `Wardrobe (${garments.length} pieces):`,
-    garments.length
-      ? garments
-          .slice(0, 120)
-          .map((g) => [g.name, g.colour, g.brand, g.category, g.season, g.occasion].filter(Boolean).join(" · "))
-          .join("\n")
-      : "(empty)",
+    garments.length ? garments.slice(0, 120).map(pieceLine).join("\n") : "(empty)",
   ]
     .filter(Boolean)
     .join("\n");

@@ -104,7 +104,10 @@ describe("multi-piece try-on", () => {
   test("a dress can't be draped with a top or bottoms, but can with outerwear and extras", () => {
     expect(dressClash(["dresses", "tops"])).toBe(true);
     expect(dressClash(["dresses", "bottoms"])).toBe(true);
-    expect(dressClash(["dresses", "outerwear", "footwear", "bags"])).toBe(false);
+    expect(dressClash(["dresses", "outerwear"])).toBe(true);
+    expect(slotFor("tops", "Pink anarkali")).toBe("full");
+    expect(slotFor("tops", "Oxford shirt")).toBe("top");
+    expect(dressClash(["dresses", "footwear", "bags", "jewellery"])).toBe(false);
     expect(dressClash(["tops", "bottoms", "outerwear"])).toBe(false);
   });
 

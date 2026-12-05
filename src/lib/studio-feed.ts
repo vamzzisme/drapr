@@ -1,3 +1,4 @@
+import { isDress, ruleBreaks, traditionOf } from "./style-rules";
 import type { Garment, TryOnJob } from "./wardrobe.server";
 
 const TOP_CATEGORIES = ["tops", "dresses", "outerwear"];
@@ -50,7 +51,12 @@ export function buildStudioFeed(garments: Garment[], jobs: TryOnJob[]): StudioFe
     if (pairs.length >= 4) break;
     if (usedTops.has(top.id)) continue;
     // A dress covers the legs, so it is suggested on its own.
-    const candidates = top.category !== "dresses" && bottoms.length ? bottoms : [null];
+    // Only bottoms the rules allow, same tradition first (a kurta finds its churidar before jeans).
+    const allowed = bottoms
+      .filter((bottom) => ruleBreaks([top, bottom]).length === 0)
+      .sort((a, b) => Number(traditionOf(b) === traditionOf(top)) - Number(traditionOf(a) === traditionOf(top)));
+    if (!isDress(top) && bottoms.length && !allowed.length) continue;
+    const candidates = !isDress(top) && allowed.length ? allowed : [null];
     for (const bottom of candidates) {
       const ids = [top.id, bottom?.id].filter((id): id is string => Boolean(id));
       const key = ids.slice().sort().join("+");
@@ -127,6 +133,13 @@ export function rollFit(garments: Garment[], seed: number, style?: Style | null)
   const bottoms = inStyle(garments.filter((g) => g.category === "bottoms"));
   const extras = inStyle(garments.filter((g) => EXTRAS.includes(g.category)));
   const useDress = dresses.length > 0 && (tops.length === 0 || random() < dresses.length / (dresses.length + tops.length));
-  const base = useDress ? [pick(dresses)] : [pick(tops), pick(bottoms)];
-  return [...base, pick(extras)].filter((g): g is Garment => Boolean(g));
+  const fits = (outfit: Garment[], piece: Garment) => ruleBreaks([...outfit, piece]).length === 0;
+  const top = useDress ? pick(dresses) : pick(tops);
+  const base = [top].filter((g): g is Garment => Boolean(g));
+  if (!useDress) {
+    const bottom = pick(bottoms.filter((b) => fits(base, b)));
+    if (bottom) base.push(bottom);
+  }
+  const extra = pick(extras.filter((e) => fits(base, e)));
+  return extra ? [...base, extra] : base;
 }

@@ -45,6 +45,9 @@ function StudioPage() {
   const { data: jobs } = useQuery(tryOnJobsQuery);
   const { data: account } = useQuery(accountQuery);
   const garments = (data?.garments ?? []).filter((garment) => !isPendingId(garment.id));
+  // Roulette only rolls pieces cut for how they dress, like Try on's rails.
+  const dressesAs = account?.profile?.dressesAs ?? "any";
+  const wearable = garments.filter((g) => dressesAs === "any" || g.fit_for === "unisex" || g.fit_for === dressesAs);
   const feed = buildStudioFeed(garments, jobs ?? []);
   const steps = [
     { label: "Add a full-body photo", to: "/try-on", done: (data?.bodyPhotos ?? []).length > 0 },
@@ -118,7 +121,7 @@ function StudioPage() {
       )}
 
       {/* A random outfit to drape, instead of shortcuts the tab bar already has. */}
-      {isPending ? null : <ShuffleFit garments={garments} style={style} onClearStyle={() => setStyle(null)} />}
+      {isPending ? null : <ShuffleFit garments={wearable} style={style} onClearStyle={() => setStyle(null)} />}
 
       <StyleProfileCard />
 

@@ -1,3 +1,4 @@
+import { garmentCategory } from "./style-rules";
 import { cleanBrand } from "./brand";
 import type { GarmentTags } from "./tagging.server";
 import { assertPublicUrl, safeFetch } from "./safe-fetch.server";
@@ -275,7 +276,7 @@ function metadataTags(title: string, brand: string | null): GarmentTags {
     name: title.slice(0, 120) || "Imported piece",
     brand,
     colour: null,
-    category: "tops",
+    category: garmentCategory(title, "tops"),
     season: "all_season",
     occasion: "casual",
     fitFor: "unisex",

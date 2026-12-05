@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { SmartImage } from "@/components/atelier/smart-image";
 import { STYLES, rollFit, stylesOf, type Style } from "@/lib/studio-feed";
+import { isDress } from "@/lib/style-rules";
 import type { Garment } from "@/lib/wardrobe.server";
 
 /** Home's "Outfit roulette": a random outfit from your own wardrobe, one tap to drape it. */
@@ -19,7 +20,8 @@ export function ShuffleFit({
   const day = Math.floor(Date.now() / 86_400_000);
   const [roll, setRoll] = useState(0);
   const fit = rollFit(garments, day * 97 + roll, style);
-  if (fit.length < 2) return null;
+  // A dress is a whole outfit on its own; anything else needs at least two pieces.
+  if (!fit.length || (fit.length < 2 && !isDress(fit[0]!))) return null;
 
   return (
     <section id="roulette" className="mt-5 scroll-mt-20 rounded-[1.75rem] bg-sand/60 p-2 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)]">

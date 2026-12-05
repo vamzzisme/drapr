@@ -253,10 +253,15 @@ export function StyleNotes() {
                         ) : null}
                       </span>
                     </p>
-                    <p className="copy-sm flex-1 text-muted-foreground">{buy.why}</p>
+                    <div className="copy-sm flex-1 space-y-1 text-muted-foreground">
+                      <p>{buy.why}</p>
+                      {buy.fit ? <p className="text-foreground">Look for: {buy.fit}</p> : null}
+                      {buy.pairsWith?.length ? <p>Goes with your {buy.pairsWith.join(", ")}</p> : null}
+                    </div>
                     <a
                       href={shopUrl(
-                        [buy.colour ? parseShade(buy.colour).name : "", buy.item].join(" ").trim(),
+                        buy.search ??
+                          [buy.colour ? parseShade(buy.colour).name : "", buy.item].join(" ").trim(),
                       )}
                       target="_blank"
                       rel="noopener noreferrer"

@@ -63,6 +63,7 @@ export async function clientBrief(): Promise<string> {
   const p = account?.profile;
   const c = saved?.advice.complexion;
   return [
+    p?.dressesAs && p.dressesAs !== "any" ? `dresses in ${p.dressesAs === "men" ? "menswear" : "womenswear"}` : null,
     p?.heightCm ? `height ${p.heightCm}cm` : null,
     p?.weightKg ? `weight ${p.weightKg}kg` : null,
     p?.chestCm ? `chest ${p.chestCm}cm` : null,
@@ -83,6 +84,56 @@ export async function clientBrief(): Promise<string> {
     .join("; ");
 }
 
+/**
+ * What this client has shown they like and dislike: favourite pieces, saved
+ * try-ons and rated Looks. One line each, empty when there is nothing yet.
+ */
+export async function tasteBrief(): Promise<string> {
+  const [{ requireClosetId }, { getAdmin }] = await Promise.all([
+    import("./closet.server"),
+    import("./db.server"),
+  ]);
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const [{ data: garments }, { data: saved }, { data: looks }] = await Promise.all([
+    admin.from("garments").select("id, name, is_favourite").eq("closet_id", closetId),
+    admin
+      .from("tryon_jobs")
+      .select("garment_ids, garment_id")
+      .eq("closet_id", closetId)
+      .eq("is_saved", true)
+      .order("created_at", { ascending: false })
+      .limit(10),
+    admin
+      .from("outfits")
+      .select("name, ai_rating, outfit_pieces(garment_id)")
+      .eq("closet_id", closetId)
+      .order("updated_at", { ascending: false })
+      .limit(20),
+  ]);
+  const names = new Map((garments ?? []).map((g) => [g.id, g.name]));
+  const combo = (ids: (string | null)[]) => ids.map((id) => (id ? names.get(id) : null)).filter(Boolean).join(" + ");
+  const favourites = (garments ?? []).filter((g) => g.is_favourite).map((g) => g.name).slice(0, 12);
+  const savedFits = (saved ?? [])
+    .map((job) => combo(job.garment_ids?.length ? job.garment_ids : [job.garment_id]))
+    .filter(Boolean);
+  const rated = (looks ?? [])
+    .map((look) => {
+      const score = (look.ai_rating as { score?: number } | null)?.score;
+      const pieces = combo((look.outfit_pieces ?? []).map((piece) => piece.garment_id));
+      return score && pieces ? { score, line: `${pieces} ${score}/10` } : null;
+    })
+    .filter((look): look is { score: number; line: string } => !!look);
+  return [
+    favourites.length ? `Favourite pieces: ${favourites.join(", ")}.` : null,
+    savedFits.length ? `Try-ons they saved: ${savedFits.join("; ")}.` : null,
+    rated.some((l) => l.score >= 7) ? `Looks rated high: ${rated.filter((l) => l.score >= 7).map((l) => l.line).join("; ")}.` : null,
+    rated.some((l) => l.score <= 4) ? `Looks rated low: ${rated.filter((l) => l.score <= 4).map((l) => l.line).join("; ")}.` : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 export type SavedOutfitRating = OutfitRating & {
   id: string | null;
   createdAt: string;
@@ -97,14 +148,12 @@ export async function rateOutfit(imageDataUrl: string, note: string): Promise<Sa
   if (!imageDataUrl.startsWith("data:image/")) throw new Error("Add a photo of your outfit first");
 
   const { loadWardrobe } = await import("./wardrobe.server");
-  const [wardrobe, brief] = await Promise.all([loadWardrobe(), clientBrief()]);
-  const pieces = wardrobe.garments
-    .slice(0, 80)
-    .map((g) => [g.name, g.colour, g.category].filter(Boolean).join(" · "))
-    .join("\n");
+  const { pieceLine } = await import("./style-rules");
+  const [wardrobe, brief, taste] = await Promise.all([loadWardrobe(), clientBrief(), tasteBrief().catch(() => "")]);
+  const pieces = wardrobe.garments.slice(0, 80).map(pieceLine).join("\n");
 
   const prompt = `Client: ${brief || "no details on file - read colouring from the photo"}
-${note.trim() ? `Client's note: ${note.trim()}\n` : ""}Client's wardrobe:
+${taste ? `${taste}\n` : ""}${note.trim() ? `Client's note: ${note.trim()}\n` : ""}Client's wardrobe:
 ${pieces || "(empty - suggest generic pieces only)"}
 
 Rate the outfit in the photo. Give the JSON object only.`;

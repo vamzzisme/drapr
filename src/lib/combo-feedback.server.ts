@@ -30,17 +30,22 @@ export async function rateCombo(garmentIds: string[]): Promise<ComboFeedback> {
   const closetId = await requireClosetId();
   const { data, error } = await getAdmin()
     .from("garments")
-    .select("name, brand, colour, category, season, occasion")
+    .select("name, brand, colour, category, season, occasion, fit_for, is_favourite")
     .eq("closet_id", closetId)
     .in("id", garmentIds);
   if (error) throw new Error(error.message);
   if (!data?.length) throw new Error("Those pieces aren't in your wardrobe");
 
-  const listing = data
-    .map((g) => [g.name, g.colour, g.brand, g.category, g.season, g.occasion].filter(Boolean).join(" · "))
-    .join("\n");
-
-  const { clientBrief } = await import("./rate-outfit.server");
+  const [{ clientBrief }, { pieceLine, ruleBreaks }] = await Promise.all([
+    import("./rate-outfit.server"),
+    import("./style-rules"),
+  ]);
+  const listing = data.map(pieceLine).join("\n");
+  const breaks = ruleBreaks(data);
+  // A broken hard rule is a fact, not a judgement: answer without the model.
+  if (breaks.length) {
+    return { score: 2, verdict: "These pieces don't belong in one outfit.", works: [], clashes: breaks.slice(0, 2) };
+  }
   const brief = await clientBrief().catch(() => "");
   const raw = await chatJson(await resolveChatTarget("fast"), [
     { role: "system", content: SYSTEM },

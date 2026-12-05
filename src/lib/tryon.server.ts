@@ -1,4 +1,5 @@
 import { requireClosetId } from "./closet.server";
+import { garmentCategory } from "./style-rules";
 import { getAdmin } from "./db.server";
 import { cleanKey, isMarked, MARKED } from "./marked";
 import { putObject, resolveImage } from "./storage.server";
@@ -12,19 +13,19 @@ async function absoluteSource(key: string | null, url: string | null): Promise<s
   return src;
 }
 
-/** Where a garment category sits on the body, for layering in the prompt. */
-export function slotFor(category: string): TryOnPiece["slot"] {
-  if (category === "dresses") return "full";
+/** Where a garment sits on the body, for layering in the prompt. A dress filed under tops by name is still "full". */
+export function slotFor(category: string, name?: string): TryOnPiece["slot"] {
+  if (garmentCategory(typeof name === "string" ? name : "", category) === "dresses") return "full";
   if (category === "tops") return "top";
   if (category === "outerwear") return "outer";
   if (category === "bottoms") return "bottom";
   return "accessory";
 }
 
-/** A dress covers top and bottom, so it can't be draped with a top or bottoms. */
+/** A dress drapes top to bottom on its own: no top, outer layer or bottoms with it. */
 export function dressClash(categories: string[]): boolean {
-  const slots = new Set(categories.map(slotFor));
-  return slots.has("full") && (slots.has("top") || slots.has("bottom"));
+  const slots = new Set(categories.map((category) => slotFor(category)));
+  return slots.has("full") && (slots.has("top") || slots.has("bottom") || slots.has("outer"));
 }
 
 /** Draping order: what's worn underneath goes on first. */
@@ -59,19 +60,19 @@ export async function createTryOnJobForCloset(
       .eq("id", input.bodyPhotoId)
       .eq("closet_id", closetId)
       .maybeSingle(),
-    admin.from("garments").select("id, category").in("id", ids).eq("closet_id", closetId),
+    admin.from("garments").select("id, name, category").in("id", ids).eq("closet_id", closetId),
   ]);
   if (!ownedPhoto) throw new Error("That body photo is not in your closet");
   if ((ownedGarments ?? []).length !== ids.length) {
     throw new Error("One of those pieces is not in your closet");
   }
-  if (dressClash((ownedGarments ?? []).map((row) => row.category))) {
-    throw new Error("A dress already covers top and bottom. Pick a dress, or a top and bottoms.");
+  if (dressClash((ownedGarments ?? []).map((row) => garmentCategory(row.name, row.category)))) {
+    throw new Error("A dress goes on alone. Pick a dress, or a top and bottoms.");
   }
 
   // Keep the layering order stable so the render prompt reads top-down.
   const ordered = [...(ownedGarments ?? [])].sort(
-    (a, b) => SLOT_ORDER[slotFor(a.category)] - SLOT_ORDER[slotFor(b.category)],
+    (a, b) => SLOT_ORDER[slotFor(a.category, a.name)] - SLOT_ORDER[slotFor(b.category, b.name)],
   );
   const orderedIds = ordered.map((row) => row.id);
 
@@ -166,7 +167,7 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string, held
         // The name only: a tagged colour word can be wrong ("beige" for a white and plaid top)
         // and the engine trusts words over the picture. The image carries colour and pattern.
         description: row.name,
-        slot: slotFor(row.category),
+        slot: slotFor(row.category, row.name),
       })),
     );
 
@@ -439,7 +440,7 @@ export async function editPassInputs(
     .eq("closet_id", closetId);
   const { storedDataUrl } = await import("./storage.server");
   const editable = (rows ?? []).filter((row) => {
-    const slot = slotFor(row.category);
+    const slot = slotFor(row.category, row.name);
     return slot === "outer" || slot === "accessory";
   });
   if (editable.length === 0) return { person: null, items: [] };
@@ -454,7 +455,7 @@ export async function editPassInputs(
     return [
       {
         id: row.id,
-        slot: slotFor(row.category) as EditPassItem["slot"],
+        slot: slotFor(row.category, row.name) as EditPassItem["slot"],
         category: row.category,
         description: row.name,
         imageDataUrl,

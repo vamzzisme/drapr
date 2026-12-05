@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { isDress } from "@/lib/style-rules";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   Bookmark,
@@ -179,16 +180,18 @@ function TryOnPage() {
       garment.fit_for === dressesAs ||
       selectedIds.includes(garment.id),
   );
-  const topRail = wearable.filter((garment) => garment.category === "tops");
+  const topRail = wearable.filter((garment) => garment.category === "tops" && !isDress(garment));
   /** A dress fills the top slot and covers the bottom too. */
-  const dressRail = wearable.filter((garment) => garment.category === "dresses");
-  const dressPicked = garments.find((garment) => garment.id === topId)?.category === "dresses";
+  // By name too: a dress the tagger filed under tops still goes on alone.
+  const dressRail = wearable.filter(isDress);
+  const pickedTop = garments.find((garment) => garment.id === topId);
+  const dressPicked = !!pickedTop && isDress(pickedTop);
   // An older saved pick may hold a dress and bottoms together; the dress wins.
   useEffect(() => {
-    if (dressPicked && bottomId) setSelection({ bottomId: null });
-  }, [dressPicked, bottomId, setSelection]);
+    if (dressPicked && (bottomId || outerId)) setSelection({ bottomId: null, outerId: null });
+  }, [dressPicked, bottomId, outerId, setSelection]);
   /** Jackets and coats layer over the top instead of replacing it. */
-  const outerRail = wearable.filter((garment) => garment.category === "outerwear");
+  const outerRail = wearable.filter((garment) => garment.category === "outerwear" && !isDress(garment));
   const bottomRail = wearable.filter((garment) => garment.category === "bottoms");
   const accessoryRail = wearable.filter(
     (garment) =>
@@ -208,10 +211,12 @@ function TryOnPage() {
       .filter((garment: Garment | undefined): garment is Garment => Boolean(garment));
     if (picked.length === 0) return;
     setSelection({
-      topId: picked.find((g: Garment) => ["tops", "dresses"].includes(g.category))?.id ?? null,
-      outerId: picked.find((g: Garment) => g.category === "outerwear")?.id ?? null,
-      // A dress covers the legs, so staged bottoms are dropped when one is picked.
-      bottomId: picked.some((g: Garment) => g.category === "dresses")
+      topId: (picked.find(isDress) ?? picked.find((g: Garment) => g.category === "tops"))?.id ?? null,
+      // A dress goes on alone, so staged outer layers and bottoms are dropped with one.
+      outerId: picked.some(isDress)
+        ? null
+        : (picked.find((g: Garment) => g.category === "outerwear" && !isDress(g))?.id ?? null),
+      bottomId: picked.some(isDress)
         ? null
         : (picked.find((g: Garment) => g.category === "bottoms")?.id ?? null),
       accessoryIds: picked
@@ -773,14 +778,14 @@ function TryOnPage() {
                   {
                     key: "dress",
                     title: "Dress",
-                    hint: "A dress drapes top to bottom, so it goes on alone (outer layers and extras still work).",
+                    hint: "A dress drapes top to bottom, so it goes on alone. Shoes and extras still work.",
                     garments: dressRail,
                     empty: "No dresses in your wardrobe yet.",
                     isSelected: (id) => topId === id,
                     onPick: (id) => setSelection({ topId: topId === id ? null : id }),
                     blockedBy:
-                      !dressPicked && (topId || bottomId)
-                        ? "A dress replaces top and bottom. Remove your top and bottoms to pick one."
+                      !dressPicked && (topId || bottomId || outerId)
+                        ? "A dress goes on alone. Remove your top, bottoms and outer layer to pick one."
                         : null,
                   },
                   {
@@ -790,6 +795,7 @@ function TryOnPage() {
                     empty: "No jackets or coats in your wardrobe yet.",
                     isSelected: (id) => outerId === id,
                     onPick: (id) => setSelection({ outerId: outerId === id ? null : id }),
+                    blockedBy: dressPicked ? "A dress goes on alone. Remove the dress to add an outer layer." : null,
                   },
                   {
                     key: "extras",
