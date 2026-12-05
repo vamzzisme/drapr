@@ -120,6 +120,16 @@ function TryOnPage() {
   /** Body-shot uploader lives in a dialog so it never eats the viewport. */
   const [photoOpen, setPhotoOpen] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  // An open photo switcher folds back when you tap anywhere else. The stage
+  // renders twice (phone and desktop), so match any switcher, not one ref.
+  useEffect(() => {
+    if (!switcherOpen) return;
+    const close = (event: PointerEvent) => {
+      if (!(event.target as Element | null)?.closest("[data-photo-switcher]")) setSwitcherOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [switcherOpen]);
   /** Phones: Drape scrolls back up to the stage so the animation is in view. */
   const stageRef = useRef<HTMLDivElement | null>(null);
   const showStage = () => stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -558,7 +568,7 @@ function TryOnPage() {
   const others = bodyPhotos.filter((photo) => photo.id !== activePhoto);
   const current = bodyPhotos.find((photo) => photo.id === activePhoto) ?? null;
   const photoSwitcher = (
-    <div className="flex flex-col-reverse items-center gap-2">
+    <div data-photo-switcher className="flex flex-col-reverse items-center gap-2">
       <button
         type="button"
         onClick={() => setSwitcherOpen((open) => !open)}
