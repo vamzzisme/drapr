@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Bookmark, Camera, Download, Sparkles, Star, Trash2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Bookmark, Camera, Check, Download, Sparkles, Star, Trash2 } from "lucide-react";
 
 import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { IconAction } from "@/components/atelier/icon-action";
@@ -197,11 +197,95 @@ export function BodyShotsDialog({
   onMakeDefault: (id: string) => void;
   onDelete: (id: string) => void;
 }) {
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const preview = photos.find((photo) => photo.id === previewId) ?? null;
+
+  /** Star, use and delete, in one row along the bottom of a photo. */
+  const actionsFor = (photo: BodyPhoto, size: "sm" | "lg") => {
+    const button =
+      size === "sm"
+        ? "flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-black backdrop-blur transition-transform active:scale-90"
+        : "flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-black backdrop-blur transition-transform active:scale-90";
+    const icon = size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4";
+    const inUse = activeId === photo.id;
+    return (
+      <div className="flex items-center justify-between gap-1">
+        <button
+          type="button"
+          onClick={() => onMakeDefault(photo.id)}
+          aria-pressed={photo.is_primary}
+          aria-label={photo.is_primary ? "Default body shot" : "Make default"}
+          className={button}
+        >
+          <Star className={`${icon} ${photo.is_primary ? "fill-amber-400 stroke-amber-400" : ""}`} />
+        </button>
+        <button
+          type="button"
+          onClick={() => onSelect(photo.id)}
+          aria-pressed={inUse}
+          aria-label={inUse ? "In use" : "Use this photo"}
+          className={`${button} ${inUse ? "!bg-foreground !text-background" : ""}`}
+        >
+          <Check className={icon} strokeWidth={3} />
+        </button>
+        <ConfirmDelete
+          title="Delete this photo?"
+          description="Try-ons made from this photo go too. You can't undo this."
+          onConfirm={() => {
+            setPreviewId(null);
+            onDelete(photo.id);
+          }}
+        >
+          {(ask) => (
+            <button type="button" onClick={ask} aria-label="Delete photo" className={button}>
+              <Trash2 className={icon} />
+            </button>
+          )}
+        </ConfirmDelete>
+      </div>
+    );
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg border-border">
-        <DialogTitle className="micro">Your body shots</DialogTitle>
-        <ImageField value={draft} onChange={onDraft} label="Upload a full-body photo" />
+      <DialogContent className="max-w-lg">
+        <DialogTitle className="display text-display-xs">Your body shots</DialogTitle>
+        {photos.length ? (
+          <>
+            <p className="copy-sm -mt-2 text-muted-foreground">
+              Tap a photo to see it big. ★ sets your default, ✓ uses it now.
+            </p>
+            <div className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 pt-1 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6">
+              {photos.map((photo) => (
+                <div
+                  key={photo.id}
+                  className={`relative w-32 shrink-0 snap-start overflow-hidden rounded-[1.25rem] bg-secondary transition-shadow ${
+                    activeId === photo.id ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setPreviewId(photo.id)}
+                    aria-label="Preview body shot"
+                    className="block aspect-[3/4] w-full"
+                  >
+                    <SmartImage src={photo.thumbSrc} alt="Body shot" fallback="No photo" />
+                  </button>
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent px-1.5 pb-1.5 pt-8 [&_button]:pointer-events-auto">
+                    {actionsFor(photo, "sm")}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : null}
+        <div className={photos.length && !draft ? "mx-auto w-full max-w-[11rem]" : ""}>
+          <ImageField
+            value={draft}
+            onChange={onDraft}
+            label={photos.length ? "Add another" : "Upload a full-body photo"}
+          />
+        </div>
         {draft ? (
           <button
             onClick={() => onUpload(draft)}
@@ -211,51 +295,24 @@ export function BodyShotsDialog({
             {uploading ? "Saving…" : "Save body shot"}
           </button>
         ) : null}
-        {photos.length ? (
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {photos.map((photo) => (
-              <div key={photo.id} className="group relative">
-                <button
-                  onClick={() => onSelect(photo.id)}
-                  className={`block aspect-[3/4] w-full overflow-hidden rounded-2xl transition-all ${
-                    activeId === photo.id
-                      ? "ring-2 ring-foreground ring-offset-2 ring-offset-background"
-                      : ""
-                  }`}
-                >
-                  <SmartImage src={photo.thumbSrc} alt="Body shot" fallback="No photo" />
-                </button>
-                <div className="absolute right-1 top-1 flex gap-1">
-                  <IconAction
-                    tip={photo.is_primary ? "Default body shot" : "Make default"}
-                    onClick={() => onMakeDefault(photo.id)}
-                    className="rounded-full border-0 bg-background/85 p-1.5 backdrop-blur"
-                  >
-                    <Star
-                      className={`h-3 w-3 ${photo.is_primary ? "fill-accent text-accent" : ""}`}
-                    />
-                  </IconAction>
-                  <ConfirmDelete
-                    title="Delete this photo?"
-                    description="Try-ons made from this photo go too. You can't undo this."
-                    onConfirm={() => onDelete(photo.id)}
-                  >
-                    {(ask) => (
-                      <IconAction
-                        tip="Delete photo"
-                        onClick={ask}
-                        className="rounded-full border-0 bg-background/85 p-1.5 backdrop-blur"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </IconAction>
-                    )}
-                  </ConfirmDelete>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : null}
       </DialogContent>
+
+      {/* Full-size preview of one body shot, with the same actions along its bottom. */}
+      <Dialog open={Boolean(preview)} onOpenChange={(next) => !next && setPreviewId(null)}>
+        <DialogContent className="max-w-md p-3 sm:p-3">
+          <DialogTitle className="sr-only">Body shot</DialogTitle>
+          {preview ? (
+            <div className="relative overflow-hidden rounded-[1.25rem] bg-secondary">
+              <div className="aspect-[3/4] max-h-[70vh] w-full">
+                <SmartImage src={preview.imageSrc ?? preview.thumbSrc} alt="Body shot" fallback="No photo" />
+              </div>
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-4 pb-4 pt-16">
+                {actionsFor(preview, "lg")}
+              </div>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }

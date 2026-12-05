@@ -8,6 +8,7 @@ import {
   Download,
   Layers,
   MessageCircle,
+  Pencil,
   Plus,
   Share2,
   Sparkles,
@@ -594,10 +595,10 @@ function TryOnPage() {
               setSwitcherOpen(false);
               setPhotoOpen(true);
             }}
-            aria-label="Add or manage body shots"
+            aria-label="Edit body shots"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-black"
           >
-            <Plus className="h-4 w-4" />
+            <Pencil className="h-4 w-4" />
           </button>
         </div>
       ) : null}
