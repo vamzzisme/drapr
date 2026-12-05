@@ -97,3 +97,10 @@
 - Symptom: "27 pass, 1 fail" and the push went out anyway; `tests/unit/server.test.ts` crashed with "Export named 'cleanKey' not found" because it mocks `src/lib/storage.server` with a fixed export list.
 - Cause: grep's exit code says the line exists, not that it says "0 fail"; and new exports on a mocked module break every test that mocks it.
 - Rule: gate on `bun run test` itself (`bun run test && git commit …`). Put pure helpers in their own module (like `src/lib/marked.ts`), not in `storage.server.ts`, which tests mock.
+
+## Push to main looked done but wasn't
+- When: shipping with `git push origin redesign/lively:main 2>&1 | tail -1` (2026-12-05).
+- Did: trusted the last output line of the push.
+- Symptom: the output ended "Everything up-to-date" / a redirect notice, but `git ls-remote origin refs/heads/main` still showed the old commit.
+- Cause: GitHub now prints "This repository moved ... vamzzisme/drapr.git" on every push, so `tail -1` hides the real result line.
+- Rule: push without `tail`, then confirm with `git ls-remote origin refs/heads/main` that main equals the branch tip before polling Vercel.
