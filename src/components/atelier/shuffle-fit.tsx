@@ -69,13 +69,6 @@ export function ShuffleFit({
   );
 }
 
-const STYLE_NOTE: Record<Style, string> = {
-  casual: "Everyday fits",
-  formal: "Dress sharper",
-  streetwear: "Own the streets",
-  ethnic: "Traditional fits",
-};
-
 /** Home's quick picks: one tile per style you own a top or dress for. */
 export function QuickPicks({ garments, onPick }: { garments: Garment[]; onPick: (style: Style) => void }) {
   const tiles = STYLES.map((style) => ({
@@ -102,11 +95,11 @@ export function QuickPicks({ garments, onPick }: { garments: Garment[]; onPick: 
             onClick={() => onPick(style)}
             className="w-[7.5rem] shrink-0 snap-start text-left transition-transform active:scale-[0.97] sm:w-auto"
           >
-            <span className="block aspect-[4/5] overflow-hidden rounded-[1.25rem] bg-secondary">
+            <span className="relative block aspect-[4/5] overflow-hidden rounded-[1.25rem] bg-secondary">
               <SmartImage src={cover!.thumbSrc} alt="" fallback={style} />
+              <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/60 to-transparent" />
+              <span className="ui-label absolute inset-x-0 bottom-0 px-3 pb-2.5 font-semibold capitalize text-white">{style}</span>
             </span>
-            <span className="ui-label mt-2 block font-semibold capitalize">{style}</span>
-            <span className="copy-sm block text-muted-foreground">{STYLE_NOTE[style]}</span>
           </button>
         ))}
       </div>
