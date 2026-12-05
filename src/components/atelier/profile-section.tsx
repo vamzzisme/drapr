@@ -122,7 +122,7 @@ export function ProfileSection() {
 
   if (!isPending && !data?.signedIn) {
     return (
-      <section className="py-8">
+      <section className="rounded-3xl bg-card p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)]">
         <p className="copy max-w-md text-muted-foreground">
           Right now your closet only lives on this device. Make an account and it goes everywhere with you, along with everything you've added.
         </p>
@@ -140,19 +140,19 @@ export function ProfileSection() {
     return (
       <section className="space-y-4 py-8">
         <Skeleton className="size-20 rounded-full" />
-        <Skeleton className="h-10 w-full max-w-md rounded-none" />
+        <Skeleton className="h-10 w-full max-w-md " />
       </section>
     );
   }
 
   return (
-    <section className="py-8">
+    <section className="rounded-3xl bg-card p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)]">
       <div>
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
           {/* Phones: portrait centred with Log out right below it. */}
           <div className="flex shrink-0 flex-col items-center gap-4 self-center sm:self-start">
             <div className="relative shrink-0">
-              <span className="flex size-24 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary">
+              <span className="flex size-24 items-center justify-center overflow-hidden rounded-full bg-secondary ring-4 ring-background">
                 {draft.avatarUrl ? (
                   <img
                     src={draft.avatarUrl}
@@ -203,7 +203,7 @@ export function ProfileSection() {
                 <button
                   type="button"
                   onClick={ask}
-                  className="micro inline-flex items-center gap-2 border border-border px-4 py-2 text-destructive transition-colors hover:border-destructive"
+                  className="micro inline-flex items-center gap-2 bg-secondary px-4 py-2.5 text-destructive"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   Log out
@@ -266,7 +266,7 @@ export function ProfileSection() {
               id="profile-dresses-as"
               value={draft.dressesAs}
               onChange={(e) => setDraft((prev) => ({ ...prev, dressesAs: e.target.value as Draft["dressesAs"] }))}
-              className="h-10 w-full border border-input bg-background px-3 text-sm"
+              className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
             >
               <option value="any">Everything</option>
               <option value="men">Menswear</option>

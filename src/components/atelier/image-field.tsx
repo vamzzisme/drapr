@@ -72,7 +72,7 @@ export function ImageField({
   return (
     // Capped at half the screen so a dialog's buttons stay in view on phones.
     <div
-      className={`relative ${aspect} max-h-[50dvh] w-full border border-dashed border-border bg-secondary/40`}
+      className={`relative ${aspect} max-h-[50dvh] w-full overflow-hidden rounded-3xl border-2 border-dashed border-border bg-card`}
     >
       {value ? (
         <>
@@ -88,7 +88,7 @@ export function ImageField({
           <button
             type="button"
             onClick={() => onChange(null)}
-            className="absolute right-2 top-2 border border-foreground bg-background p-1.5"
+            className="absolute right-2 top-2 rounded-full bg-background/85 p-2 shadow backdrop-blur"
             aria-label="Remove image"
           >
             <X className="h-3.5 w-3.5" />
@@ -109,13 +109,15 @@ export function ImageField({
             onClick={() => inputRef.current?.click()}
             className="flex flex-col items-center gap-3 transition-colors hover:text-foreground"
           >
-            <ImagePlus className="h-6 w-6" />
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-foreground text-background shadow-[0_12px_24px_-12px_rgb(0_0_0/0.5)]">
+              <ImagePlus className="h-6 w-6" />
+            </span>
             <span className="micro">{busy ? `${stage}…` : label}</span>
           </button>
           <button
             type="button"
             onClick={() => cameraRef.current?.click()}
-            className="micro inline-flex items-center gap-1.5 border border-border px-2.5 py-1.5 transition-colors hover:border-foreground hover:text-foreground"
+            className="micro inline-flex items-center gap-1.5 bg-secondary px-3.5 py-2 transition-colors hover:bg-sand hover:text-foreground"
           >
             <Camera className="h-3.5 w-3.5" /> Camera
           </button>

@@ -241,9 +241,9 @@ export function SiteChrome({ children }: { children: ReactNode }) {
 
   // The phone tab bar is for the signed-in app; shared look pages are for visitors.
   const showTabBar = Boolean(account?.signedIn) && !pathname.startsWith("/look/");
-  // The footer (and its ticker) belongs to the two home pages only: the public
-  // landing page and the signed-in Home. Everywhere else the page ends cleanly.
-  const showFooter = pathname === "/" || pathname === "/studio";
+  // The footer (and its ticker) belongs to the public landing page only; inside
+  // the app every screen ends cleanly above the tab bar, like a native app.
+  const showFooter = pathname === "/";
 
   const accountLabel = account?.signedIn
     ? account.profile?.displayName || account.email || "Account"
@@ -268,7 +268,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   return (
     <div
       className={`flex min-h-screen flex-col bg-background ${
-        showTabBar ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0" : ""
+        showTabBar ? "pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-0" : ""
       }`}
     >
       <a
@@ -277,7 +277,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-40 [view-transition-name:site-header] border-b border-border bg-background/90 backdrop-blur">
+      <header className="sticky top-0 z-40 [view-transition-name:site-header] bg-background/85 backdrop-blur">
         <div className="mx-auto grid w-full max-w-[1600px] grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-3 sm:px-6 md:flex md:justify-between md:gap-6 md:px-8 md:py-4">
           <Link
             to="/"
@@ -307,14 +307,14 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="outline"
-                    className="h-10 max-w-[230px] rounded-none border-border bg-background px-2 shadow-none hover:border-foreground hover:bg-background hover:text-foreground"
+                    className="h-10 max-w-[230px] border-border bg-background px-2 shadow-none hover:border-foreground hover:bg-background hover:text-foreground"
                     aria-label={`Open user menu for ${accountLabel}`}
                   >
-                    <Avatar className="h-7 w-7 rounded-none border border-border">
+                    <Avatar className="h-7 w-7 border border-border">
                       {account.profile?.avatarUrl ? (
                         <AvatarImage src={account.profile.avatarUrl} alt="" className="object-cover" />
                       ) : null}
-                      <AvatarFallback className="micro rounded-none text-micro-sm">
+                      <AvatarFallback className="micro text-micro-sm">
                         {accountInitial}
                       </AvatarFallback>
                     </Avatar>
@@ -325,14 +325,14 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 <DropdownMenuContent
                   align="end"
                   sideOffset={8}
-                  className="w-72 rounded-none border-border bg-popover p-0 shadow-none"
+                  className="w-72 border-border bg-popover p-0 shadow-none"
                 >
                   <div className="px-4 py-4">
                     <p className="micro truncate">{accountLabel}</p>
                     <p className="copy-sm mt-1 truncate text-muted-foreground">{account.email}</p>
                   </div>
                   <DropdownMenuSeparator className="m-0 bg-border" />
-                  <DropdownMenuItem asChild className="rounded-none px-4 py-3 focus:bg-secondary">
+                  <DropdownMenuItem asChild className="px-4 py-3 focus:bg-secondary">
                     <Link to="/settings" className="ui-label cursor-pointer">
                       <SettingsIcon aria-hidden="true" />
                       Settings
@@ -345,7 +345,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                       <DropdownMenuItem
                         key={item.to}
                         asChild
-                        className="micro rounded-none p-0 text-muted-foreground focus:bg-transparent focus:text-foreground"
+                        className="micro p-0 text-muted-foreground focus:bg-transparent focus:text-foreground"
                       >
                         <Link to={item.to} className="cursor-pointer hover:text-foreground">
                           {item.label}
@@ -358,7 +358,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                     disabled={signingOut}
                     // Wait for the menu to finish closing before the dialog takes focus.
                     onSelect={() => window.setTimeout(() => setConfirmSignOut(true), 0)}
-                    className="micro cursor-pointer gap-2 rounded-none px-4 py-3 text-destructive focus:bg-secondary focus:text-destructive"
+                    className="micro cursor-pointer gap-2 px-4 py-3 text-destructive focus:bg-secondary focus:text-destructive"
                   >
                     <LogOut className="h-4 w-4" aria-hidden="true" />
                     {signingOut ? "Logging out…" : "Log out"}
@@ -366,7 +366,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Button asChild variant="outline" className="ink-fill micro h-10 rounded-none border-foreground shadow-none">
+              <Button asChild variant="outline" className="ink-fill micro h-10 border-foreground shadow-none">
                 <Link to={accountTo}>Sign in</Link>
               </Button>
             )}
@@ -382,14 +382,13 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             aria-expanded={menuOpen}
             aria-controls="mobile-nav-drawer"
             aria-haspopup="dialog"
-            className="micro h-auto shrink-0 rounded-none border-foreground px-3 py-2 shadow-none md:hidden"
+            className="h-11 w-11 shrink-0 rounded-full border-0 bg-card p-0 shadow-[0_1px_2px_rgb(0_0_0/0.05),0_6px_16px_-8px_rgb(0_0_0/0.2)] md:hidden"
           >
             {menuOpen ? (
               <CloseIcon className="h-4 w-4" aria-hidden="true" />
             ) : (
               <Menu className="h-4 w-4" aria-hidden="true" />
             )}
-            Menu
           </Button>
         </div>
 
@@ -491,7 +490,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
             ) : null}
             <div className="mt-auto space-y-4 pt-6">
               {account?.signedIn ? null : (
-                <Button asChild variant="outline" className="ink-fill micro h-auto w-full rounded-none border-foreground py-3 shadow-none">
+                <Button asChild variant="outline" className="ink-fill micro h-auto w-full border-foreground py-3 shadow-none">
                   <Link to={accountTo}>Sign in</Link>
                 </Button>
               )}
@@ -536,18 +535,18 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         onConfirm={() => void signOut()}
       />
 
-      {/* Phones: a floating pill tab bar. The highlight slides between tabs. */}
+      {/* Phones: a floating pill tab bar. Inactive tabs are icons; the active one
+          sits in a dark pill with its label, and the pill glides between tabs. */}
       {showTabBar ? (
         <nav
           aria-label="Main"
-          className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-40 rounded-full border border-border bg-background/90 shadow-[0_8px_30px_rgb(0_0_0/0.08)] backdrop-blur md:hidden"
+          className="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-40 rounded-full bg-card/90 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_18px_40px_-12px_rgb(0_0_0/0.28)] ring-1 ring-border/60 backdrop-blur-xl md:hidden"
         >
-          <ul className="relative grid h-16 grid-cols-5 p-1.5">
-            {/* One highlight that glides to the active tab (transform only, so it stays smooth). */}
+          <ul className="relative grid h-[4.25rem] grid-cols-5 p-1.5">
             {NAV.some((item) => isActive(item, pathname, view)) ? (
               <li
                 aria-hidden
-                className="pointer-events-none absolute inset-y-1.5 left-1.5 rounded-full bg-foreground/[0.07] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                className="pointer-events-none absolute inset-y-1.5 left-1.5 rounded-full bg-foreground transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
                 style={{
                   width: `calc((100% - 0.75rem) / ${NAV.length})`,
                   transform: `translateX(${NAV.findIndex((item) => isActive(item, pathname, view)) * 100}%)`,
@@ -565,17 +564,25 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                     // Live animation: a page transition would animate the bar from snapshots.
                     viewTransition={false}
                     aria-current={active ? "page" : undefined}
-                    className={`flex h-full flex-col items-center justify-center gap-0.5 rounded-full transition-colors duration-300 ${
-                      active ? "text-foreground" : "text-muted-foreground"
+                    aria-label={item.label}
+                    className={`flex h-full flex-col items-center justify-center gap-1 rounded-full transition-colors duration-300 ${
+                      active ? "text-background" : "text-muted-foreground active:text-foreground"
                     }`}
                   >
                     <Icon
-                      className="h-5 w-5 transition-[fill-opacity,transform] duration-300 ease-out motion-reduce:transition-none"
-                      fill="currentColor"
-                      style={{ fillOpacity: active ? 0.9 : 0, transform: active ? "scale(1.06)" : "scale(1)" }}
+                      className="h-5 w-5 transition-transform duration-300 ease-out motion-reduce:transition-none"
+                      strokeWidth={active ? 2.2 : 1.8}
+                      style={{ transform: active ? "translateY(0)" : "translateY(5px)" }}
                       aria-hidden="true"
                     />
-                    <span className="text-[9px] font-medium uppercase tracking-wider">{item.label}</span>
+                    <span
+                      aria-hidden
+                      className={`text-[9px] font-semibold uppercase tracking-wider transition-opacity duration-300 ${
+                        active ? "opacity-100" : "opacity-0"
+                      }`}
+                    >
+                      {item.label}
+                    </span>
                   </Link>
                 </li>
               );

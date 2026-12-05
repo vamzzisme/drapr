@@ -80,7 +80,7 @@ export function FeedbackDialog({
           )}
         </DialogTrigger>
       )}
-      <DialogContent className="w-[calc(100vw-1.5rem)] p-5 sm:w-full sm:max-w-md sm:p-6">
+      <DialogContent className="p-5 sm:max-w-md sm:p-6">
         <DialogHeader>
           <DialogTitle className="display text-display-sm">Tell us what broke</DialogTitle>
         </DialogHeader>

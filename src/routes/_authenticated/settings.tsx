@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { InfoTip } from "@/components/atelier/info-tip";
+import { PageTop } from "@/components/atelier/page-top";
 import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
 import { ProfileSection } from "@/components/atelier/profile-section";
 import { backend } from "@/lib/backend";
@@ -147,15 +148,15 @@ function SettingsPage() {
     : null;
 
   return (
-    <div className="mx-auto w-full max-w-[900px] px-4 py-10 sm:px-8 sm:py-12">
-      <h1 className="display text-display-lg">Settings</h1>
-      <KeyIssueNotice className="mt-6" />
+    <div className="mx-auto w-full max-w-[900px] px-4 pb-8 sm:px-8">
+      <PageTop title="Settings" />
+      <KeyIssueNotice className="mb-4" />
 
       <ProfileSection />
 
       <Section title="Try-on">
         {settings.isPending ? (
-          <Skeleton className="h-10 w-full max-w-md rounded-none" />
+          <Skeleton className="h-10 w-full max-w-md " />
         ) : (
           <div className="max-w-md space-y-2">
             <div className="flex items-center gap-1.5">
@@ -169,7 +170,7 @@ function SettingsPage() {
                 saveSettings.mutate({ preferredEngine: event.target.value as TryOnEngine })
               }
               disabled={saveSettings.isPending}
-              className="h-10 w-full border border-input bg-background px-3 text-sm outline-none focus-visible:border-foreground disabled:opacity-50"
+              className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:border-foreground disabled:opacity-50"
             >
               {ENGINES.map((option) => (
                 <option key={option.id} value={option.id}>
@@ -215,7 +216,7 @@ function SettingsPage() {
         />
       </Section>
 
-      <details className="group border-t border-border py-6">
+      <details className="group mt-6 rounded-3xl bg-card p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)]">
         <summary className="micro flex cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden">
           Your own AI keys (optional)
           <span aria-hidden className="text-muted-foreground transition-transform group-open:rotate-45">+</span>
@@ -270,7 +271,7 @@ function SettingsPage() {
               {key.saved ? (
                 <button
                   onClick={key.remove}
-                  className="micro flex-1 border border-border px-5 py-3 hover:border-destructive hover:text-destructive sm:flex-none"
+                  className="micro flex-1 bg-secondary px-5 py-3 hover:text-destructive sm:flex-none"
                 >
                   Remove
                 </button>
@@ -285,7 +286,7 @@ function SettingsPage() {
           <Link
             to="/looks"
             search={{ pieces: undefined, name: undefined }}
-            className="micro inline-flex w-full items-center justify-center border border-border px-6 py-3 hover:border-foreground sm:w-auto"
+            className="micro inline-flex w-full items-center justify-center bg-secondary px-6 py-3 hover:bg-sand sm:w-auto"
           >
             Manage shared looks
           </Link>
@@ -293,7 +294,7 @@ function SettingsPage() {
             type="button"
             onClick={() => exportData.mutate()}
             disabled={exportData.isPending}
-            className="micro w-full border border-foreground px-6 py-3 ink-fill disabled:opacity-40 sm:w-auto"
+            className="micro w-full bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:w-auto"
           >
             {exportData.isPending ? "Preparing…" : "Download my data"}
           </button>
@@ -307,7 +308,7 @@ function SettingsPage() {
                 type="button"
                 onClick={ask}
                 disabled={clearTryOns.isPending}
-                className="micro w-full border border-border px-6 py-3 hover:border-destructive hover:text-destructive disabled:opacity-40 sm:w-auto"
+                className="micro w-full bg-secondary px-6 py-3 text-destructive disabled:opacity-40 sm:w-auto"
               >
                 {clearTryOns.isPending ? "Deleting…" : "Delete all try-ons"}
               </button>
@@ -323,7 +324,7 @@ function SettingsPage() {
                 type="button"
                 onClick={ask}
                 disabled={clearChats.isPending}
-                className="micro w-full border border-border px-6 py-3 hover:border-destructive hover:text-destructive disabled:opacity-40 sm:w-auto"
+                className="micro w-full bg-secondary px-6 py-3 text-destructive disabled:opacity-40 sm:w-auto"
               >
                 {clearChats.isPending ? "Deleting…" : "Delete all chats and ratings"}
               </button>
@@ -354,9 +355,9 @@ function SettingsPage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="border-t border-border py-8">
-      <h2 className="micro">{title}</h2>
-      <div className="mt-5 flex flex-col gap-6">{children}</div>
+    <section className="pt-6">
+      <h2 className="micro px-1 text-muted-foreground">{title}</h2>
+      <div className="mt-2.5 flex flex-col gap-5 rounded-3xl bg-card p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)]">{children}</div>
     </section>
   );
 }

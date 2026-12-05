@@ -71,7 +71,7 @@ export function PagedRail<T>({
   return (
     <div className={className}>
       {title || action || pager ? (
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           {title}
           <div className="flex items-center gap-4">
             {action}
@@ -80,7 +80,7 @@ export function PagedRail<T>({
         </div>
       ) : null}
       {isMobile ? (
-        <div className="-mx-4 mt-4 overflow-x-auto overscroll-x-contain px-4 pb-2 [scrollbar-width:none] snap-x snap-mandatory scroll-px-4">
+        <div className="-mx-4 mt-3 overflow-x-auto overscroll-x-contain px-4 pb-3 pt-1 [scrollbar-width:none] snap-x snap-mandatory scroll-px-4">
           <div
             className={`grid grid-flow-col ${MOBILE_ROWS[Math.min(rows, 2)] ?? "grid-rows-1"} ${MOBILE_TILE[mobileCols] ?? "auto-cols-[44%]"} gap-3`}
           >

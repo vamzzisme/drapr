@@ -22,7 +22,7 @@ export function IconAction({ tip, children, className = "", ...props }: Props) {
           {children}
         </button>
       </TooltipTrigger>
-      <TooltipContent side="top" className="micro rounded-none border border-border bg-foreground text-background">
+      <TooltipContent side="top" className="micro border border-border bg-foreground text-background">
         {tip}
       </TooltipContent>
     </Tooltip>

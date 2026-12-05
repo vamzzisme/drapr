@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import { ChevronDown, Download, Sparkles, Star, Trash2 } from "lucide-react";
+import { Camera, Download, Sparkles, Star, Trash2 } from "lucide-react";
 
 import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { IconAction } from "@/components/atelier/icon-action";
 import { ImageField } from "@/components/atelier/image-field";
 import { PieceStack } from "@/components/atelier/piece-stack";
-import { RestyleCanvas, formatElapsed, useDrapeClock } from "@/components/atelier/restyle-canvas";
+import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { pretty } from "@/lib/queries";
@@ -85,8 +85,8 @@ export function ResultCard({
   onDelete: () => void;
 }) {
   return (
-    <article className="group -ml-px -mt-px border border-border bg-background p-2 sm:p-3">
-      <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden bg-secondary">
+    <article className="group flex flex-col rounded-3xl bg-card p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)]">
+      <div className="relative flex aspect-[3/4] items-center justify-center overflow-hidden rounded-[1.15rem] bg-secondary">
         {job.status === "succeeded" && job.resultSrc ? (
           <>
             <button
@@ -114,12 +114,13 @@ export function ResultCard({
           />
         )}
       </div>
-      <p className="copy-sm mt-3 truncate">{job.garmentName ?? "Removed piece"}</p>
+      <div className="flex flex-1 flex-col px-1.5 pb-1">
+      <p className="copy-sm mt-2.5 truncate font-medium">{job.garmentName ?? "Removed piece"}</p>
       {job.status !== "succeeded" ? (
-        <p className="micro mt-1 truncate text-muted-foreground">{pretty(job.status)}</p>
+        <p className="copy-sm mt-0.5 truncate capitalize text-muted-foreground">{pretty(job.status)}</p>
       ) : null}
       {job.pieces.length ? (
-        <p className="micro mt-1 truncate text-muted-foreground">
+        <p className="copy-sm mt-0.5 truncate text-muted-foreground">
           {job.pieces.length} {job.pieces.length === 1 ? "piece" : "pieces"}
           {(() => {
             const priced = job.pieces.filter((piece) => piece.price);
@@ -127,24 +128,20 @@ export function ResultCard({
             const total = priced.reduce((sum, piece) => sum + (piece.price ?? 0), 0);
             return ` · from ${formatMoney(total, priced[0]!.currency)}`;
           })()}
+          {job.status === "succeeded" && job.noteScore ? ` · ★ ${job.noteScore}/10` : ""}
         </p>
-      ) : null}
-      {job.status === "succeeded" && job.noteScore ? (
-        <p className="micro mt-1 text-muted-foreground">Rating · {job.noteScore}/10</p>
       ) : null}
       <NotDraped job={job} adding={adding} onAddMissing={onAddMissing} />
       {/* One row on phones: Save shrinks to fit, and Download lives in the
           full-size view there. */}
-      <div className="mt-3 flex items-center gap-1 sm:gap-2">
+      <div className="mt-auto flex items-center gap-1 pt-2.5 sm:gap-1.5 [&>button:not(:first-child)]:rounded-full [&>button:not(:first-child)]:border-0 [&>button:not(:first-child)]:bg-secondary [&>button:not(:first-child)]:p-2 [&>span>button]:rounded-full [&>span>button]:border-0 [&>span>button]:bg-secondary [&>span>button]:p-2">
         {/* One save action: saves the fit and, first time, files it as a look too. */}
         <button
           type="button"
           onClick={onSave}
           disabled={saving}
-          className={`micro min-w-0 flex-1 truncate border px-1 py-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-            job.is_saved
-              ? "border-foreground bg-foreground text-background"
-              : "border-border hover:bg-secondary"
+          className={`micro min-w-0 flex-1 truncate rounded-full px-1 py-2 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+            job.is_saved ? "bg-foreground text-background" : "bg-sand text-sand-foreground"
           }`}
         >
           {job.is_saved ? "Saved" : "Save"}
@@ -160,6 +157,7 @@ export function ResultCard({
         <IconAction tip="Delete result" onClick={onDelete}>
           <Trash2 className="h-3.5 w-3.5" />
         </IconAction>
+      </div>
       </div>
     </article>
   );
@@ -193,14 +191,14 @@ export function BodyShotsDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg rounded-none border-border">
+      <DialogContent className="max-w-lg border-border">
         <DialogTitle className="micro">Your body shots</DialogTitle>
         <ImageField value={draft} onChange={onDraft} label="Upload a full-body photo" />
         {draft ? (
           <button
             onClick={() => onUpload(draft)}
             disabled={uploading}
-            className="micro w-full bg-foreground py-3 text-background disabled:opacity-40"
+            className="micro w-full rounded-full bg-foreground py-3.5 text-background disabled:opacity-40"
           >
             {uploading ? "Saving…" : "Save body shot"}
           </button>
@@ -211,8 +209,8 @@ export function BodyShotsDialog({
               <div key={photo.id} className="group relative">
                 <button
                   onClick={() => onSelect(photo.id)}
-                  className={`block aspect-[3/4] w-full overflow-hidden border-2 ${
-                    activeId === photo.id ? "border-foreground" : "border-transparent"
+                  className={`block aspect-[3/4] w-full overflow-hidden rounded-2xl transition-all ${
+                    activeId === photo.id ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""
                   }`}
                 >
                   <SmartImage src={photo.thumbSrc} alt="Body shot" fallback="No photo" />
@@ -221,7 +219,7 @@ export function BodyShotsDialog({
                   <IconAction
                     tip={photo.is_primary ? "Default body shot" : "Make default"}
                     onClick={() => onMakeDefault(photo.id)}
-                    className="border-foreground bg-background p-1"
+                    className="rounded-full border-0 bg-background/85 p-1.5 backdrop-blur"
                   >
                     <Star
                       className={`h-3 w-3 ${photo.is_primary ? "fill-accent text-accent" : ""}`}
@@ -236,7 +234,7 @@ export function BodyShotsDialog({
                       <IconAction
                         tip="Delete photo"
                         onClick={ask}
-                        className="border-foreground bg-background p-1"
+                        className="rounded-full border-0 bg-background/85 p-1.5 backdrop-blur"
                       >
                         <Trash2 className="h-3 w-3" />
                       </IconAction>
@@ -252,7 +250,11 @@ export function BodyShotsDialog({
   );
 }
 
-/** The stage: the render being made, the finished one for this pick, or a hint. */
+/**
+ * The stage: one big rounded photo. While draping it plays the drape
+ * animation; a finished render wipes in with its actions floating down the
+ * right edge; otherwise it shows the body shot with a hint, or asks for one.
+ */
 export function Stage({
   draping,
   photoSrc,
@@ -265,6 +267,9 @@ export function Stage({
   drapingLabel = "Draping the garment",
   drapingSince,
   onAddMissing,
+  onAddPhoto,
+  overlay,
+  className = "aspect-[3/4]",
 }: {
   draping: boolean;
   /** When this drape started (ms), so the percentage survives closing the sheet. */
@@ -280,132 +285,77 @@ export function Stage({
   actions: ReactNode;
   onDelete: (id: string) => void;
   emptyHint: string;
+  /** Opens the body-shot uploader; shown when there is no photo yet. */
+  onAddPhoto?: (() => void) | undefined;
+  /** Floats over the top-left of the photo (the body-shot switcher). */
+  overlay?: ReactNode;
+  /** Sizing of the photo box. */
+  className?: string;
 }) {
+  const frame = `relative w-full overflow-hidden rounded-[1.75rem] bg-secondary shadow-[0_24px_60px_-30px_rgb(0_0_0/0.45)] ${className}`;
+  let body: ReactNode;
   if (draping) {
-    return (
-      <div className="aspect-[3/4] w-full border border-border">
-        {/* The edit pass works on the render, so show that rather than the bare photo. */}
-        <RestyleCanvas
-          src={render?.resultSrc ?? photoSrc}
-          label={drapingLabel}
-          startedAt={drapingSince}
-        />
-      </div>
-    );
-  }
-  if (render?.resultSrc) {
-    return (
-      <div className="space-y-3">
+    // The edit pass works on the render, so show that rather than the bare photo.
+    body = <RestyleCanvas src={render?.resultSrc ?? photoSrc} label={drapingLabel} startedAt={drapingSince} />;
+  } else if (render?.resultSrc) {
+    body = (
+      <>
         <button
+          key={render.id}
           type="button"
           onClick={() => onOpen(render.id)}
           aria-label="Open result full size"
-          className="block aspect-[3/4] w-full overflow-hidden border border-border bg-secondary"
+          className="drape-reveal block h-full w-full"
         >
           <SmartImage src={render.resultSrc} alt="Try-on result" fallback="Result unavailable" />
         </button>
-        <div className="flex items-center gap-2">
+        <div className="absolute bottom-3 right-3 flex flex-col gap-2 [&_button]:h-10 [&_button]:w-10 [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-background/80 [&_button]:shadow-[0_6px_18px_-8px_rgb(0_0_0/0.4)] [&_button]:backdrop-blur-md">
           <IconAction tip="Download" onClick={() => onDownload(render.id)}>
-            <Download className="h-3.5 w-3.5" />
+            <Download className="h-4 w-4" />
           </IconAction>
           {actions}
           <IconAction tip="Delete result" onClick={() => onDelete(render.id)}>
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-4 w-4" />
           </IconAction>
-          <p className="micro ml-auto text-muted-foreground">Already draped</p>
         </div>
-        <NotDraped job={render} onAddMissing={onAddMissing && (() => onAddMissing(render.id))} />
-      </div>
+      </>
+    );
+  } else if (photoSrc) {
+    body = (
+      <>
+        <SmartImage src={photoSrc} alt="Your body shot" fallback="" loading="eager" />
+        <p className="ui-label absolute inset-x-3 bottom-3 flex items-center gap-2 rounded-2xl bg-background/75 px-4 py-3 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.35)] backdrop-blur-xl">
+          <Sparkles className="h-4 w-4 shrink-0 text-foreground" />
+          {emptyHint}
+        </p>
+      </>
+    );
+  } else {
+    body = (
+      <button
+        type="button"
+        onClick={onAddPhoto}
+        className="flex h-full w-full flex-col items-center justify-center gap-4 px-8 text-center"
+      >
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-foreground text-background shadow-[0_14px_30px_-12px_rgb(0_0_0/0.5)]">
+          <Camera className="h-6 w-6" />
+        </span>
+        <span className="display text-display-xs">Add a photo of you</span>
+        <span className="copy-sm max-w-[16rem] text-muted-foreground">
+          Full length, facing the camera, in good light. Fitted clothes work best.
+        </span>
+        <span className="micro rounded-full bg-card px-5 py-3 ring-1 ring-border">Upload a photo</span>
+      </button>
     );
   }
   return (
-    <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-3 border border-dashed border-border bg-secondary/40 px-6 text-center">
-      <Sparkles className="h-5 w-5 text-muted-foreground" />
-      <p className="copy-sm text-muted-foreground">{emptyHint}</p>
-    </div>
-  );
-}
-
-/** "Draping 42% · 0:12" for the closed bar. */
-function DrapeClock({ since }: { since: number | undefined }) {
-  const { percent, seconds } = useDrapeClock(since, true);
-  return (
-    <span className="tabular-nums">
-      Draping {percent}% · {formatElapsed(seconds)}
-    </span>
-  );
-}
-
-/**
- * Phones: one slim bar above the tab bar - only once there is something to run
- * or show - with Drape built in, so the outfit never needs a scroll back up.
- * Tapping the left side opens the stage (`children`) as a sheet.
- */
-export function StageBar({
-  open,
-  onToggle,
-  draping,
-  drapingSince,
-  render,
-  picked,
-  canRun,
-  onRun,
-  children,
-}: {
-  open: boolean;
-  onToggle: () => void;
-  draping: boolean;
-  /** When the drape began (ms), so the closed bar shows its percent and time too. */
-  drapingSince?: number | undefined;
-  render: TryOnJob | null;
-  picked: number;
-  canRun: boolean;
-  onRun: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <div className="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 border-t border-border bg-background/95 backdrop-blur md:bottom-0 lg:hidden">
-      <div className="flex items-center gap-2 px-3 py-2">
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={open}
-          className="flex min-w-0 flex-1 items-center gap-3 text-left"
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden border border-border bg-secondary">
-            {render?.resultSrc && !draping ? (
-              <SmartImage src={render.resultThumb} alt="" fallback="" />
-            ) : (
-              <Sparkles className="h-4 w-4 text-muted-foreground" />
-            )}
-          </span>
-          <span className="micro min-w-0 flex-1 truncate">
-            {draping
-              ? <DrapeClock since={drapingSince} />
-              : render
-                ? "Your fit"
-                : `${picked} ${picked === 1 ? "piece" : "pieces"} picked`}
-          </span>
-          <ChevronDown
-            className={`h-4 w-4 shrink-0 transition-transform ${open ? "" : "rotate-180"}`}
-          />
-        </button>
-        {!draping && picked ? (
-          <button
-            type="button"
-            onClick={onRun}
-            disabled={!canRun}
-            className="micro inline-flex shrink-0 items-center gap-1.5 bg-foreground px-4 py-2.5 text-background disabled:opacity-40"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            {render ? "Again" : "Drape"}
-          </button>
-        ) : null}
+    <div>
+      <div className={frame}>
+        {body}
+        {overlay && !draping ? <div className="absolute left-3 top-3">{overlay}</div> : null}
       </div>
-      {open ? (
-        <div className="max-h-[70vh] overflow-y-auto border-t border-border px-4 pb-6 pt-4">
-          {children}
-        </div>
+      {render && !draping ? (
+        <NotDraped job={render} onAddMissing={onAddMissing && (() => onAddMissing(render.id))} />
       ) : null}
     </div>
   );

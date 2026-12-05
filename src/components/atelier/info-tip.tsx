@@ -17,7 +17,7 @@ export function InfoTip({ children, label = "More info" }: { children: ReactNode
       >
         <Info className="size-3.5" aria-hidden="true" />
       </PopoverTrigger>
-      <PopoverContent side="top" align="start" className="copy-sm w-64 rounded-none p-3 normal-case tracking-normal">
+      <PopoverContent side="top" align="start" className="copy-sm w-64 p-3 normal-case tracking-normal">
         {children}
       </PopoverContent>
     </Popover>

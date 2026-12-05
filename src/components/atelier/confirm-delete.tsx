@@ -52,7 +52,7 @@ export function ConfirmDelete({
         setOpen(true);
       })}
       <AlertDialog open={open} onOpenChange={setOpen}>
-        <AlertDialogContent className="w-[calc(100vw-1.5rem)] rounded-none sm:max-w-md">
+        <AlertDialogContent className="sm:max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle className="display text-display-xs">{title}</AlertDialogTitle>
             <AlertDialogDescription>{description}</AlertDialogDescription>
@@ -67,14 +67,14 @@ export function ConfirmDelete({
             />
           ) : null}
           <AlertDialogFooter>
-            <AlertDialogCancel className="micro rounded-none">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="micro ">Cancel</AlertDialogCancel>
             <AlertDialogAction
               disabled={locked}
               onClick={() => {
                 haptic(20);
                 onConfirm();
               }}
-              className="micro rounded-none bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="micro bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               {actionLabel}
             </AlertDialogAction>

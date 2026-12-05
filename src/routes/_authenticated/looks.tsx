@@ -201,7 +201,7 @@ function LooksPage() {
         {isPending ? (
           <div className="grid grid-cols-3 gap-px self-start sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7">
             {Array.from({ length: 7 }).map((_, index) => (
-              <Skeleton key={index} className="aspect-[3/4] rounded-none" />
+              <Skeleton key={index} className="aspect-[3/4] " />
             ))}
           </div>
         ) : garments.length === 0 ? (
@@ -232,7 +232,7 @@ function LooksPage() {
         {isPending ? (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: 3 }).map((_, index) => (
-              <Skeleton key={index} className="h-[420px] rounded-none" />
+              <Skeleton key={index} className="h-[420px] " />
             ))}
           </div>
         ) : outfits.length === 0 ? (

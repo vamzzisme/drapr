@@ -56,8 +56,8 @@ function FeedbackAdminPage() {
   if (checking) {
     return (
       <div className="mx-auto w-full max-w-[1200px] px-4 py-16 sm:px-6 md:px-8">
-        <Skeleton className="h-10 w-64 rounded-none" />
-        <Skeleton className="mt-4 h-4 w-80 rounded-none" />
+        <Skeleton className="h-10 w-64 " />
+        <Skeleton className="mt-4 h-4 w-80 " />
       </div>
     );
   }
@@ -88,8 +88,8 @@ function FeedbackAdminPage() {
         <div className="mt-8 grid grid-cols-2 md:grid-cols-4">
           {Array.from({ length: 8 }).map((_, index) => (
             <div key={index} className="-ml-px -mt-px border border-border p-4">
-              <Skeleton className="h-3 w-24 rounded-none" />
-              <Skeleton className="mt-3 h-7 w-16 rounded-none" />
+              <Skeleton className="h-3 w-24 " />
+              <Skeleton className="mt-3 h-7 w-16 " />
             </div>
           ))}
         </div>
@@ -107,7 +107,7 @@ function FeedbackAdminPage() {
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Search message, email or page…"
           aria-label="Search feedback"
-          className="rounded-none sm:max-w-sm"
+          className="sm:max-w-sm"
         />
         <div className="flex flex-wrap gap-2">
           {FEEDBACK_KINDS.map((option) => (
@@ -137,7 +137,7 @@ function FeedbackAdminPage() {
       {isPending ? (
         <div className="mt-8 space-y-3">
           {Array.from({ length: 4 }).map((_, index) => (
-            <Skeleton key={index} className="h-28 w-full rounded-none" />
+            <Skeleton key={index} className="h-28 w-full " />
           ))}
         </div>
       ) : null}

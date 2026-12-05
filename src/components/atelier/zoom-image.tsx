@@ -31,7 +31,7 @@ export function ZoomImage({
         <SmartImage src={src ?? null} alt={alt} />
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="w-[calc(100vw-1.5rem)] max-w-2xl p-3 sm:p-4">
+        <DialogContent className="max-w-2xl p-3 sm:p-4">
           <DialogTitle className="sr-only">{alt}</DialogTitle>
           {large ? (
             <img src={large} alt={alt} className="mx-auto max-h-[85vh] w-auto object-contain" />

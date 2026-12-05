@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CloudSun, ImagePlus, Plus, Send, Star, Trash2, X } from "lucide-react";
+import { CloudSun, ImagePlus, Palette, Plus, Send, Star, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { RatingCard } from "@/components/atelier/rate-outfit";
+import { PageTop } from "@/components/atelier/page-top";
 import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
 import { StyleNotes } from "@/components/atelier/style-notes";
 import { ZoomImage } from "@/components/atelier/zoom-image";
@@ -311,28 +312,34 @@ function ChatPage() {
   }
 
   return (
-    <section className="mx-auto flex w-full max-w-5xl flex-col px-4 py-8 sm:px-8">
-      <div className="flex items-end justify-between gap-4 border-b border-border pb-5">
-        <div>
-          <h1 className="display text-display-lg">Your stylist</h1>
-        </div>
-        <button
-          type="button"
-          onClick={() => openChat(null)}
-          disabled={sending}
-          className="micro inline-flex items-center gap-2 border border-foreground px-4 py-2 ink-fill disabled:opacity-40"
-        >
-          <Plus className="h-3.5 w-3.5" /> New chat
-        </button>
-      </div>
+    <section className="mx-auto flex w-full max-w-5xl flex-col px-4 pb-4 sm:px-8">
+      <PageTop
+        title="Stylist"
+        note="Ask what to wear, or get a fit rated"
+        action={
+          <button
+            type="button"
+            onClick={() => openChat(null)}
+            disabled={sending}
+            className="micro inline-flex items-center gap-2 rounded-full bg-card px-4 py-3 shadow-[0_1px_2px_rgb(0_0_0/0.05),0_6px_16px_-8px_rgb(0_0_0/0.2)] disabled:opacity-40"
+          >
+            <Plus className="h-3.5 w-3.5" /> New chat
+          </button>
+        }
+      />
 
-      <KeyIssueNotice className="mt-5" />
+      <KeyIssueNotice className="mb-4" />
 
       {/* Your palette, pairings and colouring read (moved here from the old Profile page). */}
-      <details className="group border-b border-border py-4">
-        <summary className="micro flex cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden">
-          Your style notes
-          <span aria-hidden className="text-muted-foreground transition-transform group-open:rotate-45">+</span>
+      <details className="group rounded-3xl bg-card px-4 py-3.5 shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-border/60">
+        <summary className="ui-label flex cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sand">
+              <Palette className="h-3.5 w-3.5" />
+            </span>
+            Your style notes
+          </span>
+          <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-muted-foreground transition-transform group-open:rotate-45">+</span>
         </summary>
         <StyleNotes />
       </details>
@@ -341,19 +348,22 @@ function ChatPage() {
           chat row widened the page instead of scrolling on phones. */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         {/* Phones: a scrolling row of chats. Desktop: a sidebar. */}
-        <nav aria-label="Your chats" className="min-w-0 pt-5 lg:pt-6">
-          <ul className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:gap-0 lg:overflow-visible">
+        <nav aria-label="Your chats" className="min-w-0 pt-4 lg:pt-6">
+          <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0">
             {(chats.data ?? []).map((item) => (
-              <li key={item.id} className="group flex shrink-0 items-center lg:shrink">
+              <li
+                key={item.id}
+                className={`group flex shrink-0 items-center rounded-full pr-1 lg:shrink ${
+                  item.id === chatId ? "bg-foreground text-background" : "bg-card ring-1 ring-border/60"
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => openChat(item.id)}
                   disabled={sending}
                   aria-current={item.id === chatId ? "page" : undefined}
-                  className={`copy-sm max-w-48 truncate px-3 py-2 text-left disabled:opacity-60 lg:w-full lg:max-w-none ${
-                    item.id === chatId
-                      ? "bg-secondary text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
+                  className={`copy-sm max-w-44 truncate py-2 pl-4 pr-1 text-left disabled:opacity-60 lg:w-full lg:max-w-none ${
+                    item.id === chatId ? "" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {item.title}
@@ -372,7 +382,7 @@ function ChatPage() {
                   }}
                   disabled={sending}
                   aria-label={`Delete chat: ${item.title}`}
-                  className="p-2 text-muted-foreground hover:text-foreground lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
+                  className="rounded-full p-2 opacity-60 hover:opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -385,11 +395,11 @@ function ChatPage() {
           <div className="flex-1 space-y-5 py-6" aria-live="polite">
             {chatId && chat.isPending ? (
               <div className="space-y-3">
-                <Skeleton className="h-16 w-2/3" />
-                <Skeleton className="ml-auto h-10 w-1/2" />
+                <Skeleton className="h-16 w-2/3 rounded-3xl" />
+                <Skeleton className="ml-auto h-10 w-1/2 rounded-3xl" />
               </div>
             ) : messages.length === 0 && !turn ? (
-              <div className="py-6">
+              <div className="py-2">
                 <p className="copy text-muted-foreground">
                   Ask anything about what to wear, or send a photo of your outfit for a rating.
                 </p>
@@ -397,16 +407,16 @@ function ChatPage() {
                   <button
                     type="button"
                     onClick={startRating}
-                    className="micro inline-flex items-center gap-1.5 border border-foreground px-3 py-2 text-left ink-fill"
+                    className="micro inline-flex items-center gap-1.5 bg-foreground px-4 py-2.5 text-left text-background ink-fill ink-fill-invert"
                   >
                     <Star className="h-3 w-3" /> Rate my outfit
                   </button>
-                  <span className="inline-flex border border-foreground">
+                  <span className="inline-flex overflow-hidden rounded-2xl bg-card ring-1 ring-border">
                     <button
                       type="button"
                       onClick={() => void dressForWeather()}
                       disabled={readingWeather}
-                      className="micro inline-flex items-center gap-1.5 px-3 py-2 text-left ink-fill disabled:opacity-60"
+                      className="ui-label inline-flex items-center gap-1.5 px-4 py-2.5 text-left disabled:opacity-60"
                     >
                       <CloudSun className="h-3 w-3" />
                       {readingWeather ? "Checking the weather…" : "Dress me for today's weather"}
@@ -415,7 +425,7 @@ function ChatPage() {
                       value={occasion}
                       onChange={(event) => setOccasion(event.target.value)}
                       aria-label="Occasion"
-                      className="micro border-l border-foreground bg-background px-2 capitalize"
+                      className="ui-label border-l border-border bg-card px-2 capitalize"
                     >
                       {OCCASIONS.map((item) => (
                         <option key={item} value={item}>
@@ -429,7 +439,7 @@ function ChatPage() {
                       key={starter}
                       type="button"
                       onClick={() => submit(starter)}
-                      className="micro border border-border px-3 py-2 text-left hover:border-foreground"
+                      className="ui-label rounded-2xl bg-card px-4 py-2.5 text-left ring-1 ring-border hover:ring-foreground"
                     >
                       {starter}
                     </button>
@@ -447,7 +457,7 @@ function ChatPage() {
                   {message.imageSrc ? (
                     // A stylist message with an image is the try-on a chat was started from.
                     <div
-                      className={`mb-2 h-48 w-36 overflow-hidden border border-border ${
+                      className={`mb-2 h-48 w-36 overflow-hidden rounded-2xl ${
                         message.role === "user" ? "ml-auto" : ""
                       }`}
                     >
@@ -464,8 +474,8 @@ function ChatPage() {
                     <p
                       className={`copy-sm whitespace-pre-wrap px-4 py-3 ${
                         message.role === "user"
-                          ? "bg-foreground text-background"
-                          : "border border-border"
+                          ? "rounded-3xl rounded-br-lg bg-foreground text-background"
+                          : "rounded-3xl rounded-bl-lg bg-card shadow-[0_1px_2px_rgb(0_0_0/0.05)]"
                       }`}
                     >
                       {message.content}
@@ -482,7 +492,7 @@ function ChatPage() {
                               src={garment.thumbSrc}
                               fullSrc={garment.imageSrc}
                               alt={garment.name}
-                              className="aspect-[3/4] w-full border border-border"
+                              className="aspect-[3/4] w-full overflow-hidden rounded-xl"
                             />
                             <Link
                               to="/try-on"
@@ -504,22 +514,23 @@ function ChatPage() {
               <>
                 <div className="ml-auto max-w-[85%]">
                   {turn.user.imageSrc ? (
-                    <div className="mb-2 ml-auto h-48 w-36 overflow-hidden border border-border">
+                    <div className="mb-2 ml-auto h-48 w-36 overflow-hidden rounded-2xl">
                       <ZoomImage src={turn.user.imageSrc} alt="Photo you sent" className="h-full w-full" />
                     </div>
                   ) : null}
                   {turn.user.content ? (
-                    <p className="copy-sm whitespace-pre-wrap bg-foreground px-4 py-3 text-background">
+                    <p className="copy-sm whitespace-pre-wrap rounded-3xl rounded-br-lg bg-foreground px-4 py-3 text-background">
                       {turn.user.content}
                     </p>
                   ) : null}
                 </div>
                 {shown > 0 ? (
-                  <p className="copy-sm mr-auto max-w-[92%] whitespace-pre-wrap border border-border px-4 py-3">
+                  <p className="copy-sm mr-auto max-w-[92%] whitespace-pre-wrap rounded-3xl rounded-bl-lg bg-card px-4 py-3 shadow-[0_1px_2px_rgb(0_0_0/0.05)]">
                     {received.slice(0, shown)}
                   </p>
                 ) : (
-                  <p className="micro mr-auto text-muted-foreground">
+                  <p className="ui-label mr-auto inline-flex items-center gap-2 rounded-full bg-card px-4 py-2.5 text-muted-foreground">
+                    <span className="drape-dot h-2 w-2 rounded-full bg-accent" />
                     {turn.rating
                       ? "Looking you over: colours, fit and proportion…"
                       : "Your stylist is typing…"}
@@ -535,11 +546,11 @@ function ChatPage() {
               event.preventDefault();
               submit();
             }}
-            className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] border border-border bg-background p-3 md:bottom-4"
+            className="sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] rounded-[1.75rem] bg-card/95 p-2 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_18px_40px_-16px_rgb(0_0_0/0.3)] ring-1 ring-border/60 backdrop-blur-xl md:bottom-4"
           >
             {photo ? (
               <div className="relative mb-3 h-24 w-18">
-                <img src={photo} alt="Attached outfit" className="h-24 w-18 object-cover" />
+                <img src={photo} alt="Attached outfit" className="h-24 w-18 rounded-xl object-cover" />
                 <button
                   type="button"
                   onClick={() => setPhoto(null)}
@@ -555,7 +566,7 @@ function ChatPage() {
                 type="button"
                 onClick={() => fileRef.current?.click()}
                 aria-label="Attach a photo"
-                className="shrink-0 border border-border p-2.5 hover:border-foreground"
+                className="shrink-0 rounded-full bg-secondary p-2.5 hover:bg-sand"
               >
                 <ImagePlus className="h-4 w-4" />
               </button>
@@ -565,7 +576,7 @@ function ChatPage() {
                 disabled={sending}
                 aria-label="Rate my outfit"
                 title="Rate my outfit"
-                className="shrink-0 border border-border p-2.5 hover:border-foreground disabled:opacity-40"
+                className="shrink-0 rounded-full bg-secondary p-2.5 hover:bg-sand disabled:opacity-40"
               >
                 <Star className="h-4 w-4" />
               </button>
@@ -591,13 +602,13 @@ function ChatPage() {
                 placeholder={photo ? "Ask about this outfit (optional)" : "Ask your stylist…"}
                 rows={1}
                 maxLength={2000}
-                className="min-h-10 resize-none"
+                className="min-h-10 resize-none rounded-2xl border-0 bg-transparent shadow-none focus-visible:ring-0"
               />
               <button
                 type="submit"
                 disabled={sending || (!text.trim() && !photo)}
                 aria-label="Send"
-                className="shrink-0 bg-foreground p-2.5 text-background disabled:opacity-40"
+                className="shrink-0 rounded-full bg-foreground p-2.5 text-background transition-transform active:scale-90 disabled:opacity-40"
               >
                 <Send className="h-4 w-4" />
               </button>

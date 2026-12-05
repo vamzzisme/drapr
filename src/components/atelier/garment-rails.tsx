@@ -1,106 +1,105 @@
-import { InfoTip } from "@/components/atelier/info-tip";
+import { useState } from "react";
+import { Check } from "lucide-react";
+
 import { SmartImage } from "@/components/atelier/smart-image";
 
 /**
- * The Fitting Room's garment pickers: single-select rails for the top and
- * bottom layers, and a multi-select bento for accessories.
+ * The Try on piece picker: one row of layer tabs (Top, Bottom, Outer,
+ * Accessories) over a single swipeable row of that layer's pieces. A tab shows
+ * the piece picked for it, so the whole outfit reads at a glance.
  */
 export type RailGarment = { id: string; name: string; thumbSrc: string | null; category: string };
 
-type RailProps = {
+export type PickerLayer = {
+  key: string;
   title: string;
-  hint?: string | undefined;
+  hint?: string;
   empty: string;
   garments: RailGarment[];
   isSelected: (id: string) => boolean;
   onPick: (id: string) => void;
 };
 
-function GarmentTile({
-  garment,
-  selected,
-  onPick,
-  className = "",
-}: {
-  garment: RailGarment;
-  selected: boolean;
-  onPick: (id: string) => void;
-  className?: string;
-}) {
+export function LayerPicker({ layers }: { layers: PickerLayer[] }) {
+  const [activeKey, setActiveKey] = useState(layers[0]?.key);
+  const layer = layers.find((item) => item.key === activeKey) ?? layers[0];
+  if (!layer) return null;
+
   return (
-    <button
-      type="button"
-      onClick={() => onPick(garment.id)}
-      aria-pressed={selected}
-      className={`border border-border bg-background p-2 text-left transition-colors hover:bg-secondary ${
-        selected ? "bg-secondary" : ""
-      } ${className}`}
-    >
-      <div
-        className={`aspect-[3/4] overflow-hidden border-2 bg-secondary ${
-          selected ? "border-foreground" : "border-transparent"
-        }`}
-      >
-        <SmartImage src={garment.thumbSrc} alt={garment.name} fallback={garment.name} />
+    <div>
+      <div role="tablist" aria-label="Layers" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        {layers.map((item) => {
+          const picked = item.garments.filter((garment) => item.isSelected(garment.id));
+          const active = item.key === layer.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveKey(item.key)}
+              className={`ui-label inline-flex shrink-0 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-4 transition-colors ${
+                active ? "bg-foreground text-background" : "bg-card text-foreground ring-1 ring-border/70"
+              }`}
+            >
+              <span
+                className={`flex h-7 w-7 items-center justify-center overflow-hidden rounded-full ${
+                  active ? "bg-background/15" : "bg-secondary"
+                }`}
+              >
+                {picked[0]?.thumbSrc ? (
+                  <img src={picked[0].thumbSrc} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <span className="text-[10px] font-semibold">{item.garments.length}</span>
+                )}
+              </span>
+              {item.title}
+              {picked.length > 1 ? <span className="text-[11px] opacity-70">×{picked.length}</span> : null}
+            </button>
+          );
+        })}
       </div>
-      <p className="copy-sm mt-2 truncate">{garment.name}</p>
-    </button>
-  );
-}
 
-function RailHeader({ title, hint }: { title: string; hint?: string | undefined }) {
-  return (
-    <div className="flex items-center gap-1.5">
-      <h3 className="copy-sm uppercase tracking-[0.18em]">{title}</h3>
-      {hint ? <InfoTip>{hint}</InfoTip> : null}
-    </div>
-  );
-}
+      {layer.hint ? <p className="copy-sm mt-3 text-muted-foreground">{layer.hint}</p> : null}
 
-/** Horizontally scrollable single-select rail for a garment layer. */
-export function GarmentRail({ title, hint, empty, garments, isSelected, onPick }: RailProps) {
-  return (
-    <div>
-      <RailHeader title={title} hint={hint} />
-      {garments.length === 0 ? (
-        <p className="copy-sm mt-3 text-muted-foreground">{empty}</p>
+      {layer.garments.length === 0 ? (
+        <p className="copy-sm mt-4 rounded-2xl bg-card px-4 py-6 text-center text-muted-foreground">{layer.empty}</p>
       ) : (
-        <div className="mt-3 w-full max-w-full overflow-hidden">
-          <div className="flex w-full snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-2">
-          {garments.map((garment) => (
-            <GarmentTile
-              key={garment.id}
-              garment={garment}
-              selected={isSelected(garment.id)}
-              onPick={onPick}
-              className="w-36 shrink-0 snap-start xs:w-40 sm:w-44"
-            />
-          ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Multi-select bento grid, used for accessories. Phones get a swipeable row instead of a tall grid. */
-export function GarmentBento({ title, hint, empty, garments, isSelected, onPick }: RailProps) {
-  return (
-    <div>
-      <RailHeader title={title} hint={hint} />
-      {garments.length === 0 ? (
-        <p className="copy-sm mt-3 text-muted-foreground">{empty}</p>
-      ) : (
-        <div className="mt-3 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-2 sm:grid sm:grid-cols-4 sm:overflow-visible sm:pb-0 lg:grid-cols-6">
-          {garments.map((garment, index) => (
-            <GarmentTile
-              key={garment.id}
-              garment={garment}
-              selected={isSelected(garment.id)}
-              onPick={onPick}
-              className={`w-28 shrink-0 snap-start sm:w-auto ${index % 7 === 0 ? "sm:col-span-2 sm:row-span-2" : ""}`}
-            />
-          ))}
+        <div
+          role="tabpanel"
+          aria-label={layer.title}
+          className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 pb-3 pt-1 [scrollbar-width:none] sm:mx-0 sm:px-0"
+        >
+          {layer.garments.map((garment) => {
+            const selected = layer.isSelected(garment.id);
+            return (
+              <button
+                key={garment.id}
+                type="button"
+                onClick={() => layer.onPick(garment.id)}
+                aria-pressed={selected}
+                className="w-[7.25rem] shrink-0 snap-start text-left sm:w-36"
+              >
+                <span
+                  className={`relative block aspect-[3/4] overflow-hidden rounded-2xl bg-card transition-all duration-300 ${
+                    selected
+                      ? "scale-[0.97] ring-2 ring-foreground ring-offset-2 ring-offset-background"
+                      : "ring-1 ring-border/70"
+                  }`}
+                >
+                  <SmartImage src={garment.thumbSrc} alt={garment.name} fallback={garment.name} />
+                  <span
+                    className={`absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-foreground text-background transition-all duration-300 ${
+                      selected ? "scale-100 opacity-100" : "scale-50 opacity-0"
+                    }`}
+                  >
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                  </span>
+                </span>
+                <span className="copy-sm mt-1.5 block truncate px-0.5">{garment.name}</span>
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

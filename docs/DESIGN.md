@@ -1,23 +1,28 @@
 # Drapr — Design System
 
-Editorial fashion, not dashboard software. Think a printed lookbook that happens to be
-interactive: paper stock, hairline rules, enormous display serif, monospace captions,
-one acid accent.
+A phone app first (it ships to the Play Store), with a fashion-magazine voice: warm paper,
+soft rounded cards with a gentle lift, photos doing the talking, a serif wordmark, one
+acid accent used as a highlighter. Lively and youthful, never boxy.
 
 ---
 
 ## 1. Rules that are non-negotiable
 
 1. **No hardcoded colours.** Never `text-white`, `bg-black`, `bg-[#fff]`. Use tokens:
-   `bg-background`, `text-foreground`, `border-border`, `text-muted-foreground`,
+   `bg-background`, `bg-card`, `text-foreground`, `text-muted-foreground`, `bg-sand`,
    `text-accent`, `bg-secondary`, `text-destructive`.
-2. **Radius is zero.** Every `--radius-*` token is `0px`. Nothing in Drapr is rounded.
-3. **Hairlines, not shadows.** Structure comes from 1px `border-border` rules. Avoid
-   drop shadows entirely.
-4. **Negative-margin grids.** Cards use `-ml-px -mt-px border` so adjacent cells share a
-   single hairline, like a contact sheet.
-5. **Type does the shouting.** Hierarchy comes from scale contrast (5xl serif next to
-   10px mono), never from colour.
+2. **Rounded, not square.** Controls are pills (`rounded-full`), photo cards are
+   `rounded-3xl` outside / `rounded-[1.15rem]` on the photo, sheets and dialogs `1.75rem`.
+   Any `<button>`/`<a>`/`<label>` with `.micro` is a pill automatically (components layer
+   in `styles.css`); a `rounded-*` class on it still wins.
+3. **Surfaces, not hairlines.** Structure comes from `bg-card` surfaces on the paper with
+   a soft lift (`softCard` in `page-top.tsx`), `ring-1 ring-border/70` for quiet outlines.
+   No contact-sheet hairline grids, no `-ml-px` cells.
+4. **No big page names.** App screens open with `PageTop`: a modest `text-display-xs`
+   title, a muted one-line note, and the page's main action on the right. The tab bar
+   already says where you are. No taglines, eyebrows, or stock hero photos.
+5. **Photos lead.** The user's own photos (pieces, body shots, renders) are the imagery.
+   Category tiles show a piece from that category; Home's feature card shows the latest fit.
 
 ---
 
@@ -31,15 +36,17 @@ All values are `oklch` and live in `src/styles.css`.
 | `--foreground` / `--ink` | `oklch(0.16 0.004 60)` | soft black ink |
 | `--secondary` / `--muted` | `oklch(0.916 0.011 88)` | image wells, chips |
 | `--muted-foreground` | `oklch(0.47 0.008 70)` | captions |
-| `--border` / `--rule` | `oklch(0.855 0.011 84)` | hairline rules |
+| `--border` / `--rule` | `oklch(0.855 0.011 84)` | quiet outlines (`ring-border/70`), dashed drop zones |
+| `--card` | `oklch(0.985 0.005 91)` | raised surfaces: cards, chips, sheets |
+| `--sand` | `oklch(0.885 0.035 75)` | warm tan: secondary fills (Save, hover on round buttons) |
 | `--accent` | `oklch(0.83 0.2 118)` | acid chartreuse — one per screen |
 | `--destructive` | `oklch(0.53 0.2 27)` | failures only |
 
 Dark mode inverts paper and ink (`.dark` block) and keeps the same accent.
 
 **Accent discipline:** the accent is a highlighter, not a brand colour. The logo dot, an
-active pulse, a saved bookmark — one or two marks per viewport. Never an accent-filled
-button.
+active pulse, a filled heart, the toast icon — one or two marks per viewport. Never an
+accent-filled button. Primary actions are ink pills (`primaryPill`).
 
 ---
 
@@ -66,10 +73,10 @@ single class sets the whole style. **Never write `text-[clamp(...)]`, `text-5xl`
 | Class | Token value | Line-height | Used for |
 | --- | --- | --- | --- |
 | `text-display-xl` | `clamp(3.25rem, 12vw, 13rem)` | 0.84 | Home + auth hero only |
-| `text-display-lg` | `clamp(2.75rem, 9vw, 7rem)` | 0.86 | Page `h1` (Wardrobe, Fitting Room, Looks, Settings, Account) |
+| `text-display-lg` | `clamp(2.75rem, 9vw, 7rem)` | 0.86 | Public pages only (landing, auth) |
 | `text-display-md` | `clamp(2.25rem, 6vw, 4.5rem)` | 0.90 | Stat numerals, 404 |
 | `text-display-sm` | `clamp(1.75rem, 4.5vw, 3rem)` | 0.95 | Section headings, dialog titles, outfit names |
-| `text-display-xs` | `clamp(1.375rem, 3.4vw, 2rem)` | 1.0 | Logo, mobile nav items, engine names |
+| `text-display-xs` | `clamp(1.375rem, 3.4vw, 2rem)` | 1.0 | App page titles (`PageTop`), logo, sheet titles |
 | `copy-lg` | `clamp(1rem, 1.4vw, 1.125rem)` | 1.65 | Lead paragraph |
 | `copy` | `0.9375rem` | 1.6 | Default paragraph |
 | `copy-sm` | `0.8125rem` | 1.55 | Card captions, helper text |
@@ -94,24 +101,24 @@ Helper utilities (all in `src/styles.css`):
 - Grids: 2 cols mobile → 3 `sm` → 4 `md` → 5 `lg` for dense card sets (wardrobe, results).
   An extra `xs` breakpoint (`26rem`) exists for very narrow phones.
 - Media wells are `aspect-[3/4]` (garment/portrait ratio) on `bg-secondary`.
-- Sticky header: `bg-background/90 backdrop-blur` with a bottom hairline.
+- Sticky app bar: `bg-background/85 backdrop-blur`, no bottom rule.
 
-### Mobile rules
+### Mobile rules (phones first)
 
-1. **Nav collapses below `md`.** The desktop link row is `hidden md:flex`; phones get a
-   `Menu` button that opens a full-width panel of Boska links plus the account/sign-in
-   action. It closes on route change and on `Escape`, and locks body scroll while open.
-   Signed-in users see their portrait/initial, display name and email, with profile and
-   log-out actions. Desktop uses an aligned dropdown; mobile keeps the same information
-   inline in the expanded panel so no account action is hidden behind a second overlay.
-2. **Header rows use `grid-cols-[minmax(0,1fr)_auto]`** on mobile and promote to `flex` at
-   `md`, so a long email or garment name truncates instead of pushing the layout sideways.
-3. **Primary buttons are `w-full` on mobile, `sm:w-auto`.** Never a stranded 40%-wide button.
-4. **Hover-only affordances are always visible on touch.** Card action rows use
-   `opacity-100 md:opacity-0 md:group-hover:opacity-100`.
-5. **Filter chips scroll horizontally** (`-mx-4 overflow-x-auto px-4`) instead of wrapping
-   into four ragged rows.
-6. **Dialogs are `w-[calc(100vw-1.5rem)] p-5`** on phones, `sm:max-w-*` and `p-6` above.
+1. **App bar:** the DRAPR. wordmark and one round 44px menu button; no bottom rule.
+   Desktop keeps the text nav row. No footer inside the app; the marketing footer is
+   for the public landing page only.
+2. **Tab bar:** a floating frosted pill (`bg-card/90`, big soft shadow). Inactive tabs
+   are icons; the active tab sits in a dark ink pill that glides between tabs and shows
+   its label.
+3. **Filters are tiles or pills that scroll sideways** (`-mx-4 overflow-x-auto px-4`),
+   never wrapped rows. Wardrobe uses round photo tiles; Try on uses layer pills.
+4. **Dialogs are bottom sheets on phones** (rounded top, grab handle, safe-area padding)
+   and centred cards from `sm`. Confirms (`AlertDialog`) stay centred.
+5. **Floating actions:** the page's main action floats as a dark pill just above the tab
+   bar when it matters (Try on's Drape). Actions on a photo float down its right edge as
+   round frosted buttons.
+6. Hover-only affordances are always visible on touch.
 7. Nothing may exceed the viewport width — `document.scrollWidth` must equal the device
    width at 390px on every route.
 
@@ -133,20 +140,18 @@ ghost rolls in from below.
 :hover           → translateY(-1.1em)
 ```
 
-### Generation animation (`GeneratingCanvas`)
-Shown while a try-on job is `queued` or `running`, and under the run button:
-- `grain-drift` — an 8-column dot field slowly drifting and scaling (9s).
-- `dot-pulse` — per-dot opacity/scale pulse with staggered delays, so the field shimmers.
-- `grain-flicker` — an SVG `feTurbulence` noise layer flickering in 3 steps (1.1s),
-  `mix-blend-multiply`, giving the analog film grain.
-- `sheen-sweep` — an accent-tinted band sweeping vertically (2.6s).
+### Drape animation (`RestyleCanvas`, `.drape-*` in styles.css)
+Shown on the stage while a try-on is queued or running. Pure CSS, so it is cheap on
+slow phones:
+- `drape-photo` — the body shot in soft focus (2.5px blur, desaturated) that slowly breathes.
+- `drape-sweep` — a band of light (white with an accent tint) sweeping down the photo.
+- `drape-glint` — four small sparkles twinkling at staggered delays.
+- A frosted progress pill: pulsing accent dot, label, `42% · 0:14`, and a shimmering bar.
+- `drape-reveal` — a finished render unblurs as it wipes in from the top.
 
 ### Other
 - `marquee-track` — the footer ticker.
 - `hero-grain` — static `feTurbulence` wash multiplied over hero photography.
-- `RestyleCanvas` — canvas particle "sand dissolve": each pixel of the source image is
-  scattered on a noise vector and settles back as the render completes. Falls back to a
-  static frame under `prefers-reduced-motion`.
 - `animate-fade-in`, `hover-scale` for entrances and card lift.
 - Every animation respects `prefers-reduced-motion: reduce`.
 
@@ -154,22 +159,28 @@ Shown while a try-on job is `queued` or `running`, and under the run button:
 
 ## 6. Components
 
-- **Buttons** are bordered rectangles with `.micro` labels. Primary =
-  `border-foreground bg-foreground text-background`. Secondary = `border-border`, hover
-  `hover:border-foreground`. Icon buttons are `border border-border p-1.5`.
-- **User menu** is a zero-radius, shadowless dropdown aligned to the header trigger. Its
-  identity block uses `.micro` for the name and `.copy-sm` for the email; destructive
-  log-out remains visibly separate below a hairline.
-- **Segmented pickers** (feedback kind, filters) are adjoining `-ml-px` bordered cells;
-  the selected cell inverts to `bg-foreground text-background`.
-- **Dialogs** are shadcn primitives with a `.display text-4xl` title.
-- **Toasts** are sonner, mounted once in `__root.tsx`, anchored **top-center** with a
-  charcoal (`bg-foreground`) body, square corners, no shadow and an accent-coloured icon.
-- **Icon actions** use `IconAction`, which pairs the icon with a required tooltip label so
-  no icon-only control ships unexplained.
-- **Skeletons** stand in for every async region — square corners, never spinners.
-- **Images** always render through `SmartImage` (`src/components/atelier/smart-image.tsx`): the parent owns the aspect ratio, a shimmering paper block holds the box while the file decodes, the picture cross-fades in, and missing or broken sources degrade to a quiet caption. No layout shift, ever.
-- **Empty states** are a single muted sentence — no illustrations, no cards.
+- **PageTop / primaryPill / softCard** (`src/components/atelier/page-top.tsx`): the shared
+  page top row, the dark pill for a page's main action, and the card surface class.
+- **Buttons** are pills. Primary = ink pill (`bg-foreground text-background`, soft shadow).
+  Secondary = `bg-secondary` or `bg-card ring-1 ring-border`. Icon buttons are round.
+- **Cards** (pieces, results, drapes): `rounded-3xl bg-card p-1.5` with the photo in a
+  `rounded-[1.15rem]` well, the name under it, and a round ⋮ or small round actions.
+  The heart sits on the photo in a frosted circle.
+- **Try on picker** (`LayerPicker` in `garment-rails.tsx`): layer pills (Top, Bottom,
+  Outer, Extras) that show the picked piece's thumb, over one sideways row of tiles;
+  a picked tile gets an ink ring and a check badge.
+- **Stage** (`try-on-parts.tsx`): one big rounded photo. Body-shot thumbs float top-left;
+  no photo yet = an upload card with a camera button and short tips.
+- **Toasts** are sonner, top-centre: a dark frosted rounded card with the icon in a soft
+  circle and an accent pill for the action.
+- **Menus and popovers** are `rounded-2xl` with `rounded-xl` items; focus = `bg-secondary`.
+- **Chat** (Stylist): bubbles are `rounded-3xl` with the tail corner tightened; the
+  composer floats as a frosted rounded bar above the tab bar.
+- **Skeletons** match the shape they stand in for (rounded cards, pill lines).
+- **Images** always render through `SmartImage`: the parent owns the aspect ratio, a
+  shimmering block holds the box, the picture cross-fades in, broken sources degrade to a
+  quiet caption.
+- **Empty states** are one muted sentence on a `bg-card` rounded block.
 
 ---
 
@@ -179,8 +190,8 @@ Shown while a try-on job is `queued` or `running`, and under the run button:
    `@theme inline`, then use the Tailwind class. Never inline it.
 2. Need a new animation? Add the `@keyframes` at the bottom of `src/styles.css` next to
    the existing ones and gate it behind reduced-motion.
-3. Need a new page? Match the pattern: `.display text-5xl` heading, hairline section
-   rules, `.micro` metadata, wide container.
+3. Need a new page? Start with `PageTop`, put content on `bg-card` rounded surfaces,
+   use pills for actions, and check it at 390px first.
 
 
 ## Interaction rules

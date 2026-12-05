@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { Check, X } from "lucide-react";
+import { ArrowUpRight, Check, ChevronRight, Images, MessageCircle, Plus, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { PieceStack } from "@/components/atelier/piece-stack";
 import { Skeleton } from "@/components/ui/skeleton";
-import { isPendingId, pretty, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
+import { accountQuery, isPendingId, tryOnJobsQuery, wardrobeQuery } from "@/lib/queries";
 import { buildStudioFeed } from "@/lib/studio-feed";
 
 export const Route = createFileRoute("/_authenticated/studio")({
@@ -40,6 +40,7 @@ export const Route = createFileRoute("/_authenticated/studio")({
 function StudioPage() {
   const { data, isPending } = useQuery(wardrobeQuery);
   const { data: jobs } = useQuery(tryOnJobsQuery);
+  const { data: account } = useQuery(accountQuery);
   const garments = (data?.garments ?? []).filter((garment) => !isPendingId(garment.id));
   const feed = buildStudioFeed(garments, jobs ?? []);
   const steps = [
@@ -52,31 +53,78 @@ function StudioPage() {
     },
   ] as const;
 
+  const latest = feed.recent[0];
+  const firstName = (account?.profile?.displayName || "").trim().split(/\s+/).find((word) => word.length > 1);
+
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 pt-6 sm:px-8 sm:pt-8">
-      <h1 className="sr-only">Home</h1>
+    <div className="mx-auto w-full max-w-[1600px] px-4 pb-8 pt-2 sm:px-8 sm:pt-6">
+      <h1 className="display text-display-xs">{firstName ? `Hi, ${firstName}` : "Hi there"}</h1>
+      <p className="copy-sm mt-0.5 text-muted-foreground">What are we wearing today?</p>
+
+      {/* Feature card: your latest fit, or a nudge to make the first one. */}
+      <Link
+        to="/try-on"
+        search={latest ? { view: "results" } : {}}
+        className="group relative mt-5 block h-52 overflow-hidden rounded-[2rem] bg-foreground text-background shadow-[0_24px_50px_-28px_rgb(0_0_0/0.6)] sm:h-72"
+      >
+        {latest?.resultThumb ? (
+          <img
+            src={latest.resultThumb}
+            alt=""
+            className="absolute inset-y-0 right-0 h-full w-3/5 object-cover object-top transition-transform duration-700 group-hover:scale-105"
+          />
+        ) : null}
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-foreground from-40% via-foreground/70 to-transparent" />
+        <div className="relative flex h-full max-w-[62%] flex-col justify-between p-5 sm:p-7">
+          <p className="display text-display-sm text-background">
+            {latest ? (
+              <>
+                Your latest <em className="italic">fit</em>
+              </>
+            ) : (
+              <>
+                See it on <em className="italic">you</em>
+              </>
+            )}
+          </p>
+          <span className="micro inline-flex w-fit items-center gap-2 rounded-full bg-background px-4 py-2.5 text-foreground">
+            {latest ? "All try-ons" : "Start a try-on"}
+            <ArrowUpRight className="arrow-nudge h-3.5 w-3.5" />
+          </span>
+        </div>
+      </Link>
+
+      {/* Quick actions as round tiles. */}
+      <div className="mt-5 grid grid-cols-4 gap-2 sm:max-w-xl">
+        {QUICK.map(({ label, to, icon: Icon, search }) => (
+          <Link key={label} to={to} search={search} className="flex flex-col items-center gap-1.5">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04)] ring-1 ring-border/70 transition-transform active:scale-95">
+              <Icon className="h-5 w-5" />
+            </span>
+            <span className="text-[11px] font-medium text-muted-foreground">{label}</span>
+          </Link>
+        ))}
+      </div>
+
       {isPending || !jobs ? null : <GetStarted steps={steps} />}
-      <section className="pb-12 sm:pb-16">
+
+      <section className="pt-8">
         {isPending ? (
           <>
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4 sm:gap-6">
-              <h2 className="display text-display-sm">Your recent drapes</h2>
-            </div>
-            <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-              {Array.from({ length: 5 }).map((_, index) => (
-                <div key={index} className="-ml-px -mt-px border border-border p-2 sm:p-3">
-                  <Skeleton className="aspect-[3/4] rounded-none" />
-                  <Skeleton className="mt-3 h-3 w-2/3 rounded-none" />
+            <SectionHead title="Recent drapes" />
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              {Array.from({ length: 2 }).map((_, index) => (
+                <div key={index} className="rounded-3xl bg-card p-1.5">
+                  <Skeleton className="aspect-[3/4] rounded-[1.15rem]" />
+                  <Skeleton className="mx-1.5 my-3 h-3 w-2/3 rounded-full" />
                 </div>
               ))}
             </div>
           </>
         ) : feed.recent.length === 0 ? (
           <>
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4 sm:gap-6">
-              <h2 className="display text-display-sm">Your recent drapes</h2>
-            </div>
-            <p className="copy py-12 text-muted-foreground sm:py-16">
+            <SectionHead title="Recent drapes" />
+            <p className="copy mt-3 rounded-3xl bg-card px-5 py-10 text-center text-muted-foreground">
               Nothing here yet. Pick something in Try on and see it on you.
             </p>
           </>
@@ -87,26 +135,12 @@ function StudioPage() {
             mobileCols={2}
             desktopCols={5}
             keyFor={(job) => job.id}
-            title={<h2 className="display text-display-sm">Your recent drapes</h2>}
-            action={
-              <Link
-                to="/try-on"
-                search={{ view: "results" }}
-                className="micro group inline-flex shrink-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
-              >
-                All try-ons
-                <span className="arrow-nudge-x inline-block">→</span>
-              </Link>
-            }
-            gridClassName="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+            title={<SectionHead title="Recent drapes" />}
+            action={<SeeAll to="/try-on" search={{ view: "results" }} />}
+            gridClassName="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
             renderItem={(job) => (
-              <Link
-                key={job.id}
-                to="/try-on"
-                search={{ view: "results" }}
-                className="group -ml-px -mt-px border border-border bg-background p-2 transition-colors hover:bg-secondary sm:p-3"
-              >
-                <div className="relative aspect-[3/4] overflow-hidden bg-secondary">
+              <Link key={job.id} to="/try-on" search={{ view: "results" }} className="group block rounded-3xl bg-card p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)] transition-transform active:scale-[0.98]">
+                <div className="relative aspect-[3/4] overflow-hidden rounded-[1.15rem] bg-secondary">
                   <img
                     src={job.resultThumb ?? ""}
                     alt={job.pieces.map((piece) => piece.name).join(", ") || "Draped fit"}
@@ -115,11 +149,8 @@ function StudioPage() {
                   />
                   <PieceStack pieces={job.pieces} />
                 </div>
-                <p className="copy-sm mt-3 truncate font-medium">
+                <p className="copy-sm truncate px-1.5 pb-1 pt-2.5 font-medium">
                   {job.pieces.map((piece) => piece.name).join(" + ") || job.garmentName || "Fit"}
-                </p>
-                <p className="micro mt-1 text-muted-foreground">
-                  {job.pieces.length || 1} {job.pieces.length === 1 ? "piece" : "pieces"}
                 </p>
               </Link>
             )}
@@ -128,32 +159,19 @@ function StudioPage() {
       </section>
 
       {feed.untried.length > 0 ? (
-        <section className="border-border py-8 sm:py-16 md:border-t">
+        <section className="pt-8">
           <PagedRail
             items={feed.untried}
             rows={1}
             mobileCols={2}
             desktopCols={5}
             keyFor={(garment) => garment.id}
-            title={<h2 className="display text-display-sm">Not tried yet</h2>}
-            action={
-              <Link
-                to="/wardrobe"
-                className="micro group inline-flex shrink-0 items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
-              >
-                All pieces
-                <span className="arrow-nudge-x inline-block">→</span>
-              </Link>
-            }
-            gridClassName="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+            title={<SectionHead title="Not tried yet" />}
+            action={<SeeAll to="/wardrobe" />}
+            gridClassName="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
             renderItem={(garment) => (
-              <Link
-                key={garment.id}
-                to="/try-on"
-                search={{ pieces: garment.id }}
-                className="group -ml-px -mt-px border border-border bg-background p-2 transition-colors hover:bg-secondary sm:p-3"
-              >
-                <div className="aspect-[3/4] overflow-hidden bg-secondary">
+              <Link key={garment.id} to="/try-on" search={{ pieces: garment.id }} className="group block rounded-3xl bg-card p-1.5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)] transition-transform active:scale-[0.98]">
+                <div className="relative aspect-[3/4] overflow-hidden rounded-[1.15rem] bg-secondary">
                   {garment.thumbSrc ? (
                     <img
                       src={garment.thumbSrc}
@@ -166,9 +184,11 @@ function StudioPage() {
                       <span className="micro text-muted-foreground">No image</span>
                     </div>
                   )}
+                  <span className="micro absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-background/80 px-2.5 py-1.5 backdrop-blur">
+                    <Sparkles className="h-3 w-3" /> Try
+                  </span>
                 </div>
-                <p className="copy-sm mt-3 truncate font-medium">{garment.name}</p>
-                <p className="micro mt-1 text-muted-foreground">{pretty(garment.category)}</p>
+                <p className="copy-sm truncate px-1.5 pb-1 pt-2.5 font-medium">{garment.name}</p>
               </Link>
             )}
           />
@@ -176,60 +196,72 @@ function StudioPage() {
       ) : null}
 
       {feed.pairs.length > 0 ? (
-        <section className="border-border py-8 sm:py-16 md:border-t">
+        <section className="pt-8">
           <PagedRail
             items={feed.pairs}
             rows={1}
-            mobileCols={2}
+            mobileCols={1}
             desktopCols={4}
             keyFor={(pair) => pair.key}
-            title={<h2 className="display text-display-sm">Suggested pairs</h2>}
-            gridClassName="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-2 md:snap-none md:overflow-hidden md:pb-0"
+            title={<SectionHead title="Suggested pairs" />}
+            gridClassName="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-4"
             renderItem={(pair) => (
-              <div
-                key={pair.key}
-                className="w-[calc(50%-0.5rem)] shrink-0 snap-start border border-border bg-background p-4 md:snap-align-none lg:w-[calc(25%-0.75rem)]"
-              >
-                <div className="grid grid-cols-2 gap-px bg-border">
+              <div key={pair.key} className="rounded-3xl bg-card p-2 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)]">
+                <div className="grid grid-cols-2 gap-1.5">
                   {[pair.top, pair.bottom].map((piece, index) =>
                     piece ? (
-                      <div key={piece.id} className="aspect-[3/4] overflow-hidden bg-secondary">
+                      <div key={piece.id} className="aspect-[3/4] overflow-hidden rounded-2xl bg-secondary">
                         {piece.thumbSrc ? (
-                          <img
-                            src={piece.thumbSrc}
-                            alt={piece.name}
-                            loading="lazy"
-                            className="h-full w-full object-cover"
-                          />
+                          <img src={piece.thumbSrc} alt={piece.name} loading="lazy" className="h-full w-full object-cover" />
                         ) : null}
                       </div>
                     ) : (
-                      <div
-                        key={`empty-${index}`}
-                        className="flex aspect-[3/4] items-center justify-center bg-secondary"
-                      >
-                        <span className="micro text-muted-foreground">-</span>
-                      </div>
+                      <div key={`empty-${index}`} className="aspect-[3/4] rounded-2xl bg-secondary" />
                     ),
                   )}
                 </div>
-                <p className="copy-sm mt-3 truncate font-medium">
-                  {pair.top.name}
-                  {pair.bottom ? ` + ${pair.bottom.name}` : ""}
-                </p>
-                <Link
-                  to="/try-on"
-                  search={{ pieces: [pair.top.id, pair.bottom?.id].filter(Boolean).join(",") }}
-                  className="micro mt-3 inline-flex w-full items-center justify-center border border-foreground px-4 py-3 ink-fill"
-                >
-                  Drape this
-                </Link>
+                <div className="flex items-center gap-2 px-1.5 pb-0.5 pt-2.5">
+                  <p className="copy-sm min-w-0 flex-1 truncate font-medium">
+                    {pair.top.name}
+                    {pair.bottom ? ` + ${pair.bottom.name}` : ""}
+                  </p>
+                  <Link
+                    to="/try-on"
+                    search={{ pieces: [pair.top.id, pair.bottom?.id].filter(Boolean).join(",") }}
+                    className="micro inline-flex shrink-0 items-center gap-1.5 rounded-full bg-foreground px-4 py-2.5 text-background ink-fill ink-fill-invert"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" /> Drape
+                  </Link>
+                </div>
               </div>
             )}
           />
         </section>
       ) : null}
     </div>
+  );
+}
+
+const QUICK = [
+  { label: "Add piece", to: "/wardrobe", icon: Plus, search: {} },
+  { label: "Try on", to: "/try-on", icon: Sparkles, search: {} },
+  { label: "Results", to: "/try-on", icon: Images, search: { view: "results" } },
+  { label: "Stylist", to: "/stylist", icon: MessageCircle, search: {} },
+] as const;
+
+function SectionHead({ title }: { title: string }) {
+  return <h2 className="ui-label text-base font-semibold">{title}</h2>;
+}
+
+function SeeAll({ to, search }: { to: "/try-on" | "/wardrobe"; search?: { view: "results" } }) {
+  return (
+    <Link
+      to={to}
+      search={search ?? {}}
+      className="ui-label group inline-flex shrink-0 items-center gap-1 text-muted-foreground transition-colors hover:text-foreground"
+    >
+      See all <ChevronRight className="arrow-nudge-x h-3.5 w-3.5" />
+    </Link>
   );
 }
 
@@ -263,30 +295,28 @@ function GetStarted({
   }
 
   return (
-    <section className="relative mb-10 border border-border p-5 sm:p-6">
+    <section className="relative mt-6 rounded-3xl bg-card p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)] sm:p-6">
       <button
         type="button"
         onClick={dismiss}
         aria-label="Dismiss getting started"
-        className="absolute right-3 top-3 p-1.5 text-muted-foreground hover:text-foreground"
+        className="absolute right-3 top-3 rounded-full bg-secondary p-2 text-muted-foreground hover:text-foreground"
       >
         <X className="h-4 w-4" />
       </button>
       <h2 className="display text-display-xs">Get started</h2>
-      <ol className="mt-5 grid gap-px bg-border sm:grid-cols-3">
+      <ol className="mt-4 grid gap-2 sm:grid-cols-3">
         {steps.map((step, index) => (
-          <li key={step.label} className="bg-background">
+          <li key={step.label}>
             <Link
               to={step.to}
-              className={`flex items-center gap-3 py-3 sm:px-4 sm:first:pl-0 ${
+              className={`flex items-center gap-3 rounded-2xl bg-secondary px-3 py-3 ${
                 step.done ? "text-muted-foreground" : "hover:text-accent"
               }`}
             >
               <span
-                className={`micro inline-flex h-7 w-7 shrink-0 items-center justify-center border ${
-                  step.done
-                    ? "border-foreground bg-foreground text-background"
-                    : "border-border"
+                className={`micro inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+                  step.done ? "bg-foreground text-background" : "bg-background"
                 }`}
               >
                 {step.done ? <Check className="h-3.5 w-3.5" /> : index + 1}

@@ -17,12 +17,13 @@ import { toast } from "sonner";
 import { GarmentDialog } from "@/components/atelier/garment-dialog";
 import { InfoTip } from "@/components/atelier/info-tip";
 import { FitDetails } from "@/components/atelier/fit-details";
-import { GarmentBento, GarmentRail } from "@/components/atelier/garment-rails";
+import { LayerPicker } from "@/components/atelier/garment-rails";
+import { PageTop, primaryPill } from "@/components/atelier/page-top";
 import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
 import { ShareDialog } from "@/components/atelier/share-dialog";
 import { haptic } from "@/lib/haptics";
 import { IconAction } from "@/components/atelier/icon-action";
-import { BodyShotsDialog, ResultCard, Stage, StageBar } from "@/components/atelier/try-on-parts";
+import { BodyShotsDialog, ResultCard, Stage } from "@/components/atelier/try-on-parts";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -116,8 +117,9 @@ function TryOnPage() {
   const [addOpen, setAddOpen] = useState(false);
   /** Body-shot uploader lives in a dialog so it never eats the viewport. */
   const [photoOpen, setPhotoOpen] = useState(false);
-  /** Mobile only: the result stage slides up over the picker. */
-  const [sheetOpen, setSheetOpen] = useState(false);
+  /** Phones: Drape scrolls back up to the stage so the animation is in view. */
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const showStage = () => stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   /** Outfits are paged so the grid never runs past two rows on a phone. */
   const [page, setPage] = useState(0);
   const isMobile = useIsMobile();
@@ -412,13 +414,13 @@ function TryOnPage() {
   function handleRun() {
     if (existingRender && confirmedPair !== pairKey) {
       setConfirmedPair(pairKey);
-      setSheetOpen(true);
+      showStage();
       toast.info("You've already tried this outfit", {
         description: "It's on screen now. Tap Drape again for a new take.",
       });
       return;
     }
-    setSheetOpen(true);
+    showStage();
     haptic();
     run.mutate();
   }
@@ -548,6 +550,34 @@ function TryOnPage() {
     );
   }
 
+  /** Body shots as small round thumbs floating on the stage, plus one to add or manage. */
+  const photoSwitcher = (
+    <div className="flex items-center gap-1.5 rounded-full bg-background/75 p-1 shadow-[0_6px_18px_-8px_rgb(0_0_0/0.4)] backdrop-blur-md">
+      {bodyPhotos.map((photo) => (
+        <button
+          key={photo.id}
+          onClick={() => setSelectedPhoto(photo.id)}
+          aria-pressed={activePhoto === photo.id}
+          aria-label={photo.is_primary ? "Default body shot" : "Body shot"}
+          className={`relative h-9 w-9 shrink-0 overflow-hidden rounded-full transition-all ${
+            activePhoto === photo.id ? "ring-2 ring-foreground" : "opacity-60"
+          }`}
+        >
+          <SmartImage src={photo.thumbSrc} alt="" fallback="" loading="eager" />
+        </button>
+      ))}
+      <button
+        type="button"
+        onClick={() => setPhotoOpen(true)}
+        aria-label="Add or manage body shots"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-foreground text-background"
+      >
+        <Plus className="h-4 w-4" />
+      </button>
+    </div>
+  );
+  const stageSize = "h-[min(54vh,32rem)] lg:h-auto lg:aspect-[3/4]";
+
   /** The live stage: the render for the current picks, in progress, or a prompt. */
   const stage = (
     <Stage
@@ -569,6 +599,9 @@ function TryOnPage() {
       actions={existingRender ? shareAction(existingRender) : null}
       onDelete={dropResult}
       onAddMissing={addPieces.isPending ? undefined : (id) => addPieces.mutate(id)}
+      onAddPhoto={() => setPhotoOpen(true)}
+      overlay={bodyPhotos.length ? photoSwitcher : null}
+      className={stageSize}
       emptyHint={
         activePhoto
           ? selectedIds.length
@@ -579,123 +612,104 @@ function TryOnPage() {
     />
   );
 
-  const showStageBar =
-    !showResults && (run.isPending || Boolean(existingRender) || selectedIds.length > 0);
+  const canDrape = !run.isPending && Boolean(activePhoto) && selectedIds.length > 0;
+  const drapeLabel = run.isPending ? "Draping the fit…" : existingRender ? "Drape again" : "Drape it";
 
   return (
     <div
-      className={`mx-auto w-full max-w-[1600px] overflow-x-clip px-4 py-6 sm:px-8 sm:py-8 lg:pb-8 ${
-        showStageBar ? "pb-20" : ""
+      className={`mx-auto w-full max-w-[1600px] overflow-x-clip px-4 sm:px-8 sm:pb-10 ${
+        !showResults && selectedIds.length > 0 ? "pb-24 lg:pb-10" : "pb-6"
       }`}
     >
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 border-b border-border pb-6 sm:flex sm:flex-wrap sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="display text-display-lg">Try on</h1>
-        </div>
-        <button
-          type="button"
-          onClick={() => setAddOpen(true)}
-          className="micro inline-flex shrink-0 items-center justify-center gap-2 bg-foreground px-5 py-3.5 text-background ink-fill ink-fill-invert sm:px-6 sm:py-4"
-        >
-          <Plus className="h-4 w-4" /> Add piece
-        </button>
-      </div>
+      <PageTop
+        title={showResults ? "Your try-ons" : "Try on"}
+        note={
+          showResults
+            ? settings.data?.autoDeleteTryOns
+              ? "Unsaved try-ons go after 30 days."
+              : `${allJobs.length} ${allJobs.length === 1 ? "fit" : "fits"}`
+            : selectedIds.length
+              ? `${selectedIds.length} ${selectedIds.length === 1 ? "piece" : "pieces"} picked`
+              : "Pick pieces, then drape"
+        }
+        action={
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            aria-label="Add piece"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-card shadow-[0_1px_2px_rgb(0_0_0/0.05),0_6px_16px_-8px_rgb(0_0_0/0.2)] transition-transform active:scale-95"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+        }
+      />
 
-      <KeyIssueNotice className="mt-6" />
+      <KeyIssueNotice className="mb-4" />
 
       <GarmentDialog open={addOpen} onOpenChange={setAddOpen} />
 
       {/* Both views stay mounted, so switching tabs keeps picks and scroll positions. */}
-      <div
-        hidden={showResults}
-        className="grid gap-10 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_360px]"
-      >
+      <div hidden={showResults} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
         <section className="min-w-0">
-          {/* Body shot: a compact strip, so the uploader never eats the fold. */}
-          <div className="flex items-center gap-3 overflow-x-auto pb-1">
-            {bodyPhotos.map((photo) => (
-              <button
-                key={photo.id}
-                onClick={() => setSelectedPhoto(photo.id)}
-                aria-pressed={activePhoto === photo.id}
-                aria-label={photo.is_primary ? "Default body shot" : "Body shot"}
-                className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 transition-colors ${
-                  activePhoto === photo.id ? "border-foreground" : "border-transparent opacity-60"
-                }`}
-              >
-                <SmartImage src={photo.thumbSrc} alt="" fallback="" loading="eager" />
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => setPhotoOpen(true)}
-              aria-label="Add or manage body shots"
-              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-dashed border-border transition-colors hover:bg-secondary"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
-            <p className="micro ml-1 hidden text-muted-foreground sm:block">
-              {bodyPhotos.length ? "Your body shots" : "Add a body shot to start"}
-            </p>
-            <InfoTip>
-              A clear, full-length photo facing the camera works best. You can keep two.
-            </InfoTip>
+          {/* Phones: the stage leads, the picker sits under it. */}
+          <div ref={stageRef} className="scroll-mt-20 lg:hidden">
+            {stage}
           </div>
 
-          <h2 className="micro mt-8 border-b border-border pb-3">The outfit</h2>
-
-          {wardrobe.isPending ? (
-            <div className="mt-5 grid grid-cols-2 gap-px xs:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6">
-              {Array.from({ length: 6 }).map((_, index) => (
-                <Skeleton key={index} className="aspect-[3/4] rounded-none" />
-              ))}
-            </div>
-          ) : garments.length === 0 ? (
-            <p className="copy py-10 text-muted-foreground">
-              Your wardrobe is empty. Add a piece first.
-            </p>
-          ) : (
-            <div className="mt-5 space-y-8">
-              <GarmentRail
-                title="Top layer"
-                garments={topRail}
-                empty="No tops in your wardrobe yet."
-                isSelected={(id) => topId === id}
-                onPick={(id) => setSelection({ topId: topId === id ? null : id })}
+          <div className="mt-6 lg:mt-0">
+            {wardrobe.isPending ? (
+              <div className="flex gap-3 overflow-hidden">
+                {Array.from({ length: 4 }).map((_, index) => (
+                  <Skeleton key={index} className="aspect-[3/4] w-[7.25rem] shrink-0 rounded-2xl" />
+                ))}
+              </div>
+            ) : garments.length === 0 ? (
+              <p className="copy rounded-3xl bg-card px-5 py-10 text-center text-muted-foreground">
+                Your wardrobe is empty. Add a piece first.
+              </p>
+            ) : (
+              <LayerPicker
+                layers={[
+                  {
+                    key: "top",
+                    title: "Top",
+                    garments: topRail,
+                    empty: "No tops in your wardrobe yet.",
+                    isSelected: (id) => topId === id,
+                    onPick: (id) => setSelection({ topId: topId === id ? null : id }),
+                  },
+                  {
+                    key: "bottom",
+                    title: "Bottom",
+                    garments: bottomRail,
+                    empty: "No bottoms in your wardrobe yet.",
+                    isSelected: (id) => bottomId === id,
+                    onPick: (id) => setSelection({ bottomId: bottomId === id ? null : id }),
+                  },
+                  {
+                    key: "outer",
+                    title: "Outer",
+                    garments: outerRail,
+                    empty: "No jackets or coats in your wardrobe yet.",
+                    isSelected: (id) => outerId === id,
+                    onPick: (id) => setSelection({ outerId: outerId === id ? null : id }),
+                  },
+                  {
+                    key: "extras",
+                    title: "Extras",
+                    hint: "Pick as many as you like. Three go on at once; more take a little longer.",
+                    garments: accessoryRail,
+                    empty: "No accessories catalogued yet.",
+                    isSelected: (id) => accessoryIds.includes(id),
+                    onPick: toggleAccessory,
+                  },
+                ]}
               />
-              <GarmentRail
-                title="Bottom layer"
-                garments={bottomRail}
-                empty="No bottoms in your wardrobe yet."
-                isSelected={(id) => bottomId === id}
-                onPick={(id) => setSelection({ bottomId: bottomId === id ? null : id })}
-              />
-              <GarmentRail
-                title="Outer layer"
-                garments={outerRail}
-                empty="No jackets or coats in your wardrobe yet."
-                isSelected={(id) => outerId === id}
-                onPick={(id) => setSelection({ outerId: outerId === id ? null : id })}
-              />
-              <GarmentBento
-                title="Accessories"
-                hint="Pick as many as you like. Three go on at once; any more take a little longer."
-                garments={accessoryRail}
-                empty="No accessories catalogued yet."
-                isSelected={(id) => accessoryIds.includes(id)}
-                onPick={toggleAccessory}
-              />
-            </div>
-          )}
-
-          {selectedIds.length ? (
-            <p className="micro mt-6 text-muted-foreground">
-              Draping {selectedIds.length} {selectedIds.length === 1 ? "piece" : "pieces"} together
-            </p>
-          ) : null}
+            )}
+          </div>
 
           {existingRender ? (
-            <div className="mt-4 border border-border p-4" aria-live="polite">
+            <div className="mt-4 rounded-3xl bg-card p-4" aria-live="polite">
               <p className="micro text-muted-foreground">How it looks on you</p>
               {existingRender.noteScore != null ? (
                 <p className="copy-sm mt-2">
@@ -719,7 +733,7 @@ function TryOnPage() {
               )}
             </div>
           ) : selectedIds.length > 1 && jobs.isSuccess ? (
-            <div className="mt-4 border border-border p-4" aria-live="polite">
+            <div className="mt-4 rounded-3xl bg-card p-4" aria-live="polite">
               <p className="micro text-muted-foreground">Stylist's take</p>
               {feedbackKey !== selectionKey || feedback.isFetching ? (
                 <p className="copy-sm mt-2 text-muted-foreground">Thinking…</p>
@@ -741,78 +755,65 @@ function TryOnPage() {
             </div>
           ) : null}
 
-          <button
-            onClick={handleRun}
-            disabled={run.isPending || !activePhoto || selectedIds.length === 0}
-            className="micro mt-8 inline-flex w-full items-center justify-center gap-2 bg-foreground px-8 py-4 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:w-auto"
-          >
-            <Sparkles className="h-4 w-4" />
-            {run.isPending
-              ? "Draping the fit…"
-              : existingRender
-                ? "Drape again"
-                : "Drape it"}
-          </button>
-          {existingRender ? (
-            <p className="micro mt-3 text-muted-foreground">
-              You've tried this one. Drape again for a fresh take.
-            </p>
-          ) : null}
+          {/* Desktop: the Drape button sits under the picker. Phones get the floating one. */}
+          <div className="mt-6 hidden lg:block">
+            <button onClick={handleRun} disabled={!canDrape} className={`${primaryPill} w-full py-4`}>
+              <Sparkles className="h-4 w-4" />
+              {drapeLabel}
+            </button>
+          </div>
         </section>
 
         {/* Desktop: the result stage tracks the page so results never need scrolling to. */}
         <aside className="hidden lg:block">
-          <div className="sticky top-28">
-            <h2 className="micro border-b border-border pb-3">The stage</h2>
-            <div className="mt-5">{stage}</div>
-          </div>
+          <div className="sticky top-24">{stage}</div>
         </aside>
       </div>
 
-
-      <section hidden={!showResults} className="pt-8 sm:pt-10">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="display text-display-sm">Your try-ons</h2>
-            {settings.data?.autoDeleteTryOns ? (
-              <p className="micro mt-2 text-muted-foreground">
-                Unsaved try-ons are deleted after 30 days. Save the ones you like.
-              </p>
-            ) : null}
-          </div>
-          {!isMobile && pageCount > 1 ? (
-            <div className="flex items-center gap-3">
-              <span className="micro text-muted-foreground">
-                {safePage + 1} / {pageCount}
-              </span>
-              <IconAction
-                tip="Previous"
-                onClick={() => setPage((p) => (p - 1 + pageCount) % pageCount)}
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-              </IconAction>
-              <IconAction tip="Next" onClick={() => setPage((p) => (p + 1) % pageCount)}>
-                <ChevronRight className="h-3.5 w-3.5" />
-              </IconAction>
-            </div>
-          ) : null}
+      {/* Phones: a floating Drape pill above the tab bar once something is picked. */}
+      {!showResults && selectedIds.length > 0 ? (
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] z-30 flex justify-center px-4 lg:hidden">
+          <button
+            onClick={handleRun}
+            disabled={!canDrape}
+            className={`${primaryPill} drape-cta pointer-events-auto px-7 py-4 shadow-[0_18px_40px_-14px_rgb(0_0_0/0.6)]`}
+          >
+            <Sparkles className="h-4 w-4" />
+            {drapeLabel}
+          </button>
         </div>
+      ) : null}
+
+      <section hidden={!showResults}>
+        {!isMobile && pageCount > 1 ? (
+          <div className="flex items-center justify-end gap-3 pb-4">
+            <span className="micro text-muted-foreground">
+              {safePage + 1} / {pageCount}
+            </span>
+            <IconAction tip="Previous" onClick={() => setPage((p) => (p - 1 + pageCount) % pageCount)}>
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </IconAction>
+            <IconAction tip="Next" onClick={() => setPage((p) => (p + 1) % pageCount)}>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </IconAction>
+          </div>
+        ) : null}
         {jobs.isPending ? (
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
             {Array.from({ length: pageSize }).map((_, index) => (
-              <div key={index} className="-ml-px -mt-px border border-border p-2 sm:p-3">
-                <Skeleton className="aspect-[3/4] rounded-none" />
-                <Skeleton className="mt-3 h-3 w-2/3 rounded-none" />
-                <Skeleton className="mt-2 h-3 w-1/3 rounded-none" />
+              <div key={index} className="rounded-3xl bg-card p-1.5">
+                <Skeleton className="aspect-[3/4] rounded-[1.15rem]" />
+                <Skeleton className="mx-1.5 mt-3 h-3 w-2/3 rounded-full" />
+                <Skeleton className="mx-1.5 mb-2 mt-2 h-3 w-1/3 rounded-full" />
               </div>
             ))}
           </div>
         ) : jobs.error ? (
           <p className="copy py-10 text-destructive">{(jobs.error as Error).message}</p>
         ) : (jobs.data ?? []).length === 0 ? (
-          <p className="copy py-10 text-muted-foreground">Nothing here yet.</p>
+          <p className="copy rounded-3xl bg-card px-5 py-12 text-center text-muted-foreground">Nothing here yet. Drape a fit and it lands here.</p>
         ) : (
-          <div className="mt-6 grid grid-cols-2 sm:mt-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
             {/* Phones: every try-on, two per row, scrolling down. Desktop: pages. */}
             {(isMobile ? allJobs : pagedJobs).map((job) => (
               <ResultCard
@@ -832,21 +833,6 @@ function TryOnPage() {
         )}
       </section>
 
-      {showStageBar ? (
-        <StageBar
-          open={sheetOpen}
-          onToggle={() => setSheetOpen((open) => !open)}
-          draping={run.isPending || addPieces.isPending || keepFace.isPending}
-          drapingSince={drapingSince}
-          render={existingRender ?? null}
-          picked={selectedIds.length}
-          canRun={Boolean(activePhoto)}
-          onRun={handleRun}
-        >
-          {stage}
-        </StageBar>
-      ) : null}
-
       {/* Body shots: upload and manage, kept out of the main flow. */}
       <BodyShotsDialog
         open={photoOpen}
@@ -863,7 +849,7 @@ function TryOnPage() {
       />
 
       <Dialog open={Boolean(previewJob)} onOpenChange={(open) => !open && setPreviewId(null)}>
-        <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto rounded-none border-border p-3 sm:p-4">
+        <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto border-border p-3 sm:p-4">
           <DialogTitle className="micro">
             {previewJob?.garmentName ?? "Try-on result"}
           </DialogTitle>
@@ -873,21 +859,21 @@ function TryOnPage() {
                 <img
                   src={previewJob.resultSrc}
                   alt={previewJob.garmentName ?? "Try-on result"}
-                  className="max-h-[70vh] w-full object-contain"
+                  className="max-h-[70vh] w-full rounded-2xl object-contain"
                 />
                 <div className="flex flex-wrap gap-2">
                   <button
                     onClick={() =>
                       saveImage(previewJob.id)
                     }
-                    className="micro inline-flex items-center justify-center gap-2 border border-border px-4 py-2 transition-colors hover:bg-secondary"
+                    className="micro inline-flex items-center justify-center gap-2 bg-secondary px-4 py-2.5 transition-colors hover:bg-sand"
                   >
                     <Download className="h-3.5 w-3.5" /> Download
                   </button>
                   <button
                     onClick={() => askStylist.mutate(previewJob.id)}
                     disabled={askStylist.isPending}
-                    className="micro inline-flex items-center justify-center gap-2 border border-border px-4 py-2 transition-colors hover:bg-secondary disabled:opacity-40"
+                    className="micro inline-flex items-center justify-center gap-2 bg-secondary px-4 py-2.5 transition-colors hover:bg-sand disabled:opacity-40"
                   >
                     <MessageCircle className="h-3.5 w-3.5" />
                     {askStylist.isPending ? "Opening…" : "Ask the stylist"}
@@ -902,7 +888,7 @@ function TryOnPage() {
                       <button
                         onClick={ask}
                         disabled={shareJob.isPending && shareJob.variables?.id === previewJob.id}
-                        className="micro inline-flex items-center justify-center gap-2 border border-border px-4 py-2 transition-colors hover:bg-secondary disabled:opacity-40"
+                        className="micro inline-flex items-center justify-center gap-2 bg-secondary px-4 py-2.5 transition-colors hover:bg-sand disabled:opacity-40"
                       >
                         <Share2 className="h-3.5 w-3.5" />
                         {shareJob.isPending && shareJob.variables?.id === previewJob.id
@@ -914,10 +900,8 @@ function TryOnPage() {
                   <button
                     onClick={() => saveJob(previewJob)}
                     disabled={toggleSaved.isPending}
-                    className={`micro inline-flex items-center justify-center gap-2 border px-4 py-2 transition-colors disabled:opacity-40 ${
-                      previewJob.is_saved
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border hover:bg-secondary"
+                    className={`micro inline-flex items-center justify-center gap-2 px-4 py-2.5 transition-colors disabled:opacity-40 ${
+                      previewJob.is_saved ? "bg-foreground text-background" : "bg-sand text-sand-foreground"
                     }`}
                   >
                     {previewJob.is_saved ? (
