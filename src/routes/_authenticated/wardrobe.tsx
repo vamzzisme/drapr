@@ -192,40 +192,43 @@ function WardrobePage() {
         />
       </label>
 
-      {/* Category tiles, one icon each. */}
-      <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-5 pt-5 [scrollbar-width:none] sm:mx-0 sm:px-0">
-        {filters.map((value) => {
-          const active = filter === value;
-          return (
-            <button
-              key={value}
-              onClick={() => setFilter(value)}
-              aria-pressed={active}
-              className="flex w-16 shrink-0 flex-col items-center gap-1.5"
-            >
-              <span
-                className={`flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl transition-all ${
-                  active
-                    ? "bg-foreground text-background shadow-[0_8px_20px_-10px_rgb(0_0_0/0.5)]"
-                    : "bg-card text-foreground ring-1 ring-border/70"
+      {/* Category filter: one pill track, same as Results' All / Saved. */}
+      <div className="-mx-4 overflow-x-auto px-4 py-5 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        <div role="radiogroup" aria-label="Category" className="flex w-max gap-0.5 rounded-full bg-secondary p-1">
+          {filters.map((value) => {
+            const active = filter === value;
+            const count =
+              value === "all"
+                ? garments.length
+                : value === "favourites"
+                  ? garments.filter((item) => item.is_favourite).length
+                  : garments.filter((item) => item.category === value).length;
+            // Empty categories stay out of the way (unless picked).
+            if (!count && !active && value !== "all" && value !== "favourites") return null;
+            return (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setFilter(value)}
+                className={`ui-label inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 capitalize transition-colors ${
+                  active ? "bg-foreground text-background shadow-sm" : "text-muted-foreground"
                 }`}
               >
                 {value === "all" ? (
-                  <LayoutGrid className="h-6 w-6" />
+                  <LayoutGrid className="h-3.5 w-3.5" />
                 ) : value === "favourites" ? (
-                  <Heart className={`h-6 w-6 ${active ? "fill-red-500 stroke-red-500" : ""}`} />
+                  <Heart className={`h-3.5 w-3.5 ${active ? "fill-red-500 stroke-red-500" : ""}`} />
                 ) : (
-                  <CategoryIcon category={value} className="h-6 w-6" />
+                  <CategoryIcon category={value} className="h-3.5 w-3.5" />
                 )}
-              </span>
-              <span
-                className={`text-[11px] font-medium capitalize ${active ? "text-foreground" : "text-muted-foreground"}`}
-              >
                 {pretty(value)}
-              </span>
-            </button>
-          );
-        })}
+                <span className="tabular-nums opacity-60">{count}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {isLoading ? (
