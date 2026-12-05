@@ -1,5 +1,9 @@
 # Drapr
 
+[![Website](https://img.shields.io/badge/website-drapr.vercel.app-blue)](https://drapr.vercel.app) ![platform](https://img.shields.io/badge/platform-web-lightgrey) ![TypeScript](https://img.shields.io/badge/built%20with-TypeScript-3178C6)
+
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/thevxmzstudio)
+
 **Your wardrobe, digitised. Your fits, rendered.**
 
 Drapr is an AI virtual try-on and digital wardrobe. Photograph your clothes, let AI tag
