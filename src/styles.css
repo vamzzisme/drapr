@@ -188,7 +188,7 @@
   --secondary-foreground: oklch(0.16 0.004 60);
   --muted: oklch(0.895 0.03 72);
   --muted-foreground: oklch(0.46 0.022 60);
-  --accent: oklch(0.83 0.2 118);
+  --accent: oklch(0.72 0.12 70); /* honey gold, sits with the warm browns */
   --accent-foreground: oklch(0.16 0.004 60);
   --destructive: oklch(0.53 0.2 27);
   --destructive-foreground: oklch(0.98 0.005 91);
@@ -197,7 +197,7 @@
   --ring: oklch(0.16 0.004 60);
   --chart-1: oklch(0.16 0.004 60);
   --chart-2: oklch(0.47 0.008 70);
-  --chart-3: oklch(0.83 0.2 118);
+  --chart-3: oklch(0.72 0.12 70);
   --chart-4: oklch(0.7 0.1 60);
   --chart-5: oklch(0.855 0.011 84);
   --sidebar: oklch(0.966 0.008 91);
@@ -229,7 +229,7 @@
   --secondary-foreground: oklch(0.955 0.008 91);
   --muted: oklch(0.24 0.005 60);
   --muted-foreground: oklch(0.68 0.008 75);
-  --accent: oklch(0.83 0.2 118);
+  --accent: oklch(0.78 0.12 74);
   --accent-foreground: oklch(0.14 0.004 60);
   --destructive: oklch(0.62 0.19 25);
   --destructive-foreground: oklch(0.98 0.005 91);
@@ -238,7 +238,7 @@
   --ring: oklch(0.955 0.008 91);
   --chart-1: oklch(0.955 0.008 91);
   --chart-2: oklch(0.68 0.008 75);
-  --chart-3: oklch(0.83 0.2 118);
+  --chart-3: oklch(0.78 0.12 74);
   --chart-4: oklch(0.7 0.1 60);
   --chart-5: oklch(0.32 0.006 70);
   --sidebar: oklch(0.14 0.004 60);
@@ -725,8 +725,8 @@ select,
   }
 }
 
-/* VXMZ Kit signature footer: lime hover is too faint on the light theme, so use a deep olive there */
-vxmz-signature { --vxmz-accent: oklch(0.5 0.13 118); }
+/* VXMZ Kit signature footer: the gold is too faint on the light theme, so use a deep bronze there */
+vxmz-signature { --vxmz-accent: oklch(0.5 0.1 60); }
 .dark vxmz-signature { --vxmz-accent: var(--accent); }
 
 /* Cut-out pieces (transparent PNGs under garments/) sit on a pale blue, so they

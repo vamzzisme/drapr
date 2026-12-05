@@ -2,7 +2,7 @@
 
 A phone app first (it ships to the Play Store), with a fashion-magazine voice: warm paper,
 soft rounded cards with a gentle lift, photos doing the talking, a serif wordmark, one
-acid accent used as a highlighter. Lively and youthful, never boxy.
+honey-gold accent used as a highlighter. Lively and youthful, never boxy.
 
 ---
 
@@ -32,17 +32,17 @@ All values are `oklch` and live in `src/styles.css`.
 
 | Token | Light | Role |
 | --- | --- | --- |
-| `--background` / `--paper` | `oklch(0.966 0.008 91)` | warm bone paper |
+| `--background` / `--paper` | `oklch(0.955 0.017 78)` | warm cream paper |
 | `--foreground` / `--ink` | `oklch(0.16 0.004 60)` | soft black ink |
-| `--secondary` / `--muted` | `oklch(0.916 0.011 88)` | image wells, chips |
-| `--muted-foreground` | `oklch(0.47 0.008 70)` | captions |
-| `--border` / `--rule` | `oklch(0.855 0.011 84)` | quiet outlines (`ring-border/70`), dashed drop zones |
-| `--card` | `oklch(0.985 0.005 91)` | raised surfaces: cards, chips, sheets |
-| `--sand` | `oklch(0.885 0.035 75)` | warm tan: secondary fills (Save, hover on round buttons) |
-| `--accent` | `oklch(0.83 0.2 118)` | acid chartreuse — one per screen |
+| `--secondary` / `--muted` | `oklch(0.895 0.03 72)` | image wells, chips |
+| `--muted-foreground` | `oklch(0.46 0.022 60)` | captions |
+| `--border` / `--rule` | `oklch(0.84 0.026 70)` | quiet outlines (`ring-border/70`), dashed drop zones |
+| `--card` | `oklch(0.935 0.024 74)` | raised surfaces: warm tan cards, chips |
+| `--sand` | `oklch(0.87 0.042 70)` | warm tan: secondary fills (Save, hover on round buttons) |
+| `--accent` | `oklch(0.72 0.12 70)` | honey gold, one per screen (dark mode `oklch(0.78 0.12 74)`) |
 | `--destructive` | `oklch(0.53 0.2 27)` | failures only |
 
-Dark mode inverts paper and ink (`.dark` block) and keeps the same accent.
+Dark mode inverts paper and ink (`.dark` block) with a slightly lighter gold.
 
 **Accent discipline:** the accent is a highlighter, not a brand colour. The logo dot, an
 active pulse, the toast icon — one or two marks per viewport. Never an
