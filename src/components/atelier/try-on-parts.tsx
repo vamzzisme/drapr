@@ -291,6 +291,7 @@ export function BodyShotsDialog({
           <ImageField
             value={draft}
             onChange={onDraft}
+            cropAspect={3 / 4}
             label={photos.length ? "Add another" : "Upload a full-body photo"}
           />
         </div>
@@ -330,6 +331,18 @@ export function BodyShotsDialog({
  * animation; a finished render wipes in with its actions floating down the
  * right edge; otherwise it shows the body shot with a hint, or asks for one.
  */
+/** A soft blurred copy behind a photo shown whole, so any spare space in the frame matches it. */
+function FitBackdrop({ src }: { src: string }) {
+  return (
+    <img
+      src={src}
+      alt=""
+      aria-hidden
+      className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl"
+    />
+  );
+}
+
 export function Stage({
   draping,
   photoSrc,
@@ -391,7 +404,15 @@ export function Stage({
           aria-label="Open result full size"
           className="drape-reveal block h-full w-full"
         >
-          <SmartImage src={render.resultSrc} alt="Try-on result" fallback="Result unavailable" loading="eager" />
+          <FitBackdrop src={render.resultSrc} />
+          <SmartImage
+            src={render.resultSrc}
+            alt="Try-on result"
+            fallback="Result unavailable"
+            loading="eager"
+            className="bg-transparent"
+            imgClassName="object-contain"
+          />
         </button>
         <div className="absolute bottom-3 right-3 z-10 flex flex-col gap-2 [&_button]:h-10 [&_button]:w-10 [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-background/80 [&_button]:shadow-[0_6px_18px_-8px_rgb(0_0_0/0.4)] [&_button]:backdrop-blur-md">
           <IconAction tip="Download" onClick={() => onDownload(render.id)}>
@@ -415,7 +436,15 @@ export function Stage({
   } else if (photoSrc) {
     body = (
       <>
-        <SmartImage src={photoSrc} alt="Your body shot" fallback="" loading="eager" />
+        <FitBackdrop src={photoSrc} />
+        <SmartImage
+          src={photoSrc}
+          alt="Your body shot"
+          fallback=""
+          loading="eager"
+          className="bg-transparent"
+          imgClassName="object-contain"
+        />
         <p
           className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-1.5 bg-gradient-to-t from-black/65 via-black/25 to-transparent px-4 pb-4 pt-16 text-[12px] font-medium text-white"
         >

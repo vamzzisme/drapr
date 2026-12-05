@@ -15,6 +15,8 @@ type Props = {
   enableCutout?: boolean;
   /** Accept a screenshot pasted anywhere on the page while this field is empty. */
   acceptPaste?: boolean;
+  /** Locks the crop box to this width / height (3 / 4 for body shots). */
+  cropAspect?: number;
 };
 
 export function ImageField({
@@ -24,6 +26,7 @@ export function ImageField({
   aspect = "aspect-[3/4]",
   enableCutout = false,
   acceptPaste = false,
+  cropAspect,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
@@ -137,6 +140,7 @@ export function ImageField({
       />
       <PhotoEditor
         file={pendingPhoto}
+        aspect={cropAspect}
         onCancel={() => setPendingPhoto(null)}
         onConfirm={(file) => {
           setPendingPhoto(null);

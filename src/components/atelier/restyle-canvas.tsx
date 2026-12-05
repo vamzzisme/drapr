@@ -67,7 +67,7 @@ export function RestyleCanvas({
   return (
     <div className={`drape-stage relative h-full w-full overflow-hidden bg-secondary ${className}`}>
       {src ? (
-        <img src={src} alt="" aria-hidden className="drape-photo absolute inset-0 h-full w-full object-cover" />
+        <img src={src} alt="" aria-hidden className="drape-photo absolute inset-0 h-full w-full object-contain" />
       ) : (
         <div aria-hidden className="drape-aura absolute inset-0" />
       )}
