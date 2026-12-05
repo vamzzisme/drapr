@@ -880,3 +880,49 @@ img[src*="garments/"][src*=".png"] {
   }
   .drape-sweep, .drape-glint, .drape-mote { display: none; }
 }
+
+/* ---------------------------------------------------------------
+ * Filled form field (`Field` in garment-dialog.tsx): label small and muted
+ * inside the box, the value large under it. The inner control rules are
+ * unlayered on purpose, so they win over the Input/Textarea utility classes.
+ * --------------------------------------------------------------- */
+/* The box itself is layered, so utilities (e.g. pr-24) can still adjust it. */
+@layer components {
+  .field {
+    border-radius: 1rem;
+    background: var(--color-secondary);
+    padding: 0.7rem 1rem 0.55rem;
+    box-shadow: inset 0 0 0 1px transparent;
+    transition: box-shadow 150ms, background-color 150ms;
+  }
+  .field:focus-within {
+    background: var(--color-card);
+    box-shadow: inset 0 0 0 1.5px var(--color-foreground);
+  }
+}
+.field input,
+.field select,
+.field textarea {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  margin-top: 0.3rem;
+  padding: 0 1.5rem 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.5rem;
+  color: var(--color-foreground);
+  appearance: none;
+  resize: none;
+}
+.field input::placeholder,
+.field textarea::placeholder {
+  font-weight: 400;
+  color: color-mix(in oklab, var(--color-muted-foreground) 70%, transparent);
+}

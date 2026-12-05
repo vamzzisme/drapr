@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Check, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
 import { ImageField } from "@/components/atelier/image-field";
@@ -11,7 +12,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   CATEGORIES,
@@ -129,7 +129,41 @@ const EMPTY: Draft = {
 };
 
 function selectClass() {
-  return "h-10 w-full border border-input bg-background px-3 text-sm capitalize outline-none focus-visible:border-foreground";
+  return "capitalize";
+}
+
+/**
+ * A filled field: a small muted label inside the box and the value large
+ * under it, so what you typed leads, not the label. The inner control is
+ * styled by `.field` in styles.css.
+ */
+function Field({
+  id,
+  label,
+  className = "",
+  select = false,
+  children,
+}: {
+  id: string;
+  label: string;
+  className?: string;
+  select?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <label htmlFor={id} className={`field relative block ${className}`}>
+      <span className="block text-[11px] font-medium leading-none text-muted-foreground">
+        {label}
+      </span>
+      {children}
+      {select ? (
+        <ChevronDown
+          aria-hidden
+          className="pointer-events-none absolute bottom-3.5 right-3.5 h-4 w-4 text-muted-foreground"
+        />
+      ) : null}
+    </label>
+  );
 }
 
 export function GarmentDialog({
@@ -270,7 +304,9 @@ export function GarmentDialog({
     onMutate: async ({ payload, editingId, tempId }) => {
       await queryClient.cancelQueries({ queryKey: wardrobeQuery.queryKey });
       const previous = editingId
-        ? (queryClient.getQueryData(wardrobeQuery.queryKey)?.garments.find((item) => item.id === editingId) ?? null)
+        ? (queryClient
+            .getQueryData(wardrobeQuery.queryKey)
+            ?.garments.find((item) => item.id === editingId) ?? null)
         : null;
       const optimistic = previewGarment(payload, previous, editingId ?? tempId);
       queryClient.setQueryData(wardrobeQuery.queryKey, (old) =>
@@ -328,7 +364,8 @@ export function GarmentDialog({
   const autoTag = useMutation({
     mutationFn: async () => {
       // A fresh upload is sent as-is; a saved piece's stored photo is read on the server.
-      if (draft.imageDataUrl) return tagGarmentPhoto({ data: { imageDataUrl: draft.imageDataUrl } });
+      if (draft.imageDataUrl)
+        return tagGarmentPhoto({ data: { imageDataUrl: draft.imageDataUrl } });
       if (!garment?.imageSrc) throw new Error("Add a photo of the piece first");
       return tagGarmentPhoto({ data: { garmentId: garment.id } });
     },
@@ -407,7 +444,10 @@ export function GarmentDialog({
       const pending = new Set(tempIds);
       queryClient.setQueryData(wardrobeQuery.queryKey, (old) =>
         old
-          ? { ...old, garments: [...saved, ...old.garments.filter((item) => !pending.has(item.id))] }
+          ? {
+              ...old,
+              garments: [...saved, ...old.garments.filter((item) => !pending.has(item.id))],
+            }
           : old,
       );
       settleWardrobe();
@@ -496,31 +536,33 @@ export function GarmentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto p-5 sm:max-w-3xl sm:p-6">
         <DialogHeader>
-          <DialogTitle className="display text-display-sm">
+          <DialogTitle className="display text-display-xs">
             {garment ? "Edit piece" : "New piece"}
           </DialogTitle>
         </DialogHeader>
 
         <div className="grid gap-6 sm:grid-cols-[240px_1fr]">
-          <div className="mx-auto w-full max-w-[240px] space-y-4 sm:mx-0 sm:max-w-none">
+          <div className="w-full space-y-3">
             {garment ? null : (
-              <div className="space-y-1.5">
-                <Label className="micro" htmlFor="piece-product-link">Product link</Label>
-                <Input
-                  id="piece-product-link"
-                  value={link}
-                  onChange={(event) => setLink(event.target.value)}
-                  onPaste={(event) => {
-                    // A shared message ("Look what I found… https://…") imports straight away.
-                    const pasted = extractLink(event.clipboardData.getData("text"));
-                    if (!pasted || importLink.isPending) return;
-                    event.preventDefault();
-                    setLink(pasted);
-                    importLink.mutate(pasted);
-                  }}
-                  placeholder="Paste a product link or shared message"
-                  inputMode="url"
-                />
+              <div className="relative">
+                <Field id="piece-product-link" label="Product link" className="pr-24">
+                  <Input
+                    id="piece-product-link"
+                    value={link}
+                    onChange={(event) => setLink(event.target.value)}
+                    onPaste={(event) => {
+                      // A shared message ("Look what I found… https://…") imports straight away.
+                      const pasted = extractLink(event.clipboardData.getData("text"));
+                      if (!pasted || importLink.isPending) return;
+                      event.preventDefault();
+                      setLink(pasted);
+                      importLink.mutate(pasted);
+                    }}
+                    placeholder="Paste a link"
+                    inputMode="url"
+                  />
+                </Field>
+                {/* Sits on the field, outside the <label> so a tap on it never focuses the input. */}
                 <button
                   type="button"
                   disabled={!extractLink(link) || importLink.isPending}
@@ -528,61 +570,75 @@ export function GarmentDialog({
                     const url = extractLink(link);
                     if (url) importLink.mutate(url);
                   }}
-                  className="micro w-full border border-foreground px-4 py-2.5 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
+                  className="ui-label absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-foreground px-4 py-2.5 text-background transition-opacity disabled:cursor-not-allowed disabled:opacity-25"
                 >
-                  {importLink.isPending ? "Fetching the piece…" : "Import from link"}
+                  {importLink.isPending ? "Fetching…" : "Import"}
                 </button>
               </div>
             )}
 
-            <ImageField
-              value={preview}
-              onChange={(value) => setDraft((prev) => ({ ...prev, imageDataUrl: value }))}
-              label="Garment photo"
-              acceptPaste={open}
-            />
+            <div className="mx-auto max-w-[220px] sm:max-w-none">
+              <ImageField
+                value={preview}
+                onChange={(value) => setDraft((prev) => ({ ...prev, imageDataUrl: value }))}
+                label="Garment photo"
+                acceptPaste={open}
+              />
+            </div>
             {needsPhoto && !preview ? (
-              <p className="micro -mt-2 text-muted-foreground">
-                This shop won't share its photo. Paste a screenshot (⌘V) or add one, and we've filled in the rest.
+              <p className="copy-sm text-muted-foreground">
+                This shop won't share its photo. Paste a screenshot (⌘V) or add one, and we've
+                filled in the rest.
               </p>
             ) : null}
 
-            <button
-              type="button"
-              disabled={!preview || alreadyTagged || autoTag.isPending}
-              onClick={() => autoTag.mutate()}
-              className="micro -mt-2 w-full border border-foreground px-4 py-2.5 ink-fill disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground disabled:hover:bg-transparent"
-            >
-              {autoTag.isPending ? "Reading the piece…" : alreadyTagged ? "Tagged" : "Tag it for me"}
-            </button>
-
-            {garment ? null : (
+            {preview && alreadyTagged && !autoTag.isPending ? (
+              <p className="copy-sm flex items-center justify-center gap-1.5 text-muted-foreground">
+                <Check className="h-4 w-4" /> Tagged
+              </p>
+            ) : preview ? (
               <button
                 type="button"
-                disabled={!draft.imageDataUrl || tagLook.isPending}
+                disabled={alreadyTagged || autoTag.isPending}
+                onClick={() => autoTag.mutate()}
+                className="ui-label w-full rounded-full bg-foreground px-4 py-3 text-background transition-opacity disabled:cursor-not-allowed disabled:opacity-30"
+              >
+                {autoTag.isPending
+                  ? "Reading the piece…"
+                  : alreadyTagged
+                    ? "Tagged"
+                    : "Tag it for me"}
+              </button>
+            ) : null}
+
+            {garment || !draft.imageDataUrl ? null : (
+              <button
+                type="button"
+                disabled={tagLook.isPending}
                 onClick={() => tagLook.mutate()}
-                className="micro -mt-2 w-full border border-border px-4 py-2.5 transition-colors hover:border-foreground disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:border-border"
+                className="ui-label w-full rounded-full bg-secondary px-4 py-3 transition-colors hover:bg-sand disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {tagLook.isPending ? lookStage : "Whole outfit in this photo"}
               </button>
             )}
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-2.5">
             {checking ? (
               <p className="micro text-muted-foreground">Checking if you already have this…</p>
             ) : null}
             {twin ? (
-              <div className="border border-destructive p-4">
-                <p className="micro text-destructive">Already in your wardrobe</p>
+              <div className="rounded-[1.25rem] bg-destructive/10 p-4">
+                <p className="ui-label font-semibold text-destructive">Already in your wardrobe</p>
                 <p className="copy-sm mt-2 text-muted-foreground">
-                  This photo matches “{twin.name}”{twin.brand ? ` by ${twin.brand}` : ""}. Add it anyway and you'll have it twice.
+                  This photo matches “{twin.name}”{twin.brand ? ` by ${twin.brand}` : ""}. Add it
+                  anyway and you'll have it twice.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => onOpenChange(false)}
-                    className="micro border border-foreground px-4 py-2 ink-fill"
+                    className="ui-label rounded-full bg-foreground px-4 py-2.5 text-background"
                   >
                     Keep the one I have
                   </button>
@@ -590,7 +646,7 @@ export function GarmentDialog({
                     <button
                       type="button"
                       onClick={() => setIgnoreTwin(true)}
-                      className="micro border border-border px-4 py-2 transition-colors hover:border-foreground"
+                      className="ui-label rounded-full bg-card px-4 py-2.5 transition-colors hover:bg-secondary"
                     >
                       It's a different piece
                     </button>
@@ -600,8 +656,8 @@ export function GarmentDialog({
             ) : null}
 
             {look.length ? (
-              <div className="border border-foreground p-4">
-                <p className="micro">Found in this photo</p>
+              <div className="rounded-[1.25rem] bg-secondary p-4">
+                <p className="ui-label font-semibold">Found in this photo</p>
                 <ul className="mt-3 divide-y divide-border">
                   {look.map((piece, index) => (
                     <li key={`${piece.name}-${index}`} className="flex items-start gap-3 py-2.5">
@@ -622,7 +678,7 @@ export function GarmentDialog({
                         <img
                           src={piece.imageDataUrl}
                           alt=""
-                          className="h-12 w-10 shrink-0 bg-secondary object-contain"
+                          className="h-12 w-10 shrink-0 rounded-lg bg-card object-contain"
                         />
                       ) : null}
                       <Input
@@ -646,14 +702,14 @@ export function GarmentDialog({
                   <button
                     type="button"
                     onClick={submitLook}
-                    className="micro bg-foreground px-4 py-2.5 text-background ink-fill ink-fill-invert disabled:opacity-40"
+                    className="ui-label rounded-full bg-foreground px-4 py-2.5 text-background disabled:opacity-40"
                   >
                     {`Add ${look.filter((piece) => piece.picked).length} pieces`}
                   </button>
                   <button
                     type="button"
                     onClick={() => setLook([])}
-                    className="micro border border-border px-4 py-2.5 transition-colors hover:border-foreground"
+                    className="ui-label rounded-full bg-card px-4 py-2.5 transition-colors hover:bg-background"
                   >
                     Discard
                   </button>
@@ -661,28 +717,25 @@ export function GarmentDialog({
               </div>
             ) : null}
 
-            <div className="space-y-1.5">
-              <Label className="micro" htmlFor="piece-name">Name</Label>
+            <Field id="piece-name" label="Name">
               <Input
                 id="piece-name"
                 value={draft.name}
                 onChange={(event) => setDraft((prev) => ({ ...prev, name: event.target.value }))}
                 placeholder="Oversized wool blazer"
               />
-            </div>
+            </Field>
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
-              <div className="space-y-1.5">
-                <Label className="micro" htmlFor="piece-brand">Brand</Label>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Field id="piece-brand" label="Brand">
                 <Input
                   id="piece-brand"
                   value={draft.brand}
                   onChange={(event) => setDraft((prev) => ({ ...prev, brand: event.target.value }))}
                   placeholder="e.g. Uniqlo"
                 />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="micro" htmlFor="piece-colour">Colour</Label>
+              </Field>
+              <Field id="piece-colour" label="Colour">
                 <Input
                   id="piece-colour"
                   value={draft.colour}
@@ -691,12 +744,11 @@ export function GarmentDialog({
                   }
                   placeholder="Charcoal"
                 />
-              </div>
+              </Field>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
-              <div className="space-y-1.5">
-                <Label className="micro" htmlFor="piece-category">Category</Label>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Field id="piece-category" label="Category" select>
                 <select
                   id="piece-category"
                   className={selectClass()}
@@ -714,9 +766,8 @@ export function GarmentDialog({
                     </option>
                   ))}
                 </select>
-              </div>
-              <div className="space-y-1.5">
-                <Label className="micro" htmlFor="piece-season">Season</Label>
+              </Field>
+              <Field id="piece-season" label="Season" select>
                 <select
                   id="piece-season"
                   className={selectClass()}
@@ -731,9 +782,8 @@ export function GarmentDialog({
                     </option>
                   ))}
                 </select>
-              </div>
-              <div className="space-y-1.5">
-                <Label className="micro" htmlFor="piece-occasion">Occasion</Label>
+              </Field>
+              <Field id="piece-occasion" label="Occasion" select>
                 <select
                   id="piece-occasion"
                   className={selectClass()}
@@ -751,9 +801,8 @@ export function GarmentDialog({
                     </option>
                   ))}
                 </select>
-              </div>
-              <div className="space-y-1.5">
-                <Label className="micro" htmlFor="piece-fit-for">Made for</Label>
+              </Field>
+              <Field id="piece-fit-for" label="Made for" select>
                 <select
                   id="piece-fit-for"
                   className={selectClass()}
@@ -766,11 +815,10 @@ export function GarmentDialog({
                   <option value="men">Men</option>
                   <option value="women">Women</option>
                 </select>
-              </div>
+              </Field>
             </div>
 
-            <div className="space-y-1.5">
-              <Label className="micro" htmlFor="piece-notes">Notes</Label>
+            <Field id="piece-notes" label="Notes">
               <Textarea
                 id="piece-notes"
                 rows={2}
@@ -778,23 +826,23 @@ export function GarmentDialog({
                 onChange={(event) => setDraft((prev) => ({ ...prev, notes: event.target.value }))}
                 placeholder="Fits big, wear with the tapered trousers"
               />
-            </div>
+            </Field>
 
             {/* Own it or want it, then the optional shop details folded away. */}
-            <div className="border-t border-border pt-4">
+            <div className="pt-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="micro text-muted-foreground">Do you own it?</p>
-                <div className="flex">
+                <p className="ui-label font-medium">Do you own it?</p>
+                <div className="flex rounded-full bg-secondary p-1">
                   {(["owned", "wishlist"] as const).map((value) => (
                     <button
                       key={value}
                       type="button"
                       onClick={() => setDraft((prev) => ({ ...prev, acquisition: value }))}
                       aria-pressed={draft.acquisition === value}
-                      className={`micro border px-3 py-1.5 capitalize transition-colors ${
+                      className={`ui-label rounded-full px-4 py-2 transition-colors ${
                         draft.acquisition === value
-                          ? "border-foreground bg-foreground text-background"
-                          : "border-border hover:bg-secondary"
+                          ? "bg-foreground text-background shadow-sm"
+                          : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       {value === "owned" ? "I own it" : "Wishlist"}
@@ -807,85 +855,85 @@ export function GarmentDialog({
                 className="group mt-4"
                 open={Boolean(draft.sourceUrl || draft.price || draft.retailer) || undefined}
               >
-                <summary className="micro flex cursor-pointer list-none items-center justify-between text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                <summary className="ui-label flex cursor-pointer list-none items-center justify-between rounded-2xl bg-secondary/60 px-4 py-3 font-medium [&::-webkit-details-marker]:hidden">
                   Shop details (optional)
-                  <span aria-hidden className="transition-transform group-open:rotate-45">+</span>
+                  <span
+                    aria-hidden
+                    className="flex h-6 w-6 items-center justify-center rounded-full bg-card text-muted-foreground transition-transform group-open:rotate-45"
+                  >
+                    +
+                  </span>
                 </summary>
-              <div className="mt-3 space-y-4">
-                <div className="space-y-1.5">
-                  <Label className="micro" htmlFor="piece-product-link-2">Product link</Label>
-                  <Input
-                    id="piece-product-link-2"
-                    value={draft.sourceUrl}
-                    onChange={(event) =>
-                      setDraft((prev) => ({ ...prev, sourceUrl: event.target.value }))
-                    }
-                    placeholder="Where you found it"
-                    inputMode="url"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-                  <div className="space-y-1.5 col-span-2">
-                    <Label className="micro" htmlFor="piece-retailer">Retailer</Label>
+                <div className="mt-3 space-y-3">
+                  <Field id="piece-product-link-2" label="Product link">
                     <Input
-                      id="piece-retailer"
-                      value={draft.retailer}
+                      id="piece-product-link-2"
+                      value={draft.sourceUrl}
                       onChange={(event) =>
-                        setDraft((prev) => ({ ...prev, retailer: event.target.value }))
+                        setDraft((prev) => ({ ...prev, sourceUrl: event.target.value }))
                       }
-                      placeholder="e.g. Myntra"
+                      placeholder="Where you found it"
+                      inputMode="url"
                     />
+                  </Field>
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    <Field id="piece-retailer" label="Retailer" className="col-span-2">
+                      <Input
+                        id="piece-retailer"
+                        value={draft.retailer}
+                        onChange={(event) =>
+                          setDraft((prev) => ({ ...prev, retailer: event.target.value }))
+                        }
+                        placeholder="e.g. Myntra"
+                      />
+                    </Field>
+                    <Field id="piece-price" label="Price">
+                      <Input
+                        id="piece-price"
+                        value={draft.price}
+                        onChange={(event) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            price: event.target.value.replace(/[^\d.]/g, ""),
+                          }))
+                        }
+                        placeholder="e.g. 1999"
+                        inputMode="decimal"
+                      />
+                    </Field>
+                    <Field id="piece-currency" label="Currency">
+                      <Input
+                        id="piece-currency"
+                        value={draft.currency}
+                        onChange={(event) =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            currency: event.target.value.toUpperCase().slice(0, 3),
+                          }))
+                        }
+                        placeholder="INR"
+                      />
+                    </Field>
                   </div>
-                  <div className="space-y-1.5">
-                    <Label className="micro" htmlFor="piece-price">Price</Label>
+                  <Field id="piece-size" label="Size" className="w-1/2 sm:w-1/3">
                     <Input
-                      id="piece-price"
-                      value={draft.price}
+                      id="piece-size"
+                      value={draft.size}
                       onChange={(event) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          price: event.target.value.replace(/[^\d.]/g, ""),
-                        }))
+                        setDraft((prev) => ({ ...prev, size: event.target.value }))
                       }
-                      placeholder="e.g. 1999"
-                      inputMode="decimal"
+                      placeholder="M"
                     />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="micro" htmlFor="piece-currency">Currency</Label>
-                    <Input
-                      id="piece-currency"
-                      value={draft.currency}
-                      onChange={(event) =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          currency: event.target.value.toUpperCase().slice(0, 3),
-                        }))
-                      }
-                      placeholder="INR"
-                    />
-                  </div>
+                  </Field>
                 </div>
-                <div className="space-y-1.5 w-1/2 sm:w-1/3">
-                  <Label className="micro" htmlFor="piece-size">Size</Label>
-                  <Input
-                    id="piece-size"
-                    value={draft.size}
-                    onChange={(event) =>
-                      setDraft((prev) => ({ ...prev, size: event.target.value }))
-                    }
-                    placeholder="M"
-                  />
-                </div>
-              </div>
               </details>
             </div>
           </div>
         </div>
 
         {pairings.length ? (
-          <div className="border-t border-border pt-4">
-            <p className="micro text-muted-foreground">Goes well with</p>
+          <div>
+            <p className="ui-label font-medium">Goes well with</p>
             <ul className="mt-2 flex flex-wrap gap-2">
               {pairings.map((pair) => (
                 <li key={pair.label}>
@@ -893,12 +941,12 @@ export function GarmentDialog({
                     href={pair.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="micro inline-flex items-center gap-2 border border-border px-3 py-1.5 capitalize hover:border-foreground"
+                    className="copy-sm inline-flex items-center gap-2 rounded-full bg-secondary py-1.5 pl-1.5 pr-3 capitalize transition-colors hover:bg-sand"
                   >
                     {pair.hex ? (
                       <span
                         aria-hidden
-                        className="h-3 w-3 shrink-0 rounded-full border border-border"
+                        className="h-5 w-5 shrink-0 rounded-full ring-1 ring-black/10"
                         style={{ background: pair.hex }}
                       />
                     ) : null}
@@ -911,11 +959,11 @@ export function GarmentDialog({
         ) : null}
 
         {/* Pinned to the bottom so saving never needs a scroll. */}
-        <DialogFooter className="sticky bottom-0 z-10 -mx-1 flex-row gap-2 border-t border-border bg-background px-1 py-3">
+        <DialogFooter className="sticky bottom-0 z-10 -mx-1 flex-row gap-2 bg-gradient-to-t from-background via-background to-background/0 px-1 pb-1 pt-4">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="micro border border-border px-5 py-3 transition-colors hover:border-foreground"
+            className="micro rounded-full bg-secondary px-5 py-3.5 transition-colors hover:bg-sand"
           >
             Cancel
           </button>
@@ -923,7 +971,7 @@ export function GarmentDialog({
             type="button"
             disabled={!draft.name.trim() || blockedByTwin}
             onClick={submit}
-            className="micro flex-1 bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-40 sm:flex-none"
+            className="micro flex-1 rounded-full bg-foreground px-6 py-3.5 text-background shadow-[0_10px_24px_-12px_rgb(0_0_0/0.5)] disabled:opacity-40 sm:flex-none"
           >
             {blockedByTwin ? "Duplicate photo" : garment ? "Save changes" : "Add piece"}
           </button>

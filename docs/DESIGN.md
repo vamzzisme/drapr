@@ -184,6 +184,9 @@ slow phones:
   profile card, rows with round icon wells in one card, and Log out on its own.
 - **Toasts** are sonner, top-centre: a dark frosted rounded card with the icon in a soft
   circle and an accent pill for the action.
+- **Form fields** (`Field` in `garment-dialog.tsx`, `.field` in styles.css): a filled
+  rounded box with a small muted label inside and the value at 16px medium under it,
+  so the value leads. Focus outlines the box in ink. Selects get a chevron.
 - **Menus and popovers** are `rounded-2xl` with `rounded-xl` items; focus = `bg-secondary`.
 - **Chat** (Stylist): bubbles are `rounded-3xl` with the tail corner tightened; the
   composer floats as a frosted rounded bar above the tab bar.
