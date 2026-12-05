@@ -391,9 +391,11 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 <Link to={accountTo}>Sign in</Link>
               </Button>
             )}
+            {account?.signedIn ? <NotificationsBell /> : null}
           </nav>
 
-          <div className="flex items-center gap-2 md:order-last">
+          {/* Phones only: a third header item on desktop would pull the nav to the middle. */}
+          <div className="flex items-center gap-2 md:hidden">
           {account?.signedIn ? <NotificationsBell /> : null}
           {/* Mobile trigger */}
           <Button
