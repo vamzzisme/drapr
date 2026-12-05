@@ -1,6 +1,6 @@
 # Drapr — Design System
 
-A phone app first (it ships to the Play Store), with a fashion-magazine voice: warm paper,
+A phone app first (it ships to the Play Store), with a fashion-magazine voice: soft sage-ivory paper,
 soft rounded cards with a gentle lift, photos doing the talking, a serif wordmark, one
 acid accent used as a highlighter. Lively and youthful, never boxy.
 
@@ -32,13 +32,13 @@ All values are `oklch` and live in `src/styles.css`.
 
 | Token | Light | Role |
 | --- | --- | --- |
-| `--background` / `--paper` | `oklch(0.966 0.008 91)` | warm bone paper |
+| `--background` / `--paper` | `oklch(0.968 0.011 112)` | soft sage-ivory paper |
 | `--foreground` / `--ink` | `oklch(0.16 0.004 60)` | soft black ink |
-| `--secondary` / `--muted` | `oklch(0.916 0.011 88)` | image wells, chips |
-| `--muted-foreground` | `oklch(0.47 0.008 70)` | captions |
-| `--border` / `--rule` | `oklch(0.855 0.011 84)` | quiet outlines (`ring-border/70`), dashed drop zones |
-| `--card` | `oklch(0.985 0.005 91)` | raised surfaces: cards, chips, sheets |
-| `--sand` | `oklch(0.885 0.035 75)` | warm tan: secondary fills (Save, hover on round buttons) |
+| `--secondary` / `--muted` | `oklch(0.915 0.022 117)` | image wells, chips |
+| `--muted-foreground` | `oklch(0.46 0.018 120)` | captions |
+| `--border` / `--rule` | `oklch(0.865 0.02 115)` | quiet outlines (`ring-border/70`), dashed drop zones |
+| `--card` | `oklch(0.948 0.017 115)` | raised surfaces: soft sage cards, chips |
+| `--sand` | `oklch(0.895 0.035 118)` | pale sage: secondary fills (Save, hover on round buttons) |
 | `--accent` | `oklch(0.83 0.2 118)` | acid chartreuse — one per screen |
 | `--destructive` | `oklch(0.53 0.2 27)` | failures only |
 

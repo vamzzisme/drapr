@@ -169,31 +169,31 @@
   --radius: 1rem;
 
   /* Warm tan: active tab, soft fills behind selected things. */
-  --sand: oklch(0.87 0.042 70);
+  --sand: oklch(0.895 0.035 118);
   --sand-foreground: oklch(0.16 0.004 60);
 
-  --paper: oklch(0.955 0.017 78);
+  --paper: oklch(0.968 0.011 112);
   --ink: oklch(0.16 0.004 60);
-  --rule: oklch(0.84 0.026 70);
+  --rule: oklch(0.865 0.02 115);
 
-  --background: oklch(0.955 0.017 78);
+  --background: oklch(0.968 0.011 112);
   --foreground: oklch(0.16 0.004 60);
-  --card: oklch(0.935 0.024 74);
+  --card: oklch(0.948 0.017 115);
   --card-foreground: oklch(0.16 0.004 60);
-  --popover: oklch(0.955 0.017 78);
+  --popover: oklch(0.968 0.011 112);
   --popover-foreground: oklch(0.16 0.004 60);
   --primary: oklch(0.16 0.004 60);
-  --primary-foreground: oklch(0.955 0.017 78);
-  --secondary: oklch(0.895 0.03 72);
+  --primary-foreground: oklch(0.968 0.011 112);
+  --secondary: oklch(0.915 0.022 117);
   --secondary-foreground: oklch(0.16 0.004 60);
-  --muted: oklch(0.895 0.03 72);
-  --muted-foreground: oklch(0.46 0.022 60);
+  --muted: oklch(0.915 0.022 117);
+  --muted-foreground: oklch(0.46 0.018 120);
   --accent: oklch(0.83 0.2 118);
   --accent-foreground: oklch(0.16 0.004 60);
   --destructive: oklch(0.53 0.2 27);
   --destructive-foreground: oklch(0.98 0.005 91);
-  --border: oklch(0.84 0.026 70);
-  --input: oklch(0.84 0.026 70);
+  --border: oklch(0.865 0.02 115);
+  --input: oklch(0.865 0.02 115);
   --ring: oklch(0.16 0.004 60);
   --chart-1: oklch(0.16 0.004 60);
   --chart-2: oklch(0.47 0.008 70);
