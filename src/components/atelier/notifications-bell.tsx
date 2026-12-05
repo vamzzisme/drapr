@@ -1,11 +1,18 @@
 import { Link } from "@tanstack/react-router";
-import { Bell, Copy, Sparkles, Tag } from "lucide-react";
+import { Bell, Copy, Sparkles, Tag, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { PillTrack } from "@/components/atelier/pill-track";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { NOTICES, markNoticesSeen, seenNotices, type Notice } from "@/lib/notifications";
+import {
+  NOTICES,
+  clearNotices,
+  clearedNotices,
+  markNoticesSeen,
+  seenNotices,
+  type Notice,
+} from "@/lib/notifications";
 
 type Filter = "all" | "update" | "offer";
 
@@ -17,10 +24,13 @@ export function NotificationsBell() {
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const [filter, setFilter] = useState<Filter>("all");
+  const [cleared, setCleared] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     const seen = seenNotices();
-    setUnread(NOTICES.filter((notice) => !seen.has(notice.id)).length);
+    const gone = clearedNotices();
+    setCleared(gone);
+    setUnread(NOTICES.filter((notice) => !seen.has(notice.id) && !gone.has(notice.id)).length);
   }, []);
 
   function onOpenChange(next: boolean) {
@@ -31,7 +41,9 @@ export function NotificationsBell() {
     }
   }
 
-  const shown = NOTICES.filter((notice) => filter === "all" || notice.kind === filter);
+  const shown = NOTICES.filter(
+    (notice) => !cleared.has(notice.id) && (filter === "all" || notice.kind === filter),
+  );
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
@@ -55,6 +67,15 @@ export function NotificationsBell() {
       >
         <div className="flex items-center justify-between gap-3 px-2 pb-2 pt-1">
           <p className="display text-display-xs">Updates</p>
+          {shown.length ? (
+            <button
+              type="button"
+              onClick={() => setCleared(clearNotices(shown.map((notice) => notice.id)))}
+              className="micro rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            >
+              Clear all
+            </button>
+          ) : null}
         </div>
         <div className="overflow-x-auto px-1 pb-2 [scrollbar-width:none]">
           <PillTrack
@@ -70,10 +91,17 @@ export function NotificationsBell() {
         </div>
         <div className="max-h-[min(26rem,60vh)] space-y-1.5 overflow-y-auto">
           {shown.length ? (
-            shown.map((notice) => <Row key={notice.id} notice={notice} onGo={() => setOpen(false)} />)
+            shown.map((notice) => (
+              <Row
+                key={notice.id}
+                notice={notice}
+                onGo={() => setOpen(false)}
+                onClear={() => setCleared(clearNotices([notice.id]))}
+              />
+            ))
           ) : (
             <p className="copy-sm rounded-2xl bg-secondary px-4 py-6 text-center text-muted-foreground">
-              {filter === "offer" ? "Offers and coupons will show up here." : "Nothing here yet."}
+              {filter === "offer" ? "Offers and coupons will show up here." : "You're all caught up."}
             </p>
           )}
         </div>
@@ -82,7 +110,7 @@ export function NotificationsBell() {
   );
 }
 
-function Row({ notice, onGo }: { notice: Notice; onGo: () => void }) {
+function Row({ notice, onGo, onClear }: { notice: Notice; onGo: () => void; onClear: () => void }) {
   const Icon = notice.kind === "offer" ? Tag : Sparkles;
   const body = (
     <>
@@ -92,7 +120,7 @@ function Row({ notice, onGo }: { notice: Notice; onGo: () => void }) {
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
           <span className="ui-label font-semibold">{notice.title}</span>
-          <span className="copy-sm shrink-0 text-muted-foreground">{day(notice.date)}</span>
+          <span className="copy-sm shrink-0 pr-7 text-muted-foreground">{day(notice.date)}</span>
         </span>
         <span className="copy-sm mt-0.5 block text-muted-foreground">{notice.body}</span>
       </span>
@@ -101,7 +129,15 @@ function Row({ notice, onGo }: { notice: Notice; onGo: () => void }) {
   const box = "flex w-full items-start gap-3 rounded-2xl bg-card p-3 text-left transition-colors hover:bg-secondary";
 
   return (
-    <div>
+    <div className="relative animate-in fade-in duration-200">
+      <button
+        type="button"
+        onClick={onClear}
+        aria-label={`Clear "${notice.title}"`}
+        className="absolute right-2 top-2 z-10 inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+      >
+        <X className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
       {notice.to ? (
         <Link to={notice.to} search={notice.view ? { view: notice.view } : {}} onClick={onGo} className={box}>
           {body}

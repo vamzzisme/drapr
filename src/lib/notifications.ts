@@ -58,6 +58,27 @@ export function seenNotices(): Set<string> {
   }
 }
 
+const CLEARED_KEY = "drapr.notices-cleared";
+
+export function clearedNotices(): Set<string> {
+  try {
+    return new Set(JSON.parse(window.localStorage.getItem(CLEARED_KEY) ?? "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+/** Hides notices on this device; new ones still arrive. */
+export function clearNotices(ids: string[]): Set<string> {
+  const next = new Set([...clearedNotices(), ...ids]);
+  try {
+    window.localStorage.setItem(CLEARED_KEY, JSON.stringify([...next]));
+  } catch {
+    // Storage blocked: cleared until the page reloads.
+  }
+  return next;
+}
+
 export function markNoticesSeen(): void {
   try {
     window.localStorage.setItem(SEEN_KEY, JSON.stringify(NOTICES.map((notice) => notice.id)));
