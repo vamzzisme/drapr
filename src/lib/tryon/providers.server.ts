@@ -127,7 +127,7 @@ export async function flattenOnWhite(blob: Blob): Promise<Blob> {
   }
 }
 
-export function toBase64(bytes: Uint8Array): string {
+function toBase64(bytes: Uint8Array): string {
   let binary = "";
   const chunk = 0x8000;
   for (let i = 0; i < bytes.length; i += chunk) {
@@ -244,7 +244,7 @@ function stylingBrief(styling: string[] | undefined): string {
   return styling?.length ? `\nHow the pieces are worn (this overrides the placement above):\n${styling.map((line) => `- ${line}`).join("\n")}` : "";
 }
 
-export const kleinProvider: TryOnProvider = {
+const kleinProvider: TryOnProvider = {
   id: "cloudflare_klein",
   label: "Drapr Free",
   isAvailable: () => cloudflareAccount() !== null,

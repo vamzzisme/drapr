@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight, Check, ChevronRight, Clock, Palette, Sparkles, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { cardMedia, softCard } from "@/components/atelier/page-top";
 import { QuickPicks, ShuffleFit } from "@/components/atelier/shuffle-fit";
@@ -44,6 +44,18 @@ function StudioPage() {
   const { data, isPending } = useQuery(wardrobeQuery);
   const { data: jobs } = useQuery(tryOnJobsQuery);
   const { data: account } = useQuery(accountQuery);
+  const { data: advice } = useQuery(stylistAdviceQuery);
+  // Roulette leans on the colouring read and past drape scores.
+  const fitContext = useMemo(
+    () => ({
+      flatter: advice?.advice?.complexion?.flatter ?? [],
+      avoid: advice?.advice?.complexion?.avoid ?? [],
+      ratings: (jobs ?? [])
+        .filter((job) => job.noteScore != null)
+        .map((job) => ({ ids: job.garment_ids?.length ? job.garment_ids : job.garment_id ? [job.garment_id] : [], score: job.noteScore! })),
+    }),
+    [advice, jobs],
+  );
   const garments = (data?.garments ?? []).filter((garment) => !isPendingId(garment.id));
   // Roulette only rolls pieces cut for how they dress, like Try on's rails.
   const dressesAs = account?.profile?.dressesAs ?? "any";
@@ -121,7 +133,9 @@ function StudioPage() {
       )}
 
       {/* A random outfit to drape, instead of shortcuts the tab bar already has. */}
-      {isPending ? null : <ShuffleFit garments={wearable} style={style} onClearStyle={() => setStyle(null)} />}
+      {isPending ? null : (
+        <ShuffleFit garments={wearable} style={style} onClearStyle={() => setStyle(null)} context={fitContext} />
+      )}
 
       <StyleProfileCard />
 

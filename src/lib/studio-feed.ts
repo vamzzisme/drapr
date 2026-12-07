@@ -143,3 +143,124 @@ export function rollFit(garments: Garment[], seed: number, style?: Style | null)
   const extra = pick(extras.filter((e) => fits(base, e)));
   return extra ? [...base, extra] : base;
 }
+
+/* ---------------------- roulette: pick a good fit ---------------------- */
+
+/** Fashion colour words to RGB, longest first so "olive green" beats "green". */
+const COLOUR_WORDS: Array<[string, [number, number, number]]> = (
+  [
+    ["off white", [245, 242, 232]], ["off-white", [245, 242, 232]], ["white", [250, 250, 250]], ["cream", [240, 230, 205]],
+    ["ivory", [245, 240, 225]], ["beige", [222, 205, 175]], ["sand", [210, 190, 155]], ["khaki", [190, 175, 130]],
+    ["tan", [200, 160, 115]], ["camel", [193, 154, 107]], ["mustard", [205, 160, 40]], ["yellow", [240, 210, 60]],
+    ["gold", [200, 160, 60]], ["orange", [235, 130, 40]], ["rust", [183, 65, 14]], ["terracotta", [200, 100, 70]],
+    ["brown", [120, 80, 50]], ["chocolate", [90, 55, 35]], ["espresso", [70, 45, 30]], ["coffee", [110, 75, 50]],
+    ["maroon", [110, 25, 35]], ["burgundy", [120, 30, 45]], ["wine", [114, 47, 55]], ["red", [200, 40, 40]],
+    ["pink", [235, 150, 170]], ["blush", [235, 195, 190]], ["peach", [245, 190, 160]], ["coral", [240, 128, 110]],
+    ["lavender", [190, 170, 220]], ["lilac", [200, 165, 210]], ["purple", [110, 60, 140]], ["mauve", [175, 120, 140]],
+    ["olive green", [110, 115, 55]], ["olive", [110, 115, 55]], ["sage", [160, 175, 140]], ["mint", [170, 225, 195]],
+    ["bottle green", [20, 75, 45]], ["emerald", [20, 130, 85]], ["forest", [35, 80, 45]], ["green", [60, 140, 70]],
+    ["teal", [30, 120, 125]], ["turquoise", [60, 200, 195]], ["sky blue", [140, 190, 230]], ["light blue", [165, 200, 230]],
+    ["navy", [30, 40, 75]], ["indigo", [55, 50, 110]], ["denim", [80, 105, 140]], ["blue", [50, 95, 185]],
+    ["charcoal", [55, 55, 60]], ["grey", [140, 140, 140]], ["gray", [140, 140, 140]], ["silver", [190, 190, 195]],
+    ["black", [20, 20, 20]],
+  ] as Array<[string, [number, number, number]]>
+).sort((a, b) => b[0].length - a[0].length);
+
+/** RGB of a tagged colour word ("olive green", "White"), or null when unknown. */
+export function colourRgb(word: string | null | undefined): [number, number, number] | null {
+  const text = (word ?? "").toLowerCase();
+  return COLOUR_WORDS.find(([name]) => text.includes(name))?.[1] ?? null;
+}
+
+function hexRgb(raw: string): [number, number, number] | null {
+  const hex = raw.match(/#([0-9a-f]{6})\b/i)?.[1];
+  if (!hex) return colourRgb(raw);
+  return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+}
+
+const distance = (a: number[], b: number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+
+/** Hue (0-360) and saturation (0-1) for the clash check; neutrals have low saturation or are very light or dark. */
+function hueSat([r, g, b]: [number, number, number]): { hue: number; sat: number; neutral: boolean } {
+  const max = Math.max(r, g, b) / 255;
+  const min = Math.min(r, g, b) / 255;
+  const light = (max + min) / 2;
+  const sat = max === min ? 0 : (max - min) / (1 - Math.abs(2 * light - 1));
+  let hue = 0;
+  if (max !== min) {
+    const [rr, gg, bb] = [r / 255, g / 255, b / 255];
+    const d = max - min;
+    hue = max === rr ? ((gg - bb) / d) % 6 : max === gg ? (bb - rr) / d + 2 : (rr - gg) / d + 4;
+    hue = (hue * 60 + 360) % 360;
+  }
+  // Navy, denim, khaki, beige, brown and the like pair with anything.
+  const neutral = sat < 0.35 || light > 0.85 || light < 0.22;
+  return { hue, sat, neutral };
+}
+
+/** What the roulette knows about the wearer: shades from their colouring read, and past drape scores. */
+export type FitContext = {
+  flatter: string[];
+  avoid: string[];
+  ratings: Array<{ ids: string[]; score: number }>;
+};
+
+/** Near the face counts most: tops, dresses and outer layers. */
+const FACE_WEIGHT: Record<string, number> = { tops: 2, dresses: 2, outerwear: 2, bottoms: 1, footwear: 0.5 };
+
+/**
+ * How good a fit is likely to look on this wearer, from code alone (no AI
+ * call): shades from their colouring read, colour clashes, and how they
+ * rated drapes with the same pieces. Higher is better.
+ * ponytail: a heuristic; swap for a model score if it still misses.
+ */
+export function fitScore(fit: Garment[], ctx: FitContext): number {
+  const flatter = ctx.flatter.map(hexRgb).filter((rgb): rgb is [number, number, number] => !!rgb);
+  const avoid = ctx.avoid.map(hexRgb).filter((rgb): rgb is [number, number, number] => !!rgb);
+  let score = 0;
+  const colours: Array<ReturnType<typeof hueSat>> = [];
+  for (const piece of fit) {
+    const weight = FACE_WEIGHT[piece.category] ?? 0.3;
+    const rgb = colourRgb(piece.colour);
+    if (piece.is_favourite) score += 0.5;
+    if (!rgb) continue;
+    if (avoid.some((shade) => distance(shade, rgb) < 70)) score -= 3 * weight;
+    if (flatter.some((shade) => distance(shade, rgb) < 70)) score += 1.5 * weight;
+    if (weight >= 1) colours.push(hueSat(rgb));
+  }
+  // Two strong colours far apart on the wheel (blue with orange, red with green) clash.
+  const strong = colours.filter((colour) => !colour.neutral);
+  for (let i = 0; i < strong.length; i++)
+    for (let j = i + 1; j < strong.length; j++) {
+      const gap = Math.abs(strong[i]!.hue - strong[j]!.hue);
+      if (Math.min(gap, 360 - gap) > 100) score -= 2;
+    }
+  // Head-to-toe one light colour reads washed out.
+  const pale = fit.filter((piece) => (FACE_WEIGHT[piece.category] ?? 0) >= 1 && (colourRgb(piece.colour)?.reduce((a, b) => a + b, 0) ?? 0) > 690);
+  if (pale.length >= 2) score -= 2;
+
+  // The wearer's own scores: the same clothes rated before count most.
+  const clothes = fit.filter((piece) => (FACE_WEIGHT[piece.category] ?? 0) >= 1).map((piece) => piece.id);
+  for (const rating of ctx.ratings) {
+    const shared = clothes.filter((id) => rating.ids.includes(id)).length;
+    if (shared >= 2 || (shared === 1 && clothes.length === 1)) score += (rating.score - 6) * 1.5;
+    else if (shared === 1) score += (rating.score - 6) * 0.2;
+  }
+  return score;
+}
+
+/**
+ * Outfit roulette: rolls many outfits that pass the hard rules and shows one
+ * of the best few for this wearer, so a spin still surprises but never lands
+ * on something their colouring or past scores rule out.
+ */
+export function pickFit(garments: Garment[], seed: number, style: Style | null | undefined, ctx: FitContext): Garment[] {
+  const seen = new Map<string, { fit: Garment[]; score: number }>();
+  for (let k = 0; k < 30; k++) {
+    const fit = rollFit(garments, seed * 31 + k, style);
+    const key = fit.map((piece) => piece.id).sort().join("+");
+    if (fit.length && !seen.has(key)) seen.set(key, { fit, score: fitScore(fit, ctx) });
+  }
+  const best = [...seen.values()].sort((a, b) => b.score - a.score).slice(0, 3);
+  return best.length ? best[Math.floor(seeded(seed)() * best.length)]!.fit : [];
+}

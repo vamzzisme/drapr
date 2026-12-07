@@ -1,5 +1,5 @@
 import { applicableStyling, stylingLines, wantsFineDetail, type Styling } from "./drape-styling";
-import { closeUpHint, fitsShot, isCloseUp, regionOf, type Region } from "./body-shots";
+import { closeUpHint, fitsShot, isCloseUp, regionOf } from "./body-shots";
 import { requireClosetId } from "./closet.server";
 import { garmentCategory } from "./style-rules";
 import { getAdmin } from "./db.server";
@@ -791,86 +791,33 @@ export async function bodyShotPixels(photoId: string): Promise<{ image: string |
 }
 
 /**
- * What the browser needs to make a drape's extras close-ups: the body shot and
- * the extras worn on the face, wrist or feet. Empty once the close-ups exist,
- * for a close-up body shot (it already is one), or when nothing qualifies.
+ * What the browser needs to make a drape's extras zoom-ins: the finished
+ * render (face back in, not yet marked) and the extras worn on the face,
+ * wrist or feet. The zoom-ins are cut from the render itself, so they show
+ * exactly what was draped. Empty once they exist, or when nothing qualifies.
  */
 export async function detailInputs(
   jobId: string,
-): Promise<{ person: string | null; pieces: Array<{ id: string; category: string; name: string }> }> {
+): Promise<{ render: string | null; pieces: Array<{ id: string; category: string; name: string }> }> {
   const closetId = await requireClosetId();
   const admin = getAdmin();
   const { data: job } = await admin
     .from("tryon_jobs")
-    .select("status, body_photo_id, garment_ids, detail_key")
+    .select("status, body_photo_id, garment_ids, detail_key, result_key, result_url")
     .eq("id", jobId)
     .eq("closet_id", closetId)
     .maybeSingle();
-  const none = { person: null, pieces: [] };
+  const none = { render: null, pieces: [] };
   if (!job || job.status !== "succeeded" || job.detail_key || !job.garment_ids?.length) return none;
   const [{ data: photo }, { data: rows }] = await Promise.all([
-    admin.from("body_photos").select("image_key, image_url, label").eq("id", job.body_photo_id ?? "").eq("closet_id", closetId).maybeSingle(),
+    admin.from("body_photos").select("label").eq("id", job.body_photo_id ?? "").eq("closet_id", closetId).maybeSingle(),
     admin.from("garments").select("id, category, name").in("id", job.garment_ids).eq("closet_id", closetId),
   ]);
   const pieces = (rows ?? []).filter((row) => regionOf(row));
-  if (!photo || isCloseUp(photo.label) || !pieces.length) return none;
+  // A face close-up is already zoomed in.
+  if (isCloseUp(photo?.label) || !pieces.length) return none;
   const { storedDataUrl } = await import("./storage.server");
-  return { person: await storedDataUrl(photo.image_key, photo.image_url ?? null), pieces };
-}
-
-/**
- * Drapes a drape's extras onto one part cut from the wearer's body shot (the
- * browser cuts it). The garment worn over that part (sleeve, neckline, hem)
- * goes on too, so the close-up matches the full render. Drapr Free only.
- */
-export async function renderDetail(input: {
-  jobId: string;
-  region: Region;
-  cropDataUrl: string;
-  garmentIds: string[];
-}): Promise<{ image: string }> {
-  const closetId = await requireClosetId();
-  const admin = getAdmin();
-  const { data: job } = await admin
-    .from("tryon_jobs")
-    .select("status, garment_ids, detail_key")
-    .eq("id", input.jobId)
-    .eq("closet_id", closetId)
-    .maybeSingle();
-  if (!job || job.status !== "succeeded") throw new Error("That try-on isn't finished");
-  if (job.detail_key) throw new Error("This try-on already has its close-ups");
-  const { data: rows } = await admin
-    .from("garments")
-    .select("id, name, category, image_key, cutout_key, image_url")
-    .in("id", job.garment_ids ?? [])
-    .eq("closet_id", closetId);
-  const all = rows ?? [];
-  const extras = all.filter((row) => input.garmentIds.includes(row.id) && regionOf(row) === input.region);
-  if (!extras.length || extras.length !== input.garmentIds.length) {
-    throw new Error("Those pieces aren't extras worn there");
-  }
-  const bySlot = (slot: TryOnPiece["slot"]) => all.find((row) => slotFor(row.category, row.name) === slot);
-  const under =
-    input.region === "feet" ? (bySlot("bottom") ?? bySlot("full")) : (bySlot("outer") ?? bySlot("top") ?? bySlot("full"));
-  const pieces: TryOnPiece[] = await Promise.all(
-    [...(under ? [under] : []), ...extras].map(async (row) => ({
-      id: row.id,
-      url: await absoluteSource(row.cutout_key ?? row.image_key, row.image_url),
-      description: row.name,
-      slot: slotFor(row.category, row.name),
-    })),
-  );
-  const { kleinProvider, toBase64 } = await import("./tryon/providers.server");
-  if (!kleinProvider.isAvailable({ personUrl: "", garmentUrl: "", garmentDescription: "" })) {
-    throw new Error("Close-ups need Drapr Free, which isn't set up here");
-  }
-  const out = await kleinProvider.run({
-    personUrl: input.cropDataUrl,
-    garmentUrl: pieces[0]!.url,
-    garmentDescription: pieces[0]!.description,
-    pieces,
-  });
-  return { image: `data:${out.contentType};base64,${toBase64(out.bytes)}` };
+  return { render: await storedDataUrl(cleanKey(job.result_key), job.result_url ?? null), pieces };
 }
 
 /** Saves the strip of close-ups beside a drape. */

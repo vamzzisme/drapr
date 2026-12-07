@@ -3,7 +3,7 @@ import { ArrowUpRight, Shuffle, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 
 import { SmartImage } from "@/components/atelier/smart-image";
-import { STYLES, rollFit, stylesOf, type Style } from "@/lib/studio-feed";
+import { STYLES, pickFit, stylesOf, type FitContext, type Style } from "@/lib/studio-feed";
 import { isDress } from "@/lib/style-rules";
 import type { Garment } from "@/lib/wardrobe.server";
 
@@ -12,14 +12,17 @@ export function ShuffleFit({
   garments,
   style = null,
   onClearStyle,
+  context = { flatter: [], avoid: [], ratings: [] },
 }: {
   garments: Garment[];
+  /** The wearer's colouring and past scores, so a spin lands on fits that suit them. */
+  context?: FitContext;
   style?: Style | null;
   onClearStyle?: () => void;
 }) {
   const day = Math.floor(Date.now() / 86_400_000);
   const [roll, setRoll] = useState(0);
-  const fit = rollFit(garments, day * 97 + roll, style);
+  const fit = pickFit(garments, day * 97 + roll, style, context);
   // A dress is a whole outfit on its own; anything else needs at least two pieces.
   if (!fit.length || (fit.length < 2 && !isDress(fit[0]!))) return null;
 

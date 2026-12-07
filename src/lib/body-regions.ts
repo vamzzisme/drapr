@@ -1,8 +1,8 @@
 /**
- * Finds the face, a wrist and the feet in a full-body shot, in the browser,
- * with MediaPipe's pose model (same package and CDN as face-paste). Each part
- * is cut from the full-size photo so a watch or a shoe gets real pixels when
- * it is draped, instead of the few it has in the whole-body render.
+ * Finds the face, a wrist and the feet in a photo or a finished drape, in the
+ * browser, with MediaPipe's pose model (same package and CDN as face-paste).
+ * Used to warn when shoes have no feet to go on, and to cut zoom-ins of the
+ * extras out of the finished render.
  */
 import type { Region } from "./body-shots";
 
@@ -84,7 +84,7 @@ export function regionsFrom(marks: Mark[], width: number, height: number): Regio
     ? box(
         finger ? (wristPt.x + finger.x) / 2 : wristPt.x,
         finger ? (wristPt.y + finger.y) / 2 : wristPt.y,
-        Math.max(forearm * 1.2, shoulders * 0.9),
+        Math.max(forearm * 0.9, shoulders * 0.6),
       )
     : null;
 
@@ -97,7 +97,7 @@ export function regionsFrom(marks: Mark[], width: number, height: number): Regio
     const ys = feetPts.map((p) => p.y);
     const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
     const shin = Math.max(dist(at(25), at(27)), dist(at(26), at(28)));
-    const s = Math.max(span * 1.6, shin * 0.9, shoulders * 0.9);
+    const s = Math.max(span * 1.4, shin * 0.6, shoulders * 0.6);
     feet = box((Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2 - s * 0.12, s);
   }
   return { face, wrist, feet, feetInFrame };
@@ -111,40 +111,27 @@ export async function findRegions(src: string): Promise<Regions> {
   return regionsFrom(marks, image.naturalWidth, image.naturalHeight);
 }
 
-/** Cuts one box out of the full-size photo as a JPEG data URL, at most `edge` px square. */
-export async function cropRegion(src: string, box: Box, edge = 768): Promise<string> {
+/** Cuts one box out of an image and enlarges it to `edge` px square, as a JPEG data URL. */
+export async function cropRegion(src: string, box: Box, edge = 512): Promise<string> {
   const image = await load(src);
-  const out = Math.min(edge, box.side);
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = out;
-  canvas.getContext("2d")!.drawImage(image, box.x, box.y, box.side, box.side, 0, 0, out, out);
+  canvas.width = canvas.height = edge;
+  const ctx = canvas.getContext("2d")!;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(image, box.x, box.y, box.side, box.side, 0, 0, edge, edge);
   return canvas.toDataURL("image/jpeg", 0.92);
 }
 
-/** Stacks the close-ups top to bottom into one strip (JPEG data URL). */
-export async function stackTiles(tiles: string[], edge = 512): Promise<string> {
+/** Lays the zoom-ins side by side in one row (JPEG data URL), for the top of the render. */
+export async function rowOfTiles(tiles: string[], edge = 512): Promise<string> {
   const images = await Promise.all(tiles.map(load));
   const gap = 8;
   const canvas = document.createElement("canvas");
-  canvas.width = edge;
-  canvas.height = edge * images.length + gap * (images.length - 1);
+  canvas.width = edge * images.length + gap * (images.length - 1);
+  canvas.height = edge;
   const ctx = canvas.getContext("2d")!;
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  images.forEach((image, i) => {
-    // Centre-crop each tile to a square.
-    const s = Math.min(image.naturalWidth, image.naturalHeight);
-    ctx.drawImage(
-      image,
-      (image.naturalWidth - s) / 2,
-      (image.naturalHeight - s) / 2,
-      s,
-      s,
-      0,
-      i * (edge + gap),
-      edge,
-      edge,
-    );
-  });
+  images.forEach((image, i) => ctx.drawImage(image, i * (edge + gap), 0, edge, edge));
   return canvas.toDataURL("image/jpeg", 0.9);
 }

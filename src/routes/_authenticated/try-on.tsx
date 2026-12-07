@@ -53,7 +53,6 @@ import {
   getFacePasteInputs,
   getBodyShotPixels,
   getDetailInputs,
-  renderTryOnDetail,
   saveTryOnDetail,
   getGarmentForCutout,
   saveCutout,
@@ -396,37 +395,24 @@ function TryOnPage() {
   });
 
   /**
-   * Close-ups of the extras: the face, a wrist and the feet are found in the
-   * full-size body shot, cut out, and each gets its extras draped on, so a
-   * watch or shoes show in detail. Saved as one strip beside the render.
-   * Quietly does nothing when there are no such extras or no part is found.
+   * Zoom-ins of the extras: the face, a wrist and the feet are found in the
+   * finished render, cut out, enlarged and saved as one row shown along the
+   * top, so a watch or shoes can be seen. They come from the drape itself, so
+   * they match it exactly. Quietly does nothing when no part is found.
    */
   const addDetails = useMutation({
     mutationFn: async (jobId: string) => {
-      const { person, pieces } = await getDetailInputs({ data: { jobId } });
-      if (!person || pieces.length === 0) return false;
-      const { findRegions, cropRegion, stackTiles } = await import("@/lib/body-regions");
-      const regions = await findRegions(person);
+      const { render, pieces } = await getDetailInputs({ data: { jobId } });
+      if (!render || pieces.length === 0) return false;
+      const { findRegions, cropRegion, rowOfTiles } = await import("@/lib/body-regions");
+      const regions = await findRegions(render);
       const tiles = await Promise.all(
-        REGIONS.map(async (region) => {
-          const box = regions[region];
-          const ids = pieces.filter((piece) => regionOf(piece) === region).map((piece) => piece.id);
-          if (!box || ids.length === 0) return null;
-          try {
-            const crop = await cropRegion(person, box);
-            const { image } = await renderTryOnDetail({ data: { jobId, region, cropDataUrl: crop, garmentIds: ids } });
-            if (region !== "face") return image;
-            const { pasteFace } = await import("@/lib/face-paste");
-            return (await pasteFace(crop, image).catch(() => null)) ?? image;
-          } catch (error) {
-            console.warn("[close-up]", region, error);
-            return null;
-          }
-        }),
+        REGIONS.filter((region) => regions[region] && pieces.some((piece) => regionOf(piece) === region)).map(
+          (region) => cropRegion(render, regions[region]!, 512),
+        ),
       );
-      const done = tiles.filter((tile): tile is string => !!tile);
-      if (done.length === 0) return false;
-      await saveTryOnDetail({ data: { jobId, imageDataUrl: await stackTiles(done) } });
+      if (tiles.length === 0) return false;
+      await saveTryOnDetail({ data: { jobId, imageDataUrl: await rowOfTiles(tiles) } });
       return true;
     },
     onError: (error) => console.warn("[close-up]", error),
@@ -1140,8 +1126,8 @@ function TryOnPage() {
                   {previewJob.detailSrc ? (
                     <img
                       src={previewJob.detailSrc}
-                      alt="Close-ups of your extras"
-                      className="absolute left-3 top-3 max-h-[calc(100%-1.5rem)] w-[26%] rounded-xl object-cover object-top shadow-[0_8px_20px_-8px_rgb(0_0_0/0.5)] ring-2 ring-white"
+                      alt="Zoom-ins of your extras"
+                      className="absolute left-3 top-3 h-[22%] max-w-[calc(100%-5rem)] rounded-xl object-cover object-left shadow-[0_8px_20px_-8px_rgb(0_0_0/0.5)] ring-2 ring-white"
                     />
                   ) : null}
                   {/* Save sits on the photo, as on the result cards. */}

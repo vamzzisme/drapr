@@ -601,22 +601,6 @@ export const getDetailInputs = createServerFn({ method: "POST" })
     return detailInputs(data.jobId);
   });
 
-export const renderTryOnDetail = createServerFn({ method: "POST" })
-  .inputValidator((input) =>
-    z
-      .object({
-        jobId: z.string().uuid(),
-        region: z.enum(["face", "wrist", "feet"]),
-        cropDataUrl: imageDataUrl,
-        garmentIds: z.array(z.string().uuid()).min(1).max(6),
-      })
-      .parse(input),
-  )
-  .handler(async ({ data }) => {
-    const { renderDetail } = await import("./tryon.server");
-    return renderDetail(data);
-  });
-
 export const saveTryOnDetail = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ jobId: z.string().uuid(), imageDataUrl }).parse(input))
   .handler(async ({ data }) => {

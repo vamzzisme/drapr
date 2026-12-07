@@ -460,15 +460,15 @@ export function Stage({
             imgClassName="object-top md:object-contain"
           />
         </button>
-        {/* Close-ups of the extras, cut from the body shot, down the left side. */}
+        {/* Zoom-ins of the extras (face, wrist, feet), cut from this render, along the top. */}
         {render.detailSrc ? (
           <button
             type="button"
             onClick={() => onOpen(render.id)}
-            aria-label="Open close-ups of your extras"
-            className="absolute left-3 top-3 z-10 max-h-[calc(100%-1.5rem)] w-[24%] overflow-hidden rounded-xl shadow-[0_8px_20px_-8px_rgb(0_0_0/0.5)] ring-2 ring-white"
+            aria-label="Open zoom-ins of your extras"
+            className="absolute left-3 top-3 z-10 h-[22%] max-w-[calc(100%-5.5rem)] overflow-hidden rounded-xl shadow-[0_8px_20px_-8px_rgb(0_0_0/0.5)] ring-2 ring-white"
           >
-            <img src={render.detailSrc} alt="Close-ups of your extras" className="block w-full" />
+            <img src={render.detailSrc} alt="Zoom-ins of your extras" className="block h-full w-auto max-w-none" />
           </button>
         ) : null}
         <div className="absolute bottom-3 right-3 z-10 flex flex-col gap-2 [&_button]:h-10 [&_button]:w-10 [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-background/80 [&_button]:shadow-[0_6px_18px_-8px_rgb(0_0_0/0.4)] [&_button]:backdrop-blur-md">
