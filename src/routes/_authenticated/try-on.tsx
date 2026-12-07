@@ -960,7 +960,7 @@ function TryOnPage() {
 
           {/* Desktop: the Drape button sits under the picker. Phones get the floating one. */}
           <div className="mt-6 hidden lg:block">
-            <button onClick={handleRun} disabled={!canDrape} className={`${primaryPill} w-full py-4`}>
+            <button onClick={handleRun} disabled={!canDrape} data-tour="drape" className={`${primaryPill} w-full py-4`}>
               <Sparkles className="h-4 w-4" />
               {drapeLabel}
             </button>
@@ -979,6 +979,7 @@ function TryOnPage() {
           <button
             onClick={handleRun}
             disabled={!canDrape}
+            data-tour="drape"
             className={`${primaryPill} drape-cta pointer-events-auto px-7 py-4 shadow-[0_18px_40px_-14px_rgb(0_0_0/0.6)]`}
           >
             <Sparkles className="h-4 w-4" />

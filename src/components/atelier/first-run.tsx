@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { ArrowRight, MessageCircle, Shirt, Sparkles } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -246,7 +246,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && finish()}>
-      <DialogContent className="max-w-sm gap-5" onInteractOutside={(event) => event.preventDefault()}>
+      <DialogContent className="gap-5 sm:max-w-sm" onInteractOutside={(event) => event.preventDefault()}>
         <div className="flex gap-1.5" aria-hidden>
           {steps.map((_, index) => (
             <span
@@ -300,15 +300,46 @@ function Choice({ active, onClick, children }: { active: boolean; onClick: () =>
 
 /* ------------------------------------------------------------------ */
 
-const STOPS = [
-  { target: "wardrobe", title: "Your wardrobe", body: "Add your clothes here. Snap a photo or paste a shop link." },
-  { target: "try-on", title: "Try on", body: "Pick pieces and drape them on a photo of you." },
+type Stop = {
+  target: string;
+  title: string;
+  body: string;
+  /** The page this stop lives on; the tour goes there first. */
+  path?: "/wardrobe" | "/try-on";
+};
+
+/** A rough try-on, start to finish, then the places to come back to. */
+const STOPS: Stop[] = [
+  {
+    path: "/wardrobe",
+    target: "add-piece",
+    title: "Add your clothes",
+    body: "Snap a photo of a piece or paste a shop link. Drapr tags it for you.",
+  },
+  {
+    path: "/try-on",
+    target: "stage",
+    title: "Add a photo of you",
+    body: "A full-length photo in good light works best. Every look is draped onto it.",
+  },
+  {
+    path: "/try-on",
+    target: "layers",
+    title: "Pick what to wear",
+    body: "Choose a top, bottoms or a dress, then tap a piece in the row below to put it on.",
+  },
+  {
+    path: "/try-on",
+    target: "drape",
+    title: "Drape it",
+    body: "Tap Drape and the look appears on your photo in about 20 seconds.",
+  },
   {
     target: "results",
-    title: "Results",
-    body: "Every look you drape is kept here. Compare two and see which one the stylist picks.",
+    title: "See your looks",
+    body: "Every look is kept in Results. Save, share or compare two.",
   },
-  { target: "stylist", title: "Your stylist", body: "Ask what to wear, rate an outfit, or read your colour notes." },
+  { target: "stylist", title: "Ask the stylist", body: "What to wear, what goes with what, or rate an outfit." },
   { target: "notifications", title: "Updates", body: "New features and offers land here." },
 ];
 
@@ -322,97 +353,130 @@ function find(target: string): HTMLElement | null {
   );
 }
 
+const CARD_H = 190;
+
 function Tour({ onDone }: { onDone: () => void }) {
-  const [stops] = useState(() => STOPS.filter((stop) => find(stop.target)));
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [index, setIndex] = useState(0);
-  const [box, setBox] = useState<DOMRect | null>(null);
-  const stop = stops[index];
+  const [box, setBox] = useState<{ rect: DOMRect; radius: string } | null>(null);
+  const stop = STOPS[index];
+  const last = index === STOPS.length - 1;
 
-  const measure = useCallback(() => {
-    const el = stop && find(stop.target);
-    setBox(el ? el.getBoundingClientRect() : null);
-  }, [stop]);
+  const next = useCallback(() => (last ? onDone() : setIndex((value) => value + 1)), [last, onDone]);
 
-  useLayoutEffect(() => {
-    measure();
-    window.addEventListener("resize", measure);
-    window.addEventListener("scroll", measure, true);
-    return () => {
-      window.removeEventListener("resize", measure);
-      window.removeEventListener("scroll", measure, true);
-    };
-  }, [measure]);
+  // Go to the stop's page, wait for its button, bring it into view. Missing buttons are skipped.
+  useEffect(() => {
+    if (!stop) return;
+    setBox(null);
+    if (stop.path && pathname !== stop.path) {
+      void navigate({ to: stop.path });
+      return;
+    }
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const el = find(stop.target);
+      if (!el) {
+        if (++tries > 80) {
+          window.clearInterval(timer);
+          next();
+        }
+        return;
+      }
+      window.clearInterval(timer);
+      const rect = el.getBoundingClientRect();
+      const inView = rect.top >= 70 && rect.bottom <= window.innerHeight - 90;
+      if (!inView) el.scrollIntoView({ block: "center", behavior: "smooth" });
+      window.setTimeout(() => setBox({ rect: el.getBoundingClientRect(), radius: getComputedStyle(el).borderRadius }), inView ? 0 : 450);
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [stop, pathname, navigate, next]);
 
   useEffect(() => {
-    if (!stops.length) onDone();
+    const remeasure = () => {
+      const el = stop && find(stop.target);
+      if (el) setBox({ rect: el.getBoundingClientRect(), radius: getComputedStyle(el).borderRadius });
+    };
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onDone();
+    window.addEventListener("resize", remeasure);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [stops.length, onDone]);
-
-  if (!stop || !box) return null;
+    return () => {
+      window.removeEventListener("resize", remeasure);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [stop, onDone]);
 
   const pad = 6;
-  const below = box.top < window.innerHeight / 2;
-  const cardW = Math.min(300, window.innerWidth - 32);
-  const left = Math.min(Math.max(16, box.left + box.width / 2 - cardW / 2), window.innerWidth - cardW - 16);
-  const last = index === stops.length - 1;
+  const rect = box?.rect;
+  const cardW = Math.min(320, window.innerWidth - 32);
+  const below = rect ? rect.top + rect.height / 2 < window.innerHeight / 2 : true;
+  const left = rect
+    ? Math.min(Math.max(16, rect.left + rect.width / 2 - cardW / 2), window.innerWidth - cardW - 16)
+    : 16;
+  const top = rect
+    ? below
+      ? Math.min(rect.bottom + pad + 14, window.innerHeight - CARD_H - 16)
+      : Math.max(16, rect.top - pad - 14 - CARD_H)
+    : 0;
 
   return (
     <div className="fixed inset-0 z-[200]" role="dialog" aria-modal="true" aria-label="How Drapr works">
-      {/* Spotlight: the ring around the button dims everything else. */}
-      <div
-        className="pointer-events-none absolute rounded-full transition-all duration-300 ease-out"
-        style={{
-          left: box.left - pad,
-          top: box.top - pad,
-          width: box.width + pad * 2,
-          height: box.height + pad * 2,
-          boxShadow: `0 0 0 2px ${BLUE}, 0 0 0 9999px rgb(0 0 0 / 0.5)`,
-        }}
-      />
-      {/* The blue marker */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute flex h-4 w-4 transition-all duration-300 ease-out"
-        style={{ left: box.right - 4, top: box.top - 10 }}
-      >
-        <span className="absolute inset-0 animate-ping rounded-full opacity-70" style={{ background: BLUE }} />
-        <span className="relative h-4 w-4 rounded-full ring-2 ring-white" style={{ background: BLUE }} />
-      </span>
-      <div
-        key={stop.target}
-        className="absolute rounded-[1.5rem] bg-background p-4 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.6)] animate-in fade-in zoom-in-95 duration-200"
-        style={{
-          left,
-          width: cardW,
-          ...(below ? { top: box.bottom + pad + 14 } : { bottom: window.innerHeight - box.top + pad + 14 }),
-        }}
-      >
-        <p className="micro" style={{ color: BLUE }}>
-          {index + 1} of {stops.length}
-        </p>
-        <p className="display mt-1 text-display-xs">{stop.title}</p>
-        <p className="copy-sm mt-1 text-muted-foreground">{stop.body}</p>
-        <div className="mt-4 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onDone}
-            className="micro rounded-full px-3 py-2 text-muted-foreground transition-colors hover:text-foreground"
+      {rect ? (
+        <>
+          {/* Spotlight: the ring around the control dims everything else. */}
+          <div
+            className="pointer-events-none absolute transition-all duration-300 ease-out"
+            style={{
+              left: rect.left - pad,
+              top: rect.top - pad,
+              width: rect.width + pad * 2,
+              height: rect.height + pad * 2,
+              borderRadius: box.radius === "0px" ? "1rem" : `calc(${box.radius} + ${pad}px)`,
+              boxShadow: `0 0 0 2px ${BLUE}, 0 0 0 9999px rgb(0 0 0 / 0.5)`,
+            }}
+          />
+          {/* The blue marker */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute flex h-4 w-4 transition-all duration-300 ease-out"
+            style={{ left: Math.min(rect.right - 4, window.innerWidth - 20), top: Math.max(4, rect.top - 10) }}
           >
-            Skip tour
-          </button>
-          <button
-            type="button"
-            autoFocus
-            onClick={() => (last ? onDone() : setIndex(index + 1))}
-            className="micro rounded-full px-5 py-2.5 text-white"
-            style={{ background: BLUE }}
+            <span className="absolute inset-0 animate-ping rounded-full opacity-70" style={{ background: BLUE }} />
+            <span className="relative h-4 w-4 rounded-full ring-2 ring-white" style={{ background: BLUE }} />
+          </span>
+          <div
+            key={stop?.target}
+            className="absolute rounded-[1.5rem] bg-background p-4 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.6)] animate-in fade-in zoom-in-95 duration-200"
+            style={{ left, top, width: cardW }}
           >
-            {last ? "Got it" : "Next"}
-          </button>
-        </div>
-      </div>
+            <p className="micro" style={{ color: BLUE }}>
+              {index + 1} of {STOPS.length}
+            </p>
+            <p className="display mt-1 text-display-xs">{stop?.title}</p>
+            <p className="copy-sm mt-1 text-muted-foreground">{stop?.body}</p>
+            <div className="mt-4 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={onDone}
+                className="micro rounded-full px-3 py-2 text-muted-foreground transition-colors hover:text-foreground"
+              >
+                Skip tour
+              </button>
+              <button
+                type="button"
+                autoFocus
+                onClick={next}
+                className="micro rounded-full px-5 py-2.5 text-white"
+                style={{ background: BLUE }}
+              >
+                {last ? "Got it" : "Next"}
+              </button>
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="absolute inset-0 bg-black/50 transition-opacity" />
+      )}
     </div>
   );
 }

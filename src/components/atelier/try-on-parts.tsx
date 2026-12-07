@@ -532,7 +532,7 @@ export function Stage({
   }
   return (
     <div>
-      <div className={frame}>
+      <div className={frame} data-tour="stage">
         {body}
         {render?.resultSrc && caption && !draping ? (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent pb-4 pl-4 pr-[4.5rem] pt-20 text-[12px] font-medium leading-snug text-white [&_button]:pointer-events-auto">

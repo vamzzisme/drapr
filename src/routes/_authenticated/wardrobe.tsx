@@ -174,6 +174,7 @@ function WardrobePage() {
               setEditing(null);
               setDialogOpen(true);
             }}
+            data-tour="add-piece"
             className={primaryPill}
           >
             <Plus className="h-4 w-4" /> Add piece
