@@ -185,12 +185,14 @@ function TryOnPage() {
       !!id && fitsShot(closeUp, garments.find((garment) => garment.id === id)?.category ?? ""),
   );
 
-  // Pieces cut for the other side don't drape well on this wearer, so they're
-  // left out of the rails (anything already picked stays visible).
+  // Clothes cut for the other side don't drape well on this wearer, so they're
+  // left out of the rails (anything already picked stays visible). Extras
+  // (a necklace, a bag) go on anyone, so they always show.
   const dressesAs = account.data?.profile?.dressesAs ?? "any";
   const wearable = garments.filter(
     (garment) =>
       dressesAs === "any" ||
+      !["tops", "bottoms", "dresses", "outerwear"].includes(garment.category) ||
       garment.fit_for === "unisex" ||
       garment.fit_for === dressesAs ||
       selectedIds.includes(garment.id),
