@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { backend } from "@/lib/backend";
+import { softPanel } from "@/components/atelier/page-top";
 import { pageSeo } from "@/lib/seo";
 
 export const Route = createFileRoute("/auth")({
@@ -107,9 +108,9 @@ function AuthPage() {
         </p>
       </div>
 
-      <div className="border border-border p-5 sm:p-8">
+      <div className={`${softPanel} p-5 sm:p-8`}>
         <h1 className="display mb-6 text-display-sm lg:hidden">Your closet, everywhere.</h1>
-        <div className="flex gap-6 border-b border-border pb-4">
+        <div className="flex gap-1 rounded-full bg-secondary p-1">
           {(["signin", "signup"] as const).map((value) => (
             <button
               key={value}
@@ -118,10 +119,10 @@ function AuthPage() {
                 setMode(value);
                 setSent(false);
               }}
-              className={`micro border-b pb-1 transition-colors ${
+              className={`micro flex-1 rounded-full px-4 py-2.5 transition-colors ${
                 mode === value
-                  ? "border-foreground text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
+                  ? "bg-card text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {value === "signin" ? "Sign in" : "Create account"}
@@ -206,7 +207,7 @@ function AuthPage() {
           type="button"
           onClick={() => void google()}
           disabled={busy}
-          className="micro inline-flex w-full items-center justify-center gap-2.5 border border-foreground px-6 py-3 ink-fill disabled:opacity-40"
+          className="micro inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-secondary px-5 py-3 transition-transform active:scale-[0.97] disabled:opacity-40"
         >
           <img src="/google.svg" alt="" aria-hidden="true" className="h-4 w-4 shrink-0" />
           Continue with Google

@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { primaryPill } from "@/components/atelier/page-top";
+
 export const ZIP_PATH = "/drapr-extension.zip";
 
 export const CHROME_STEPS = [
@@ -74,7 +76,7 @@ export function ExtensionDownloadButton({ className = "" }: { className?: string
         type="button"
         onClick={download}
         disabled={busy}
-        className={`micro inline-flex items-center justify-center gap-2 bg-foreground px-6 py-3 text-background ink-fill ink-fill-invert disabled:opacity-60 ${className}`}
+        className={`${primaryPill} ${className}`}
       >
         {busy ? "Preparing…" : "Download the zip"}
       </button>

@@ -28,5 +28,8 @@ export const primaryPill =
  */
 export const softCard =
   "rounded-[1.75rem] bg-card p-2 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)]";
+/** The same lift without the padding, for text cards (pricing, legal, share). */
+export const softPanel =
+  "rounded-[1.75rem] bg-card shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)]";
 /** The photo inside a softCard. */
 export const cardMedia = "rounded-[1.25rem]";

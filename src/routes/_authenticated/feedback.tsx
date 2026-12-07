@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
+import { softPanel } from "@/components/atelier/page-top";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FEEDBACK_KINDS, adminStatusQuery, ownerBoardQuery, pretty } from "@/lib/queries";
@@ -76,18 +77,18 @@ function FeedbackAdminPage() {
   const items = data?.items ?? [];
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-10 sm:px-6 md:px-8 md:py-14">
-      <header className="border-b border-border pb-6">
-        <h1 className="display text-display-lg leading-none tracking-tight">Owner board</h1>
-        <p className="copy-sm mt-3 max-w-prose text-muted-foreground">
+    <div className="mx-auto w-full max-w-[1200px] px-4 pb-12 pt-6 sm:px-8 sm:pt-10">
+      <header>
+        <h1 className="display text-display-md leading-none">Owner board</h1>
+        <p className="copy-sm mt-2 max-w-prose text-muted-foreground">
           How Drapr is being used. Counts only, no names, emails or photos. Updates every minute.
         </p>
       </header>
 
       {board.isPending ? (
-        <div className="mt-8 grid grid-cols-2 md:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
           {Array.from({ length: 8 }).map((_, index) => (
-            <div key={index} className="-ml-px -mt-px border border-border p-4">
+            <div key={index} className={`${softPanel} p-4`}>
               <Skeleton className="h-3 w-24 " />
               <Skeleton className="mt-3 h-7 w-16 " />
             </div>
@@ -99,15 +100,15 @@ function FeedbackAdminPage() {
         <Board data={board.data} />
       ) : null}
 
-      <h2 className="micro mt-12 border-b border-border pb-3">Feedback</h2>
+      <h2 className="display mt-10 text-display-xs">Feedback</h2>
 
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <Input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Search message, email or page…"
           aria-label="Search feedback"
-          className="sm:max-w-sm"
+          className="rounded-full sm:max-w-sm"
         />
         <div className="flex flex-wrap gap-2">
           {FEEDBACK_KINDS.map((option) => (
@@ -115,10 +116,10 @@ function FeedbackAdminPage() {
               key={option}
               type="button"
               onClick={() => setKind(option)}
-              className={`micro border px-3 py-2 transition-colors ${
+              className={`micro rounded-full px-3.5 py-2 transition-colors ${
                 kind === option
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border text-muted-foreground hover:border-foreground hover:text-foreground"
+                  ? "bg-foreground text-background"
+                  : "bg-secondary text-muted-foreground hover:text-foreground"
               }`}
             >
               {pretty(option)}
@@ -135,18 +136,18 @@ function FeedbackAdminPage() {
       ) : null}
 
       {isPending ? (
-        <div className="mt-8 space-y-3">
+        <div className="mt-4 space-y-3">
           {Array.from({ length: 4 }).map((_, index) => (
-            <Skeleton key={index} className="h-28 w-full " />
+            <Skeleton key={index} className="h-28 w-full rounded-[1.75rem]" />
           ))}
         </div>
       ) : null}
 
-      <ul className="mt-8 space-y-3">
+      <ul className="mt-4 space-y-3">
         {items.map((item) => (
-          <li key={item.id} className="border border-border p-4 sm:p-5">
+          <li key={item.id} className={`${softPanel} p-5`}>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="micro border border-foreground px-2 py-1">{pretty(item.kind)}</span>
+              <span className="micro rounded-full bg-secondary px-2.5 py-1">{pretty(item.kind)}</span>
               <span className="micro text-muted-foreground">{formatDate(item.createdAt)}</span>
               {item.pagePath ? (
                 <span className="micro text-muted-foreground">{item.pagePath}</span>
@@ -170,7 +171,7 @@ function FeedbackAdminPage() {
 
 function Stat({ label, value, note }: { label: string; value: string | number; note?: string }) {
   return (
-    <div className="-ml-px -mt-px border border-border p-4">
+    <div className={`${softPanel} p-4`}>
       <p className="micro text-muted-foreground">{label}</p>
       <p className="display mt-2 text-display-sm leading-none">{value}</p>
       {note ? <p className="micro mt-2 text-muted-foreground">{note}</p> : null}
@@ -191,10 +192,10 @@ function Board({ data }: { data: OwnerBoard }) {
   const share = Math.min(100, Math.round((used / 10_000) * 100));
 
   return (
-    <div className="mt-8 space-y-10">
+    <div className="mt-6 space-y-8">
       <section>
-        <h2 className="micro border-b border-border pb-3">People</h2>
-        <div className="mt-5 grid grid-cols-2 md:grid-cols-4">
+        <h2 className="display text-display-xs">People</h2>
+        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat label="Accounts" value={people.accounts} note={`+${people.newAccounts7d} this week, +${people.newAccounts30d} in 30 days`} />
           <Stat label="Active accounts (7 days)" value={people.activeAccounts7d} note={`${people.activeAccounts30d} in 30 days`} />
           <Stat label="Guest closets" value={people.guestClosets} note={`${people.activeGuests7d} active this week`} />
@@ -203,8 +204,8 @@ function Board({ data }: { data: OwnerBoard }) {
       </section>
 
       <section>
-        <h2 className="micro border-b border-border pb-3">Last 14 days</h2>
-        <div className="mt-5 overflow-x-auto">
+        <h2 className="display text-display-xs">Last 14 days</h2>
+        <div className={`${softPanel} mt-3 overflow-x-auto px-5 py-3`}>
           <table className="w-full min-w-[480px] text-left">
             <thead>
               <tr className="micro text-muted-foreground">
@@ -222,7 +223,7 @@ function Board({ data }: { data: OwnerBoard }) {
                     <td key={index} className="py-2 pr-4">
                       <span className="flex items-center gap-2 tabular-nums">
                         <span
-                          className="inline-block h-2 bg-foreground"
+                          className="inline-block h-2 rounded-full bg-foreground"
                           style={{ width: `${Math.round((value / peak) * 80)}px` }}
                           aria-hidden="true"
                         />
@@ -241,8 +242,8 @@ function Board({ data }: { data: OwnerBoard }) {
       </section>
 
       <section>
-        <h2 className="micro border-b border-border pb-3">Try-ons (30 days)</h2>
-        <div className="mt-5 grid grid-cols-2 md:grid-cols-4">
+        <h2 className="display text-display-xs">Try-ons (30 days)</h2>
+        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
           <Stat label="Try-ons" value={renders30d.total} />
           <Stat
             label="Success rate"
@@ -254,7 +255,7 @@ function Board({ data }: { data: OwnerBoard }) {
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           {data.byEngine30d.map((row) => (
-            <span key={row.engine} className="micro border border-border px-3 py-2">
+            <span key={row.engine} className="micro rounded-full bg-secondary px-3 py-2">
               {pretty(row.engine)} · {row.count}
             </span>
           ))}
@@ -264,7 +265,7 @@ function Board({ data }: { data: OwnerBoard }) {
             <p className="micro mt-6 text-muted-foreground">Imported from</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {data.topRetailers.map((row) => (
-                <span key={row.retailer} className="micro border border-border px-3 py-2">
+                <span key={row.retailer} className="micro rounded-full bg-secondary px-3 py-2">
                   {row.retailer} · {row.count}
                 </span>
               ))}
@@ -274,19 +275,19 @@ function Board({ data }: { data: OwnerBoard }) {
       </section>
 
       <section>
-        <h2 className="micro border-b border-border pb-3">Cloudflare free allowance (today, UTC)</h2>
+        <h2 className="display text-display-xs">Cloudflare free allowance (today, UTC)</h2>
         {cloudflare.ok ? (
-          <div className="mt-5">
+          <div className={`${softPanel} mt-3 p-5`}>
             <div className="flex items-baseline justify-between gap-4">
               <p className="display text-display-sm leading-none">{used.toLocaleString()}</p>
               <p className="micro text-muted-foreground">of 10,000 neurons · {share}%</p>
             </div>
-            <div className="mt-3 h-2 w-full bg-muted" role="meter" aria-valuemin={0} aria-valuemax={10000} aria-valuenow={used} aria-label="Cloudflare neurons used today">
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted" role="meter" aria-valuemin={0} aria-valuemax={10000} aria-valuenow={used} aria-label="Cloudflare neurons used today">
               <div className={share >= 80 ? "h-2 bg-destructive" : "h-2 bg-foreground"} style={{ width: `${share}%` }} />
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
               {cloudflare.byModel.map((row) => (
-                <span key={row.model} className="micro border border-border px-3 py-2">
+                <span key={row.model} className="micro rounded-full bg-secondary px-3 py-2">
                   {row.model} · {row.requests} calls · {row.neurons.toLocaleString()}
                 </span>
               ))}
@@ -301,8 +302,8 @@ function Board({ data }: { data: OwnerBoard }) {
       </section>
 
       <section>
-        <h2 className="micro border-b border-border pb-3">Accounts</h2>
-        <div className="mt-5 overflow-x-auto">
+        <h2 className="display text-display-xs">Accounts</h2>
+        <div className={`${softPanel} mt-3 overflow-x-auto px-5 py-3`}>
           <table className="w-full min-w-[560px] text-left">
             <thead>
               <tr className="micro text-muted-foreground">

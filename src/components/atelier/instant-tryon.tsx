@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
 import { PhotoEditor } from "@/components/atelier/photo-editor";
+import { primaryPill } from "@/components/atelier/page-top";
 import { guestTryOn } from "@/lib/guest-tryon.functions";
 import { fileToCompressedDataUrl } from "@/lib/image-compress";
 
@@ -37,7 +38,7 @@ function Slot({
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className="group relative flex aspect-square w-full items-center justify-center overflow-hidden border border-border bg-secondary transition-colors hover:border-foreground"
+        className="group relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-[1.25rem] bg-secondary transition-transform active:scale-[0.98]"
       >
         {value ? (
           <img src={value} alt={label} className="h-full w-full object-cover" />
@@ -51,7 +52,7 @@ function Slot({
       <button
         type="button"
         onClick={() => cameraRef.current?.click()}
-        className="micro mt-2 inline-flex w-full items-center justify-center gap-1.5 border border-border px-2 py-1.5 text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+        className="micro mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-secondary px-2 py-2 text-muted-foreground transition-colors hover:text-foreground"
       >
         <Camera className="h-3 w-3" /> Camera
       </button>
@@ -146,7 +147,7 @@ export function InstantTryOn() {
         <Slot label="Your photo" value={person} onPick={pick(setPerson)} />
         <Slot label="The garment" value={garment} onPick={pick(setGarment)} />
 
-        <figure className="relative aspect-square w-full border border-border bg-secondary">
+        <figure className="relative aspect-square w-full overflow-hidden rounded-[1.25rem] bg-secondary">
           {pending ? (
             <RestyleCanvas src={person} label="Draping" className="absolute inset-0" />
           ) : result ? (
@@ -155,7 +156,7 @@ export function InstantTryOn() {
               <a
                 href={result}
                 download="drapr-try-on.png"
-                className="micro absolute bottom-2 right-2 inline-flex items-center gap-1.5 border border-foreground bg-background px-2.5 py-1.5 ink-fill"
+                className="micro absolute bottom-2 right-2 inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 shadow-sm"
               >
                 <Download className="h-3 w-3" /> Save
               </a>
@@ -174,14 +175,14 @@ export function InstantTryOn() {
             onChange={(event) => setNote(event.target.value)}
             maxLength={120}
             placeholder="Describe the piece, e.g. oversized black wool coat"
-            className="copy-sm w-full border border-border bg-background px-3 py-2 outline-none transition-colors focus:border-foreground"
+            className="copy-sm w-full rounded-full bg-secondary px-4 py-2.5 outline-none ring-foreground/20 transition-shadow focus:ring-2"
           />
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <button
             type="button"
             disabled={pending || used}
             onClick={render}
-            className="micro inline-flex items-center justify-center gap-2 bg-foreground px-4 py-2 text-background ink-fill ink-fill-invert disabled:cursor-not-allowed disabled:opacity-40"
+            className={`${primaryPill} disabled:cursor-not-allowed`}
           >
             {pending ? (
               <>

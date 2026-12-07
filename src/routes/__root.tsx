@@ -17,6 +17,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { backend } from "@/lib/backend";
 import { SiteChrome } from "@/components/atelier/site-chrome";
 import { RouteLoader } from "@/components/atelier/route-loader";
+import { primaryPill } from "@/components/atelier/page-top";
 import appCss from "../styles.css?url";
 import { startContrastGuard } from "../lib/contrast-guard";
 
@@ -31,7 +32,7 @@ function NotFoundComponent() {
         </p>
         <Link
           to="/"
-          className="micro mt-8 inline-flex border border-foreground px-6 py-3 ink-fill"
+          className={`${primaryPill} mt-8`}
         >
           Go to the home page
         </Link>
@@ -60,13 +61,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
               router.invalidate();
               reset();
             }}
-            className="micro border border-foreground px-6 py-3 ink-fill"
+            className={primaryPill}
           >
             Try again
           </button>
           <a
             href="/"
-            className="micro border border-border px-6 py-3 transition-colors hover:border-foreground"
+            className="micro inline-flex items-center justify-center gap-2 rounded-full bg-secondary px-5 py-3 transition-transform active:scale-[0.97]"
           >
             Go home
           </a>

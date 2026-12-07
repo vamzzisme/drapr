@@ -6,6 +6,7 @@ import heroAfter from "@/assets/hero-after.jpg";
 import heroBefore from "@/assets/hero-before.jpg";
 import { BeforeAfter } from "@/components/atelier/before-after";
 import { InstantTryOn } from "@/components/atelier/instant-tryon";
+import { cardMedia, primaryPill, softCard, softPanel } from "@/components/atelier/page-top";
 import {
   Accordion,
   AccordionContent,
@@ -142,8 +143,8 @@ function HomePage() {
 
   return (
     <div>
-      <section className="border-b border-border">
-        <div className="mx-auto grid w-full max-w-[1600px] items-center gap-8 px-4 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-10">
+      <section>
+        <div className="mx-auto grid w-full max-w-[1600px] items-center gap-8 px-4 pb-10 pt-8 sm:px-8 sm:pb-16 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-10">
           <div>
             <h1 className="display reveal pb-[0.22em] text-display-xl">
               Wear it
@@ -164,14 +165,14 @@ function HomePage() {
                 <>
                   <Link
                     to="/studio"
-                    className="micro group inline-flex items-center justify-center gap-2 bg-foreground px-7 py-4 text-background ink-fill ink-fill-invert"
+                    className={`${primaryPill} group whitespace-nowrap py-4 sm:px-7`}
                   >
                     Open the studio
                     <ArrowUpRight className="arrow-nudge h-4 w-4" />
                   </Link>
                   <Link
                     to="/try-on"
-                    className="micro inline-flex items-center justify-center gap-2 border border-foreground px-7 py-4 ink-fill"
+                    className="micro inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-card px-5 py-4 sm:px-7 shadow-[0_1px_2px_rgb(0_0_0/0.05),0_6px_16px_-8px_rgb(0_0_0/0.2)] transition-transform active:scale-[0.97]"
                   >
                     Try on
                   </Link>
@@ -186,14 +187,14 @@ function HomePage() {
                         .getElementById("instant-try-on")
                         ?.scrollIntoView({ behavior: "smooth", block: "start" });
                     }}
-                    className="micro group inline-flex items-center justify-center gap-2 bg-foreground px-7 py-4 text-background ink-fill ink-fill-invert"
+                    className={`${primaryPill} group whitespace-nowrap py-4 sm:px-7`}
                   >
                     Try one free render
                     <ArrowUpRight className="arrow-nudge h-4 w-4" />
                   </a>
                   <Link
                     to="/auth"
-                    className="micro inline-flex items-center justify-center gap-2 border border-foreground px-7 py-4 ink-fill"
+                    className="micro inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-card px-5 py-4 sm:px-7 shadow-[0_1px_2px_rgb(0_0_0/0.05),0_6px_16px_-8px_rgb(0_0_0/0.2)] transition-transform active:scale-[0.97]"
                   >
                     Build my wardrobe
                   </Link>
@@ -202,7 +203,8 @@ function HomePage() {
             </div>
           </div>
 
-          <figure className="relative aspect-[3/4] w-full bg-secondary">
+          <figure className={softCard}>
+            <div className={`${cardMedia} relative aspect-[3/4] w-full overflow-hidden bg-secondary`}>
             {/* A real body shot and the try-on Drapr made from it - only the shirt changes. */}
             <BeforeAfter
               before={heroBefore}
@@ -210,19 +212,20 @@ function HomePage() {
               beforeAlt="Mirror selfie in a cream striped shirt and beige trousers"
               afterAlt="The same photo with a maroon shirt draped on by Drapr"
             />
+            </div>
           </figure>
         </div>
       </section>
 
-      <section className="grid grid-cols-1 border-b border-border sm:grid-cols-3">
+      <section className="mx-auto grid w-full max-w-[1600px] grid-cols-1 gap-3 px-4 sm:grid-cols-3 sm:px-8">
         {HOW_IT_WORKS.map((item, index) => (
           <div
             key={item.title}
-            className="border-b border-border px-4 py-8 last:border-b-0 sm:border-b-0 sm:border-r sm:px-8 sm:py-10 last:sm:border-r-0"
+            className={`${softPanel} p-6 sm:p-8`}
           >
-            <p className="micro text-muted-foreground">{String(index + 1).padStart(2, "0")}</p>
-            <h2 className="display mt-3 text-display-sm">{item.title}</h2>
-            <p className="copy mt-3 text-muted-foreground">{item.body}</p>
+            <span className="micro inline-flex h-8 w-8 items-center justify-center rounded-full bg-sand text-sand-foreground">{index + 1}</span>
+            <h2 className="display mt-4 text-display-xs">{item.title}</h2>
+            <p className="copy mt-2 text-muted-foreground">{item.body}</p>
           </div>
         ))}
       </section>
@@ -231,23 +234,21 @@ function HomePage() {
         id="instant-try-on"
         className="mx-auto w-full max-w-[1600px] scroll-mt-24 px-4 py-12 sm:px-8 sm:py-16"
       >
-        <div className="border-b border-border pb-4">
-          <h2 className="display text-display-sm">One free drape.</h2>
-        </div>
-        <div className="mt-8">
+        <h2 className="display text-display-sm">One free drape.</h2>
+        <div className="mt-5">
           <InstantTryOn />
         </div>
       </section>
 
-      <section className="border-y border-border">
-        <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
+      <section>
+        <div className="mx-auto w-full max-w-[1600px] px-4 pb-12 sm:px-8 sm:pb-16">
           <h2 className="display text-display-sm">Keep it in your pocket</h2>
           <p className="copy mt-3 max-w-xl text-muted-foreground">
             Add Drapr to your home screen. No app store needed.
           </p>
-          <div className="mt-8 grid gap-px bg-border sm:grid-cols-2">
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
             {INSTALL_STEPS.map((guide) => (
-              <div key={guide.platform} className="bg-background p-6 sm:p-8">
+              <div key={guide.platform} className={`${softPanel} p-6 sm:p-8`}>
                 <p className="micro text-muted-foreground">{guide.platform}</p>
                 <ol className="mt-4 space-y-3">
                   {guide.steps.map((step, index) => (
@@ -265,11 +266,11 @@ function HomePage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
-        <h2 className="display mt-4 text-display-md leading-[0.95] tracking-tight">FAQ</h2>
-        <Accordion type="single" collapsible className="mt-2">
+      <section className="mx-auto w-full max-w-[1600px] px-4 pb-12 sm:px-8 sm:pb-16">
+        <h2 className="display text-display-sm">FAQ</h2>
+        <Accordion type="single" collapsible className={`${softPanel} mt-5 px-5 sm:px-8`}>
           {FAQS.map((faq) => (
-            <AccordionItem key={faq.q} value={faq.q} className="border-border">
+            <AccordionItem key={faq.q} value={faq.q} className="border-border last:border-b-0">
               <AccordionTrigger className="copy-lg text-left hover:no-underline">
                 {faq.q}
               </AccordionTrigger>

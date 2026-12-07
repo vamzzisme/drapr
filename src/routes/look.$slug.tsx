@@ -1,6 +1,7 @@
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { ArrowUpRight, Sparkles } from "lucide-react";
 
+import { cardMedia, primaryPill, softCard } from "@/components/atelier/page-top";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { pretty } from "@/lib/queries";
 import type { SharedLook } from "@/lib/share.server";
@@ -62,7 +63,7 @@ function LoadFailed() {
         <button
           type="button"
           onClick={() => void router.invalidate()}
-          className="micro border border-foreground px-6 py-3 ink-fill"
+          className={primaryPill}
         >
           Try again
         </button>
@@ -75,11 +76,11 @@ function Notice(props: { title: string; body: string; action?: React.ReactNode }
   return (
     <div className="mx-auto flex min-h-[70vh] w-full max-w-xl flex-col items-start justify-center px-4 py-16 sm:px-8">
       <p className="micro text-muted-foreground">Shared look</p>
-      <h1 className="display mt-4 text-display-md">{props.title}</h1>
+      <h1 className="display mt-3 text-display-md">{props.title}</h1>
       <p className="copy mt-4 text-muted-foreground">{props.body}</p>
       <div className="mt-8 flex flex-wrap gap-3">
         {props.action}
-        <Link to="/" className="micro border border-border px-6 py-3 ink-fill">
+        <Link to="/" className="micro rounded-full bg-secondary px-5 py-3 transition-transform active:scale-[0.97]">
           Go to Drapr
         </Link>
       </div>
@@ -100,7 +101,7 @@ function TryCta({ className = "" }: { className?: string }) {
   return (
     <Link
       to="/auth"
-      className={`micro inline-flex items-center justify-center gap-2 bg-foreground px-6 py-4 text-background ink-fill ink-fill-invert ${className}`}
+      className={`${primaryPill} ${className}`}
     >
       <Sparkles className="h-4 w-4" /> Try this look on yourself
     </Link>
@@ -114,21 +115,23 @@ function TryCta({ className = "" }: { className?: string }) {
 function Hero({ look, slug }: { look: SharedLook; slug: string }) {
   if (look.hero) {
     return (
-      <div className="aspect-[3/4] w-full overflow-hidden bg-secondary">
+      <div className={`${softCard}`}>
+        <div className={`${cardMedia} aspect-[3/4] w-full overflow-hidden bg-secondary`}>
         <SmartImage
           src={`/api/og/look-hero/${slug}?v=${OG_VERSION}`}
           alt={`${look.name}, worn`}
           loading="eager"
           imgClassName="object-contain"
         />
+        </div>
       </div>
     );
   }
   const tiles = look.pieces.filter((piece) => piece.imageSrc).slice(0, 4);
   return (
-    <div className="grid aspect-[3/4] w-full grid-cols-2 gap-px overflow-hidden bg-border">
+    <div className={`${softCard} grid aspect-[3/4] w-full grid-cols-2 gap-2`}>
       {tiles.map((piece) => (
-        <div key={piece.id} className={tiles.length === 1 ? "col-span-2 row-span-2" : ""}>
+        <div key={piece.id} className={`${cardMedia} overflow-hidden bg-secondary ${tiles.length === 1 ? "col-span-2 row-span-2" : ""}`}>
           <SmartImage src={piece.imageSrc} alt={piece.name} loading="eager" imgClassName="object-contain" />
         </div>
       ))}
@@ -153,7 +156,7 @@ function SharedLookPage() {
     : null;
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 pb-32 pt-8 sm:px-8 lg:pb-16">
+    <div className="mx-auto w-full max-w-[1200px] px-4 pb-32 pt-6 sm:px-8 sm:pt-10 lg:pb-16">
       <section className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-end lg:gap-14">
         <Hero look={look} slug={slug} />
 
@@ -172,7 +175,7 @@ function SharedLookPage() {
             </p>
           </div>
 
-          <h1 className="display mt-6 text-display-lg leading-[0.95]">{look.name}</h1>
+          <h1 className="display mt-5 text-display-md leading-[0.95]">{look.name}</h1>
           {look.notes ? <p className="copy mt-5 max-w-prose text-muted-foreground">{look.notes}</p> : null}
 
           <p className="micro mt-6 text-muted-foreground">
@@ -184,16 +187,18 @@ function SharedLookPage() {
         </div>
       </section>
 
-      <section className="mt-16">
-        <h2 className="micro border-b border-border pb-3">In this look</h2>
-        <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
+      <section className="mt-12">
+        <h2 className="display text-display-xs">In this look</h2>
+        <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
           {look.pieces.map((piece) => (
             <li key={piece.id} className="min-w-0">
-              <div className="aspect-[3/4] overflow-hidden border border-border bg-secondary">
+              <div className={`${softCard}`}>
+                <div className={`${cardMedia} aspect-[3/4] overflow-hidden bg-secondary`}>
                 <SmartImage src={piece.thumbSrc} alt={piece.name} fallback={piece.name} imgClassName="object-contain" />
+                </div>
               </div>
-              <p className="copy-sm mt-3 truncate">{piece.name}</p>
-              <p className="micro mt-1 truncate text-muted-foreground">
+              <p className="copy-sm mt-3 truncate px-1">{piece.name}</p>
+              <p className="micro mt-1 truncate px-1 text-muted-foreground">
                 {[piece.brand, piece.colour, pretty(piece.category)].filter(Boolean).join(" · ")}
               </p>
               {piece.shopUrl ? (
@@ -201,7 +206,7 @@ function SharedLookPage() {
                   href={piece.shopUrl}
                   target="_blank"
                   rel="noopener noreferrer nofollow"
-                  className="micro mt-2 inline-flex items-center gap-1 underline underline-offset-4"
+                  className="micro mt-2 inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1.5"
                 >
                   Shop{piece.retailer ? ` at ${piece.retailer}` : ""} <ArrowUpRight className="h-3 w-3" />
                 </a>
@@ -211,7 +216,7 @@ function SharedLookPage() {
         </ul>
       </section>
 
-      <section className="mt-20 grid gap-6 border border-border p-6 sm:p-10 lg:grid-cols-[1fr_auto] lg:items-center">
+      <section className="mt-14 grid gap-6 rounded-[1.75rem] bg-sand p-6 sm:p-10 lg:grid-cols-[1fr_auto] lg:items-center">
         <div>
           <h2 className="display text-display-sm">See it on you.</h2>
           <p className="copy mt-3 max-w-prose text-muted-foreground">
@@ -222,8 +227,8 @@ function SharedLookPage() {
       </section>
 
       {/* Phones: the call to action stays in reach while scrolling. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 p-4 backdrop-blur lg:hidden">
-        <TryCta className="w-full" />
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden">
+        <TryCta className="pointer-events-auto w-full py-4" />
       </div>
     </div>
   );

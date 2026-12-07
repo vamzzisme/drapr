@@ -12,6 +12,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { pageSeo } from "@/lib/seo";
+import { softPanel } from "@/components/atelier/page-top";
 
 export const Route = createFileRoute("/extension")({
   // Archived for now: the page redirects home. Its code stays for when the
@@ -47,34 +48,34 @@ export const Route = createFileRoute("/extension")({
 
 function ExtensionPage() {
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-12 sm:px-8 sm:py-16">
-      <header className="border-b border-border pb-8">
+    <div className="mx-auto w-full max-w-[1600px] px-4 pb-12 pt-6 sm:px-8 sm:pb-16 sm:pt-10">
+      <header className="pb-10">
         <p className="micro text-muted-foreground">
-          <span className="mr-2 border border-border px-1.5 py-0.5 text-accent">Beta</span>
+          <span className="mr-2 rounded-full bg-sand px-2.5 py-1 text-sand-foreground">Beta</span>
           Chrome · Edge · Brave · Arc · Opera
         </p>
-        <h1 className="display mt-4 text-display-lg">
+        <h1 className="display mt-4 text-display-md">
           Drape it <span className="italic">where you shop</span>
         </h1>
-        <p className="copy-lg mt-6 max-w-2xl text-muted-foreground">
+        <p className="copy-lg mt-4 max-w-2xl text-muted-foreground">
           The Drapr extension grabs the product you're looking at, adds it to your closet and shows it on you, without leaving the page.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <ExtensionDownloadButton />
           <Link
             to="/account"
-            className="micro inline-flex items-center border border-foreground px-6 py-3 ink-fill"
+            className="micro inline-flex items-center justify-center gap-2 rounded-full bg-secondary px-5 py-3 transition-transform active:scale-[0.97]"
           >
             Get my token
           </Link>
         </div>
       </header>
 
-      <section className="border-b border-border py-12 sm:py-16">
+      <section className="pb-10">
         <h2 className="display text-display-sm">Install it in Chrome or Edge</h2>
-        <ol className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {CHROME_STEPS.map((step, index) => (
-            <li key={step} className="border border-border bg-background p-6 sm:p-8">
+            <li key={step} className={`${softPanel} p-6 sm:p-8`}>
               <span className="micro text-muted-foreground">
                 {String(index + 1).padStart(2, "0")}
               </span>
@@ -87,11 +88,11 @@ function ExtensionPage() {
         </p>
       </section>
 
-      <section className="py-12 sm:py-16">
+      <section>
         <h2 className="display text-display-sm">Token &amp; permission help</h2>
-        <Accordion type="single" collapsible className="mt-2 max-w-3xl">
+        <Accordion type="single" collapsible className={`${softPanel} mt-5 max-w-3xl px-5 sm:px-8`}>
           {EXTENSION_HELP.map((item) => (
-            <AccordionItem key={item.q} value={item.q} className="border-border">
+            <AccordionItem key={item.q} value={item.q} className="border-border last:border-b-0">
               <AccordionTrigger className="copy-lg text-left hover:no-underline">
                 {item.q}
               </AccordionTrigger>

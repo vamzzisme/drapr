@@ -795,10 +795,9 @@ function TryOnPage() {
           <button
             type="button"
             onClick={() => setAddOpen(true)}
-            aria-label="Add piece"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-card shadow-[0_1px_2px_rgb(0_0_0/0.05),0_6px_16px_-8px_rgb(0_0_0/0.2)] transition-transform active:scale-95"
+            className={primaryPill}
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4" /> Add piece
           </button>
         }
       />

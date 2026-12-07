@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
+import { primaryPill, softPanel } from "@/components/atelier/page-top";
 import { pageSeo } from "@/lib/seo";
 
 export const Route = createFileRoute("/pricing")({
@@ -46,19 +47,18 @@ const PRO = [
 
 function PricingPage() {
   return (
-    <div className="mx-auto w-full max-w-[1100px] px-4 py-12 sm:px-8 sm:py-16">
-      <p className="micro text-muted-foreground">Drapr</p>
-      <h1 className="display mt-3 text-display-lg">Pricing</h1>
-      <p className="copy mt-5 max-w-xl text-muted-foreground">
+    <div className="mx-auto w-full max-w-[1100px] px-4 pb-12 pt-6 sm:px-8 sm:pb-16 sm:pt-10">
+      <h1 className="display text-display-md">Pricing</h1>
+      <p className="copy mt-3 max-w-xl text-muted-foreground">
         Free for now. A paid plan comes later, once we can cover the renders for you.
       </p>
 
-      <div className="mt-10 grid gap-px border border-border bg-border sm:grid-cols-2">
-        <section className="bg-background p-6 sm:p-8">
+      <div className="mt-8 grid gap-4 sm:grid-cols-2">
+        <section className={`${softPanel} flex flex-col p-6 sm:p-8`}>
           <p className="micro text-muted-foreground">Free</p>
           <p className="display mt-3 text-display-sm">₹0</p>
           <p className="copy-sm mt-2 text-muted-foreground">Everything shipped today.</p>
-          <ul className="mt-6 space-y-3">
+          <ul className="mb-8 mt-6 space-y-3">
             {FREE.map((item) => (
               <li key={item} className="copy-sm flex gap-3">
                 <Check className="mt-0.5 size-4 shrink-0 text-accent" />
@@ -68,22 +68,22 @@ function PricingPage() {
           </ul>
           <Link
             to="/auth"
-            className="ink-fill ink-fill-invert micro mt-8 inline-flex w-full justify-center bg-foreground px-6 py-3 text-background sm:w-auto"
+            className={`${primaryPill} mt-auto w-full sm:w-auto sm:self-start`}
           >
             Start free
           </Link>
         </section>
 
-        <section className="bg-background p-6 sm:p-8">
+        <section className={`${softPanel} flex flex-col p-6 sm:p-8`}>
           <div className="flex items-center gap-3">
             <p className="micro text-muted-foreground">Pro</p>
-            <span className="micro border border-border px-2 py-0.5 text-muted-foreground">
+            <span className="micro rounded-full bg-secondary px-2.5 py-1 text-muted-foreground">
               Coming soon
             </span>
           </div>
           <p className="display mt-3 text-display-sm">TBA</p>
           <p className="copy-sm mt-2 text-muted-foreground">Drapes on us, at a fair monthly rate.</p>
-          <ul className="mt-6 space-y-3">
+          <ul className="mb-8 mt-6 space-y-3">
             {PRO.map((item) => (
               <li key={item} className="copy-sm flex gap-3 text-muted-foreground">
                 <Check className="mt-0.5 size-4 shrink-0" />
@@ -94,7 +94,7 @@ function PricingPage() {
           <button
             type="button"
             disabled
-            className="micro mt-8 w-full cursor-not-allowed border border-border px-6 py-3 text-muted-foreground opacity-60 sm:w-auto"
+            className="micro mt-auto w-full cursor-not-allowed rounded-full bg-secondary px-5 py-3 text-muted-foreground sm:w-auto sm:self-start"
           >
             Not yet available
           </button>
