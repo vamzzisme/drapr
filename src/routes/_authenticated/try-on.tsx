@@ -38,7 +38,7 @@ import { SmartImage } from "@/components/atelier/smart-image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { accountQuery, isPendingId, optimistic, refreshColouringInBackground, settingsQuery, stylistChatsQuery, tryOnJobsQuery, wardrobeQuery, type StylistChatsData, type TryOnJobsData, type WardrobeData } from "@/lib/queries";
+import { accountQuery, adminStatusQuery, isPendingId, optimistic, refreshColouringInBackground, settingsQuery, stylistChatsQuery, tryOnJobsQuery, wardrobeQuery, type StylistChatsData, type TryOnJobsData, type WardrobeData } from "@/lib/queries";
 import { DRAPE_STALE_MS, getDrape, setDrape, useDrape } from "@/lib/drape-session";
 import { useFittingRoomSelection } from "@/lib/preferences";
 import { downloadResult } from "@/lib/tryon-format";
@@ -185,14 +185,14 @@ function TryOnPage() {
       !!id && fitsShot(closeUp, garments.find((garment) => garment.id === id)?.category ?? ""),
   );
 
-  // Clothes cut for the other side don't drape well on this wearer, so they're
-  // left out of the rails (anything already picked stays visible). Extras
-  // (a necklace, a bag) go on anyone, so they always show.
-  const dressesAs = account.data?.profile?.dressesAs ?? "any";
+  // Pieces cut for the other side don't drape well on this wearer, so they're
+  // left out of the rails (anything already picked stays visible). The owner
+  // sees everything, to test any piece on any body.
+  const isOwner = useQuery(adminStatusQuery).data?.isAdmin === true;
+  const dressesAs = isOwner ? "any" : (account.data?.profile?.dressesAs ?? "any");
   const wearable = garments.filter(
     (garment) =>
       dressesAs === "any" ||
-      !["tops", "bottoms", "dresses", "outerwear"].includes(garment.category) ||
       garment.fit_for === "unisex" ||
       garment.fit_for === dressesAs ||
       selectedIds.includes(garment.id),
