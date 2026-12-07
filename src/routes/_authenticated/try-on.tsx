@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isDress } from "@/lib/style-rules";
+import { closeUpHint, fitsShot, isCloseUp, type ShotLabel } from "@/lib/body-shots";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   Bookmark,
@@ -154,6 +155,9 @@ function TryOnPage() {
   );
   const activePhoto = selectedPhoto ?? bodyPhotos.find((p) => p.is_primary)?.id ?? bodyPhotos[0]?.id ?? null;
   const activePhotoSrc = bodyPhotos.find((photo) => photo.id === activePhoto)?.imageSrc ?? null;
+  /** On a close-up only the pieces that belong in frame drape; other picks wait for a full-body shot. */
+  const activeLabel = bodyPhotos.find((photo) => photo.id === activePhoto)?.label ?? null;
+  const closeUp = isCloseUp(activeLabel) ? activeLabel : null;
   // The drape in progress stays hidden (stage and results) until every step has run,
   // so its face and layers never change after it shows up.
   // The drape in progress lives outside this page (drape-session), so leaving
@@ -173,7 +177,8 @@ function TryOnPage() {
 
   // Declared before `wearable`, which reads it (a later const crashed the page).
   const selectedIds = [topId, bottomId, outerId, ...accessoryIds].filter(
-    (id): id is string => !!id,
+    (id): id is string =>
+      !!id && fitsShot(closeUp, garments.find((garment) => garment.id === id)?.category ?? ""),
   );
 
   // Pieces cut for the other side don't drape well on this wearer, so they're
@@ -267,7 +272,7 @@ function TryOnPage() {
   const invalidateJobs = () => queryClient.invalidateQueries({ queryKey: ["tryon-jobs"] });
 
   const uploadPhoto = useMutation({
-    mutationFn: (imageDataUrl: string) => addBodyShot({ data: { imageDataUrl, label: null } }),
+    mutationFn: (vars: { imageDataUrl: string; label: ShotLabel | null }) => addBodyShot({ data: vars }),
     onSuccess: (photo) => {
       setPhotoDraft(null);
       setPhotoOpen(false);
@@ -759,7 +764,17 @@ function TryOnPage() {
               </p>
             ) : (
               <LayerPicker
-                layers={[
+                layers={closeUp ? [
+                  {
+                    key: "extras",
+                    title: "Extras",
+                    hint: `${closeUpHint(closeUp)} Switch to a full-body shot for the whole outfit.`,
+                    garments: accessoryRail.filter((garment) => fitsShot(closeUp, garment.category)),
+                    empty: "Nothing in your wardrobe goes on this close-up yet.",
+                    isSelected: (id) => accessoryIds.includes(id),
+                    onPick: toggleAccessory,
+                  },
+                ] : [
                   {
                     key: "top",
                     title: "Top",
@@ -984,7 +999,7 @@ function TryOnPage() {
         activeId={activePhoto}
         draft={photoDraft}
         onDraft={setPhotoDraft}
-        onUpload={(imageDataUrl) => uploadPhoto.mutate(imageDataUrl)}
+        onUpload={(imageDataUrl, label) => uploadPhoto.mutate({ imageDataUrl, label })}
         uploading={uploadPhoto.isPending}
         onSelect={setSelectedPhoto}
         onMakeDefault={(id) => primary.mutate(id)}

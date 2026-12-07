@@ -1,3 +1,4 @@
+import { closeUpHint, fitsShot, isCloseUp } from "./body-shots";
 import { requireClosetId } from "./closet.server";
 import { garmentCategory } from "./style-rules";
 import { getAdmin } from "./db.server";
@@ -56,7 +57,7 @@ export async function createTryOnJobForCloset(
   const [{ data: ownedPhoto }, { data: ownedGarments }] = await Promise.all([
     admin
       .from("body_photos")
-      .select("id")
+      .select("id, label")
       .eq("id", input.bodyPhotoId)
       .eq("closet_id", closetId)
       .maybeSingle(),
@@ -65,6 +66,10 @@ export async function createTryOnJobForCloset(
   if (!ownedPhoto) throw new Error("That body photo is not in your closet");
   if ((ownedGarments ?? []).length !== ids.length) {
     throw new Error("One of those pieces is not in your closet");
+  }
+  const label = ownedPhoto.label;
+  if (isCloseUp(label) && (ownedGarments ?? []).some((row) => !fitsShot(label, row.category))) {
+    throw new Error(closeUpHint(label));
   }
   if (dressClash((ownedGarments ?? []).map((row) => garmentCategory(row.name, row.category)))) {
     throw new Error("A dress goes on alone. Pick a dress, or a top and bottoms.");

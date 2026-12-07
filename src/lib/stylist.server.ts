@@ -255,14 +255,16 @@ async function portraitSource(): Promise<{ key: string; url: string } | null> {
     import("./storage.server"),
   ]);
   const closetId = await requireClosetId();
-  const { data: photo } = await getAdmin()
+  const { isCloseUp } = await import("./body-shots");
+  const { data: photos } = await getAdmin()
     .from("body_photos")
-    .select("id, image_key, image_url")
+    .select("id, image_key, image_url, label")
     .eq("closet_id", closetId)
     .order("is_primary", { ascending: false })
     .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+    .limit(20);
+  // A close-up of feet or a wrist can't show colouring or build.
+  const photo = (photos ?? []).find((row) => !isCloseUp(row.label));
   if (photo) {
     const url = await resolveImage(photo.image_key, photo.image_url);
     return url ? { key: photo.id, url } : null;

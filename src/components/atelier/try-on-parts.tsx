@@ -9,6 +9,7 @@ import { PieceStack } from "@/components/atelier/piece-stack";
 import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
 import { SmartImage } from "@/components/atelier/smart-image";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { isCloseUp, isExtraShot, POSES, type ShotLabel } from "@/lib/body-shots";
 import { pretty } from "@/lib/queries";
 import { formatMoney } from "@/lib/tryon-format";
 import type { BodyPhoto, TryOnJob } from "@/lib/wardrobe.server";
@@ -199,13 +200,15 @@ export function BodyShotsDialog({
   activeId: string | null;
   draft: string | null;
   onDraft: (value: string | null) => void;
-  onUpload: (imageDataUrl: string) => void;
+  onUpload: (imageDataUrl: string, label: ShotLabel | null) => void;
   uploading: boolean;
   onSelect: (id: string) => void;
   onMakeDefault: (id: string) => void;
   onDelete: (id: string) => void;
 }) {
   const [previewId, setPreviewId] = useState<string | null>(null);
+  /** What the new photo shows: "" is a plain full-body shot. */
+  const [shows, setShows] = useState<ShotLabel | "">("");
   const preview = photos.find((photo) => photo.id === previewId) ?? null;
 
   /** Star, use and delete, in one row along the bottom of a photo. */
@@ -218,6 +221,10 @@ export function BodyShotsDialog({
     const inUse = activeId === photo.id;
     return (
       <div className="flex items-center justify-between gap-1">
+        {/* A close-up is never the default shot; the empty spot keeps the row's layout. */}
+        {isCloseUp(photo.label) ? (
+          <span className={`${button} invisible`} aria-hidden />
+        ) : (
         <button
           type="button"
           onClick={() => onMakeDefault(photo.id)}
@@ -227,6 +234,7 @@ export function BodyShotsDialog({
         >
           <Star className={`${icon} ${photo.is_primary ? "fill-amber-400 stroke-amber-400" : ""}`} />
         </button>
+        )}
         <button
           type="button"
           onClick={() => onSelect(photo.id)}
@@ -279,6 +287,11 @@ export function BodyShotsDialog({
                   >
                     <SmartImage src={photo.thumbSrc} alt="Body shot" fallback="No photo" />
                   </button>
+                  {isExtraShot(photo.label) ? (
+                    <span className="pointer-events-none absolute left-1.5 top-1.5 max-w-[calc(100%-0.75rem)] truncate rounded-full bg-black/60 px-2 py-0.5 text-[11px] text-white backdrop-blur">
+                      {photo.label}
+                    </span>
+                  ) : null}
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent px-1.5 pb-1.5 pt-8 [&_button]:pointer-events-auto">
                     {actionsFor(photo, "sm")}
                   </div>
@@ -295,9 +308,39 @@ export function BodyShotsDialog({
             label={photos.length ? "Add another" : "Upload a full-body photo"}
           />
         </div>
+        {photos.length && !draft ? (
+          <p className="copy-sm text-center text-muted-foreground">
+            Add a pose to drape outfits in it, or a close-up of your face, wrist or feet to see earrings, watches and
+            shoes up close.
+          </p>
+        ) : null}
+        {draft ? (
+          <label className="copy-sm flex flex-col gap-1.5">
+            <span className="micro text-muted-foreground">This photo shows</span>
+            <select
+              value={shows}
+              onChange={(event) => setShows(event.target.value as ShotLabel | "")}
+              className="rounded-full border border-border bg-background px-4 py-3"
+            >
+              <option value="">My full body, standing</option>
+              <optgroup label="A pose (full body)">
+                {POSES.map((pose) => (
+                  <option key={pose} value={pose}>
+                    {pose}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="A close-up, for accessories">
+                <option value="Close-up: face">My face and neck, chin level, ears showing</option>
+                <option value="Close-up: wrist">My wrist and hand, palm down</option>
+                <option value="Close-up: feet">My feet and lower legs, standing</option>
+              </optgroup>
+            </select>
+          </label>
+        ) : null}
         {draft ? (
           <button
-            onClick={() => onUpload(draft)}
+            onClick={() => onUpload(draft, shows || null)}
             disabled={uploading}
             className="micro w-full rounded-full bg-foreground py-3.5 text-background disabled:opacity-40"
           >

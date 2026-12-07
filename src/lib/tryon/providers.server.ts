@@ -220,7 +220,7 @@ const KLEIN_SLOT: Record<TryOnPiece["slot"], string> = {
   full: "one dress covering the body from the shoulders to its own hem, replacing BOTH the top and the bottoms the person wears now; keep the dress's own length, and show no trace of the old top, trousers, skirt or shorts",
   outer: "the outer layer, worn open over the top so the top still shows at the collar and down the front",
   accessory:
-    "an accessory, worn where that item belongs (glasses on the face, necklace at the neck, earrings on the ears, watch or bracelet on the wrist, ring on a finger, cap or hat on the head, bag on the shoulder or in hand)",
+    "an accessory, worn where that item belongs (glasses on the face, necklace at the neck, earrings on the ears, watch or bracelet on the wrist, ring on a finger, cap or hat on the head, bag on the shoulder or in hand, shoes on the feet replacing the ones worn now). If image 0 is a close-up of the face, wrist or feet, keep that framing and show the piece large and in sharp detail",
 };
 
 /** Klein numbers its images from 0; image 0 is always the person. */

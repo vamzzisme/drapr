@@ -1,3 +1,4 @@
+import { isCloseUp, isExtraShot, MAX_EXTRA_SHOTS, MAX_FULL_SHOTS } from "./body-shots";
 import { requireClosetId } from "./closet.server";
 import { getAdmin } from "./db.server";
 import { decodeDataUrl, putObject, removeObject, resolveImage, storageBackend } from "./storage.server";
@@ -494,25 +495,30 @@ async function deleteGarmentRow(id: string) {
 
 /* -------------------------- body photos --------------------------- */
 
-export const MAX_BODY_PHOTOS = 2;
-
 export async function addBodyPhoto(input: {
+  /** One of SHOT_LABELS for a pose or close-up; anything else (null, "Rate my outfit") is a full-body shot. */
   label?: string | null | undefined;
   imageDataUrl: string;
 }) {
   const closetId = await requireClosetId();
   const admin = getAdmin();
+  const label = input.label ?? null;
 
-  const { count } = await admin
-    .from("body_photos")
-    .select("id", { count: "exact", head: true })
-    .eq("closet_id", closetId);
-  // Two body shots per account keeps storage and try-on costs predictable;
-  // the owner is exempt for testing.
-  if ((count ?? 0) >= MAX_BODY_PHOTOS) {
+  const { data: existing } = await admin.from("body_photos").select("label, is_primary").eq("closet_id", closetId);
+  const rows = existing ?? [];
+  // Close-ups and poses are kept apart from the full-body shots, so adding detail
+  // never costs a main photo. The owner is exempt for testing.
+  const full = !isExtraShot(label);
+  const used = rows.filter((row) => !isExtraShot(row.label) === full).length;
+  const cap = full ? MAX_FULL_SHOTS : MAX_EXTRA_SHOTS;
+  if (used >= cap) {
     const { viewerIsAdmin } = await import("./admin.server");
     if (!(await viewerIsAdmin())) {
-      throw new Error(`You can keep ${MAX_BODY_PHOTOS} body shots. Delete one to add another.`);
+      throw new Error(
+        full
+          ? `You can keep ${MAX_FULL_SHOTS} full-body shots. Delete one to add another.`
+          : `You can keep ${MAX_EXTRA_SHOTS} poses and close-ups. Delete one to add another.`,
+      );
     }
   }
   const stored = await storeImageWithThumb("body", input.imageDataUrl);
@@ -521,10 +527,11 @@ export async function addBodyPhoto(input: {
     .from("body_photos")
     .insert({
       closet_id: closetId,
-      label: input.label?.trim() || null,
+      label,
       image_key: stored.key,
       thumb_key: stored.thumbKey,
-      is_primary: (count ?? 0) === 0,
+      // A close-up is never the default: drapes and the colouring read start from it.
+      is_primary: !rows.some((row) => row.is_primary) && !isCloseUp(label),
     })
     .select("*")
     .single();
@@ -535,6 +542,8 @@ export async function addBodyPhoto(input: {
 export async function setPrimaryBodyPhoto(id: string) {
   const closetId = await requireClosetId();
   const admin = getAdmin();
+  const { data: photo } = await admin.from("body_photos").select("label").eq("id", id).eq("closet_id", closetId).maybeSingle();
+  if (isCloseUp(photo?.label)) throw new Error("A close-up can't be your default shot. Pick a full-body one.");
   await admin.from("body_photos").update({ is_primary: false }).eq("closet_id", closetId);
   const { error } = await admin
     .from("body_photos")

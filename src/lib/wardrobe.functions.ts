@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+import { SHOT_LABELS } from "./body-shots";
+
 const category = z.enum([
   "tops",
   "bottoms",
@@ -133,7 +135,7 @@ export const removeGarment = createServerFn({ method: "POST" })
 
 export const addBodyShot = createServerFn({ method: "POST" })
   .inputValidator((input) =>
-    z.object({ label: z.string().max(80).nullish(), imageDataUrl: z.string().min(1) }).parse(input),
+    z.object({ label: z.enum(SHOT_LABELS).nullish(), imageDataUrl: z.string().min(1) }).parse(input),
   )
   .handler(async ({ data }) => {
     const { addBodyPhoto } = await import("./wardrobe.server");

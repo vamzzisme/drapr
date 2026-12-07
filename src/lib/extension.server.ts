@@ -1,6 +1,7 @@
 import { getAdmin } from "./db.server";
 import { requireViewer } from "./auth.server";
 import type { ImportHint } from "./import-garment.server";
+import { isCloseUp } from "./body-shots";
 import { resolveImage } from "./storage.server";
 import { createTryOnJobForCloset, runTryOnJobForCloset } from "./tryon.server";
 
@@ -148,14 +149,15 @@ export async function drapeProductUrl(
 ): Promise<ExtensionDrape> {
   const admin = getAdmin();
 
-  const { data: photo } = await admin
+  const { data: photos } = await admin
     .from("body_photos")
-    .select("id")
+    .select("id, label")
     .eq("closet_id", caller.closetId)
     .order("is_primary", { ascending: false })
     .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .limit(20);
+  // Shop pieces need the whole body, never a close-up.
+  const photo = (photos ?? []).find((row) => !isCloseUp(row.label));
   if (!photo) throw new Error("Add a body photo in Drapr first");
 
   const { importGarmentFromUrl } = await import("./import-garment.server");
