@@ -66,7 +66,7 @@ ${manifest}
 Generate a single photorealistic image of the SAME person from image 1 now wearing ALL of the pieces above together as one complete outfit.
 Keep the person's face, hair, skin tone, body shape, pose, camera angle, lighting and background exactly as in image 1.
 Every piece must be genuinely worn: drape it with realistic folds, wrinkles, shadows, seams and contact with the body, replacing whatever occupied that layer before.
-Match each piece's exact colour, pattern, print, texture, collar, buttons, hardware and cut.${fitBrief(input.fit)}
+Match each piece's exact colour, pattern, print, texture, collar, buttons, hardware and cut.${fitBrief(input.fit)}${stylingBrief(input.styling)}
 Do NOT paste, overlay or collage the flat garment images on top of the photo. No text, labels, borders or watermarks. Output only the final image.`;
 }
 
@@ -166,6 +166,8 @@ const mockProvider: TryOnProvider = {
 /* ------------------------------------------------------------------ */
 
 const KLEIN_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+/** Finer and about 11x the cost (about $0.016 a drape); only for drapes that ask for detail. */
+const KLEIN_FINE_MODEL = "@cf/black-forest-labs/flux-2-klein-9b";
 /** Workers AI refuses reference images of 512px or more on a side. */
 const KLEIN_INPUT_EDGE = 504;
 /** Output area: 768x1024 for a portrait photo (4 billing tiles). */
@@ -224,7 +226,7 @@ const KLEIN_SLOT: Record<TryOnPiece["slot"], string> = {
 };
 
 /** Klein numbers its images from 0; image 0 is always the person. */
-export function kleinPrompt(pieces: TryOnPiece[], fit?: FitProfile | null): string {
+export function kleinPrompt(pieces: TryOnPiece[], fit?: FitProfile | null, styling: string[] = []): string {
   const lines = pieces.map(
     (piece, index) => `- Image ${index + 1}: ${piece.description || "a clothing item"}. Wear it as ${KLEIN_SLOT[piece.slot]}.`,
   );
@@ -233,8 +235,13 @@ ${lines.join("\n")}
 Take only the garment or accessory itself from each image; ignore any model, other clothing or background shown with it.
 Keep the person's face, hair, glasses, skin tone, body shape, pose, hands, anything they hold, and the background exactly as in image 0.
 Every piece must be genuinely worn, with realistic fit, folds, shadows and seams, and must match its exact colour, pattern, fabric, collar, buttons and pockets.
-Copy every colour, pattern and panel from the images, not from the names: a piece with different colours on the body and sleeves keeps them.${fitBrief(fit)}
+Copy every colour, pattern and panel from the images, not from the names: a piece with different colours on the body and sleeves keeps them.${fitBrief(fit)}${stylingBrief(styling)}
 Photorealistic. No text, labels or borders.`;
+}
+
+/** How the wearer asked for the pieces to be worn; it overrides the default placement above. */
+function stylingBrief(styling: string[] | undefined): string {
+  return styling?.length ? `\nHow the pieces are worn (this overrides the placement above):\n${styling.map((line) => `- ${line}`).join("\n")}` : "";
 }
 
 export const kleinProvider: TryOnProvider = {
@@ -253,23 +260,25 @@ export const kleinProvider: TryOnProvider = {
       fetchAsBlob(input.personUrl),
       ...pieces.map((piece) => fetchAsBlob(piece.url)),
     ]);
-    let person = await kleinImage(new Uint8Array(await personBlob!.arrayBuffer()));
-    const size = kleinOutputSize(person.width, person.height);
+    const first = await kleinImage(new Uint8Array(await personBlob!.arrayBuffer()));
+    const size = kleinOutputSize(first.width, first.height);
     const refs = await Promise.all(
       pieceBlobs.map(async (blob) => (await kleinImage(new Uint8Array(await (await flattenOnWhite(blob)).arrayBuffer()))).blob),
     );
 
+    const render = async (model: string) => {
+    let person = first;
     let result: Uint8Array | null = null;
     for (let start = 0; start < pieces.length; start += KLEIN_PIECES_PER_PASS) {
       const batch = pieces.slice(start, start + KLEIN_PIECES_PER_PASS);
       const form = new FormData();
-      form.append("prompt", kleinPrompt(batch, start === 0 ? input.fit : null));
+      form.append("prompt", kleinPrompt(batch, start === 0 ? input.fit : null, input.styling));
       form.append("width", String(size.width));
       form.append("height", String(size.height));
       form.append("input_image_0", person.blob, "person.jpg");
       batch.forEach((_, index) => form.append(`input_image_${index + 1}`, refs[start + index]!, `piece-${index + 1}.jpg`));
 
-      const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cf.account}/ai/run/${KLEIN_MODEL}`, {
+      const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cf.account}/ai/run/${model}`, {
         method: "POST",
         headers: { Authorization: `Bearer ${cf.token}` },
         body: form,
@@ -291,7 +300,18 @@ export const kleinProvider: TryOnProvider = {
       if (start + KLEIN_PIECES_PER_PASS < pieces.length) person = await kleinImage(result);
     }
     if (!result) throw new Error("Drapr Free had nothing to render");
-    return { bytes: result, contentType: "image/png", detail: "flux-2-klein-4b" };
+    return result;
+    };
+
+    // The finer model when asked; the fast one if it fails, so a drape never fails for it.
+    if (input.fineDetail) {
+      try {
+        return { bytes: await render(KLEIN_FINE_MODEL), contentType: "image/png", detail: "flux-2-klein-9b" };
+      } catch (error) {
+        console.warn("[tryon] klein-9b failed, using 4b", error);
+      }
+    }
+    return { bytes: await render(KLEIN_MODEL), contentType: "image/png", detail: "flux-2-klein-4b" };
   },
 };
 

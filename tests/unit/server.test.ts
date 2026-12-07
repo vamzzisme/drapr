@@ -228,4 +228,11 @@ describe("Drapr Free engine (Cloudflare FLUX.2 klein)", () => {
     expect(prompt).toContain("- Image 1: olive shirt");
     expect(prompt).toContain("- Image 2: brown jacket. Wear it as the outer layer");
   });
+
+  test("styling choices reach the prompt and override placement", () => {
+    const pieces = [{ id: "a", url: "", description: "olive shirt", slot: "top" as const }];
+    expect(kleinPrompt(pieces)).not.toContain("How the pieces are worn");
+    const prompt = kleinPrompt(pieces, null, ["The top is fully tucked into the waistband."]);
+    expect(prompt).toContain("How the pieces are worn (this overrides the placement above):\n- The top is fully tucked");
+  });
 });

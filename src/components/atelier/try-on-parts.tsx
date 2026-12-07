@@ -396,6 +396,7 @@ export function Stage({
   emptyHint,
   drapingLabel = "Draping the garment",
   drapingSince,
+  drapingFine = false,
   onAddMissing,
   onAddPhoto,
   overlay,
@@ -405,6 +406,8 @@ export function Stage({
   draping: boolean;
   /** When this drape started (ms), so the percentage survives closing the sheet. */
   drapingSince?: number | undefined;
+  /** The finer model is drawing it: the loading line says so in green. */
+  drapingFine?: boolean | undefined;
   /** What the canvas says while working, e.g. while the edit pass adds accessories. */
   drapingLabel?: string | undefined;
   onAddMissing?: ((id: string) => void) | undefined;
@@ -434,6 +437,7 @@ export function Stage({
         src={render?.resultSrc ?? photoSrc}
         label={drapingLabel}
         startedAt={drapingSince}
+        fine={drapingFine}
       />
     );
   } else if (render?.resultSrc) {

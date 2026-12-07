@@ -30,6 +30,10 @@ export type TryOnInput = {
   /** Full ordered set of pieces. When absent, the single garment above is used. */
   pieces?: TryOnPiece[];
   fit?: FitProfile | null;
+  /** How the wearer wants the pieces worn (tucked, rolled, closed...), as prompt sentences. */
+  styling?: string[];
+  /** Use the finer, costlier model where the engine has one. */
+  fineDetail?: boolean;
   openaiKey?: string | null;
   geminiKey?: string | null;
 };

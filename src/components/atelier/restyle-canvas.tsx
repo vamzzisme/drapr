@@ -55,6 +55,7 @@ export function RestyleCanvas({
   className = "",
   startedAt,
   showProgress = true,
+  fine = false,
 }: {
   src?: string | null;
   label?: string;
@@ -62,6 +63,8 @@ export function RestyleCanvas({
   /** When the work began (ms), so the percentage survives a reload; defaults to now. */
   startedAt?: number | undefined;
   showProgress?: boolean;
+  /** Drawn by the finer model: the line is green and says so. */
+  fine?: boolean | undefined;
 }) {
   const { percent, seconds } = useDrapeClock(startedAt, showProgress);
   return (
@@ -96,9 +99,9 @@ export function RestyleCanvas({
         aria-valuemax={showProgress ? 100 : undefined}
         aria-valuenow={showProgress ? percent : undefined}
       >
-        <p className="flex items-center gap-2 text-[12px] font-medium">
-          <span className="drape-dot inline-block h-1.5 w-1.5 rounded-full bg-accent" />
-          <span className="min-w-0 truncate">{label}</span>
+        <p className={`flex items-center gap-2 text-[12px] font-medium ${fine ? "text-emerald-300" : ""}`}>
+          <span className={`drape-dot inline-block h-1.5 w-1.5 rounded-full ${fine ? "bg-emerald-300" : "bg-accent"}`} />
+          <span className="min-w-0 truncate">{fine ? `Fine-detail model · ${label}` : label}</span>
           {showProgress ? (
             <span className="ml-auto shrink-0 tabular-nums text-white/70">
               {percent}% · {formatElapsed(seconds)}

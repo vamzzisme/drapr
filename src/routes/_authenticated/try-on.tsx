@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isDress } from "@/lib/style-rules";
+import { applicableStyling, STYLING, stylingKeys, wantsFineDetail, type Styling, type StylingKey } from "@/lib/drape-styling";
 import { closeUpHint, fitsShot, isCloseUp, REGIONS, regionOf, type ShotLabel } from "@/lib/body-shots";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
@@ -256,6 +257,17 @@ function TryOnPage() {
   });
   const feetMissing = shoesPicked && feetCheck.data === false;
 
+  // How the picks are worn (tucked, rolled, closed...). Only choices that fit the picks are sent.
+  const [styling, setStyling] = useState<Styling>({});
+  const pickedPieces = selectedIds
+    .map((id) => garments.find((garment) => garment.id === id))
+    .filter((garment): garment is Garment => !!garment);
+  const styleKeys = closeUp ? [] : stylingKeys(pickedPieces);
+  const chosenStyling = applicableStyling(styling, pickedPieces);
+  const styled = Object.keys(chosenStyling).length > 0;
+  /** Detailed drapes go to the finer model; the loading line turns green for them. */
+  const fineDetail = wantsFineDetail(chosenStyling, pickedPieces);
+
   const selectionKey = selectedIds.slice().sort().join("+");
   const pairKey = activePhoto && selectionKey ? `${activePhoto}::${selectionKey}` : null;
   const existingRender = allJobs.find((job) => {
@@ -491,7 +503,7 @@ function TryOnPage() {
    * the result only shows (and "Fit ready" only fires) once the last step is done.
    */
   const run = useMutation({
-    onMutate: () => setDrape({ since: Date.now(), finishingId: null, stage: null, live: true }),
+    onMutate: () => setDrape({ since: Date.now(), finishingId: null, stage: null, live: true, fine: fineDetail }),
     mutationFn: async () => {
       if (!activePhoto) throw new Error("Add a body photo first");
       if (selectedIds.length === 0) throw new Error("Pick at least one piece to try on");
@@ -503,7 +515,7 @@ function TryOnPage() {
       });
       setDrape({ finishingId: job.id });
       void invalidateJobs();
-      const result = await processTryOn({ data: { jobId: job.id } });
+      const result = await processTryOn({ data: { jobId: job.id, styling: chosenStyling } });
       if (result.status !== "failed") await finishSteps(result.id);
       return result;
     },
@@ -527,7 +539,8 @@ function TryOnPage() {
 
   /** Warns once before re-rendering a pair that already has a result. */
   function handleRun() {
-    if (existingRender && confirmedPair !== pairKey) {
+    // A new way of wearing the same pieces is a new drape, not a repeat.
+    if (existingRender && !styled && confirmedPair !== pairKey) {
       setConfirmedPair(pairKey);
       showStage();
       toast.info("You've already tried this outfit", {
@@ -718,6 +731,7 @@ function TryOnPage() {
     <Stage
       draping={Boolean(drape) || addPieces.isPending || keepFace.isPending || addDetails.isPending}
       drapingSince={drape?.since}
+      drapingFine={!!drape?.fine}
       drapingLabel={
         drape?.stage === "cutting"
           ? "Cutting out your pieces"
@@ -890,6 +904,38 @@ function TryOnPage() {
               />
             )}
           </div>
+
+          {styleKeys.length ? (
+            <div className="mt-4 space-y-3 rounded-3xl bg-card p-4">
+              <p className="micro text-muted-foreground">How it's worn</p>
+              {styleKeys.map((key: StylingKey) => (
+                <div key={key} className="flex flex-wrap items-center gap-2">
+                  <span className="copy-sm w-full text-muted-foreground">{STYLING[key].title}</span>
+                  {Object.entries(STYLING[key].options).map(([value, [label]]) => {
+                    const on = styling[key] === value;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setStyling((old) => ({ ...old, [key]: on ? undefined : value }))}
+                        className={`rounded-full px-3.5 py-2 text-[13px] ring-1 transition-colors ${
+                          on ? "bg-foreground text-background ring-foreground" : "ring-border"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+              {fineDetail ? (
+                <p className="copy-sm text-emerald-700 dark:text-emerald-400">
+                  This one drapes on the fine-detail model: a little slower, sharper folds.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           {feetMissing ? (
             <p role="status" className="copy-sm mt-4 rounded-3xl bg-amber-100 px-4 py-3 text-amber-950">

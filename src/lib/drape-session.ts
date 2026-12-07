@@ -12,6 +12,8 @@ export type DrapeSession = {
   finishingId: string | null;
   /** Which step is running, for the animation's label. */
   stage: "cutting" | "adding" | "face" | "details" | null;
+  /** On the finer (9B) model; the loading line shows it in green. */
+  fine?: boolean;
   /** True while this page load is driving the drape; false after a reload. */
   live: boolean;
 };

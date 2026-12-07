@@ -193,10 +193,27 @@ export const queueTryOn = createServerFn({ method: "POST" })
   });
 
 export const processTryOn = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ jobId: z.string().uuid() }).parse(input))
+  .inputValidator((input) =>
+    z
+      .object({
+        jobId: z.string().uuid(),
+        // Fixed choices only; the drape prompt never gets free text.
+        styling: z
+          .object({
+            tuck: z.enum(["in", "half", "out"]),
+            sleeves: z.enum(["elbow", "pushed", "down"]),
+            outer: z.enum(["open", "closed", "shoulders"]),
+            hem: z.enum(["full", "cuffed", "rolled"]),
+            belt: z.enum(["belted", "loose"]),
+          })
+          .partial()
+          .optional(),
+      })
+      .parse(input),
+  )
   .handler(async ({ data }) => {
     const { runTryOnJob } = await import("./tryon.server");
-    return runTryOnJob(data.jobId);
+    return runTryOnJob(data.jobId, data.styling ?? {});
   });
 
 export const getTryOnJobs = createServerFn({ method: "GET" }).handler(async () => {

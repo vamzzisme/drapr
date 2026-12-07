@@ -1,3 +1,4 @@
+import { applicableStyling, stylingLines, wantsFineDetail, type Styling } from "./drape-styling";
 import { closeUpHint, fitsShot, isCloseUp, regionOf, type Region } from "./body-shots";
 import { requireClosetId } from "./closet.server";
 import { garmentCategory } from "./style-rules";
@@ -97,8 +98,8 @@ export async function createTryOnJobForCloset(
 }
 
 /** From the app: the browser finishes the render (layers, face) and then releases it. */
-export async function runTryOnJob(jobId: string) {
-  return runTryOnJobForCloset(await requireClosetId(), jobId, true);
+export async function runTryOnJob(jobId: string, styling: Styling = {}) {
+  return runTryOnJobForCloset(await requireClosetId(), jobId, true, styling);
 }
 
 /**
@@ -106,7 +107,7 @@ export async function runTryOnJob(jobId: string) {
  * session. `held`: a browser will finish the render, so it is saved as
  * "finishing" and marked on release; otherwise it is marked and shown at once.
  */
-export async function runTryOnJobForCloset(closetId: string, jobId: string, held = false) {
+export async function runTryOnJobForCloset(closetId: string, jobId: string, held = false, styling: Styling = {}) {
   const admin = getAdmin();
 
   const { data: job } = await admin
@@ -183,6 +184,11 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string, held
       garmentUrl: pieces[0]!.url,
       garmentDescription: pieces[0]!.description,
       pieces,
+      ...(() => {
+        // Only choices that fit these pieces; the same rule the page uses for its label.
+        const chosen = applicableStyling(styling, rows);
+        return { styling: stylingLines(chosen), fineDetail: wantsFineDetail(chosen, rows) };
+      })(),
       // Measurements reach the engines only when the client opted in (P13).
       fit: profile && settings?.share_measurements
         ? {
