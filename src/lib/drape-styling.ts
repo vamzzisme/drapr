@@ -53,27 +53,69 @@ export type Styling = { [K in StylingKey]?: keyof (typeof STYLING)[K]["options"]
 
 type Piece = { category: string; name?: string | null };
 
-/** Which choices make sense for these pieces: no tucking a kurta or a dress, no hem without bottoms. */
-export function stylingKeys(pieces: Piece[]): StylingKey[] {
-  const named = pieces.map((piece) => ({ ...piece, name: piece.name ?? "" }));
-  const dress = named.some(isDress);
+// ponytail: garment types read from the tagged name (the tagger is told to name
+// the exact type). Add a `kind` column if names prove too loose.
+/** Tops that go into a waistband: shirts, tees, blouses, polos. Never kurtas, tunics, crop tops or knits. */
+const TUCKABLE = /shirt|\btee\b|blouse|polo|henley|tank|cami/;
+const NO_TUCK = /kurta|kurti|pathani|tunic|crop|sweatshirt|overshirt|shacket|choli|peplum|kaftan|sleeveless/;
+/** Long sleeves worth rolling: shirts, knits, jackets. Not tees, polos, kurtas or anything sleeveless. */
+const ROLLABLE = /shirt|blouse|henley|sweater|jumper|cardigan|jacket|blazer|hoodie|sweatshirt|shacket|full sleeve|long sleeve/;
+const NO_ROLL = /\bt[- ]?shirt|\btee\b|polo|tank|cami|sleeveless|half sleeve|short sleeve|crop|kurta|kurti|pathani|sherwani|achkan|bandhgala|nehru|jodhpuri|waistcoat|vest|gilet|coat|parka|puffer|shawl|stole|dupatta|cape|poncho/;
+/** A tee or polo named long-sleeved rolls too; Indian wear and wraps never do. */
+const LONG_SLEEVE = /long[- ]?sleeve|full[- ]?sleeve/;
+const NEVER_ROLL = /kurta|kurti|pathani|sherwani|achkan|bandhgala|nehru|jodhpuri|shawl|stole|dupatta|cape|poncho|sleeveless/;
+/** Outer layers that only open or close (Indian jackets, waistcoats, zip hoodies). */
+const OPEN_CLOSE_ONLY = /sherwani|achkan|bandhgala|nehru|jodhpuri|waistcoat|vest|gilet|hoodie|zip/;
+/** Wraps that are draped, not buttoned: no outer-layer choice. */
+const DRAPED_WRAP = /shawl|stole|dupatta|cape|poncho|kimono|shrug/;
+/** Bottoms with a hem that cuffs: jeans, chinos, trousers. Not joggers, leggings, Indian bottoms, skirts or shorts. */
+const CUFFABLE = /jean|denim|chino|trouser|pant|slack|cargo|corduroy/;
+const NO_CUFF = /jogger|track|sweatpant|legging|jegging|churidar|salwar|patiala|palazzo|dhoti|pyjama|pajama|sharara|gharara|lehenga|skirt|short|culotte|flare/;
+/** One-pieces that take a belt; a saree, lehenga or anarkali is never belted. */
+const NO_BELT = /saree|\bsari\b|lehenga|anarkali|kurta|kurti|kaftan|abaya|sharara|salwar|gown/;
+const INDIAN_BOTTOM = /churidar|salwar|patiala|dhoti|pyjama|pajama|lehenga|sharara|gharara/;
+
+/**
+ * The choices, and which of their options, that make sense for these pieces,
+ * read from each piece's type: a shirt tucks and rolls, a tee tucks but its
+ * sleeves don't roll, a kurta or saree takes none, joggers don't cuff.
+ */
+export function stylingChoices(pieces: Piece[]): Array<{ key: StylingKey; options: string[] }> {
+  const named = pieces.map((piece) => ({ ...piece, name: (piece.name ?? "").toLowerCase() }));
+  const is = (piece: { name: string } | undefined, yes: RegExp, no: RegExp) => !!piece && yes.test(piece.name) && !no.test(piece.name);
+  const dress = named.find(isDress);
   const top = named.find((piece) => piece.category === "tops" && !isDress(piece));
-  const outer = named.some((piece) => piece.category === "outerwear" && !isDress(piece));
-  const bottom = named.some((piece) => piece.category === "bottoms");
-  const kurta = !!top && /kurta|kurti|pathani/i.test(top.name);
-  const keys: StylingKey[] = [];
-  if (top && bottom && !kurta) keys.push("tuck");
-  if (top || outer) keys.push("sleeves");
-  if (outer) keys.push("outer");
-  if (bottom) keys.push("hem");
-  if (dress) keys.push("belt");
-  return keys;
+  const outer = named.find((piece) => piece.category === "outerwear" && !isDress(piece));
+  const bottom = named.find((piece) => piece.category === "bottoms");
+  const all = (key: StylingKey) => Object.keys(STYLING[key].options);
+  const out: Array<{ key: StylingKey; options: string[] }> = [];
+
+  // Tucking needs a waistband to go into, and not a churidar or salwar's.
+  if (is(top, TUCKABLE, NO_TUCK) && bottom && !INDIAN_BOTTOM.test(bottom.name)) out.push({ key: "tuck", options: all("tuck") });
+  // The sleeves you see are the outer layer's when there is one.
+  const sleeved = outer && !DRAPED_WRAP.test(outer.name) ? outer : top;
+  if (is(sleeved, ROLLABLE, NO_ROLL) || is(sleeved, LONG_SLEEVE, NEVER_ROLL)) out.push({ key: "sleeves", options: all("sleeves") });
+  if (outer && !DRAPED_WRAP.test(outer.name)) {
+    out.push({ key: "outer", options: OPEN_CLOSE_ONLY.test(outer.name) ? ["open", "closed"] : all("outer") });
+  }
+  // Under a kurta the hem isn't styled on its own.
+  const indianTop = !!top && /kurta|kurti|pathani|tunic/.test(top.name);
+  if (is(bottom, CUFFABLE, NO_CUFF) && !indianTop) out.push({ key: "hem", options: all("hem") });
+  if (dress && !NO_BELT.test(dress.name)) out.push({ key: "belt", options: all("belt") });
+  return out;
 }
 
-/** Only the choices that apply to these pieces. */
+/** Just the choice names, in panel order. */
+export function stylingKeys(pieces: Piece[]): StylingKey[] {
+  return stylingChoices(pieces).map((choice) => choice.key);
+}
+
+/** Only the choices, and options, that apply to these pieces. */
 export function applicableStyling(styling: Styling, pieces: Piece[]): Styling {
-  const keys = stylingKeys(pieces);
-  return Object.fromEntries(Object.entries(styling).filter(([key, value]) => value && keys.includes(key as StylingKey)));
+  const allowed = new Map(stylingChoices(pieces).map((choice) => [choice.key, choice.options]));
+  return Object.fromEntries(
+    Object.entries(styling).filter(([key, value]) => value && allowed.get(key as StylingKey)?.includes(value)),
+  );
 }
 
 /** The prompt sentences for the chosen styling. */

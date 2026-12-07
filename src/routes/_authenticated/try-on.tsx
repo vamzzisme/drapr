@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isDress } from "@/lib/style-rules";
-import { applicableStyling, STYLING, stylingKeys, wantsFineDetail, type Styling, type StylingKey } from "@/lib/drape-styling";
+import { applicableStyling, STYLING, stylingChoices, wantsFineDetail, type Styling, type StylingKey } from "@/lib/drape-styling";
 import { closeUpHint, fitsShot, isCloseUp, REGIONS, regionOf, type ShotLabel } from "@/lib/body-shots";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
@@ -262,7 +262,7 @@ function TryOnPage() {
   const pickedPieces = selectedIds
     .map((id) => garments.find((garment) => garment.id === id))
     .filter((garment): garment is Garment => !!garment);
-  const styleKeys = closeUp ? [] : stylingKeys(pickedPieces);
+  const styleChoices = closeUp ? [] : stylingChoices(pickedPieces);
   const chosenStyling = applicableStyling(styling, pickedPieces);
   const styled = Object.keys(chosenStyling).length > 0;
   /** Detailed drapes go to the finer model; the loading line turns green for them. */
@@ -905,13 +905,15 @@ function TryOnPage() {
             )}
           </div>
 
-          {styleKeys.length ? (
+          {styleChoices.length ? (
             <div className="mt-4 space-y-3 rounded-3xl bg-card p-4">
               <p className="micro text-muted-foreground">How it's worn</p>
-              {styleKeys.map((key: StylingKey) => (
+              {styleChoices.map(({ key, options }: { key: StylingKey; options: string[] }) => (
                 <div key={key} className="flex flex-wrap items-center gap-2">
                   <span className="copy-sm w-full text-muted-foreground">{STYLING[key].title}</span>
-                  {Object.entries(STYLING[key].options).map(([value, [label]]) => {
+                  {Object.entries(STYLING[key].options)
+                    .filter(([value]) => options.includes(value))
+                    .map(([value, [label]]) => {
                     const on = styling[key] === value;
                     return (
                       <button

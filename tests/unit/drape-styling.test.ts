@@ -1,7 +1,7 @@
 /** Which ways of wearing apply to a pick, and when the finer model is used. */
 import { describe, expect, test } from "bun:test";
 
-import { applicableStyling, stylingKeys, stylingLines, wantsFineDetail } from "../../src/lib/drape-styling";
+import { applicableStyling, stylingChoices, stylingKeys, stylingLines, wantsFineDetail } from "../../src/lib/drape-styling";
 
 const p = (name: string, category: string) => ({ name, category });
 const shirt = p("Oxford shirt", "tops");
@@ -13,15 +13,49 @@ describe("drape styling", () => {
     expect(stylingKeys([shirt, chinos, p("Denim jacket", "outerwear")])).toEqual(["tuck", "sleeves", "outer", "hem"]);
   });
 
-  test("a kurta is never tucked, and a dress only belts", () => {
-    expect(stylingKeys([p("White cotton kurta", "tops"), p("Churidar", "bottoms")])).not.toContain("tuck");
+  test("Indian wear takes none of the western choices", () => {
+    expect(stylingKeys([p("White cotton kurta", "tops"), p("Ivory churidar", "bottoms")])).toEqual([]);
+    expect(stylingKeys([p("Printed kurti", "tops"), p("Straight palazzo pants", "bottoms")])).toEqual([]);
+    expect(stylingKeys([p("Banarasi silk saree", "dresses")])).toEqual([]);
+    expect(stylingKeys([p("Pink anarkali kurta", "tops")])).toEqual([]);
+    expect(stylingKeys([p("Red bridal lehenga set", "dresses")])).toEqual([]);
+    // A western shirt over a churidar still doesn't tuck into it.
+    expect(stylingKeys([shirt, p("Ivory churidar", "bottoms")])).toEqual(["sleeves"]);
+  });
+
+  test("each garment type gets only what it can do", () => {
+    // A tee tucks but its short sleeves don't roll.
+    expect(stylingKeys([p("White graphic t-shirt", "tops"), p("Blue jeans", "bottoms")])).toEqual(["tuck", "hem"]);
+    // Crop tops and sweatshirts don't tuck; joggers and skirts don't cuff.
+    expect(stylingKeys([p("Ribbed crop top", "tops"), p("Pleated midi skirt", "bottoms")])).toEqual([]);
+    expect(stylingKeys([p("Grey sweatshirt", "tops"), p("Black joggers", "bottoms")])).toEqual(["sleeves"]);
+    // Long sleeves roll even on a tee or polo; a long kurta never does.
+    expect(stylingKeys([p("Long-sleeve polo shirt", "tops"), chinos])).toEqual(["tuck", "sleeves", "hem"]);
+    expect(stylingKeys([p("Graphic long sleeve t-shirt", "tops"), chinos])).toEqual(["tuck", "sleeves", "hem"]);
+    expect(stylingKeys([p("Black embroidered long kurta", "tops"), p("Churidar", "bottoms")])).toEqual([]);
+    expect(stylingKeys([p("T shirt", "tops"), chinos])).toEqual(["tuck", "hem"]);
+    // No cuffing trousers under a kurta.
+    expect(stylingKeys([p("Printed kurti", "tops", ), p("Straight trousers", "bottoms")])).toEqual([]);
+    // A blouse tucks into a skirt.
+    expect(stylingKeys([p("Silk blouse", "tops"), p("Pencil skirt", "bottoms")])).toEqual(["tuck", "sleeves"]);
+    // A dress belts; a gown or kaftan doesn't.
     expect(stylingKeys([p("Floral midi dress", "dresses")])).toEqual(["belt"]);
-    expect(stylingKeys([p("Pink anarkali kurta", "tops")])).toEqual(["belt"]);
+    expect(stylingKeys([p("Cotton kaftan dress", "dresses")])).toEqual([]);
+  });
+
+  test("outer layers: a Nehru jacket only opens or closes, a shawl takes nothing", () => {
+    const nehru = stylingChoices([p("Cotton kurta", "tops"), p("Black Nehru jacket", "outerwear")]);
+    expect(nehru).toEqual([{ key: "outer", options: ["open", "closed"] }]);
+    expect(stylingKeys([p("Kurti", "tops"), p("Pashmina shawl", "outerwear")])).toEqual([]);
+    // The blazer's sleeves are the ones you see, so they roll even over a tee.
+    expect(stylingKeys([p("White tee", "tops"), p("Navy blazer", "outerwear"), chinos])).toEqual(["tuck", "sleeves", "outer", "hem"]);
   });
 
   test("choices that don't fit the pick are dropped", () => {
     expect(applicableStyling({ tuck: "in", hem: "cuffed" }, [shirt])).toEqual({});
     expect(applicableStyling({ tuck: "in", belt: "belted" }, [shirt, chinos])).toEqual({ tuck: "in" });
+    // "On the shoulders" isn't offered for a Nehru jacket, so it's dropped.
+    expect(applicableStyling({ outer: "shoulders" }, [p("Kurta", "tops"), p("Nehru jacket", "outerwear")])).toEqual({});
     expect(stylingLines({ tuck: "half" })[0]).toContain("Only the front of the top is tucked");
   });
 
