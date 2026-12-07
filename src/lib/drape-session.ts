@@ -11,7 +11,7 @@ export type DrapeSession = {
   /** The queued job, hidden from results until every step has run. */
   finishingId: string | null;
   /** Which step is running, for the animation's label. */
-  stage: "cutting" | "adding" | "face" | null;
+  stage: "cutting" | "adding" | "face" | "details" | null;
   /** True while this page load is driving the drape; false after a reload. */
   live: boolean;
 };

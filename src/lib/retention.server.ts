@@ -18,7 +18,7 @@ async function removeAll(keys: Array<string | null | undefined>) {
   );
 }
 
-type Keys = { k1: string | null; k2: string | null };
+type Keys = { k1: string | null; k2: string | null; k3?: string | null };
 
 /**
  * Deletes data past its retention period, across every closet:
@@ -45,8 +45,8 @@ export async function purgeExpired() {
         )
       limit ${BATCH}
     )
-    returning j.result_key as k1, j.thumb_key as k2`) as Keys[];
-  await removeAll(jobs.flatMap((job) => [job.k1, job.k2]));
+    returning j.result_key as k1, j.thumb_key as k2, j.detail_key as k3`) as Keys[];
+  await removeAll(jobs.flatMap((job) => [job.k1, job.k2, job.k3]));
 
   // Idle guest closets with everything in them. Files go first, so a failure
   // leaves the row to retry next run instead of orphaned files.
@@ -63,6 +63,7 @@ export async function purgeExpired() {
       select image_key as k1, thumb_key as k2 from public.garments where closet_id = any(${guestIds})
       union all select image_key, thumb_key from public.body_photos where closet_id = any(${guestIds})
       union all select result_key, thumb_key from public.tryon_jobs where closet_id = any(${guestIds})
+      union all select detail_key, null from public.tryon_jobs where closet_id = any(${guestIds})
       union all select image_key, null from public.stylist_messages where closet_id = any(${guestIds})
       union all select image_key, null from public.outfit_ratings where closet_id = any(${guestIds})`) as Keys[];
     await removeAll(files.flatMap((row) => [row.k1, row.k2]));

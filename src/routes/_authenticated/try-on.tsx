@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isDress } from "@/lib/style-rules";
-import { closeUpHint, fitsShot, isCloseUp, type ShotLabel } from "@/lib/body-shots";
+import { closeUpHint, fitsShot, isCloseUp, REGIONS, regionOf, type ShotLabel } from "@/lib/body-shots";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   Bookmark,
@@ -50,6 +50,10 @@ import {
   getEditPassInputs,
   finishTryOnJob,
   getFacePasteInputs,
+  getBodyShotPixels,
+  getDetailInputs,
+  renderTryOnDetail,
+  saveTryOnDetail,
   getGarmentForCutout,
   saveCutout,
   saveEditedTryOn,
@@ -236,6 +240,22 @@ function TryOnPage() {
     });
   }, [stagedParam, garments, setSelection]);
 
+  // Shoes need feet in the photo: checked once per body shot, in the browser, only when shoes are picked.
+  const shoesPicked = selectedIds.some((id) => garments.find((garment) => garment.id === id)?.category === "footwear");
+  const feetCheck = useQuery({
+    queryKey: ["feet-in-frame", activePhoto],
+    enabled: shoesPicked && !closeUp && !!activePhoto,
+    staleTime: Infinity,
+    retry: false,
+    queryFn: async () => {
+      const { image } = await getBodyShotPixels({ data: { id: activePhoto! } });
+      if (!image) return true;
+      const { findRegions } = await import("@/lib/body-regions");
+      return (await findRegions(image)).feetInFrame;
+    },
+  });
+  const feetMissing = shoesPicked && feetCheck.data === false;
+
   const selectionKey = selectedIds.slice().sort().join("+");
   const pairKey = activePhoto && selectionKey ? `${activePhoto}::${selectionKey}` : null;
   const existingRender = allJobs.find((job) => {
@@ -363,6 +383,43 @@ function TryOnPage() {
     onError: (error) => console.warn("[face-paste]", error),
   });
 
+  /**
+   * Close-ups of the extras: the face, a wrist and the feet are found in the
+   * full-size body shot, cut out, and each gets its extras draped on, so a
+   * watch or shoes show in detail. Saved as one strip beside the render.
+   * Quietly does nothing when there are no such extras or no part is found.
+   */
+  const addDetails = useMutation({
+    mutationFn: async (jobId: string) => {
+      const { person, pieces } = await getDetailInputs({ data: { jobId } });
+      if (!person || pieces.length === 0) return false;
+      const { findRegions, cropRegion, stackTiles } = await import("@/lib/body-regions");
+      const regions = await findRegions(person);
+      const tiles = await Promise.all(
+        REGIONS.map(async (region) => {
+          const box = regions[region];
+          const ids = pieces.filter((piece) => regionOf(piece) === region).map((piece) => piece.id);
+          if (!box || ids.length === 0) return null;
+          try {
+            const crop = await cropRegion(person, box);
+            const { image } = await renderTryOnDetail({ data: { jobId, region, cropDataUrl: crop, garmentIds: ids } });
+            if (region !== "face") return image;
+            const { pasteFace } = await import("@/lib/face-paste");
+            return (await pasteFace(crop, image).catch(() => null)) ?? image;
+          } catch (error) {
+            console.warn("[close-up]", region, error);
+            return null;
+          }
+        }),
+      );
+      const done = tiles.filter((tile): tile is string => !!tile);
+      if (done.length === 0) return false;
+      await saveTryOnDetail({ data: { jobId, imageDataUrl: await stackTiles(done) } });
+      return true;
+    },
+    onError: (error) => console.warn("[close-up]", error),
+  });
+
 
   /**
    * Cuts each picked piece out of its photo (garment only, no model or
@@ -403,6 +460,8 @@ function TryOnPage() {
     await addPieces.mutateAsync(jobId).catch(() => {});
     if (getDrape()?.live) setDrape({ stage: "face" });
     await keepFace.mutateAsync(jobId).catch(() => {});
+    if (getDrape()?.live) setDrape({ stage: "details" });
+    await addDetails.mutateAsync(jobId).catch(() => {});
     await finishTryOnJob({ data: { jobId } }).catch(() => {});
   }
 
@@ -478,6 +537,7 @@ function TryOnPage() {
     }
     showStage();
     haptic();
+    if (feetMissing) toast.warning("Your feet aren't in this body shot, so the shoes won't show.");
     run.mutate();
   }
 
@@ -656,7 +716,7 @@ function TryOnPage() {
   /** The live stage: the render for the current picks, in progress, or a prompt. */
   const stage = (
     <Stage
-      draping={Boolean(drape) || addPieces.isPending || keepFace.isPending}
+      draping={Boolean(drape) || addPieces.isPending || keepFace.isPending || addDetails.isPending}
       drapingSince={drape?.since}
       drapingLabel={
         drape?.stage === "cutting"
@@ -665,7 +725,9 @@ function TryOnPage() {
           ? "Adding the outer layer and accessories"
           : drape?.stage === "face" || keepFace.isPending
             ? "Putting your face back"
-            : undefined
+            : drape?.stage === "details" || addDetails.isPending
+              ? "Zooming in on your extras"
+              : undefined
       }
       photoSrc={activePhotoSrc}
       render={existingRender?.resultSrc ? existingRender : null}
@@ -828,6 +890,13 @@ function TryOnPage() {
               />
             )}
           </div>
+
+          {feetMissing ? (
+            <p role="status" className="copy-sm mt-4 rounded-3xl bg-amber-100 px-4 py-3 text-amber-950">
+              Your feet aren't in this body shot, so your shoes won't show. Use a photo that shows you down to your
+              toes.
+            </p>
+          ) : null}
 
           {/* A draped fit's rating sits on the photo itself (Stage caption). */}
           {existingRender ? null : selectedIds.length > 1 && jobs.isSuccess ? (
@@ -1020,6 +1089,13 @@ function TryOnPage() {
                     alt={previewJob.garmentName ?? "Try-on result"}
                     className="max-h-[68vh] w-full object-contain"
                   />
+                  {previewJob.detailSrc ? (
+                    <img
+                      src={previewJob.detailSrc}
+                      alt="Close-ups of your extras"
+                      className="absolute left-3 top-3 max-h-[calc(100%-1.5rem)] w-[26%] rounded-xl object-cover object-top shadow-[0_8px_20px_-8px_rgb(0_0_0/0.5)] ring-2 ring-white"
+                    />
+                  ) : null}
                   {/* Save sits on the photo, as on the result cards. */}
                   <button
                     type="button"

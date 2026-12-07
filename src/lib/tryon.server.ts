@@ -1,4 +1,4 @@
-import { closeUpHint, fitsShot, isCloseUp } from "./body-shots";
+import { closeUpHint, fitsShot, isCloseUp, regionOf, type Region } from "./body-shots";
 import { requireClosetId } from "./closet.server";
 import { garmentCategory } from "./style-rules";
 import { getAdmin } from "./db.server";
@@ -369,6 +369,7 @@ export async function listTryOnJobs(): Promise<TryOnJob[]> {
       const {
         result_key: resultKey,
         thumb_key: thumbKey,
+        detail_key: detailKey,
         garments,
         ...rest
       } = row as (typeof data)[number] & {
@@ -385,10 +386,11 @@ export async function listTryOnJobs(): Promise<TryOnJob[]> {
         .filter((piece): piece is TryOnPieceDetail => Boolean(piece))
         .map((piece) => ({ ...piece, note: note?.pieces[piece.id] ?? null }));
 
-      const [resultSrc, resultThumb, garmentImage] = await Promise.all([
+      const [resultSrc, resultThumb, garmentImage, detailSrc] = await Promise.all([
         resolveImage(resultKey, rest.result_url),
         thumbKey ? resolveImage(thumbKey, null) : Promise.resolve(null),
         garments ? resolveImage(garments.image_key, garments.image_url) : Promise.resolve(null),
+        detailKey ? resolveImage(detailKey, null) : Promise.resolve(null),
       ]);
       const finishing = isFinishing(rest.engine_detail);
       // Held back while the browser finishes it; shown anyway if that never happened (page left).
@@ -400,6 +402,7 @@ export async function listTryOnJobs(): Promise<TryOnJob[]> {
         finishing,
         resultSrc: hold ? null : resultSrc,
         resultThumb: hold ? null : (resultThumb ?? resultSrc),
+        detailSrc: hold ? null : detailSrc,
         garmentName: garments?.name ?? null,
         garmentImage,
         pieces,
@@ -694,7 +697,7 @@ export async function deleteTryOnJob(id: string) {
   const admin = getAdmin();
   const { data } = await admin
     .from("tryon_jobs")
-    .select("result_key, thumb_key")
+    .select("result_key, thumb_key, detail_key")
     .eq("id", id)
     .eq("closet_id", closetId)
     .maybeSingle();
@@ -703,7 +706,7 @@ export async function deleteTryOnJob(id: string) {
   if (error) throw new Error(error.message);
 
   const { removeObjects } = await import("./wardrobe.server");
-  await removeObjects(data?.result_key, data?.thumb_key);
+  await removeObjects(data?.result_key, data?.thumb_key, data?.detail_key);
   return { id };
 }
 
@@ -763,4 +766,125 @@ export async function rateTryOnJob(jobId: string) {
     .update({ ai_note: JSON.stringify(note) })
     .eq("id", job.id);
   return { id: job.id, score: note.score, overall: note.overall };
+}
+
+/* ------------------------- extras close-ups ------------------------- */
+
+/** One of your own body shots as a data URL, so the browser can find the face, wrists and feet in it. */
+export async function bodyShotPixels(photoId: string): Promise<{ image: string | null }> {
+  const closetId = await requireClosetId();
+  const { data: photo } = await getAdmin()
+    .from("body_photos")
+    .select("image_key, image_url")
+    .eq("id", photoId)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  if (!photo) return { image: null };
+  const { storedDataUrl } = await import("./storage.server");
+  return { image: await storedDataUrl(photo.image_key, photo.image_url ?? null) };
+}
+
+/**
+ * What the browser needs to make a drape's extras close-ups: the body shot and
+ * the extras worn on the face, wrist or feet. Empty once the close-ups exist,
+ * for a close-up body shot (it already is one), or when nothing qualifies.
+ */
+export async function detailInputs(
+  jobId: string,
+): Promise<{ person: string | null; pieces: Array<{ id: string; category: string; name: string }> }> {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const { data: job } = await admin
+    .from("tryon_jobs")
+    .select("status, body_photo_id, garment_ids, detail_key")
+    .eq("id", jobId)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  const none = { person: null, pieces: [] };
+  if (!job || job.status !== "succeeded" || job.detail_key || !job.garment_ids?.length) return none;
+  const [{ data: photo }, { data: rows }] = await Promise.all([
+    admin.from("body_photos").select("image_key, image_url, label").eq("id", job.body_photo_id ?? "").eq("closet_id", closetId).maybeSingle(),
+    admin.from("garments").select("id, category, name").in("id", job.garment_ids).eq("closet_id", closetId),
+  ]);
+  const pieces = (rows ?? []).filter((row) => regionOf(row));
+  if (!photo || isCloseUp(photo.label) || !pieces.length) return none;
+  const { storedDataUrl } = await import("./storage.server");
+  return { person: await storedDataUrl(photo.image_key, photo.image_url ?? null), pieces };
+}
+
+/**
+ * Drapes a drape's extras onto one part cut from the wearer's body shot (the
+ * browser cuts it). The garment worn over that part (sleeve, neckline, hem)
+ * goes on too, so the close-up matches the full render. Drapr Free only.
+ */
+export async function renderDetail(input: {
+  jobId: string;
+  region: Region;
+  cropDataUrl: string;
+  garmentIds: string[];
+}): Promise<{ image: string }> {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const { data: job } = await admin
+    .from("tryon_jobs")
+    .select("status, garment_ids, detail_key")
+    .eq("id", input.jobId)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  if (!job || job.status !== "succeeded") throw new Error("That try-on isn't finished");
+  if (job.detail_key) throw new Error("This try-on already has its close-ups");
+  const { data: rows } = await admin
+    .from("garments")
+    .select("id, name, category, image_key, cutout_key, image_url")
+    .in("id", job.garment_ids ?? [])
+    .eq("closet_id", closetId);
+  const all = rows ?? [];
+  const extras = all.filter((row) => input.garmentIds.includes(row.id) && regionOf(row) === input.region);
+  if (!extras.length || extras.length !== input.garmentIds.length) {
+    throw new Error("Those pieces aren't extras worn there");
+  }
+  const bySlot = (slot: TryOnPiece["slot"]) => all.find((row) => slotFor(row.category, row.name) === slot);
+  const under =
+    input.region === "feet" ? (bySlot("bottom") ?? bySlot("full")) : (bySlot("outer") ?? bySlot("top") ?? bySlot("full"));
+  const pieces: TryOnPiece[] = await Promise.all(
+    [...(under ? [under] : []), ...extras].map(async (row) => ({
+      id: row.id,
+      url: await absoluteSource(row.cutout_key ?? row.image_key, row.image_url),
+      description: row.name,
+      slot: slotFor(row.category, row.name),
+    })),
+  );
+  const { kleinProvider, toBase64 } = await import("./tryon/providers.server");
+  if (!kleinProvider.isAvailable({ personUrl: "", garmentUrl: "", garmentDescription: "" })) {
+    throw new Error("Close-ups need Drapr Free, which isn't set up here");
+  }
+  const out = await kleinProvider.run({
+    personUrl: input.cropDataUrl,
+    garmentUrl: pieces[0]!.url,
+    garmentDescription: pieces[0]!.description,
+    pieces,
+  });
+  return { image: `data:${out.contentType};base64,${toBase64(out.bytes)}` };
+}
+
+/** Saves the strip of close-ups beside a drape. */
+export async function saveDetail(input: { jobId: string; imageDataUrl: string }): Promise<{ id: string }> {
+  const closetId = await requireClosetId();
+  const admin = getAdmin();
+  const { data: job } = await admin
+    .from("tryon_jobs")
+    .select("detail_key")
+    .eq("id", input.jobId)
+    .eq("closet_id", closetId)
+    .maybeSingle();
+  if (!job) throw new Error("That try-on no longer exists");
+  const { storeImage, removeObjects } = await import("./wardrobe.server");
+  const key = await storeImage("tryon", input.imageDataUrl);
+  const { error } = await admin.from("tryon_jobs").update({ detail_key: key }).eq("id", input.jobId).eq("closet_id", closetId);
+  if (error) {
+    await removeObjects(key);
+    throw new Error("Couldn't save the close-ups");
+  }
+  await removeObjects(job.detail_key);
+  return { id: input.jobId };
 }

@@ -127,7 +127,7 @@ export async function flattenOnWhite(blob: Blob): Promise<Blob> {
   }
 }
 
-function toBase64(bytes: Uint8Array): string {
+export function toBase64(bytes: Uint8Array): string {
   let binary = "";
   const chunk = 0x8000;
   for (let i = 0; i < bytes.length; i += chunk) {
@@ -237,7 +237,7 @@ Copy every colour, pattern and panel from the images, not from the names: a piec
 Photorealistic. No text, labels or borders.`;
 }
 
-const kleinProvider: TryOnProvider = {
+export const kleinProvider: TryOnProvider = {
   id: "cloudflare_klein",
   label: "Drapr Free",
   isAvailable: () => cloudflareAccount() !== null,

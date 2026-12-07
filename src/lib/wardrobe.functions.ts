@@ -567,3 +567,42 @@ export const downloadMyData = createServerFn({ method: "POST" }).handler(async (
   // Serialised here so the client gets one plain string to save as a file.
   return JSON.stringify(await exportMyData(), null, 2);
 });
+
+const imageDataUrl = z.string().max(4_000_000).refine((v) => v.startsWith("data:image/"));
+
+export const getBodyShotPixels = createServerFn({ method: "POST" })
+  .inputValidator((input) => idSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { bodyShotPixels } = await import("./tryon.server");
+    return bodyShotPixels(data.id);
+  });
+
+export const getDetailInputs = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ jobId: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { detailInputs } = await import("./tryon.server");
+    return detailInputs(data.jobId);
+  });
+
+export const renderTryOnDetail = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        jobId: z.string().uuid(),
+        region: z.enum(["face", "wrist", "feet"]),
+        cropDataUrl: imageDataUrl,
+        garmentIds: z.array(z.string().uuid()).min(1).max(6),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { renderDetail } = await import("./tryon.server");
+    return renderDetail(data);
+  });
+
+export const saveTryOnDetail = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ jobId: z.string().uuid(), imageDataUrl }).parse(input))
+  .handler(async ({ data }) => {
+    const { saveDetail } = await import("./tryon.server");
+    return saveDetail(data);
+  });

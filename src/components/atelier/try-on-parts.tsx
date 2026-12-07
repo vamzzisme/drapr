@@ -310,8 +310,8 @@ export function BodyShotsDialog({
         </div>
         {photos.length && !draft ? (
           <p className="copy-sm text-center text-muted-foreground">
-            Add a pose to drape outfits in it, or a close-up of your face, wrist or feet to see earrings, watches and
-            shoes up close.
+            Add a pose to drape outfits in it, or a face close-up to see earrings and glasses in detail. Watches and
+            shoes get their own close-ups from your full-body shot.
           </p>
         ) : null}
         {draft ? (
@@ -330,11 +330,7 @@ export function BodyShotsDialog({
                   </option>
                 ))}
               </optgroup>
-              <optgroup label="A close-up, for accessories">
-                <option value="Close-up: face">My face and neck, chin level, ears showing</option>
-                <option value="Close-up: wrist">My wrist and hand, palm down</option>
-                <option value="Close-up: feet">My feet and lower legs, standing</option>
-              </optgroup>
+              <option value="Close-up: face">A close-up of my face and neck, for earrings, necklaces and glasses</option>
             </select>
           </label>
         ) : null}
@@ -460,6 +456,17 @@ export function Stage({
             imgClassName="object-top md:object-contain"
           />
         </button>
+        {/* Close-ups of the extras, cut from the body shot, down the left side. */}
+        {render.detailSrc ? (
+          <button
+            type="button"
+            onClick={() => onOpen(render.id)}
+            aria-label="Open close-ups of your extras"
+            className="absolute left-3 top-3 z-10 max-h-[calc(100%-1.5rem)] w-[24%] overflow-hidden rounded-xl shadow-[0_8px_20px_-8px_rgb(0_0_0/0.5)] ring-2 ring-white"
+          >
+            <img src={render.detailSrc} alt="Close-ups of your extras" className="block w-full" />
+          </button>
+        ) : null}
         <div className="absolute bottom-3 right-3 z-10 flex flex-col gap-2 [&_button]:h-10 [&_button]:w-10 [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-background/80 [&_button]:shadow-[0_6px_18px_-8px_rgb(0_0_0/0.4)] [&_button]:backdrop-blur-md">
           <IconAction tip="Download" onClick={() => onDownload(render.id)}>
             <Download className="h-4 w-4" />

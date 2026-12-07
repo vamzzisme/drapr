@@ -38,8 +38,10 @@ export type TryOnPieceDetail = {
   acquisition: string;
   note: string | null;
 };
-export type TryOnJob = Omit<TryOnJobRow, "result_key" | "thumb_key"> & {
+export type TryOnJob = Omit<TryOnJobRow, "result_key" | "thumb_key" | "detail_key"> & {
   resultSrc: string | null;
+  /** Close-ups of the extras (face, wrist, feet) stacked in one strip, when there are any. */
+  detailSrc: string | null;
   /** Small copy of the render for cards; falls back to the full render. */
   resultThumb: string | null;
   garmentName: string | null;
@@ -566,7 +568,7 @@ export async function deleteBodyPhoto(id: string) {
   // Renders made from this photo show the same body, so they go with it.
   const { data: renders } = await admin
     .from("tryon_jobs")
-    .select("result_key, thumb_key")
+    .select("result_key, thumb_key, detail_key")
     .eq("body_photo_id", id)
     .eq("closet_id", closetId);
   const { error: rendersError } = await admin
@@ -580,7 +582,7 @@ export async function deleteBodyPhoto(id: string) {
   await removeObjects(
     data?.image_key,
     data?.thumb_key,
-    ...(renders ?? []).flatMap((row) => [row.result_key, row.thumb_key]),
+    ...(renders ?? []).flatMap((row) => [row.result_key, row.thumb_key, row.detail_key]),
   );
   return { id };
 }

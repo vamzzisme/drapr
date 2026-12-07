@@ -13,11 +13,13 @@ export const POSES = [
   "Sitting",
 ] as const;
 
-/** Close-ups and the categories that can go on each. */
+/**
+ * Close-ups and the categories that can go on each. Only the face: wrists and
+ * feet are cut from the full-body shot (see regionOf), but earrings and glasses
+ * need more pixels than a full-length photo has.
+ */
 export const CLOSE_UPS = {
   "Close-up: face": ["eyewear", "jewellery", "caps"],
-  "Close-up: wrist": ["watches", "jewellery"],
-  "Close-up: feet": ["footwear"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type ShotLabel = (typeof POSES)[number] | keyof typeof CLOSE_UPS;
@@ -45,7 +47,23 @@ export function fitsShot(label: string | null | undefined, category: string): bo
 export function closeUpHint(label: keyof typeof CLOSE_UPS): string {
   return {
     "Close-up: face": "A face close-up takes glasses, earrings, necklaces and caps.",
-    "Close-up: wrist": "A wrist close-up takes watches, bracelets and rings.",
-    "Close-up: feet": "A feet close-up takes shoes.",
   }[label];
+}
+
+/** Parts of a full-body shot that get their own close-up of the extras worn there. */
+export type Region = "face" | "wrist" | "feet";
+export const REGIONS: Region[] = ["face", "wrist", "feet"];
+
+/** Where an extra is worn, or null when the full render shows it well enough (bags, belts). */
+export function regionOf(piece: { category: string; name?: string | null }): Region | null {
+  const name = (piece.name ?? "").toLowerCase();
+  if (piece.category === "footwear") return "feet";
+  if (piece.category === "watches") return "wrist";
+  if (piece.category === "eyewear" || piece.category === "caps") return "face";
+  if (piece.category === "jewellery") {
+    if (/anklet|payal/.test(name)) return "feet";
+    if (/bracelet|bangle|kada|\brings?\b|cuff/.test(name)) return "wrist";
+    return "face";
+  }
+  return null;
 }

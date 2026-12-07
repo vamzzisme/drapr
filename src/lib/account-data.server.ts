@@ -9,7 +9,7 @@ export async function closetFiles(closetId: string): Promise<string[]> {
   const [garments, photos, jobs, messages, ratings] = await Promise.all([
     admin.from("garments").select("image_key, thumb_key").eq("closet_id", closetId),
     admin.from("body_photos").select("image_key, thumb_key").eq("closet_id", closetId),
-    admin.from("tryon_jobs").select("result_key, thumb_key").eq("closet_id", closetId),
+    admin.from("tryon_jobs").select("result_key, thumb_key, detail_key").eq("closet_id", closetId),
     admin.from("stylist_messages").select("image_key").eq("closet_id", closetId),
     admin.from("outfit_ratings").select("image_key").eq("closet_id", closetId),
   ]);
@@ -19,7 +19,7 @@ export async function closetFiles(closetId: string): Promise<string[]> {
   const keys = [
     ...(garments.data ?? []).flatMap((row) => [row.image_key, row.thumb_key]),
     ...(photos.data ?? []).flatMap((row) => [row.image_key, row.thumb_key]),
-    ...(jobs.data ?? []).flatMap((row) => [row.result_key, row.thumb_key]),
+    ...(jobs.data ?? []).flatMap((row) => [row.result_key, row.thumb_key, row.detail_key]),
     ...(messages.data ?? []).map((row) => row.image_key),
     ...(ratings.data ?? []).map((row) => row.image_key),
   ];
@@ -63,10 +63,10 @@ async function removeAll(keys: Array<string | null | undefined>) {
 export async function deleteAllTryOns(): Promise<{ deleted: number }> {
   const closetId = await requireClosetId();
   const admin = getAdmin();
-  const { data } = await admin.from("tryon_jobs").select("result_key, thumb_key").eq("closet_id", closetId);
+  const { data } = await admin.from("tryon_jobs").select("result_key, thumb_key, detail_key").eq("closet_id", closetId);
   const { error } = await admin.from("tryon_jobs").delete().eq("closet_id", closetId);
   if (error) throw new Error(`Couldn't delete your try-ons (${error.message})`);
-  await removeAll((data ?? []).flatMap((row) => [row.result_key, row.thumb_key]));
+  await removeAll((data ?? []).flatMap((row) => [row.result_key, row.thumb_key, row.detail_key]));
   return { deleted: data?.length ?? 0 };
 }
 
