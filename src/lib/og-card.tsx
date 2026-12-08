@@ -50,7 +50,7 @@ export function FallbackCard() {
         <div style={{ fontFamily: "Bodoni Moda", fontSize: 76, lineHeight: 1, color: INK }}>
           Every piece you own, ready to drape.
         </div>
-        <div style={{ fontSize: 28, color: MUTED }}>Your digital wardrobe and AI stylist.</div>
+        <div style={{ fontSize: 28, color: MUTED }}>AI virtual try-on and digital wardrobe.</div>
       </div>
     </div>
   );

@@ -84,7 +84,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       // Google Search Console ownership of drapr.vercel.app (Google sign-in brand check).
       { name: "google-site-verification", content: "Yzx4NwUQzmx6nJ2lqMGW8mYA_NBpZnOrzLknROrojvo" },
-      { title: "Drapr · AI Virtual Try-On & Digital Wardrobe" },
+      { title: "Drapr · AI virtual try-on and digital wardrobe" },
       {
         name: "description",
         content:
@@ -92,9 +92,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Drapr" },
-      { property: "og:image", content: `${siteOrigin()}/api/og/site?v=3` },
+      { property: "og:image", content: `${siteOrigin()}/api/og/site?v=4` },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: `${siteOrigin()}/api/og/site?v=3` },
+      { name: "twitter:image", content: `${siteOrigin()}/api/og/site?v=4` },
       { name: "theme-color", content: "#0d0d0d" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
