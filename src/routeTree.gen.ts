@@ -30,7 +30,6 @@ import { Route as AuthenticatedTryOnRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedWardrobeRouteImport } from './routes/_authenticated/wardrobe'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as LookSlugRouteImport } from './routes/look.$slug'
-import { Route as ApiOgSiteRouteImport } from './routes/api/og/site'
 import { Route as ApiOgLookHeroSlugRouteImport } from './routes/api/og/look-hero.$slug'
 import { Route as ApiOgLookSlugRouteImport } from './routes/api/og/look.$slug'
 import { Route as ApiPublicCronPurgeRouteImport } from './routes/api/public/cron/purge'
@@ -142,11 +141,6 @@ const LookSlugRoute = LookSlugRouteImport.update({
   path: '/look/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiOgSiteRoute = ApiOgSiteRouteImport.update({
-  id: '/api/og/site',
-  path: '/api/og/site',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiOgLookHeroSlugRoute = ApiOgLookHeroSlugRouteImport.update({
   id: '/api/og/look-hero/$slug',
   path: '/api/og/look-hero/$slug',
@@ -200,7 +194,6 @@ export interface FileRoutesByFullPath {
   '/wardrobe': typeof AuthenticatedWardrobeRoute
   '/api/chat': typeof ApiChatRoute
   '/look/$slug': typeof LookSlugRoute
-  '/api/og/site': typeof ApiOgSiteRoute
   '/api/og/look-hero/$slug': typeof ApiOgLookHeroSlugRoute
   '/api/og/look/$slug': typeof ApiOgLookSlugRoute
   '/api/public/cron/purge': typeof ApiPublicCronPurgeRoute
@@ -229,7 +222,6 @@ export interface FileRoutesByTo {
   '/wardrobe': typeof AuthenticatedWardrobeRoute
   '/api/chat': typeof ApiChatRoute
   '/look/$slug': typeof LookSlugRoute
-  '/api/og/site': typeof ApiOgSiteRoute
   '/api/og/look-hero/$slug': typeof ApiOgLookHeroSlugRoute
   '/api/og/look/$slug': typeof ApiOgLookSlugRoute
   '/api/public/cron/purge': typeof ApiPublicCronPurgeRoute
@@ -260,7 +252,6 @@ export interface FileRoutesById {
   '/_authenticated/wardrobe': typeof AuthenticatedWardrobeRoute
   '/api/chat': typeof ApiChatRoute
   '/look/$slug': typeof LookSlugRoute
-  '/api/og/site': typeof ApiOgSiteRoute
   '/api/og/look-hero/$slug': typeof ApiOgLookHeroSlugRoute
   '/api/og/look/$slug': typeof ApiOgLookSlugRoute
   '/api/public/cron/purge': typeof ApiPublicCronPurgeRoute
@@ -291,7 +282,6 @@ export interface FileRouteTypes {
     | '/wardrobe'
     | '/api/chat'
     | '/look/$slug'
-    | '/api/og/site'
     | '/api/og/look-hero/$slug'
     | '/api/og/look/$slug'
     | '/api/public/cron/purge'
@@ -320,7 +310,6 @@ export interface FileRouteTypes {
     | '/wardrobe'
     | '/api/chat'
     | '/look/$slug'
-    | '/api/og/site'
     | '/api/og/look-hero/$slug'
     | '/api/og/look/$slug'
     | '/api/public/cron/purge'
@@ -350,7 +339,6 @@ export interface FileRouteTypes {
     | '/_authenticated/wardrobe'
     | '/api/chat'
     | '/look/$slug'
-    | '/api/og/site'
     | '/api/og/look-hero/$slug'
     | '/api/og/look/$slug'
     | '/api/public/cron/purge'
@@ -371,7 +359,6 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   ApiChatRoute: typeof ApiChatRoute
   LookSlugRoute: typeof LookSlugRoute
-  ApiOgSiteRoute: typeof ApiOgSiteRoute
   ApiOgLookHeroSlugRoute: typeof ApiOgLookHeroSlugRoute
   ApiOgLookSlugRoute: typeof ApiOgLookSlugRoute
   ApiPublicCronPurgeRoute: typeof ApiPublicCronPurgeRoute
@@ -529,13 +516,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LookSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/og/site': {
-      id: '/api/og/site'
-      path: '/api/og/site'
-      fullPath: '/api/og/site'
-      preLoaderRoute: typeof ApiOgSiteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/og/look-hero/$slug': {
       id: '/api/og/look-hero/$slug'
       path: '/api/og/look-hero/$slug'
@@ -622,7 +602,6 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   ApiChatRoute: ApiChatRoute,
   LookSlugRoute: LookSlugRoute,
-  ApiOgSiteRoute: ApiOgSiteRoute,
   ApiOgLookHeroSlugRoute: ApiOgLookHeroSlugRoute,
   ApiOgLookSlugRoute: ApiOgLookSlugRoute,
   ApiPublicCronPurgeRoute: ApiPublicCronPurgeRoute,

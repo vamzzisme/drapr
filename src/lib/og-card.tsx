@@ -1,6 +1,6 @@
 /**
  * Shared pieces of the 1200x630 link-preview cards (satori JSX, inline styles
- * only). Used by the shared-look card and the default site card.
+ * only). Used by the shared-look card (the site card is the static public/og.jpg).
  */
 /** Site palette as hex - satori can't read the oklch() tokens in styles.css. */
 export const INK = "#0f0d0c";
