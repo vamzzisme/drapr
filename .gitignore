@@ -38,3 +38,8 @@ tests/visual/output/
 .env.neon
 .migration/
 .lab/
+
+# Working files: design sources and video edits stay local
+marketing/**/*.af
+marketing/**/*.fcproj
+marketing/**/*.mp4

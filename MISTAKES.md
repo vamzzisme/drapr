@@ -118,3 +118,10 @@
 - Symptom: on desktop the header's `md:flex md:justify-between` spread three items, so the nav links moved to the middle.
 - Cause: the desktop header expects exactly two children (wordmark, nav).
 - Rule: desktop-only additions go inside the `<nav>`; phone-only ones in a `md:hidden` wrapper. Check 1280px and 375px before every header change ships.
+
+## Searched the wrong database for production drapes
+- When: looking for recent real drapes (shoes, necklace, handbag) for a marketing post, 7 Dec 2026, with `bun --env-file=.env.local` and then `.env.neon` (NEON_BRANCH=dev).
+- Did: queried `tryon_jobs` through those two `DATABASE_URL`s, found no necklace or handbag drape and reported "none exist".
+- Symptom: the owner's 7 Dec drapes (jobs 7543e7e3…, 0d2ed61e…, 502452b9…, 16:21 to 17:10 UTC) are on Neon `main`; neither env file returned them (the `.env.local` copy's newest job was 14:42 UTC).
+- Cause: neither local env file points at the live `main` data. Unverified which branch `.env.local` targets.
+- Rule: for production rows, confirm the branch first (`neon branches list`, or the Vercel production env) and check the newest `created_at` against today's activity before concluding something doesn't exist. R2 keys from `.env.local` do read production files (`.lab/get2.ts`).
