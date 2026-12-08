@@ -22,7 +22,7 @@ export const PUBLIC_PATHS = ["/", "/pricing", "/privacy", "/terms", "/auth"] as 
 export function pageSeo(path: string) {
   const origin = siteOrigin();
   const url = `${origin}${path}`;
-  const image = `${origin}/api/og/site?v=2`;
+  const image = `${origin}/api/og/site?v=4`;
   return {
     meta: [
       { property: "og:site_name", content: "Drapr" },

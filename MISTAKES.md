@@ -125,3 +125,10 @@
 - Symptom: the owner's 7 Dec drapes (jobs 7543e7e3…, 0d2ed61e…, 502452b9…, 16:21 to 17:10 UTC) are on Neon `main`; neither env file returned them (the `.env.local` copy's newest job was 14:42 UTC).
 - Cause: neither local env file points at the live `main` data. Unverified which branch `.env.local` targets.
 - Rule: for production rows, confirm the branch first (`neon branches list`, or the Vercel production env) and check the newest `created_at` against today's activity before concluding something doesn't exist. R2 keys from `.env.local` do read production files (`.lab/get2.ts`).
+
+## Changed the site title in the root route only
+- When: making the tagline consistent, 8 Dec 2026; edited `title` and the `og/site?v=` cache key in `src/routes/__root.tsx`.
+- Did: assumed the root head sets the title and preview image for every page.
+- Symptom: after deploy, drapr.vercel.app still showed the old title and `og/site?v=2`.
+- Cause: `src/routes/index.tsx` sets its own `title` and `og:title`, and `pageSeo()` in `src/lib/seo.ts` sets `og:image` for every public page, both overriding the root.
+- Rule: grep all of `src/` for the old string (`grep -rn "<old text>\|og/site?v" src`) before changing a title, tagline or preview image, and check the live page after deploy.

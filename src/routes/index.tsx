@@ -88,13 +88,13 @@ export const Route = createFileRoute("/")({
     const seo = pageSeo("/");
     return {
       meta: [
-        { title: "Drapr · AI Virtual Try-On & Digital Wardrobe" },
+        { title: "Drapr · AI virtual try-on and digital wardrobe" },
         {
           name: "description",
           content:
             "Catalogue every piece you own, compose looks, and see clothes on your own photo with free AI try-on. No account required.",
         },
-        { property: "og:title", content: "Drapr · AI Virtual Try-On & Digital Wardrobe" },
+        { property: "og:title", content: "Drapr · AI virtual try-on and digital wardrobe" },
         {
           property: "og:description",
           content: "A digital wardrobe and AI fitting room for everything you own.",
