@@ -183,7 +183,9 @@ export const queueTryOn = createServerFn({ method: "POST" })
     z
       .object({
         bodyPhotoId: z.string().uuid(),
-        garmentIds: z.array(z.string().uuid()).min(1).max(8),
+        garmentIds: z.array(z.string().uuid()).min(1).max(12),
+        /** Remix: drape the new pieces onto this finished drape instead of the photo. */
+        baseJobId: z.string().uuid().optional(),
       })
       .parse(input),
   )

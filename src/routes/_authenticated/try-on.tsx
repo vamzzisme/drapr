@@ -10,6 +10,8 @@ import {
   ChevronRight,
   ChevronUp,
   Download,
+  Flag,
+  Layers,
   MessageCircle,
   Pencil,
   Plus,
@@ -31,7 +33,7 @@ import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
 import { ShareDialog } from "@/components/atelier/share-dialog";
 import { haptic } from "@/lib/haptics";
 import { IconAction } from "@/components/atelier/icon-action";
-import { BodyShotsDialog, ResultCard, Stage } from "@/components/atelier/try-on-parts";
+import { BodyShotsDialog, ReportDrape, ResultCard, Stage } from "@/components/atelier/try-on-parts";
 import { CompareLooks } from "@/components/atelier/compare-looks";
 import { PillTrack } from "@/components/atelier/pill-track";
 import { SmartImage } from "@/components/atelier/smart-image";
@@ -66,6 +68,7 @@ import {
   removeBodyShot,
   removeTryOn,
   saveTryOn,
+  sendFeedback,
   shareTryOn,
 } from "@/lib/wardrobe.functions";
 
@@ -205,8 +208,11 @@ function TryOnPage() {
   const dressPicked = !!pickedTop && isDress(pickedTop);
   // An older saved pick may hold a dress and bottoms together; the dress wins.
   useEffect(() => {
-    if (dressPicked && (bottomId || outerId)) setSelection({ bottomId: null, outerId: null });
-  }, [dressPicked, bottomId, outerId, setSelection]);
+    const layers = accessoryIds.filter((id) => ["tops", "outerwear"].includes(garments.find((g) => g.id === id)?.category ?? ""));
+    if (dressPicked && (bottomId || outerId || layers.length)) {
+      setSelection({ bottomId: null, outerId: null, accessoryIds: accessoryIds.filter((id) => !layers.includes(id)) });
+    }
+  }, [dressPicked, bottomId, outerId, accessoryIds, garments, setSelection]);
   /** Jackets and coats layer over the top instead of replacing it. */
   const outerRail = wearable.filter((garment) => garment.category === "outerwear" && !isDress(garment));
   const bottomRail = wearable.filter((garment) => garment.category === "bottoms");
@@ -292,6 +298,73 @@ function TryOnPage() {
     staleTime: Infinity,
     retry: false,
   });
+
+  /**
+   * Remix: start from a finished drape and add pieces on top. The look's own
+   * pieces are picked for it; the drape keeps them and draws only the new ones
+   * onto that render.
+   */
+  const [remixId, setRemixId] = useState<string | null>(null);
+  const remixJob = allJobs.find((job) => job.id === remixId && job.status === "succeeded") ?? null;
+  useEffect(() => {
+    if (remixJob && activePhoto && remixJob.body_photo_id !== activePhoto) setRemixId(null);
+  }, [remixJob, activePhoto]);
+  function startRemix(job: TryOnJob) {
+    const ids = job.garment_ids?.length ? job.garment_ids : job.garment_id ? [job.garment_id] : [];
+    const picked = ids.map((id) => garments.find((g) => g.id === id)).filter((g): g is Garment => !!g);
+    const dress = picked.find(isDress);
+    const top = dress ?? picked.find((g) => g.category === "tops");
+    const outer = dress ? undefined : picked.find((g) => g.category === "outerwear");
+    const bottom = dress ? undefined : picked.find((g) => g.category === "bottoms");
+    setSelection({
+      photoId: job.body_photo_id,
+      topId: top?.id ?? null,
+      bottomId: bottom?.id ?? null,
+      outerId: outer?.id ?? null,
+      accessoryIds: picked.filter((g) => g !== top && g !== outer && g !== bottom).map((g) => g.id),
+    });
+    setRemixId(job.id);
+    setPreviewId(null);
+    // From Results, go back to the stage where the pieces are picked.
+    void navigate({ to: "/try-on", search: {} }).then(() => requestAnimationFrame(showStage));
+    toast.info("Remixing this look", { description: "Add pieces, then Drape. Everything already in it stays." });
+  }
+
+  /** A drape that came out wrong goes to the owner's inbox with its id. */
+  async function reportDrape(jobId: string, report: { reason: string; note: string }) {
+    try {
+      await sendFeedback({
+        data: {
+          kind: "bug",
+          message: `Drape report · ${report.reason} · job ${jobId}${report.note ? ` · ${report.note}` : ""}`,
+          pagePath: "/try-on",
+          userAgent: navigator.userAgent,
+        },
+      });
+      toast.success("Thanks, we'll look at this drape");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't send the report");
+      throw error;
+    }
+  }
+
+  /**
+   * A second top or outer layer goes on over the first (a shirt open over a
+   * tee, a jacket over an overshirt). It rides in accessoryIds, so the saved
+   * selection needs no new field; the server drapes it over the first.
+   */
+  const categoryOf = (id: string) => garments.find((garment) => garment.id === id)?.category;
+  function pickLayer(slot: "topId" | "outerId", id: string) {
+    const category = slot === "topId" ? "tops" : "outerwear";
+    const first = slot === "topId" ? topId : outerId;
+    const second = accessoryIds.find((value) => categoryOf(value) === category) ?? null;
+    const others = accessoryIds.filter((value) => value !== second);
+    if (first === id) setSelection({ [slot]: second, accessoryIds: others });
+    else if (second === id) setSelection({ accessoryIds: others });
+    else if (!first) setSelection({ [slot]: id });
+    else setSelection({ accessoryIds: [...others, id] });
+  }
+  const isLayer = (first: string | null, id: string) => first === id || accessoryIds.includes(id);
 
   function toggleAccessory(id: string) {
     setSelection({
@@ -499,7 +572,7 @@ function TryOnPage() {
       void import("@/lib/face-paste").then((module) => module.warmFacePaste()).catch(() => {});
       await cutOutPieces(selectedIds);
       const job = await queueTryOn({
-        data: { bodyPhotoId: activePhoto, garmentIds: selectedIds },
+        data: { bodyPhotoId: activePhoto, garmentIds: selectedIds, ...(remixJob ? { baseJobId: remixJob.id } : {}) },
       });
       setDrape({ finishingId: job.id });
       void invalidateJobs();
@@ -515,6 +588,7 @@ function TryOnPage() {
         toast.error(result.error ?? "The try-on failed");
         return;
       }
+      setRemixId(null);
       toast.success("Fit ready");
     },
     onError: (error: Error) => toast.error(error.message),
@@ -731,7 +805,7 @@ function TryOnPage() {
               ? "Zooming in on your extras"
               : undefined
       }
-      photoSrc={activePhotoSrc}
+      photoSrc={remixJob?.resultSrc ?? activePhotoSrc}
       render={existingRender?.resultSrc ? existingRender : null}
       onOpen={(id) => setPreviewId(id)}
       onDownload={saveImage}
@@ -815,6 +889,20 @@ function TryOnPage() {
           </div>
 
           <div className="mt-6 lg:mt-0">
+            {remixJob ? (
+              <div className="mb-4 flex items-center gap-3 rounded-3xl bg-card p-3">
+                {remixJob.resultThumb ?? remixJob.resultSrc ? (
+                  <img src={(remixJob.resultThumb ?? remixJob.resultSrc)!} alt="" className="h-14 w-11 shrink-0 rounded-xl object-cover" />
+                ) : null}
+                <p className="copy-sm flex-1">
+                  <span className="font-semibold">Remixing a look.</span>{" "}
+                  <span className="text-muted-foreground">What's in it stays; add pieces and Drape.</span>
+                </p>
+                <button type="button" onClick={() => setRemixId(null)} className="ui-label rounded-full bg-secondary px-3.5 py-2 hover:bg-sand">
+                  Cancel
+                </button>
+              </div>
+            ) : null}
             {wardrobe.isPending ? (
               <div className="flex gap-3 overflow-hidden">
                 {Array.from({ length: 4 }).map((_, index) => (
@@ -841,10 +929,11 @@ function TryOnPage() {
                   {
                     key: "top",
                     title: "Top",
+                    hint: "Pick a second top to wear it open over the first.",
                     garments: topRail,
                     empty: "No tops in your wardrobe yet.",
-                    isSelected: (id) => topId === id,
-                    onPick: (id) => setSelection({ topId: topId === id ? null : id }),
+                    isSelected: (id) => isLayer(topId, id),
+                    onPick: (id) => pickLayer("topId", id),
                     blockedBy: dressPicked ? "A dress covers top and bottom. Remove the dress to pick a top." : null,
                   },
                   {
@@ -874,8 +963,9 @@ function TryOnPage() {
                     title: "Outer",
                     garments: outerRail,
                     empty: "No jackets or coats in your wardrobe yet.",
-                    isSelected: (id) => outerId === id,
-                    onPick: (id) => setSelection({ outerId: outerId === id ? null : id }),
+                    hint: "Pick two to layer them, the second over the first.",
+                    isSelected: (id) => isLayer(outerId, id),
+                    onPick: (id) => pickLayer("outerId", id),
                     blockedBy: dressPicked ? "A dress goes on alone. Remove the dress to add an outer layer." : null,
                   },
                   {
@@ -1146,10 +1236,11 @@ function TryOnPage() {
                     <Bookmark className={`h-4 w-4 ${previewJob.is_saved ? "fill-current" : ""}`} />
                   </button>
                 </div>
-                {/* The other four, evenly spaced under the photo. */}
-                <div className="grid grid-cols-4 gap-2">
+                {/* The other actions, evenly spaced under the photo. */}
+                <div className="grid grid-cols-3 gap-2">
                   {[
                     { label: "Download", icon: Download, onClick: () => saveImage(previewJob.id) },
+                    { label: "Remix", icon: Layers, onClick: () => startRemix(previewJob) },
                     {
                       label: askStylist.isPending ? "Opening…" : "Stylist",
                       icon: MessageCircle,
@@ -1184,6 +1275,16 @@ function TryOnPage() {
                       </button>
                     )}
                   </ShareDialog>
+                  <ReportDrape onSend={(report) => reportDrape(previewJob.id, report)}>
+                    {(ask) => (
+                      <button type="button" onClick={ask} className={previewAction}>
+                        <span className={previewIcon}>
+                          <Flag className="h-4 w-4" />
+                        </span>
+                        Report
+                      </button>
+                    )}
+                  </ReportDrape>
                   <ConfirmDelete
                     title="Delete this try-on?"
                     description="It goes from your try-ons and any share link stops working."

@@ -547,3 +547,82 @@ export function Stage({
     </div>
   );
 }
+
+const REPORT_REASONS = [
+  "Wrong piece or colour",
+  "A piece is missing",
+  "Face or body changed",
+  "Looks distorted",
+  "Something else",
+] as const;
+
+/**
+ * "This drape is wrong": a reason, an optional note, sent to the owner's
+ * feedback inbox with the drape's id so it can be looked up.
+ */
+export function ReportDrape({
+  onSend,
+  children,
+}: {
+  onSend: (report: { reason: string; note: string }) => Promise<unknown>;
+  children: (open: () => void) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [sending, setSending] = useState(false);
+
+  async function send() {
+    if (!reason) return;
+    setSending(true);
+    try {
+      await onSend({ reason, note: note.trim() });
+      setOpen(false);
+      setReason(null);
+      setNote("");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <>
+      {children(() => setOpen(true))}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogTitle>What's wrong with this drape?</DialogTitle>
+          <div className="flex flex-wrap gap-2">
+            {REPORT_REASONS.map((label) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={reason === label}
+                onClick={() => setReason(label)}
+                className={`ui-label rounded-full px-3.5 py-2 transition-colors ${
+                  reason === label ? "bg-foreground text-background" : "bg-secondary hover:bg-sand"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <textarea
+            value={note}
+            onChange={(event) => setNote(event.target.value.slice(0, 500))}
+            placeholder="Anything else? (optional)"
+            rows={3}
+            className="copy-sm w-full rounded-2xl bg-secondary px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+          <button
+            type="button"
+            disabled={!reason || sending}
+            onClick={() => void send()}
+            className="ui-label w-full rounded-full bg-foreground px-4 py-3 text-background transition-opacity disabled:opacity-30"
+          >
+            {sending ? "Sending…" : "Send report"}
+          </button>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

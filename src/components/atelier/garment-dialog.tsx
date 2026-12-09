@@ -428,6 +428,50 @@ export function GarmentDialog({
     onError: (error: Error) => toast.error(error.message),
   });
 
+  /**
+   * Several photos at once, one piece each: every photo is shrunk, cut out
+   * (when that's on) and tagged in turn, then listed for review like a whole
+   * outfit, and saved together with the same "Add N pieces" button.
+   */
+  const tagMany = useMutation({
+    mutationFn: async (files: File[]) => {
+      const { fileToCompressedDataUrl } = await import("@/lib/image-compress");
+      const rows: Array<Draft & { picked: boolean }> = [];
+      for (const [index, file] of files.entries()) {
+        setLookStage(`Reading ${index + 1} of ${files.length}…`);
+        try {
+          let image = await fileToCompressedDataUrl(file);
+          if (getBgRemovalEnabled()) {
+            image = await import("@/lib/background-removal")
+              .then(({ removeBackground }) => removeBackground(image))
+              .catch(() => image);
+          }
+          const tags = await tagGarmentPhoto({ data: { imageDataUrl: image } });
+          rows.push({
+            ...EMPTY,
+            name: tags.name,
+            brand: tags.brand ?? "",
+            colour: tags.colour ?? "",
+            category: tags.category,
+            season: tags.season,
+            occasion: tags.occasion,
+            fitFor: tags.fitFor,
+            notes: tags.notes ?? "",
+            imageDataUrl: image,
+            picked: true,
+          });
+        } catch (error) {
+          toast.error(`${file.name}: ${error instanceof Error ? error.message : "couldn't read it"}`);
+        }
+      }
+      return rows;
+    },
+    onSuccess: (rows) => {
+      setLook(rows);
+      if (rows.length) toast.success(`Tagged ${rows.length} pieces. Untick anything you don't want.`);
+    },
+  });
+
   // Same optimistic pattern as `save`, for every piece read from an outfit photo.
   const saveLook = useMutation({
     mutationFn: (input: { pieces: GarmentPayload[]; tempIds: string[] }) =>
@@ -585,6 +629,23 @@ export function GarmentDialog({
                 acceptPaste={open}
               />
             </div>
+            {garment || preview ? null : (
+              <label className="ui-label flex w-full cursor-pointer items-center justify-center rounded-full bg-secondary px-4 py-3 transition-colors hover:bg-sand has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40">
+                {tagMany.isPending ? lookStage : "Add several photos"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  disabled={tagMany.isPending}
+                  className="sr-only"
+                  onChange={(event) => {
+                    const files = Array.from(event.target.files ?? []).slice(0, 12);
+                    event.target.value = "";
+                    if (files.length) tagMany.mutate(files);
+                  }}
+                />
+              </label>
+            )}
             {needsPhoto && !preview ? (
               <p className="copy-sm text-muted-foreground">
                 This shop won't share its photo. Paste a screenshot (⌘V) or add one, and we've
@@ -657,7 +718,7 @@ export function GarmentDialog({
 
             {look.length ? (
               <div className="rounded-[1.25rem] bg-secondary p-4">
-                <p className="ui-label font-semibold">Found in this photo</p>
+                <p className="ui-label font-semibold">{preview ? "Found in this photo" : "Your photos"}</p>
                 <ul className="mt-3 divide-y divide-border">
                   {look.map((piece, index) => (
                     <li key={`${piece.name}-${index}`} className="flex items-start gap-3 py-2.5">

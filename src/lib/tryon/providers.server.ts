@@ -961,7 +961,9 @@ export function buildChain(requested: TryOnEngine, input: TryOnInput): TryOnProv
   // One piece (a dress, a shirt): the Hugging Face Spaces repaint only the
   // clothing area, so the face stays exactly as photographed. Two or more
   // pieces or any layering: Drapr Free draws them together in one pass.
-  const single = pieceList(input).length === 1;
+  // Only a piece that replaces what's worn: the Spaces can't layer an outer piece or add an extra.
+  const list = pieceList(input);
+  const single = list.length === 1 && ["top", "bottom", "full"].includes(list[0]!.slot);
   const free: TryOnEngine[] = single ? ["hf_spaces", "cloudflare_klein"] : ["cloudflare_klein", "hf_spaces"];
 
   // Own-key users: their keys, then the free engines. Drapr Studio (Drapr's

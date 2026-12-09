@@ -31,7 +31,7 @@ mock.module("../../src/lib/storage.server", () => ({
 
 const { deleteBodyPhoto } = await import("../../src/lib/wardrobe.server");
 const { deleteAllChats } = await import("../../src/lib/account-data.server");
-const { dressClash, slotFor, SLOT_ORDER } = await import("../../src/lib/tryon.server");
+const { dressClash, layerPieces, slotFor, SLOT_ORDER } = await import("../../src/lib/tryon.server");
 const { loadSavedAdvice, forgetAppearanceRead, refreshColouring } = await import("../../src/lib/stylist.server");
 const { buildChain, configuredSpaces, kleinOutputSize, kleinPrompt, runChain, spacesFor, splitPasses } = await import(
   "../../src/lib/tryon/providers.server"
@@ -227,6 +227,21 @@ describe("Drapr Free engine (Cloudflare FLUX.2 klein)", () => {
     expect(prompt).toContain("Image 0 is a photo of a person");
     expect(prompt).toContain("- Image 1: olive shirt");
     expect(prompt).toContain("- Image 2: brown jacket. Wear it as the outer layer");
+  });
+
+  test("a second top or outer layer goes on open over the first", () => {
+    const piece = (id: string, slot: "top" | "outer" | "bottom", description: string) => ({ id, url: "", slot, description });
+    const out = layerPieces([
+      piece("t", "top", "White tee"),
+      piece("s", "top", "Blue linen shirt"),
+      piece("b", "bottom", "Jeans"),
+      piece("o", "outer", "Overshirt"),
+      piece("j", "outer", "Denim jacket"),
+    ]);
+    expect(out.map((p) => p.slot)).toEqual(["top", "outer", "bottom", "outer", "outer"]);
+    expect(out[1]!.description).toBe("Blue linen shirt, worn open over the White tee");
+    expect(out[3]!.description).toBe("Overshirt");
+    expect(out[4]!.description).toBe("Denim jacket, worn open over the Overshirt");
   });
 
   test("glasses go on the face, and the face may change only by them", () => {

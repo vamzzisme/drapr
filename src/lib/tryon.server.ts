@@ -30,6 +30,24 @@ export function dressClash(categories: string[]): boolean {
   return slots.has("full") && (slots.has("top") || slots.has("bottom") || slots.has("outer"));
 }
 
+/**
+ * Two tops or two outer layers in one drape: the second goes on over the
+ * first (a shirt open over a tee, a jacket over an overshirt), so it is
+ * draped as an open outer layer that names what it covers.
+ */
+export function layerPieces(pieces: TryOnPiece[]): TryOnPiece[] {
+  const seen: Partial<Record<TryOnPiece["slot"], string>> = {};
+  return pieces.map((piece) => {
+    const under = seen[piece.slot];
+    if (piece.slot !== "top" && piece.slot !== "outer") return piece;
+    if (!under) {
+      seen[piece.slot] = piece.description;
+      return piece;
+    }
+    return { ...piece, slot: "outer", description: `${piece.description}, worn open over the ${under}` };
+  });
+}
+
 /** Draping order: what's worn underneath goes on first. */
 export const SLOT_ORDER: Record<TryOnPiece["slot"], number> = {
   full: 0,
@@ -39,19 +57,34 @@ export const SLOT_ORDER: Record<TryOnPiece["slot"], number> = {
   accessory: 4,
 };
 
-export async function createTryOnJob(input: { bodyPhotoId: string; garmentIds: string[] }) {
+export async function createTryOnJob(input: { bodyPhotoId: string; garmentIds: string[]; baseJobId?: string | undefined }) {
   return createTryOnJobForCloset(await requireClosetId(), input);
 }
 
 /** Same as {@link createTryOnJob} but for a closet resolved outside the request session. */
 export async function createTryOnJobForCloset(
   closetId: string,
-  input: { bodyPhotoId: string; garmentIds: string[] },
+  input: { bodyPhotoId: string; garmentIds: string[]; baseJobId?: string | undefined },
 ) {
   const admin = getAdmin();
 
-  const ids = Array.from(new Set(input.garmentIds));
+  // A remix starts from a finished drape: same body shot, its pieces kept, new ones added on top.
+  let base: { id: string; body_photo_id: string | null; garment_ids: string[] | null } | null = null;
+  if (input.baseJobId) {
+    const { data } = await admin
+      .from("tryon_jobs")
+      .select("id, status, body_photo_id, garment_ids")
+      .eq("id", input.baseJobId)
+      .eq("closet_id", closetId)
+      .maybeSingle();
+    if (!data || data.status !== "succeeded") throw new Error("That drape can't be remixed");
+    base = data;
+    input = { ...input, bodyPhotoId: data.body_photo_id ?? input.bodyPhotoId };
+  }
+  const baseIds = base?.garment_ids ?? [];
+  const ids = Array.from(new Set([...baseIds, ...input.garmentIds]));
   if (ids.length === 0) throw new Error("Pick at least one piece to try on");
+  if (base && ids.length === baseIds.length) throw new Error("Pick something new to add to this look");
   const { assertUnderDailyCap } = await import("./render-cap.server");
   await assertUnderDailyCap(closetId);
 
@@ -89,6 +122,7 @@ export async function createTryOnJobForCloset(
       body_photo_id: input.bodyPhotoId,
       garment_id: orderedIds[0]!,
       garment_ids: orderedIds,
+      base_job_id: base?.id ?? null,
       status: "queued",
     })
     .select("id")
@@ -112,7 +146,7 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string, held
 
   const { data: job } = await admin
     .from("tryon_jobs")
-    .select("id, status, body_photo_id, garment_id, garment_ids")
+    .select("id, status, body_photo_id, garment_id, garment_ids, base_job_id")
     .eq("id", jobId)
     .eq("closet_id", closetId)
     .maybeSingle();
@@ -164,16 +198,30 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string, held
       .map((id) => byId.get(id))
       .filter((row): row is NonNullable<typeof row> => !!row);
 
-    const personUrl = await absoluteSource(photo.image_key, photo.image_url);
+    // A remix drapes only the new pieces, onto the finished drape it started from.
+    const { data: base } = job.base_job_id
+      ? await admin
+          .from("tryon_jobs")
+          .select("result_key, result_url, garment_ids")
+          .eq("id", job.base_job_id)
+          .eq("closet_id", closetId)
+          .maybeSingle()
+      : { data: null };
+    if (job.base_job_id && !base) throw new Error("The drape this remix started from is gone");
+    const personUrl = base
+      ? await absoluteSource(cleanKey(base.result_key), base.result_url)
+      : await absoluteSource(photo.image_key, photo.image_url);
+    const toDrape = base ? rows.filter((row) => !(base.garment_ids ?? []).includes(row.id)) : rows;
+    // Layers are worked out on the whole look (a remix's new shirt still goes
+    // over the old one), then only the new pieces are drawn.
+    // Described by name only: a tagged colour word can be wrong ("beige" for a white and plaid top)
+    // and the engine trusts words over the picture. The image carries colour and pattern.
+    const layered = layerPieces(rows.map((row) => ({ id: row.id, url: "", description: row.name, slot: slotFor(row.category, row.name) })));
     const pieces: TryOnPiece[] = await Promise.all(
-      rows.map(async (row) => ({
-        id: row.id,
+      toDrape.map(async (row) => ({
+        ...layered.find((piece) => piece.id === row.id)!,
         // The cut-out when there is one: the engine copies whatever else is in the photo.
         url: await absoluteSource(row.cutout_key ?? row.image_key, row.image_url),
-        // The name only: a tagged colour word can be wrong ("beige" for a white and plaid top)
-        // and the engine trusts words over the picture. The image carries colour and pattern.
-        description: row.name,
-        slot: slotFor(row.category, row.name),
         category: row.category,
       })),
     );
@@ -187,8 +235,8 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string, held
       pieces,
       ...(() => {
         // Only choices that fit these pieces; the same rule the page uses for its label.
-        const chosen = applicableStyling(styling, rows);
-        return { styling: stylingLines(chosen), fineDetail: wantsFineDetail(chosen, rows) };
+        const chosen = applicableStyling(styling, toDrape);
+        return { styling: stylingLines(chosen), fineDetail: wantsFineDetail(chosen, toDrape) };
       })(),
       // Measurements reach the engines only when the client opted in (P13).
       fit: profile && settings?.share_measurements
