@@ -48,6 +48,21 @@ export function layerPieces(pieces: TryOnPiece[]): TryOnPiece[] {
   });
 }
 
+/**
+ * A remix only adds on top of a finished drape: one outer layer when the
+ * look has none, and extras. Swapping a top, bottoms or a dress needs a new drape.
+ */
+export function remixRule(pieces: Array<{ name: string; category: string; inBase: boolean }>): void {
+  const added = pieces.filter((piece) => !piece.inBase);
+  if (added.some((piece) => ["top", "bottom", "full"].includes(slotFor(piece.category, piece.name)))) {
+    throw new Error("A remix adds an outer layer or extras. Start a new drape to change the clothes.");
+  }
+  const outers = pieces.filter((piece) => slotFor(piece.category, piece.name) === "outer");
+  if (added.some((piece) => slotFor(piece.category, piece.name) === "outer") && outers.length > 1) {
+    throw new Error("This look already has an outer layer.");
+  }
+}
+
 /** Draping order: what's worn underneath goes on first. */
 export const SLOT_ORDER: Record<TryOnPiece["slot"], number> = {
   full: 0,
@@ -108,6 +123,7 @@ export async function createTryOnJobForCloset(
   if (dressClash((ownedGarments ?? []).map((row) => garmentCategory(row.name, row.category)))) {
     throw new Error("A dress goes on alone. Pick a dress, or a top and bottoms.");
   }
+  if (base) remixRule((ownedGarments ?? []).map((row) => ({ ...row, inBase: baseIds.includes(row.id) })));
 
   // Keep the layering order stable so the render prompt reads top-down.
   const ordered = [...(ownedGarments ?? [])].sort(

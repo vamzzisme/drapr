@@ -306,6 +306,10 @@ function TryOnPage() {
    */
   const [remixId, setRemixId] = useState<string | null>(null);
   const remixJob = allJobs.find((job) => job.id === remixId && job.status === "succeeded") ?? null;
+  /** A remix only adds an outer layer (when the look has none) and extras. */
+  const remixIds = remixJob ? (remixJob.garment_ids?.length ? remixJob.garment_ids : remixJob.garment_id ? [remixJob.garment_id] : []) : [];
+  const remixHasOuter = remixIds.some((id) => garments.find((g) => g.id === id)?.category === "outerwear");
+  const remixClothes = remixJob ? "A remix adds an outer layer or extras. Start a new drape to change the clothes." : null;
   useEffect(() => {
     if (remixJob && activePhoto && remixJob.body_photo_id !== activePhoto) setRemixId(null);
   }, [remixJob, activePhoto]);
@@ -327,7 +331,7 @@ function TryOnPage() {
     setPreviewId(null);
     // From Results, go back to the stage where the pieces are picked.
     void navigate({ to: "/try-on", search: {} }).then(() => requestAnimationFrame(showStage));
-    toast.info("Remixing this look", { description: "Add pieces, then Drape. Everything already in it stays." });
+    toast.info("Remixing this look", { description: "Add an outer layer or extras, then Drape. Everything already in it stays." });
   }
 
   /** A drape that came out wrong goes to the owner's inbox with its id. */
@@ -896,7 +900,7 @@ function TryOnPage() {
                 ) : null}
                 <p className="copy-sm flex-1">
                   <span className="font-semibold">Remixing a look.</span>{" "}
-                  <span className="text-muted-foreground">What's in it stays; add pieces and Drape.</span>
+                  <span className="text-muted-foreground">What's in it stays; add an outer layer or extras and Drape.</span>
                 </p>
                 <button type="button" onClick={() => setRemixId(null)} className="ui-label rounded-full bg-secondary px-3.5 py-2 hover:bg-sand">
                   Cancel
@@ -934,7 +938,7 @@ function TryOnPage() {
                     empty: "No tops in your wardrobe yet.",
                     isSelected: (id) => isLayer(topId, id),
                     onPick: (id) => pickLayer("topId", id),
-                    blockedBy: dressPicked ? "A dress covers top and bottom. Remove the dress to pick a top." : null,
+                    blockedBy: remixClothes ?? (dressPicked ? "A dress covers top and bottom. Remove the dress to pick a top." : null),
                   },
                   {
                     key: "bottom",
@@ -943,7 +947,7 @@ function TryOnPage() {
                     empty: "No bottoms in your wardrobe yet.",
                     isSelected: (id) => bottomId === id,
                     onPick: (id) => setSelection({ bottomId: bottomId === id ? null : id }),
-                    blockedBy: dressPicked ? "A dress covers top and bottom. Remove the dress to pick bottoms." : null,
+                    blockedBy: remixClothes ?? (dressPicked ? "A dress covers top and bottom. Remove the dress to pick bottoms." : null),
                   },
                   {
                     key: "dress",
@@ -953,10 +957,10 @@ function TryOnPage() {
                     empty: "No dresses in your wardrobe yet.",
                     isSelected: (id) => topId === id,
                     onPick: (id) => setSelection({ topId: topId === id ? null : id }),
-                    blockedBy:
-                      !dressPicked && (topId || bottomId || outerId)
+                    blockedBy: remixClothes ??
+                      (!dressPicked && (topId || bottomId || outerId)
                         ? "A dress goes on alone. Remove your top, bottoms and outer layer to pick one."
-                        : null,
+                        : null),
                   },
                   {
                     key: "outer",
@@ -965,8 +969,11 @@ function TryOnPage() {
                     empty: "No jackets or coats in your wardrobe yet.",
                     hint: "Pick two to layer them, the second over the first.",
                     isSelected: (id) => isLayer(outerId, id),
-                    onPick: (id) => pickLayer("outerId", id),
-                    blockedBy: dressPicked ? "A dress goes on alone. Remove the dress to add an outer layer." : null,
+                    // In a remix, one outer layer and only when the look had none: no layering.
+                    onPick: (id) => (remixJob ? setSelection({ outerId: outerId === id ? null : id }) : pickLayer("outerId", id)),
+                    blockedBy: remixJob && remixHasOuter
+                      ? "This look already has an outer layer. Remix it with extras, or start a new drape."
+                      : dressPicked ? "A dress goes on alone. Remove the dress to add an outer layer." : null,
                   },
                   {
                     key: "extras",

@@ -31,7 +31,7 @@ mock.module("../../src/lib/storage.server", () => ({
 
 const { deleteBodyPhoto } = await import("../../src/lib/wardrobe.server");
 const { deleteAllChats } = await import("../../src/lib/account-data.server");
-const { dressClash, layerPieces, slotFor, SLOT_ORDER } = await import("../../src/lib/tryon.server");
+const { dressClash, layerPieces, remixRule, slotFor, SLOT_ORDER } = await import("../../src/lib/tryon.server");
 const { loadSavedAdvice, forgetAppearanceRead, refreshColouring } = await import("../../src/lib/stylist.server");
 const { buildChain, configuredSpaces, kleinOutputSize, kleinPrompt, runChain, spacesFor, splitPasses } = await import(
   "../../src/lib/tryon/providers.server"
@@ -242,6 +242,17 @@ describe("Drapr Free engine (Cloudflare FLUX.2 klein)", () => {
     expect(out[1]!.description).toBe("Blue linen shirt, worn open over the White tee");
     expect(out[3]!.description).toBe("Overshirt");
     expect(out[4]!.description).toBe("Denim jacket, worn open over the Overshirt");
+  });
+
+  test("a remix only adds an outer layer the look lacks, and extras", () => {
+    const shirt = { name: "Olive shirt", category: "tops", inBase: true };
+    const jeans = { name: "Jeans", category: "bottoms", inBase: true };
+    expect(() => remixRule([shirt, jeans, { name: "Denim jacket", category: "outerwear", inBase: false }, { name: "Steel watch", category: "watches", inBase: false }])).not.toThrow();
+    expect(() => remixRule([shirt, jeans, { name: "Plaid shirt", category: "tops", inBase: false }])).toThrow("Start a new drape");
+    expect(() => remixRule([shirt, { name: "Shorts", category: "bottoms", inBase: false }])).toThrow("Start a new drape");
+    const withJacket = [shirt, jeans, { name: "Brown jacket", category: "outerwear", inBase: true }];
+    expect(() => remixRule([...withJacket, { name: "Overcoat", category: "outerwear", inBase: false }])).toThrow("already has an outer layer");
+    expect(() => remixRule([...withJacket, { name: "Aviators", category: "eyewear", inBase: false }])).not.toThrow();
   });
 
   test("glasses go on the face, and the face may change only by them", () => {
