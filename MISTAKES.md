@@ -132,3 +132,10 @@
 - Symptom: after deploy, drapr.vercel.app still showed the old title and `og/site?v=2`.
 - Cause: `src/routes/index.tsx` sets its own `title` and `og:title`, and `pageSeo()` in `src/lib/seo.ts` sets `og:image` for every public page, both overriding the root.
 - Rule: grep all of `src/` for the old string (`grep -rn "<old text>\|og/site?v" src`) before changing a title, tagline or preview image, and check the live page after deploy.
+
+## Test renders used up production's free Cloudflare allowance
+- When: testing drape prompts on 9 Dec 2026 with direct `@cf/black-forest-labs/flux-2-klein-9b` calls from `bun --env-file=.env.local`.
+- Did: ran 9 test renders on the 9B model (about 1,430 neurons each) without checking the day's usage.
+- Symptom: the account passed Cloudflare's 10,000-neuron free daily allowance (20,300 used); klein then failed with "Drapr Free has used today's free allowance" locally and in production.
+- Cause: `.env.local` uses the same `CLOUDFLARE_AI_TOKEN` / account as production, and the account is on the free allowance, so every test render spends production's daily budget.
+- Rule: before any test render, check today's neurons (the GraphQL query in `cloudflareUsage()` in `src/lib/admin.server.ts`), test on 4B (about 58 neurons) unless 9B is the point, keep 9B tests to 2 or 3, and say the cost up front.
