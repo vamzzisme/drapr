@@ -233,7 +233,11 @@ export function warmFacePaste(): Promise<unknown> {
  * Returns the render with the original face blended in, as a JPEG data URL,
  * or null when it can't be done safely (no face found, or faces don't line up).
  */
-export async function pasteFace(personSrc: string, renderSrc: string): Promise<string | null> {
+export async function pasteFace(
+  personSrc: string,
+  renderSrc: string,
+  { keepEyes = false }: { keepEyes?: boolean } = {},
+): Promise<string | null> {
   const [detector, landmarker, person, render] = await Promise.all([
     getDetector(),
     getLandmarker(),
@@ -282,6 +286,19 @@ export async function pasteFace(personSrc: string, renderSrc: string): Promise<s
   });
   sctx.closePath();
   sctx.fill();
+  // Glasses on: the band from the brows to below the eyes stays the render's,
+  // so its frames and lenses aren't painted over. Nose, mouth and jaw are still yours.
+  // ponytail: a fixed band sized from the eye span; a lens mask if big frames still clip.
+  if (keepEyes) {
+    const l = dst[33]!;
+    const r = dst[263]!;
+    sctx.save();
+    sctx.translate((l.x + r.x) / 2, (l.y + r.y) / 2);
+    sctx.rotate(Math.atan2(r.y - l.y, r.x - l.x));
+    sctx.globalCompositeOperation = "destination-out";
+    sctx.fillRect(-eyeSpan * 1.5, -eyeSpan * 0.45, eyeSpan * 3, eyeSpan * 0.95);
+    sctx.restore();
+  }
 
   // Skin tone: nudge the pasted face's average colour toward the render's light.
   const box = {

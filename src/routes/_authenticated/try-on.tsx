@@ -383,10 +383,10 @@ function TryOnPage() {
    */
   const keepFace = useMutation({
     mutationFn: async (jobId: string) => {
-      const { person, render } = await getFacePasteInputs({ data: { jobId } });
+      const { person, render, eyewear } = await getFacePasteInputs({ data: { jobId } });
       if (!person || !render) return false;
       const { pasteFace } = await import("@/lib/face-paste");
-      const image = await pasteFace(person, render);
+      const image = await pasteFace(person, render, { keepEyes: eyewear });
       if (!image) return false;
       await saveFacePastedTryOn({ data: { jobId, imageDataUrl: image } });
       return true;

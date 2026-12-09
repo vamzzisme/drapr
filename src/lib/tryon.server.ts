@@ -536,14 +536,17 @@ const FACE_ENGINES = new Set(["cloudflare_klein", "hf_spaces"]);
 /**
  * What the browser needs to put the wearer's real face back on a Drapr Free
  * render: the body photo and the render, as data URLs. Nulls when the render
- * isn't a Drapr Free one or already has the face back.
+ * isn't a Drapr Free one or already has the face back. `eyewear` says the
+ * drape has glasses on, so the paste must leave the render's eyes alone.
  */
-export async function facePasteInputs(jobId: string): Promise<{ person: string | null; render: string | null }> {
+export async function facePasteInputs(
+  jobId: string,
+): Promise<{ person: string | null; render: string | null; eyewear: boolean }> {
   const closetId = await requireClosetId();
   const admin = getAdmin();
   const { data: job } = await admin
     .from("tryon_jobs")
-    .select("status, engine, engine_detail, result_key, result_url, body_photo_id")
+    .select("status, engine, engine_detail, result_key, result_url, body_photo_id, garment_ids")
     .eq("id", jobId)
     .eq("closet_id", closetId)
     .maybeSingle();
@@ -553,7 +556,7 @@ export async function facePasteInputs(jobId: string): Promise<{ person: string |
     !FACE_ENGINES.has(job.engine ?? "") ||
     (job.engine_detail ?? "").endsWith(FACE_PASTED)
   ) {
-    return { person: null, render: null };
+    return { person: null, render: null, eyewear: false };
   }
   const { data: photo } = await admin
     .from("body_photos")
@@ -561,13 +564,20 @@ export async function facePasteInputs(jobId: string): Promise<{ person: string |
     .eq("id", job.body_photo_id ?? "")
     .eq("closet_id", closetId)
     .maybeSingle();
-  if (!photo) return { person: null, render: null };
+  if (!photo) return { person: null, render: null, eyewear: false };
   const { storedDataUrl } = await import("./storage.server");
-  const [person, render] = await Promise.all([
+  const [person, render, glasses] = await Promise.all([
     storedDataUrl(photo.image_key, photo.image_url ?? null),
     storedDataUrl(cleanKey(job.result_key), job.result_url ?? null),
+    admin
+      .from("garments")
+      .select("id")
+      .eq("closet_id", closetId)
+      .eq("category", "eyewear")
+      .in("id", job.garment_ids ?? [])
+      .limit(1),
   ]);
-  return { person, render };
+  return { person, render, eyewear: !!glasses.data?.length };
 }
 
 /** Saves the render with the real face back in place of the old one. */
