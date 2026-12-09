@@ -10,6 +10,8 @@ export type TryOnPiece = {
   description: string;
   /** Where it sits: top, bottom, full-body, an outer layer over the top, or accessory. */
   slot: "top" | "bottom" | "full" | "outer" | "accessory";
+  /** Wardrobe category ("eyewear", "footwear"…), for pieces that need their own placement. */
+  category?: string;
 };
 
 /** Body measurements used to size the drape correctly. */

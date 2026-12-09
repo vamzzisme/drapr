@@ -229,6 +229,15 @@ describe("Drapr Free engine (Cloudflare FLUX.2 klein)", () => {
     expect(prompt).toContain("- Image 2: brown jacket. Wear it as the outer layer");
   });
 
+  test("glasses go on the face, and the face may change only by them", () => {
+    const plain = kleinPrompt([{ id: "a", url: "", description: "olive shirt", slot: "top" }]);
+    expect(plain).toContain("face, hair, glasses");
+    const prompt = kleinPrompt([{ id: "g", url: "", description: "Aviator sunglasses", slot: "accessory", category: "eyewear" }]);
+    expect(prompt).toContain("- Image 1: Aviator sunglasses. Wear it as glasses worn ON THE FACE");
+    expect(prompt).toContain("Not hanging from the shirt");
+    expect(prompt).not.toContain("face, hair, glasses");
+  });
+
   test("styling choices reach the prompt and override placement", () => {
     const pieces = [{ id: "a", url: "", description: "olive shirt", slot: "top" as const }];
     expect(kleinPrompt(pieces)).not.toContain("How the pieces are worn");

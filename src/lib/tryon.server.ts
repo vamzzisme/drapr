@@ -174,6 +174,7 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string, held
         // and the engine trusts words over the picture. The image carries colour and pattern.
         description: row.name,
         slot: slotFor(row.category, row.name),
+        category: row.category,
       })),
     );
 

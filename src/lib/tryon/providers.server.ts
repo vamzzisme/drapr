@@ -225,15 +225,24 @@ const KLEIN_SLOT: Record<TryOnPiece["slot"], string> = {
     "an accessory, worn where that item belongs (glasses on the face, necklace at the neck, earrings on the ears, watch or bracelet on the wrist, ring on a finger, cap or hat on the head, bag on the shoulder or in hand, shoes on the feet replacing the ones worn now). If image 0 is a close-up of the face, wrist or feet, keep that framing and show the piece large and in sharp detail",
 };
 
+/** Glasses left to the general accessory line ended up hanging from the shirt placket. */
+const KLEIN_EYEWEAR =
+  "glasses worn ON THE FACE: seen from the front, the lenses sit over both eyes, sized to the face; the arms fold back behind the head out of sight, so nothing sticks out sideways past the face. Add nothing else to the face or ears. Not hanging from the shirt, collar or pocket, not pushed up on the head, not held in a hand";
+
 /** Klein numbers its images from 0; image 0 is always the person. */
 export function kleinPrompt(pieces: TryOnPiece[], fit?: FitProfile | null, styling: string[] = []): string {
+  const eyewear = pieces.some((piece) => piece.category === "eyewear");
   const lines = pieces.map(
-    (piece, index) => `- Image ${index + 1}: ${piece.description || "a clothing item"}. Wear it as ${KLEIN_SLOT[piece.slot]}.`,
+    (piece, index) =>
+      `- Image ${index + 1}: ${piece.description || "a clothing item"}. Wear it as ${piece.category === "eyewear" ? KLEIN_EYEWEAR : KLEIN_SLOT[piece.slot]}.`,
   );
+  const keep = eyewear
+    ? "Keep the person's face and features, hair, skin tone, body shape, pose, hands, anything they hold, and the background as in image 0; the only change to the face is the new glasses over the eyes."
+    : "Keep the person's face, hair, glasses, skin tone, body shape, pose, hands, anything they hold, and the background exactly as in image 0.";
   return `Virtual try-on. Image 0 is a photo of a person. Dress the SAME person from image 0 in these pieces, all worn together:
 ${lines.join("\n")}
 Take only the garment or accessory itself from each image; ignore any model, other clothing or background shown with it.
-Keep the person's face, hair, glasses, skin tone, body shape, pose, hands, anything they hold, and the background exactly as in image 0.
+${keep}
 Every piece must be genuinely worn, with realistic fit, folds, shadows and seams, and must match its exact colour, pattern, fabric, collar, buttons and pockets.
 Copy every colour, pattern and panel from the images, not from the names: a piece with different colours on the body and sleeves keeps them.${fitBrief(fit)}${stylingBrief(styling)}
 Photorealistic. No text, labels or borders.`;
