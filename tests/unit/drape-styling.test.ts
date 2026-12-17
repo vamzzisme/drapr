@@ -78,7 +78,7 @@ describe("natural styling and per-piece lines", () => {
   const bomber = p("Navy blue bomber jacket", "outerwear");
   test("pre-selects how the pieces are made to be worn", () => {
     expect(naturalStyling([tee, trousers, bomber])).toEqual({ tuck: "out", sleeves: "down", outer: "open", hem: "full" });
-    expect(naturalStyling([p("White formal shirt", "tops"), trousers]).tuck).toBe("in");
+    expect(naturalStyling([p("White formal shirt", "tops"), trousers]).tuck).toBe("out");
   });
   test("puts the tuck on the top's own line and adds nothing for what's already so", () => {
     const worn = stylingByPiece({ tuck: "out", outer: "open", hem: "full" }, [tee, trousers, bomber]);

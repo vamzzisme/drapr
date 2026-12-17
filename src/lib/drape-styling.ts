@@ -118,25 +118,22 @@ export function applicableStyling(styling: Styling, pieces: Piece[]): Styling {
   );
 }
 
-/** Formal shirts are made to be tucked; everything else hangs loose by default. */
-const TUCKED_BY_NATURE = /formal|dress shirt|oxford|office/;
 const BELTED_BY_NATURE = /belt|wrap/;
 const ROLLED_BY_NATURE = /rolled|roll[- ]up|turn[- ]up/;
 
 /**
  * How each applicable choice is worn when nobody changes it, read from the
  * garment itself: a jacket hangs open, sleeves are down, hems full length, a
- * tee untucked. Pre-selected on the page so nobody has to pick what's already so.
+ * top untucked. Pre-selected on the page so nobody has to pick what's already so.
  */
 export function naturalStyling(pieces: Piece[]): Styling {
   const named = pieces.map((piece) => ({ ...piece, name: (piece.name ?? "").toLowerCase() }));
-  const top = named.find((piece) => piece.category === "tops" && !isDress(piece));
   const bottom = named.find((piece) => piece.category === "bottoms");
   const dress = named.find(isDress);
   const out: Record<string, string> = {};
   for (const { key, options } of stylingChoices(pieces)) {
     const want =
-      key === "tuck" ? (top && TUCKED_BY_NATURE.test(top.name) ? "in" : "out")
+      key === "tuck" ? "out"
       : key === "sleeves" ? "down"
       : key === "outer" ? "open"
       : key === "hem" ? (bottom && ROLLED_BY_NATURE.test(bottom.name) ? "rolled" : "full")
