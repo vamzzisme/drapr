@@ -247,6 +247,44 @@ function LookPieceRow({
   );
 }
 
+/** Splits pieces into batches whose photos add up to at most `limit` characters. */
+function bySize<T extends { imageDataUrl?: string | null }>(items: T[], limit: number): T[][] {
+  const out: T[][] = [];
+  let size = 0;
+  for (const item of items) {
+    const length = item.imageDataUrl?.length ?? 0;
+    const last = out.at(-1);
+    if (last && size + length <= limit) {
+      last.push(item);
+      size += length;
+    } else {
+      out.push([item]);
+      size = length;
+    }
+  }
+  return out;
+}
+
+/** Plain crops of each piece's box (0-1000 of the photo), for when the cut-out step can't run. */
+async function boxCrops(photo: string, pieces: Array<{ box: [number, number, number, number] | null }>): Promise<string[]> {
+  const image = new Image();
+  image.src = photo;
+  await image.decode();
+  return pieces.map(({ box }) => {
+    if (!box) return photo;
+    const [y0, x0, y1, x1] = box;
+    const left = (x0 / 1000) * image.naturalWidth;
+    const top = (y0 / 1000) * image.naturalHeight;
+    const width = Math.max(1, ((x1 - x0) / 1000) * image.naturalWidth);
+    const height = Math.max(1, ((y1 - y0) / 1000) * image.naturalHeight);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(width);
+    canvas.height = Math.round(height);
+    canvas.getContext("2d")!.drawImage(image, left, top, width, height, 0, 0, width, height);
+    return canvas.toDataURL("image/jpeg", 0.9);
+  });
+}
+
 function Field({
   id,
   label,
@@ -514,7 +552,11 @@ export function GarmentDialog({
       setLookStage("Cutting out each piece…");
       const images = await import("@/lib/background-removal")
         .then(({ cutPieces }) => cutPieces(photo, pieces, getBgRemovalEnabled()))
-        .catch(() => pieces.map(() => photo));
+        .catch((error) => {
+          // Never hand every piece the whole photo: crop each to its box at least.
+          console.warn("[cut-pieces]", error);
+          return boxCrops(photo, pieces);
+        });
       return pieces.map((piece, index) => ({ ...piece, image: images[index] ?? photo }));
     },
     onSuccess: (pieces) => {
@@ -584,8 +626,15 @@ export function GarmentDialog({
 
   // Same optimistic pattern as `save`, for every piece read from an outfit photo.
   const saveLook = useMutation({
-    mutationFn: (input: { pieces: GarmentPayload[]; tempIds: string[] }) =>
-      addGarmentBatch({ data: { pieces: input.pieces } }),
+    // Vercel refuses request bodies over 4.5 MB ("Request Entity Too Large"),
+    // so photos go up in batches of about 3 MB, one after another.
+    mutationFn: async (input: { pieces: GarmentPayload[]; tempIds: string[] }) => {
+      const saved: Awaited<ReturnType<typeof addGarmentBatch>> = [];
+      for (const chunk of bySize(input.pieces, 3_000_000)) {
+        saved.push(...(await addGarmentBatch({ data: { pieces: chunk } })));
+      }
+      return saved;
+    },
     onMutate: async ({ pieces, tempIds }) => {
       await queryClient.cancelQueries({ queryKey: wardrobeQuery.queryKey });
       const previews = pieces.map((piece, index) => previewGarment(piece, null, tempIds[index]!));
