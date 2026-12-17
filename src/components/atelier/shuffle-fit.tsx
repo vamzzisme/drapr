@@ -92,7 +92,7 @@ export function QuickPicks({ garments, onPick }: { garments: Garment[]; onPick: 
           Explore all <ArrowUpRight className="h-3 w-3" />
         </Link>
       </div>
-      <div className="-mx-4 mt-3 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0">
+      <div className="-mx-4 mt-3 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] sm:px-0 lg:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]">
         {tiles.map(({ style, cover }) => (
           <button
             key={style}

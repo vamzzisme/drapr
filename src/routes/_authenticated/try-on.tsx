@@ -1038,9 +1038,9 @@ function TryOnPage() {
                   <span>{stylistPick.data.why}</span>
                 </p>
               ) : null}
-              {styleChoices.map(({ key, options }: { key: StylingKey; options: string[] }) => (
+              {styleChoices.map(({ key, options, title }: { key: StylingKey; options: string[]; title: string }) => (
                 <div key={key} className="flex flex-wrap items-center gap-2">
-                  <span className="copy-sm w-full text-muted-foreground">{STYLING[key].title}</span>
+                  <span className="copy-sm w-full text-muted-foreground">{title}</span>
                   {Object.entries(STYLING[key].options)
                     .filter(([value]) => options.includes(value))
                     .map(([value, [label]]) => {

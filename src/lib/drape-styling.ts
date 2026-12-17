@@ -80,7 +80,7 @@ const INDIAN_BOTTOM = /churidar|salwar|patiala|dhoti|pyjama|pajama|lehenga|shara
  * read from each piece's type: a shirt tucks and rolls, a tee tucks but its
  * sleeves don't roll, a kurta or saree takes none, joggers don't cuff.
  */
-export function stylingChoices(pieces: Piece[]): Array<{ key: StylingKey; options: string[] }> {
+export function stylingChoices(pieces: Piece[]): Array<{ key: StylingKey; options: string[]; title: string }> {
   const named = pieces.map((piece) => ({ ...piece, name: (piece.name ?? "").toLowerCase() }));
   const is = (piece: { name: string } | undefined, yes: RegExp, no: RegExp) => !!piece && yes.test(piece.name) && !no.test(piece.name);
   const dress = named.find(isDress);
@@ -88,20 +88,25 @@ export function stylingChoices(pieces: Piece[]): Array<{ key: StylingKey; option
   const outer = named.find((piece) => piece.category === "outerwear" && !isDress(piece));
   const bottom = named.find((piece) => piece.category === "bottoms");
   const all = (key: StylingKey) => Object.keys(STYLING[key].options);
-  const out: Array<{ key: StylingKey; options: string[] }> = [];
+  const out: Array<{ key: StylingKey; options: string[]; title: string }> = [];
+  // A dress is worn as it is: no styling choices at all.
+  if (dress) return out;
 
   // Tucking needs a waistband to go into, and not a churidar or salwar's.
-  if (is(top, TUCKABLE, NO_TUCK) && bottom && !INDIAN_BOTTOM.test(bottom.name)) out.push({ key: "tuck", options: all("tuck") });
-  // The sleeves you see are the outer layer's when there is one.
-  const sleeved = outer && !DRAPED_WRAP.test(outer.name) ? outer : top;
-  if (is(sleeved, ROLLABLE, NO_ROLL) || is(sleeved, LONG_SLEEVE, NEVER_ROLL)) out.push({ key: "sleeves", options: all("sleeves") });
+  if (is(top, TUCKABLE, NO_TUCK) && bottom && !INDIAN_BOTTOM.test(bottom.name)) out.push({ key: "tuck", options: all("tuck"), title: STYLING.tuck.title });
+  // The sleeves you see are the outer layer's when there is one; a top alone
+  // only gets the choice when it's full-sleeved.
+  const outerSleeves = !!outer && !DRAPED_WRAP.test(outer.name);
+  const sleeved = outerSleeves ? outer : top;
+  if (is(sleeved, ROLLABLE, NO_ROLL) || is(sleeved, LONG_SLEEVE, NEVER_ROLL)) {
+    out.push({ key: "sleeves", options: all("sleeves"), title: outerSleeves ? "Sleeves (outer layer)" : STYLING.sleeves.title });
+  }
   if (outer && !DRAPED_WRAP.test(outer.name)) {
-    out.push({ key: "outer", options: OPEN_CLOSE_ONLY.test(outer.name) ? ["open", "closed"] : all("outer") });
+    out.push({ key: "outer", options: OPEN_CLOSE_ONLY.test(outer.name) ? ["open", "closed"] : all("outer"), title: STYLING.outer.title });
   }
   // Under a kurta the hem isn't styled on its own.
   const indianTop = !!top && /kurta|kurti|pathani|tunic/.test(top.name);
-  if (is(bottom, CUFFABLE, NO_CUFF) && !indianTop) out.push({ key: "hem", options: all("hem") });
-  if (dress && !NO_BELT.test(dress.name)) out.push({ key: "belt", options: all("belt") });
+  if (is(bottom, CUFFABLE, NO_CUFF) && !indianTop) out.push({ key: "hem", options: all("hem"), title: STYLING.hem.title });
   return out;
 }
 

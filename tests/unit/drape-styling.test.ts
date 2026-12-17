@@ -38,14 +38,15 @@ describe("drape styling", () => {
     expect(stylingKeys([p("Printed kurti", "tops", ), p("Straight trousers", "bottoms")])).toEqual([]);
     // A blouse tucks into a skirt.
     expect(stylingKeys([p("Silk blouse", "tops"), p("Pencil skirt", "bottoms")])).toEqual(["tuck", "sleeves"]);
-    // A dress belts; a gown or kaftan doesn't.
-    expect(stylingKeys([p("Floral midi dress", "dresses")])).toEqual(["belt"]);
+    // A dress is worn as it is: no choices at all.
+    expect(stylingKeys([p("Floral midi dress", "dresses")])).toEqual([]);
     expect(stylingKeys([p("Cotton kaftan dress", "dresses")])).toEqual([]);
   });
 
   test("outer layers: a Nehru jacket only opens or closes, a shawl takes nothing", () => {
     const nehru = stylingChoices([p("Cotton kurta", "tops"), p("Black Nehru jacket", "outerwear")]);
-    expect(nehru).toEqual([{ key: "outer", options: ["open", "closed"] }]);
+    expect(nehru).toEqual([{ key: "outer", options: ["open", "closed"], title: "Outer layer" }]);
+    expect(stylingChoices([p("White tee", "tops"), p("Navy blazer", "outerwear")]).find((c) => c.key === "sleeves")?.title).toBe("Sleeves (outer layer)");
     expect(stylingKeys([p("Kurti", "tops"), p("Pashmina shawl", "outerwear")])).toEqual([]);
     // The blazer's sleeves are the ones you see, so they roll even over a tee.
     expect(stylingKeys([p("White tee", "tops"), p("Navy blazer", "outerwear"), chinos])).toEqual(["tuck", "sleeves", "outer", "hem"]);

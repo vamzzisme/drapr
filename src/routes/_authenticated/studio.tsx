@@ -80,17 +80,19 @@ function StudioPage() {
       <h1 className="display text-display-xs">{firstName ? `Hi, ${firstName}.` : "Hi there."}</h1>
       <p className="copy-sm mt-0.5 text-muted-foreground">Let's find your next look.</p>
 
+      {/* Wide screens: the feature card and the outfit roulette share the first row, style picks below. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-x-5">
       {/* Feature card: your latest fit, or a nudge to make the first one. */}
       <Link
         to="/try-on"
         search={latest ? { view: "results" } : {}}
-        className="group relative mt-5 block h-60 overflow-hidden rounded-[2rem] bg-foreground text-background shadow-[0_24px_50px_-28px_rgb(0_0_0/0.6)] sm:h-72"
+        className="group relative mt-5 block h-60 overflow-hidden rounded-[2rem] bg-foreground text-background shadow-[0_24px_50px_-28px_rgb(0_0_0/0.6)] sm:h-72 lg:col-start-1 lg:row-start-1 lg:h-auto lg:min-h-72"
       >
         {latest?.resultThumb ? (
           <img
             src={latest.resultThumb}
             alt=""
-            className="absolute inset-y-0 right-0 h-full w-3/5 object-cover object-top transition-transform duration-700 group-hover:scale-105"
+            className="absolute inset-y-0 right-0 h-full w-3/5 object-cover object-top transition-transform duration-700 group-hover:scale-105 lg:w-1/2"
           />
         ) : null}
         <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-foreground from-40% via-foreground/70 to-transparent" />
@@ -123,6 +125,7 @@ function StudioPage() {
 
       {/* Quick picks by style; a tap spins the roulette from that style. */}
       {isPending ? null : (
+        <div className="lg:col-span-2 lg:row-start-2">
         <QuickPicks
           garments={garments}
           onPick={(picked) => {
@@ -130,12 +133,16 @@ function StudioPage() {
             requestAnimationFrame(() => document.getElementById("roulette")?.scrollIntoView({ behavior: "smooth", block: "start" }));
           }}
         />
+        </div>
       )}
 
       {/* A random outfit to drape, instead of shortcuts the tab bar already has. */}
       {isPending ? null : (
-        <ShuffleFit garments={wearable} style={style} onClearStyle={() => setStyle(null)} context={fitContext} />
+        <div className="lg:col-start-2 lg:row-start-1">
+          <ShuffleFit garments={wearable} style={style} onClearStyle={() => setStyle(null)} context={fitContext} />
+        </div>
       )}
+      </div>
 
       <StyleProfileCard />
 
@@ -145,7 +152,7 @@ function StudioPage() {
         {isPending ? (
           <>
             <SectionHead title="Recent drapes" />
-            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               {Array.from({ length: 2 }).map((_, index) => (
                 <div key={index} className={softCard}>
                   <Skeleton className={`aspect-[3/4] ${cardMedia}`} />
@@ -166,11 +173,11 @@ function StudioPage() {
             items={feed.recent}
             rows={1}
             mobileCols={2}
-            desktopCols={5}
+            desktopCols={6}
             keyFor={(job) => job.id}
             title={<SectionHead title="Recent drapes" />}
             action={<SeeAll to="/try-on" search={{ view: "results" }} />}
-            gridClassName="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+            gridClassName="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
             renderItem={(job) => (
               <Link key={job.id} to="/try-on" search={{ view: "results" }} className={`group block transition-transform active:scale-[0.98] ${softCard}`}>
                 <div className={`relative aspect-[3/4] overflow-hidden bg-secondary ${cardMedia}`}>
@@ -197,11 +204,11 @@ function StudioPage() {
             items={feed.untried}
             rows={1}
             mobileCols={2}
-            desktopCols={5}
+            desktopCols={6}
             keyFor={(garment) => garment.id}
             title={<SectionHead title="Not tried yet" />}
             action={<SeeAll to="/wardrobe" />}
-            gridClassName="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+            gridClassName="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
             renderItem={(garment) => (
               <Link key={garment.id} to="/try-on" search={{ pieces: garment.id }} className={`group block transition-transform active:scale-[0.98] ${softCard}`}>
                 <div className={`relative aspect-[3/4] overflow-hidden bg-secondary ${cardMedia}`}>
@@ -234,10 +241,10 @@ function StudioPage() {
             items={feed.pairs}
             rows={1}
             mobileCols={1}
-            desktopCols={4}
+            desktopCols={6}
             keyFor={(pair) => pair.key}
             title={<SectionHead title="Suggested pairs" />}
-            gridClassName="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-4"
+            gridClassName="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
             renderItem={(pair) => (
               <div key={pair.key} className="rounded-3xl bg-card p-2 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-18px_rgb(0_0_0/0.3)]">
                 <div className="grid grid-cols-2 gap-1.5">

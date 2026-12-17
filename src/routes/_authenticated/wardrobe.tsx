@@ -222,7 +222,7 @@ function WardrobePage() {
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
           {Array.from({ length: 6 }).map((_, index) => (
             <div key={index} className={softCard}>
               <Skeleton className={`aspect-[3/4] ${cardMedia}`} />
@@ -237,7 +237,7 @@ function WardrobePage() {
           <p className="copy mt-3 text-muted-foreground">Add your first piece to get started.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
           {visible.map((garment) => {
             const shade = garment.colour ? parseShade(garment.colour) : null;
             const pending = isPendingId(garment.id);
