@@ -4,7 +4,7 @@ import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
 import { LegalPage, type LegalSection } from "@/components/atelier/legal-page";
 import { pageSeo } from "@/lib/seo";
 
-const EFFECTIVE = "2 December 2026";
+const EFFECTIVE = "17 December 2026";
 const CONTACT_EMAIL = "heyvamz11@gmail.com";
 
 export const Route = createFileRoute("/privacy")({
@@ -234,7 +234,7 @@ const SECTIONS: LegalSection[] = [
           ask search engines not to list them.
         </p>
         <p>
-          You can stop sharing any look at any time from Settings, under "Manage shared looks"; the page stops working
+          You can stop sharing any look at any time from Looks, with Stop sharing on that look; the page stops working
           immediately and its preview image within 5 minutes. Apps that already showed a preview
           may keep their copy, and previously opened image links can keep working for a few hours.
         </p>
@@ -294,8 +294,8 @@ const SECTIONS: LegalSection[] = [
         <ul>
           <li>Try-ons that failed: after 7 days.</li>
           <li>
-            Try-ons you didn't save: after 30 days, <strong>only if you switch on</strong> "Delete
-            try-ons after 30 days" in Settings (it's off unless you do). Ones a look you're sharing
+            Try-ons you didn't save: after 15 days, <strong>only if you switch on</strong> "Delete
+            unsaved try-ons after 15 days" in Settings (it's off unless you do). Ones a look you're sharing
             shows are kept.
           </li>
           <li>
@@ -320,7 +320,7 @@ const SECTIONS: LegalSection[] = [
           <li>Edit or remove your profile, measurements and photos at any time.</li>
           <li>Delete individual items, chats and looks in the app.</li>
           <li>
-            Have try-ons you didn't save deleted automatically after 30 days (Settings, off by
+            Have try-ons you didn't save deleted automatically after 15 days (Settings, off by
             default).
           </li>
           <li>

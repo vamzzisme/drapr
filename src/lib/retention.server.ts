@@ -3,7 +3,7 @@ import { removeObject } from "./storage.server";
 
 /** Retention periods. The privacy policy (/privacy#retention) states these - keep them in step. */
 export const FAILED_TRYON_DAYS = 7;
-export const UNSAVED_TRYON_DAYS = 30;
+export const UNSAVED_TRYON_DAYS = 15;
 export const GUEST_CLOSET_DAYS = 30;
 export const ENGINE_REPORT_DAYS = 30;
 

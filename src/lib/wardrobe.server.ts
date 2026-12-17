@@ -208,7 +208,7 @@ export async function loadSettings() {
     /** Set when the closet's own key failed and Drapr's keys covered for it. */
     keyIssue: data?.key_issue ?? null,
     keyIssueAt: data?.key_issue_at ?? null,
-    /** Opt-in: the daily purge deletes unsaved try-ons older than 30 days (retention.server.ts). */
+    /** Opt-in: the daily purge deletes unsaved try-ons older than 15 days (retention.server.ts). */
     autoDeleteTryOns: data?.auto_delete_tryons ?? false,
     /** Opt-in (P12): the stylist reads colouring, face shape and build from the client's photo. */
     appearanceRead: data?.appearance_read ?? false,

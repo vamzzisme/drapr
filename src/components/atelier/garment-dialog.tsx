@@ -4,6 +4,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
 import { ImageField } from "@/components/atelier/image-field";
+import { PhotoTips } from "@/components/atelier/photo-tips";
 import {
   Dialog,
   DialogContent,
@@ -788,6 +789,7 @@ export function GarmentDialog({
                 acceptPaste={open}
               />
             </div>
+            {preview ? null : <PhotoTips kind="piece" />}
             {garment || preview ? null : (
               <label className="ui-label flex w-full cursor-pointer items-center justify-center rounded-full bg-secondary px-4 py-3 transition-colors hover:bg-sand has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40">
                 {tagMany.isPending ? lookStage : "Add several photos"}

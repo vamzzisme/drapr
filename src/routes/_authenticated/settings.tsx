@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -208,7 +208,7 @@ function SettingsPage() {
         />
         <ToggleRow
           id="auto-delete-tryons"
-          label="Delete unsaved try-ons after 30 days"
+          label="Delete unsaved try-ons after 15 days"
           hint="Saved ones and ones in shared looks stay."
           checked={settings.data?.autoDeleteTryOns ?? false}
           disabled={!settings.data || saveSettings.isPending}
@@ -283,13 +283,6 @@ function SettingsPage() {
 
       <Section title="Your data">
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          <Link
-            to="/looks"
-            search={{ pieces: undefined, name: undefined }}
-            className="micro inline-flex w-full items-center justify-center bg-secondary px-6 py-3 hover:bg-sand sm:w-auto"
-          >
-            Manage shared looks
-          </Link>
           <button
             type="button"
             onClick={() => exportData.mutate()}
@@ -342,7 +335,7 @@ function SettingsPage() {
               type="button"
               onClick={ask}
               disabled={deleteAccount.isPending}
-              className="micro self-start text-destructive underline-offset-4 hover:underline disabled:opacity-40"
+              className="micro mx-auto w-full bg-secondary px-6 py-3 text-center text-destructive disabled:opacity-40 sm:w-auto"
             >
               {deleteAccount.isPending ? "Deleting…" : "Delete my account"}
             </button>

@@ -4,6 +4,7 @@ import { Bookmark, Camera, Check, Download, Sparkles, Star, Trash2 } from "lucid
 import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { IconAction } from "@/components/atelier/icon-action";
 import { ImageField } from "@/components/atelier/image-field";
+import { PhotoTips } from "@/components/atelier/photo-tips";
 import { cardMedia, softCard } from "@/components/atelier/page-top";
 import { PieceStack } from "@/components/atelier/piece-stack";
 import { RestyleCanvas } from "@/components/atelier/restyle-canvas";
@@ -308,6 +309,7 @@ export function BodyShotsDialog({
             label={photos.length ? "Add another" : "Upload a full-body photo"}
           />
         </div>
+        {draft ? null : <PhotoTips kind="body" />}
         {photos.length && !draft ? (
           <p className="copy-sm text-center text-muted-foreground">
             Add a pose to drape outfits in it, or a face close-up to see earrings and glasses in detail. Watches and

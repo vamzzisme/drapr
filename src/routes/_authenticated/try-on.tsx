@@ -890,7 +890,7 @@ function TryOnPage() {
         note={
           showResults
             ? settings.data?.autoDeleteTryOns
-              ? "Unsaved try-ons go after 30 days."
+              ? "Unsaved try-ons go after 15 days."
               : `${allJobs.length} ${allJobs.length === 1 ? "fit" : "fits"}`
             : selectedIds.length
               ? `${selectedIds.length} ${selectedIds.length === 1 ? "piece" : "pieces"} picked`
