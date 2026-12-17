@@ -118,20 +118,30 @@ export function applicableStyling(styling: Styling, pieces: Piece[]): Styling {
   );
 }
 
-/** The prompt sentences for the chosen styling. */
-export function stylingLines(styling: Styling): string[] {
+/**
+ * The prompt sentences for the chosen styling. Under an outer layer, the tuck
+ * names the inner top and says the outer layer is never tucked.
+ */
+export function stylingLines(styling: Styling, pieces: Piece[] = []): string[] {
+  const named = pieces.map((piece) => ({ ...piece, name: piece.name ?? "" }));
+  const outer = named.find((piece) => piece.category === "outerwear" && !isDress(piece));
+  const top = named.find((piece) => piece.category === "tops" && !isDress(piece));
   return (Object.entries(styling) as Array<[StylingKey, string | undefined]>)
     .map(([key, value]) => {
       const options = STYLING[key]?.options as Record<string, readonly [string, string]> | undefined;
-      return value ? options?.[value]?.[1] : undefined;
+      const line = value ? options?.[value]?.[1] : undefined;
+      if (!line || key !== "tuck" || !outer) return line;
+      const inner = top?.name ? `the inner ${top.name.toLowerCase()}` : "the inner top";
+      return `${line.replace("The top", `Only ${inner}`).replace("the top", inner)} The ${(outer.name || "outer layer").toLowerCase()} is worn over it and is never tucked in.`;
     })
     .filter((line): line is string => !!line);
 }
 
 /**
- * The finer (9B) model is used when the drape asks for detail the fast one
- * tends to lose: two or more styling choices, or extras on the face.
+ * The finer (9B) model is used only for extras on the face, which the fast one
+ * loses. Styling choices (tuck, open, cuffs) stay on the fast model: they're
+ * prompt lines, not detail, and shouldn't make a drape cost more.
  */
-export function wantsFineDetail(styling: Styling, pieces: Piece[]): boolean {
-  return stylingLines(styling).length >= 2 || pieces.some((piece) => regionOf(piece) === "face");
+export function wantsFineDetail(_styling: Styling, pieces: Piece[]): boolean {
+  return pieces.some((piece) => regionOf(piece) === "face");
 }

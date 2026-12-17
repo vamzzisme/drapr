@@ -274,7 +274,7 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string, held
       ...(() => {
         // Only choices that fit these pieces; the same rule the page uses for its label.
         const chosen = applicableStyling(styling, toDrape);
-        return { styling: stylingLines(chosen), fineDetail: wantsFineDetail(chosen, toDrape) };
+        return { styling: stylingLines(chosen, toDrape), fineDetail: wantsFineDetail(chosen, toDrape) };
       })(),
       // Measurements reach the engines only when the client opted in (P13).
       fit: profile && settings?.share_measurements

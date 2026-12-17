@@ -62,7 +62,11 @@ describe("drape styling", () => {
   test("the finer model: two or more choices, or extras on the face", () => {
     expect(wantsFineDetail({}, [shirt, chinos])).toBe(false);
     expect(wantsFineDetail({ tuck: "in" }, [shirt, chinos])).toBe(false);
-    expect(wantsFineDetail({ tuck: "in", sleeves: "elbow" }, [shirt, chinos])).toBe(true);
+    expect(wantsFineDetail({ tuck: "in", sleeves: "elbow" }, [shirt, chinos])).toBe(false);
+    const bomber = p("Navy bomber jacket", "outerwear");
+    const line = stylingLines({ tuck: "out", outer: "open" }, [shirt, chinos, bomber])[0]!;
+    expect(line).toContain("Only the inner");
+    expect(line).toContain("navy bomber jacket is worn over it and is never tucked in");
     expect(wantsFineDetail({}, [shirt, p("Gold jhumkas", "jewellery")])).toBe(true);
     expect(wantsFineDetail({}, [shirt, p("Steel watch", "watches")])).toBe(false);
   });
