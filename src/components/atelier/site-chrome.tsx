@@ -27,6 +27,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
 import { FirstRun, startTour } from "@/components/atelier/first-run";
+import { AllowanceMeter } from "@/components/atelier/allowance-meter";
 import { NotificationsBell } from "@/components/atelier/notifications-bell";
 import { RollText } from "@/components/atelier/roll-text";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -391,12 +392,22 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                 <Link to={accountTo}>Sign in</Link>
               </Button>
             )}
-            {account?.signedIn ? <NotificationsBell /> : null}
+            {account?.signedIn ? (
+              <>
+                <AllowanceMeter />
+                <NotificationsBell />
+              </>
+            ) : null}
           </nav>
 
           {/* Phones only: a third header item on desktop would pull the nav to the middle. */}
           <div className="flex items-center gap-2 md:hidden">
-          {account?.signedIn ? <NotificationsBell /> : null}
+          {account?.signedIn ? (
+              <>
+                <AllowanceMeter />
+                <NotificationsBell />
+              </>
+            ) : null}
           {/* Mobile trigger */}
           <Button
             type="button"

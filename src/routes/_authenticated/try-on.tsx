@@ -328,6 +328,7 @@ function TryOnPage() {
       accessoryIds: picked.filter((g) => g !== top && g !== outer && g !== bottom).map((g) => g.id),
     });
     setRemixId(job.id);
+    setFreshNext(false);
     setPreviewId(null);
     // From Results, go back to the stage where the pieces are picked.
     void navigate({ to: "/try-on", search: {} }).then(() => requestAnimationFrame(showStage));
@@ -369,6 +370,21 @@ function TryOnPage() {
     else setSelection({ accessoryIds: [...others, id] });
   }
   const isLayer = (first: string | null, id: string) => first === id || accessoryIds.includes(id);
+
+  /**
+   * After a drape, the next tap starts a new outfit instead of adding to the one
+   * just draped, so nobody has to scroll back and untick every piece. Tapping a
+   * piece that's already on (or "Keep these") edits the draped set instead.
+   */
+  const [freshNext, setFreshNext] = useState(false);
+  const fresh =
+    (pick: (id: string) => void, start: (id: string) => Parameters<typeof setSelection>[0]) =>
+    (id: string) => {
+      if (freshNext && !selectedIds.includes(id)) {
+        setSelection({ topId: null, bottomId: null, outerId: null, accessoryIds: [], ...start(id) });
+      } else pick(id);
+      setFreshNext(false);
+    };
 
   function toggleAccessory(id: string) {
     setSelection({
@@ -445,7 +461,7 @@ function TryOnPage() {
       } else if (outcome.failed.length) {
         toast.error("Some pieces couldn't be added. Try again from the result.");
       } else {
-        toast.success("Outer layer and accessories added");
+        toast.success("The rest of your look is on");
       }
     },
     onError: (error: Error) => {
@@ -592,6 +608,7 @@ function TryOnPage() {
         toast.error(result.error ?? "The try-on failed");
         return;
       }
+      if (!remixJob) setFreshNext(true);
       setRemixId(null);
       toast.success("Fit ready");
     },
@@ -617,6 +634,7 @@ function TryOnPage() {
     showStage();
     haptic();
     if (feetMissing) toast.warning("Your feet aren't in this body shot, so the shoes won't show.");
+    else if (shoesPicked) toast.info("Shoes go on last, so this drape takes a minute longer.");
     run.mutate();
   }
 
@@ -802,7 +820,7 @@ function TryOnPage() {
         drape?.stage === "cutting"
           ? "Cutting out your pieces"
           : drape?.stage === "adding" || addPieces.isPending
-          ? "Adding the outer layer and accessories"
+          ? "Adding your shoes, layers and extras"
           : drape?.stage === "face" || keepFace.isPending
             ? "Putting your face back"
             : drape?.stage === "details" || addDetails.isPending
@@ -906,6 +924,16 @@ function TryOnPage() {
                   Cancel
                 </button>
               </div>
+            ) : freshNext ? (
+              <div className="mb-4 flex items-center gap-3 rounded-3xl bg-card p-3 pl-4">
+                <p className="copy-sm flex-1">
+                  <span className="font-semibold">Draped.</span>{" "}
+                  <span className="text-muted-foreground">Your next pick starts a new outfit.</span>
+                </p>
+                <button type="button" onClick={() => setFreshNext(false)} className="ui-label rounded-full bg-secondary px-3.5 py-2 hover:bg-sand">
+                  Keep these
+                </button>
+              </div>
             ) : null}
             {wardrobe.isPending ? (
               <div className="flex gap-3 overflow-hidden">
@@ -927,7 +955,7 @@ function TryOnPage() {
                     garments: accessoryRail.filter((garment) => fitsShot(closeUp, garment.category)),
                     empty: "Nothing in your wardrobe goes on this close-up yet.",
                     isSelected: (id) => accessoryIds.includes(id),
-                    onPick: toggleAccessory,
+                    onPick: fresh(toggleAccessory, (id) => ({ accessoryIds: [id] })),
                   },
                 ] : [
                   {
@@ -937,7 +965,7 @@ function TryOnPage() {
                     garments: topRail,
                     empty: "No tops in your wardrobe yet.",
                     isSelected: (id) => isLayer(topId, id),
-                    onPick: (id) => pickLayer("topId", id),
+                    onPick: fresh((id) => pickLayer("topId", id), (id) => ({ topId: id })),
                     blockedBy: remixClothes ?? (dressPicked ? "A dress covers top and bottom. Remove the dress to pick a top." : null),
                   },
                   {
@@ -946,7 +974,7 @@ function TryOnPage() {
                     garments: bottomRail,
                     empty: "No bottoms in your wardrobe yet.",
                     isSelected: (id) => bottomId === id,
-                    onPick: (id) => setSelection({ bottomId: bottomId === id ? null : id }),
+                    onPick: fresh((id) => setSelection({ bottomId: bottomId === id ? null : id }), (id) => ({ bottomId: id })),
                     blockedBy: remixClothes ?? (dressPicked ? "A dress covers top and bottom. Remove the dress to pick bottoms." : null),
                   },
                   {
@@ -956,7 +984,7 @@ function TryOnPage() {
                     garments: dressRail,
                     empty: "No dresses in your wardrobe yet.",
                     isSelected: (id) => topId === id,
-                    onPick: (id) => setSelection({ topId: topId === id ? null : id }),
+                    onPick: fresh((id) => setSelection({ topId: topId === id ? null : id }), (id) => ({ topId: id })),
                     blockedBy: remixClothes ??
                       (!dressPicked && (topId || bottomId || outerId)
                         ? "A dress goes on alone. Remove your top, bottoms and outer layer to pick one."
@@ -970,7 +998,10 @@ function TryOnPage() {
                     hint: "Pick two to layer them, the second over the first.",
                     isSelected: (id) => isLayer(outerId, id),
                     // In a remix, one outer layer and only when the look had none: no layering.
-                    onPick: (id) => (remixJob ? setSelection({ outerId: outerId === id ? null : id }) : pickLayer("outerId", id)),
+                    onPick: fresh(
+                      (id) => (remixJob ? setSelection({ outerId: outerId === id ? null : id }) : pickLayer("outerId", id)),
+                      (id) => ({ outerId: id }),
+                    ),
                     blockedBy: remixJob && remixHasOuter
                       ? "This look already has an outer layer. Remix it with extras, or start a new drape."
                       : dressPicked ? "A dress goes on alone. Remove the dress to add an outer layer." : null,
@@ -982,7 +1013,7 @@ function TryOnPage() {
                     garments: accessoryRail,
                     empty: "No accessories catalogued yet.",
                     isSelected: (id) => accessoryIds.includes(id),
-                    onPick: toggleAccessory,
+                    onPick: fresh(toggleAccessory, (id) => ({ accessoryIds: [id] })),
                   },
                 ]}
               />

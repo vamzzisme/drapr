@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import {
   checkIsAdmin,
+  getAllowance,
   getAccount,
   getOwnerBoard,
   getFittingRoom,
@@ -142,6 +143,14 @@ export const OCCASIONS = [
 export function pretty(value: string): string {
   return value.replace(/_/g, " ");
 }
+
+/** Today's allowance for the header meter; refreshed after drapes, tags and stylist messages. */
+export const allowanceQuery = queryOptions({
+  queryKey: ["allowance"],
+  queryFn: () => getAllowance(),
+  staleTime: 30_000,
+  refetchInterval: 120_000,
+});
 
 export const adminStatusQuery = queryOptions({
   queryKey: ["admin-status"],

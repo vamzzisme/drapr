@@ -268,6 +268,7 @@ export const tagGarmentPhoto = createServerFn({ method: "POST" })
       import("./tagging.server"),
       import("./wardrobe.server"),
     ]);
+    await spendTagging();
     const imageDataUrl = data.imageDataUrl ?? (await garmentImageDataUrl(data.garmentId!));
     return autoTagGarment(imageDataUrl);
   });
@@ -283,12 +284,31 @@ export const readGarmentImage = createServerFn({ method: "POST" })
 export const tagOutfitPhoto = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ imageDataUrl: z.string().min(1) }).parse(input))
   .handler(async ({ data }) => {
+    await spendTagging();
     const { autoTagOutfit } = await import("./tagging.server");
     return autoTagOutfit(data.imageDataUrl);
   });
 
+/** One tagging call against today's allowance (throws when it's used up). */
+async function spendTagging() {
+  const [{ requireClosetId }, { spendTag }] = await Promise.all([
+    import("./closet.server"),
+    import("./allowance.server"),
+  ]);
+  await spendTag(await requireClosetId());
+}
+
+/** Today's allowance for the header meter. */
+export const getAllowance = createServerFn({ method: "GET" }).handler(async () => {
+  const [{ requireClosetId }, { allowanceFor }] = await Promise.all([
+    import("./closet.server"),
+    import("./allowance.server"),
+  ]);
+  return allowanceFor(await requireClosetId());
+});
+
 export const addGarmentBatch = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ pieces: z.array(garmentSchema).min(1).max(8) }).parse(input))
+  .inputValidator((input) => z.object({ pieces: z.array(garmentSchema).min(1).max(12) }).parse(input))
   .handler(async ({ data }) => {
     const { createGarments } = await import("./wardrobe.server");
     return createGarments(data.pieces);

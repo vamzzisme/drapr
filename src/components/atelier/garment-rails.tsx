@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 
 import { SmartImage } from "@/components/atelier/smart-image";
@@ -25,6 +25,19 @@ export type PickerLayer = {
 export function LayerPicker({ layers }: { layers: PickerLayer[] }) {
   const [activeKey, setActiveKey] = useState(layers[0]?.key);
   const layer = layers.find((item) => item.key === activeKey) ?? layers[0];
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const firstPicked = layer?.garments.find((garment) => layer.isSelected(garment.id))?.id;
+  // Open each row on its picked piece instead of the start, so changing it needs no hunting.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const picked = panel?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!panel || !picked) return;
+    const box = picked.getBoundingClientRect();
+    const view = panel.getBoundingClientRect();
+    // Already in view (it was just tapped): leave the row where it is.
+    if (box.left >= view.left && box.right <= view.right) return;
+    panel.scrollLeft += box.left - view.left - parseFloat(getComputedStyle(panel).paddingLeft || "0");
+  }, [layer?.key, firstPicked]);
   if (!layer) return null;
 
   return (
@@ -72,6 +85,7 @@ export function LayerPicker({ layers }: { layers: PickerLayer[] }) {
         <p className="copy-sm mt-4 rounded-2xl bg-card px-4 py-6 text-center text-muted-foreground">{layer.empty}</p>
       ) : (
         <div
+          ref={panelRef}
           role="tabpanel"
           aria-label={layer.title}
           className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 pb-3 pt-2.5 [scrollbar-width:none] sm:mx-0 sm:px-0"

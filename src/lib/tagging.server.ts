@@ -20,11 +20,12 @@ export type GarmentTags = {
 
 export const FIT_FOR = ["men", "women", "unisex"] as const;
 
-const OUTFIT_SYSTEM = `You are a fashion archivist cataloguing every separate item worn in one photograph.
+const OUTFIT_SYSTEM = `You are a fashion archivist cataloguing every separate clothing item in one photograph: worn by a person, laid out flat, folded or hung.
 Reply with a single JSON object and nothing else - no prose, no code fences.
 Shape: {"pieces":[{"name":string,"brand":string|null,"colour":string|null,"category":string,"season":string,"occasion":string,"fit_for":string,"notes":string|null,"box_2d":[ymin,xmin,ymax,xmax]}]}
-List EVERY distinct garment and accessory you can see, not just the top: tops, bottoms, dresses, outerwear, footwear, caps, eyewear, bags, jewellery and watches. Two to six items is typical for a full look.
-If the person wears a one-piece dress or jumpsuit, record it as a dress and do not invent a separate top and bottom.
+List EVERY distinct garment and accessory you can see, not just the top: tops, bottoms, dresses, outerwear, footwear, caps, eyewear, bags, jewellery and watches. A worn look usually has two to six; a flat lay or pile can hold ten or more, and each one is its own item even when several look alike.
+Ignore background fabric that is not a garment (bedsheets, cushions, curtains).
+If a person wears a one-piece dress or jumpsuit, record it as a dress and do not invent a separate top and bottom.
 - category must be one of: ${CATEGORIES.join(", ")}
 - category: any one-piece that covers top to bottom - dress, gown, jumpsuit, playsuit, anarkali, saree, lehenga set - is always "dresses", never tops.
 - season must be one of: ${SEASONS.join(", ")}
@@ -34,7 +35,7 @@ If the person wears a one-piece dress or jumpsuit, record it as a dress and do n
 - colour: one or two plain colour words.
 - notes: one short styling line, under 100 characters, or null.
 - box_2d: the tightest box around that piece only, as integers 0-1000 normalised to the image height (y) and width (x).
-Order the list top to bottom: outerwear, tops, dresses, bottoms, footwear, then accessories.`;
+Order the list top to bottom: outerwear, tops, dresses, bottoms, footwear, then accessories; for a flat lay, left to right within each.`;
 
 function normalise(parsed: Partial<GarmentTags>): GarmentTags {
   const pick = <T extends readonly string[]>(list: T, value: unknown, fallback: T[number]) =>
@@ -56,6 +57,9 @@ function normalise(parsed: Partial<GarmentTags>): GarmentTags {
   };
 }
 
+/** The most pieces one photo can add at once (also the batch save limit). */
+export const MAX_PIECES = 12;
+
 /** [ymin, xmin, ymax, xmax], each 0-1000 of the image height/width. */
 export type PieceBox = [number, number, number, number];
 export type OutfitPiece = GarmentTags & { box: PieceBox | null };
@@ -75,7 +79,9 @@ export async function autoTagOutfit(imageDataUrl: string): Promise<OutfitPiece[]
   if (!imageDataUrl.startsWith("data:image/")) throw new Error("Add a photo first");
 
   const { chatJson, resolveChatTarget } = await import("./ai-chat.server");
-  const target = await resolveChatTarget();
+  // The lite model first: the full one thinks for 100 s+ over a photo of 9 pieces,
+  // past the 20 s call limit, so every outfit fell through to the weaker fallback.
+  const target = await resolveChatTarget("fast");
   const raw = await chatJson(target, [
     { role: "system", content: OUTFIT_SYSTEM },
     {
@@ -88,7 +94,7 @@ export async function autoTagOutfit(imageDataUrl: string): Promise<OutfitPiece[]
   ]);
 
   const parsed = JSON.parse(raw) as { pieces?: Array<Partial<GarmentTags> & { box_2d?: unknown }> };
-  const pieces = Array.isArray(parsed.pieces) ? parsed.pieces.slice(0, 8) : [];
+  const pieces = Array.isArray(parsed.pieces) ? parsed.pieces.slice(0, MAX_PIECES) : [];
   if (pieces.length === 0) throw new Error("No pieces could be read from that photo");
   return pieces.map((piece) => ({ ...normalise(piece), box: toBox(piece.box_2d) }));
 }

@@ -10,7 +10,7 @@ import { garmentRegion } from "../../src/lib/background-removal";
 import { cleanBrand } from "../../src/lib/brand";
 import { cleanKey, isMarked, MARKED } from "../../src/lib/marked";
 import { distinctFaces, fitFaces, matchingFace, wearerFace, type Face } from "../../src/lib/face-paste";
-import { dailyCap } from "../../src/lib/render-cap.server";
+import { allowanceOf, COST, DAILY_UNITS } from "../../src/lib/allowance";
 
 describe("colour shades", () => {
   test("reads 'name #hex' and keeps the name", () => {
@@ -103,12 +103,13 @@ describe("face paste", () => {
   });
 });
 
-describe("daily try-on cap", () => {
-  test("shares the free renders among active accounts, within 3 to 15 each", () => {
-    expect(dailyCap(1)).toBe(15);
-    expect(dailyCap(5)).toBe(13);
-    expect(dailyCap(20)).toBe(3);
-    expect(dailyCap(0)).toBe(15);
+describe("daily allowance", () => {
+  test("holds about 8 drapes, and tags and stylist messages come out of the same budget", () => {
+    expect(allowanceOf({ drapes: 0, specialDrapes: 0, tags: 0, stylist: 0 }).drapesLeft).toBe(8);
+    const busy = allowanceOf({ drapes: 5, specialDrapes: 1, tags: 10, stylist: 6 });
+    expect(busy.used).toBe(5 * COST.drape + COST.specialDrape + 10 + 6);
+    expect(busy.drapesLeft).toBe(Math.floor((DAILY_UNITS - busy.used) / COST.drape));
+    expect(allowanceOf({ drapes: 9, specialDrapes: 0, tags: 0, stylist: 0 }).drapesLeft).toBe(0);
   });
 });
 

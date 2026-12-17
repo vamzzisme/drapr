@@ -137,6 +137,116 @@ function selectClass() {
  * under it, so what you typed leads, not the label. The inner control is
  * styled by `.field` in styles.css.
  */
+/** One piece found in a multi-piece photo: keep it or not, its name, and its own tags. */
+function LookPieceRow({
+  index,
+  piece,
+  onChange,
+}: {
+  index: number;
+  piece: Draft & { picked: boolean };
+  onChange: (patch: Partial<Draft & { picked: boolean }>) => void;
+}) {
+  const id = (field: string) => `look-${index}-${field}`;
+  return (
+    <li className={`rounded-2xl bg-card p-3 transition-opacity ${piece.picked ? "" : "opacity-55"}`}>
+      <div className="flex items-center gap-3">
+        <input
+          type="checkbox"
+          checked={piece.picked}
+          onChange={(event) => onChange({ picked: event.target.checked })}
+          className="h-4 w-4 shrink-0 accent-[currentColor]"
+          aria-label={`Keep ${piece.name}`}
+        />
+        {piece.imageDataUrl ? (
+          <img src={piece.imageDataUrl} alt="" className="h-16 w-12 shrink-0 rounded-lg bg-secondary object-contain" />
+        ) : null}
+        <div className="min-w-0 flex-1">
+          <Input
+            value={piece.name}
+            onChange={(event) => onChange({ name: event.target.value })}
+            aria-label={`Name of piece ${index + 1}`}
+            className="h-9"
+          />
+          <p className="micro mt-1.5 truncate text-muted-foreground">
+            {[pretty(piece.category), piece.colour].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+      </div>
+      <details className="group mt-2">
+        <summary className="ui-label inline-flex cursor-pointer list-none items-center gap-1 rounded-full bg-secondary px-3 py-1.5 [&::-webkit-details-marker]:hidden">
+          Tags <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
+          <Field id={id("brand")} label="Brand">
+            <Input id={id("brand")} value={piece.brand} onChange={(event) => onChange({ brand: event.target.value })} />
+          </Field>
+          <Field id={id("colour")} label="Colour">
+            <Input id={id("colour")} value={piece.colour} onChange={(event) => onChange({ colour: event.target.value })} />
+          </Field>
+          <Field id={id("category")} label="Category" select>
+            <select
+              id={id("category")}
+              className={selectClass()}
+              value={piece.category}
+              onChange={(event) => onChange({ category: event.target.value as Draft["category"] })}
+            >
+              {CATEGORIES.map((value) => (
+                <option key={value} value={value}>
+                  {pretty(value)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field id={id("season")} label="Season" select>
+            <select
+              id={id("season")}
+              className={selectClass()}
+              value={piece.season}
+              onChange={(event) => onChange({ season: event.target.value as Draft["season"] })}
+            >
+              {SEASONS.map((value) => (
+                <option key={value} value={value}>
+                  {pretty(value)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field id={id("occasion")} label="Occasion" select>
+            <select
+              id={id("occasion")}
+              className={selectClass()}
+              value={piece.occasion}
+              onChange={(event) => onChange({ occasion: event.target.value as Draft["occasion"] })}
+            >
+              {OCCASIONS.map((value) => (
+                <option key={value} value={value}>
+                  {pretty(value)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field id={id("fit-for")} label="Made for" select>
+            <select
+              id={id("fit-for")}
+              className={selectClass()}
+              value={piece.fitFor}
+              onChange={(event) => onChange({ fitFor: event.target.value as Draft["fitFor"] })}
+            >
+              <option value="unisex">Anyone</option>
+              <option value="men">Men</option>
+              <option value="women">Women</option>
+            </select>
+          </Field>
+          <Field id={id("notes")} label="Notes" className="col-span-2">
+            <Textarea id={id("notes")} rows={2} value={piece.notes} onChange={(event) => onChange({ notes: event.target.value })} />
+          </Field>
+        </div>
+      </details>
+    </li>
+  );
+}
+
 function Field({
   id,
   label,
@@ -393,12 +503,12 @@ export function GarmentDialog({
     taggedSource === preview ||
     Boolean(draft.name.trim() && draft.colour.trim() && draft.notes.trim());
 
-  const [lookStage, setLookStage] = useState("Reading the look…");
+  const [lookStage, setLookStage] = useState("Finding each piece…");
   const tagLook = useMutation({
     mutationFn: async () => {
       const photo = draft.imageDataUrl;
       if (!photo) throw new Error("Add the reference photo first");
-      setLookStage("Reading the look…");
+      setLookStage("Finding each piece…");
       const pieces = await tagOutfitPhoto({ data: { imageDataUrl: photo } });
       // Give every piece its own picture instead of the whole photo.
       setLookStage("Cutting out each piece…");
@@ -679,7 +789,7 @@ export function GarmentDialog({
                 onClick={() => tagLook.mutate()}
                 className="ui-label w-full rounded-full bg-secondary px-4 py-3 transition-colors hover:bg-sand disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {tagLook.isPending ? lookStage : "Whole outfit in this photo"}
+                {tagLook.isPending ? lookStage : "Several pieces in this photo"}
               </button>
             )}
           </div>
@@ -719,44 +829,17 @@ export function GarmentDialog({
             {look.length ? (
               <div className="rounded-[1.25rem] bg-secondary p-4">
                 <p className="ui-label font-semibold">{preview ? "Found in this photo" : "Your photos"}</p>
-                <ul className="mt-3 divide-y divide-border">
+                <p className="copy-sm mt-1 text-muted-foreground">Each one is saved as its own piece. Tap Tags to fix anything that's off.</p>
+                <ul className="mt-3 space-y-2">
                   {look.map((piece, index) => (
-                    <li key={`${piece.name}-${index}`} className="flex items-start gap-3 py-2.5">
-                      <input
-                        type="checkbox"
-                        checked={piece.picked}
-                        onChange={(event) =>
-                          setLook((prev) =>
-                            prev.map((row, i) =>
-                              i === index ? { ...row, picked: event.target.checked } : row,
-                            ),
-                          )
-                        }
-                        className="mt-1 h-4 w-4 shrink-0 accent-[currentColor]"
-                        aria-label={`Keep ${piece.name}`}
-                      />
-                      {piece.imageDataUrl ? (
-                        <img
-                          src={piece.imageDataUrl}
-                          alt=""
-                          className="h-12 w-10 shrink-0 rounded-lg bg-card object-contain"
-                        />
-                      ) : null}
-                      <Input
-                        value={piece.name}
-                        onChange={(event) =>
-                          setLook((prev) =>
-                            prev.map((row, i) =>
-                              i === index ? { ...row, name: event.target.value } : row,
-                            ),
-                          )
-                        }
-                        className="h-8"
-                      />
-                      <span className="micro mt-2 w-20 shrink-0 text-right capitalize text-muted-foreground">
-                        {pretty(piece.category)}
-                      </span>
-                    </li>
+                    <LookPieceRow
+                      key={index}
+                      index={index}
+                      piece={piece}
+                      onChange={(patch) =>
+                        setLook((prev) => prev.map((row, i) => (i === index ? { ...row, ...patch } : row)))
+                      }
+                    />
                   ))}
                 </ul>
                 <div className="mt-4 flex flex-wrap gap-2">

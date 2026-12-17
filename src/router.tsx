@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { MutationCache, QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 
@@ -20,8 +20,12 @@ export const getRouter = () => {
   // Data is kept fresh by the app's own updates (optimistic edits and
   // invalidations), so there is no need to refetch everything on every page
   // change or when the browser tab regains focus.
-  const queryClient = new QueryClient({
+  const queryClient: QueryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: 60_000, refetchOnWindowFocus: false } },
+    // Drapes, tagging and the stylist all spend the daily allowance: refresh the header meter after any action.
+    mutationCache: new MutationCache({
+      onSettled: () => void queryClient.invalidateQueries({ queryKey: ["allowance"] }),
+    }),
   });
 
   const router = createRouter({

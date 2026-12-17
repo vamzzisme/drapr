@@ -196,7 +196,12 @@ export async function chatJson(
   target: ChatTarget,
   messages: Array<Record<string, unknown>>,
 ): Promise<string> {
-  const response = await openCompletion(target, messages, { response_format: { type: "json_object" } });
+  // Cloudflare's fallback models stop at 256 tokens unless told otherwise, which
+  // cut a 9-piece outfit off mid-string. Gemini's thinking counts toward this too.
+  const response = await openCompletion(target, messages, {
+    response_format: { type: "json_object" },
+    max_tokens: 8192,
+  });
   const payload = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
   const raw = payload.choices?.[0]?.message?.content?.trim();
   if (!raw) throw new Error("The model returned nothing");

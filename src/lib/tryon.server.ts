@@ -5,7 +5,7 @@ import { garmentCategory } from "./style-rules";
 import { getAdmin } from "./db.server";
 import { cleanKey, isMarked, MARKED } from "./marked";
 import { putObject, resolveImage } from "./storage.server";
-import { runChain } from "./tryon/providers.server";
+import { runChain, type RunResult } from "./tryon/providers.server";
 import type { TryOnEngine, TryOnPiece } from "./tryon/types";
 import type { TryOnJob, TryOnPieceDetail } from "./wardrobe.server";
 
@@ -100,8 +100,8 @@ export async function createTryOnJobForCloset(
   const ids = Array.from(new Set([...baseIds, ...input.garmentIds]));
   if (ids.length === 0) throw new Error("Pick at least one piece to try on");
   if (base && ids.length === baseIds.length) throw new Error("Pick something new to add to this look");
-  const { assertUnderDailyCap } = await import("./render-cap.server");
-  await assertUnderDailyCap(closetId);
+  const { assertAllowance } = await import("./allowance.server");
+  await assertAllowance(closetId, "drape");
 
   const [{ data: ownedPhoto }, { data: ownedGarments }] = await Promise.all([
     admin
@@ -145,6 +145,22 @@ export async function createTryOnJobForCloset(
     .single();
   if (error || !data) throw new Error(error?.message ?? "Could not queue this try-on");
   return { id: data.id };
+}
+
+/** Shoes only: nothing for the main engines to draw, the edit pass starts from the photo itself. */
+async function photoAsIs(personUrl: string): Promise<RunResult> {
+  const response = await fetch(personUrl, { signal: AbortSignal.timeout(20_000) });
+  if (!response.ok) throw new Error("Couldn't read your body photo");
+  return {
+    output: {
+      bytes: new Uint8Array(await response.arrayBuffer()),
+      contentType: response.headers.get("content-type") ?? "image/jpeg",
+      detail: "photo",
+    },
+    engine: "hf_spaces",
+    attempted: [],
+    failures: [],
+  };
 }
 
 /** From the app: the browser finishes the render (layers, face) and then releases it. */
@@ -244,11 +260,17 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string, held
 
     const profile = account.profile;
 
-    const result = await runChain((settings?.preferred_engine ?? "cloudflare_klein") as TryOnEngine, {
+    // Shoes go on afterwards in the browser, through the Qwen edit Space
+    // (src/lib/edit-pass.ts): slower, but it keeps the shoe itself where the
+    // main engines redraw it. Only when a browser is there to finish the drape.
+    const shoeIds = held ? toDrape.filter((row) => row.category === "footwear").map((row) => row.id) : [];
+    const drawn = pieces.filter((piece) => !shoeIds.includes(piece.id));
+
+    const result = drawn.length === 0 ? await photoAsIs(personUrl) : await runChain((settings?.preferred_engine ?? "cloudflare_klein") as TryOnEngine, {
       personUrl,
-      garmentUrl: pieces[0]!.url,
-      garmentDescription: pieces[0]!.description,
-      pieces,
+      garmentUrl: drawn[0]!.url,
+      garmentDescription: drawn[0]!.description,
+      pieces: drawn,
       ...(() => {
         // Only choices that fit these pieces; the same rule the page uses for its label.
         const chosen = applicableStyling(styling, toDrape);
@@ -318,7 +340,7 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string, held
             }),
           ).catch(() => null);
     // Only pieces actually in the image get a note; skipped ones are added later or not at all.
-    const skipped = new Set(result.output.skipped ?? []);
+    const skipped = new Set([...(result.output.skipped ?? []), ...shoeIds]);
     const note = await writeFitNote({
       brief: await clientBrief().catch(() => ""),
       resultImage,

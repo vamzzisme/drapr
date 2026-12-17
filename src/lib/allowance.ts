@@ -1,0 +1,55 @@
+/**
+ * The daily allowance every account gets: one budget of units shared by
+ * drapes, tagging and the stylist, sized so a day holds about 8 drapes.
+ * Resets at midnight UTC (5:30 am IST), when Cloudflare's free allowance does.
+ * ponytail: one fixed budget for everyone; per-plan budgets come with Pro.
+ */
+export const DAILY_UNITS = 100;
+
+export const COST = {
+  /** One drape on the fast engine. */
+  drape: 12,
+  /** The finer model, or 4+ pieces (two render passes). */
+  specialDrape: 18,
+  /** One photo read by the tagger (one piece, or a whole photo of several). */
+  tag: 1,
+  /** One message to the stylist. */
+  stylist: 1,
+} as const;
+
+export type UsageCounts = { drapes: number; specialDrapes: number; tags: number; stylist: number };
+
+export type Allowance = UsageCounts & {
+  used: number;
+  limit: number;
+  /** Drapes still possible today at the normal cost. */
+  drapesLeft: number;
+  /** The owner isn't capped; the meter still shows what was used. */
+  unlimited: boolean;
+};
+
+export function unitsUsed(counts: UsageCounts): number {
+  return (
+    counts.drapes * COST.drape +
+    counts.specialDrapes * COST.specialDrape +
+    counts.tags * COST.tag +
+    counts.stylist * COST.stylist
+  );
+}
+
+export function allowanceOf(counts: UsageCounts, unlimited = false): Allowance {
+  const used = unitsUsed(counts);
+  return {
+    ...counts,
+    used,
+    limit: DAILY_UNITS,
+    drapesLeft: Math.max(0, Math.floor((DAILY_UNITS - used) / COST.drape)),
+    unlimited,
+  };
+}
+
+/** Why an action was refused, in words the person can act on. */
+export function outOfAllowance(action: keyof typeof COST): string {
+  const what = action === "drape" || action === "specialDrape" ? "drape" : action === "tag" ? "tag" : "stylist message";
+  return `That's today's free allowance used up, so this ${what} has to wait. It resets at 5:30 am.`;
+}

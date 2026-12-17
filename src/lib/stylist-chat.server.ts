@@ -249,6 +249,8 @@ export async function* streamChat(input: ChatInput): AsyncGenerator<ChatEvent> {
   const admin = getAdmin();
   const text = input.text.trim();
   if (!text && !input.imageDataUrl) throw new Error("Say something or add a photo");
+  const { assertAllowance } = await import("./allowance.server");
+  await assertAllowance(closetId, "stylist");
 
   // No chat id means "start a new conversation", titled from this first message.
   const opened = await openChat(closetId, input.chatId, titleFrom(text, !!input.imageDataUrl));
