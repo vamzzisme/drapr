@@ -1,4 +1,4 @@
-import { applicableStyling, stylingLines, wantsFineDetail, type Styling } from "./drape-styling";
+import { applicableStyling, stylingByPiece, stylingLines, wantsFineDetail, type Styling } from "./drape-styling";
 import { closeUpHint, fitsShot, isCloseUp, regionOf } from "./body-shots";
 import { requireClosetId } from "./closet.server";
 import { garmentCategory } from "./style-rules";
@@ -248,7 +248,13 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string, held
     // over the old one), then only the new pieces are drawn.
     // Described by name only: a tagged colour word can be wrong ("beige" for a white and plaid top)
     // and the engine trusts words over the picture. The image carries colour and pattern.
-    const layered = layerPieces(rows.map((row) => ({ id: row.id, url: "", description: row.name, slot: slotFor(row.category, row.name) })));
+    // How each piece is worn goes on that piece's own line, where the engine heeds it.
+    const worn = stylingByPiece(applicableStyling(styling, rows), rows);
+    const layered = layerPieces(rows.map((row) => ({ id: row.id, url: "", description: row.name, slot: slotFor(row.category, row.name) })))
+      .map((piece) => {
+        const name = rows.find((row) => row.id === piece.id)?.name ?? "";
+        return worn.has(name) ? { ...piece, description: `${piece.description}, worn ${worn.get(name)}` } : piece;
+      });
     const pieces: TryOnPiece[] = await Promise.all(
       toDrape.map(async (row) => ({
         ...layered.find((piece) => piece.id === row.id)!,

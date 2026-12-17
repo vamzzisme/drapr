@@ -1,7 +1,7 @@
 /** Which ways of wearing apply to a pick, and when the finer model is used. */
 import { describe, expect, test } from "bun:test";
 
-import { applicableStyling, stylingChoices, stylingKeys, stylingLines, wantsFineDetail } from "../../src/lib/drape-styling";
+import { applicableStyling, naturalStyling, stylingByPiece, stylingChoices, stylingKeys, stylingLines, wantsFineDetail } from "../../src/lib/drape-styling";
 
 const p = (name: string, category: string) => ({ name, category });
 const shirt = p("Oxford shirt", "tops");
@@ -69,5 +69,21 @@ describe("drape styling", () => {
     expect(line).toContain("navy bomber jacket is worn over it and is never tucked in");
     expect(wantsFineDetail({}, [shirt, p("Gold jhumkas", "jewellery")])).toBe(true);
     expect(wantsFineDetail({}, [shirt, p("Steel watch", "watches")])).toBe(false);
+  });
+});
+
+describe("natural styling and per-piece lines", () => {
+  const tee = p("White crew neck t-shirt", "tops");
+  const trousers = p("Cream pleated linen trousers", "bottoms");
+  const bomber = p("Navy blue bomber jacket", "outerwear");
+  test("pre-selects how the pieces are made to be worn", () => {
+    expect(naturalStyling([tee, trousers, bomber])).toEqual({ tuck: "out", sleeves: "down", outer: "open", hem: "full" });
+    expect(naturalStyling([p("White formal shirt", "tops"), trousers]).tuck).toBe("in");
+  });
+  test("puts the tuck on the top's own line and adds nothing for what's already so", () => {
+    const worn = stylingByPiece({ tuck: "out", outer: "open", hem: "full" }, [tee, trousers, bomber]);
+    expect([...worn.keys()]).toEqual([tee.name]);
+    expect(worn.get(tee.name)).toContain("UNTUCKED");
+    expect(stylingLines({ outer: "open", sleeves: "down" }, [tee, trousers, bomber])).toEqual([]);
   });
 });

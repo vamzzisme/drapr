@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isDress } from "@/lib/style-rules";
-import { applicableStyling, STYLING, stylingChoices, wantsFineDetail, type Styling, type StylingKey } from "@/lib/drape-styling";
+import { applicableStyling, naturalStyling, STYLING, stylingChoices, wantsFineDetail, type Styling, type StylingKey } from "@/lib/drape-styling";
 import { closeUpHint, fitsShot, isCloseUp, REGIONS, regionOf, type ShotLabel } from "@/lib/body-shots";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
@@ -70,6 +70,7 @@ import {
   saveTryOn,
   sendFeedback,
   shareTryOn,
+  suggestStyling,
 } from "@/lib/wardrobe.functions";
 
 /** Stable empty list, so effects keyed on `garments` don't re-run every render while loading. */
@@ -270,8 +271,16 @@ function TryOnPage() {
     .map((id) => garments.find((garment) => garment.id === id))
     .filter((garment): garment is Garment => !!garment);
   const styleChoices = closeUp ? [] : stylingChoices(pickedPieces);
-  const chosenStyling = applicableStyling(styling, pickedPieces);
-  const styled = Object.keys(chosenStyling).length > 0;
+  // The garment's own way of being worn is pre-selected; taps only change it.
+  const chosenStyling = applicableStyling({ ...naturalStyling(pickedPieces), ...styling }, pickedPieces);
+  const styled = Object.keys(applicableStyling(styling, pickedPieces)).length > 0;
+  const stylistPick = useQuery({
+    queryKey: ["styling-pick", selectedIds.slice().sort().join("+")],
+    queryFn: () => suggestStyling({ data: { garmentIds: selectedIds } }),
+    enabled: styleChoices.length > 0,
+    staleTime: Infinity,
+    retry: false,
+  });
   /** Detailed drapes go to the finer model; the loading line turns green for them. */
   const fineDetail = wantsFineDetail(chosenStyling, pickedPieces);
 
@@ -1023,24 +1032,38 @@ function TryOnPage() {
           {styleChoices.length ? (
             <div className="mt-4 space-y-3 rounded-3xl bg-card p-4">
               <p className="micro text-muted-foreground">How it's worn</p>
+              {stylistPick.data?.why ? (
+                <p className="copy-sm flex gap-1.5 text-muted-foreground">
+                  <Sparkles aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                  <span>{stylistPick.data.why}</span>
+                </p>
+              ) : null}
               {styleChoices.map(({ key, options }: { key: StylingKey; options: string[] }) => (
                 <div key={key} className="flex flex-wrap items-center gap-2">
                   <span className="copy-sm w-full text-muted-foreground">{STYLING[key].title}</span>
                   {Object.entries(STYLING[key].options)
                     .filter(([value]) => options.includes(value))
                     .map(([value, [label]]) => {
-                    const on = styling[key] === value;
+                    const on = chosenStyling[key] === value;
+                    const pick = stylistPick.data?.styling[key] === value;
                     return (
                       <button
                         key={value}
                         type="button"
                         aria-pressed={on}
-                        onClick={() => setStyling((old) => ({ ...old, [key]: on ? undefined : value }))}
+                        onClick={() => setStyling((old) => ({ ...old, [key]: value }))}
+                        title={pick ? "Your stylist's pick" : undefined}
                         className={`rounded-full px-3.5 py-2 text-[13px] ring-1 transition-colors ${
                           on ? "bg-foreground text-background ring-foreground" : "ring-border"
                         }`}
                       >
                         {label}
+                        {pick ? (
+                          <Sparkles
+                            aria-label="Stylist's pick"
+                            className={`ml-1 inline h-3.5 w-3.5 align-[-2px] ${on ? "text-background" : "text-amber-600"}`}
+                          />
+                        ) : null}
                       </button>
                     );
                   })}

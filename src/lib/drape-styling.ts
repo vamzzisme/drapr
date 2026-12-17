@@ -118,6 +118,85 @@ export function applicableStyling(styling: Styling, pieces: Piece[]): Styling {
   );
 }
 
+/** Formal shirts are made to be tucked; everything else hangs loose by default. */
+const TUCKED_BY_NATURE = /formal|dress shirt|oxford|office/;
+const BELTED_BY_NATURE = /belt|wrap/;
+const ROLLED_BY_NATURE = /rolled|roll[- ]up|turn[- ]up/;
+
+/**
+ * How each applicable choice is worn when nobody changes it, read from the
+ * garment itself: a jacket hangs open, sleeves are down, hems full length, a
+ * tee untucked. Pre-selected on the page so nobody has to pick what's already so.
+ */
+export function naturalStyling(pieces: Piece[]): Styling {
+  const named = pieces.map((piece) => ({ ...piece, name: (piece.name ?? "").toLowerCase() }));
+  const top = named.find((piece) => piece.category === "tops" && !isDress(piece));
+  const bottom = named.find((piece) => piece.category === "bottoms");
+  const dress = named.find(isDress);
+  const out: Record<string, string> = {};
+  for (const { key, options } of stylingChoices(pieces)) {
+    const want =
+      key === "tuck" ? (top && TUCKED_BY_NATURE.test(top.name) ? "in" : "out")
+      : key === "sleeves" ? "down"
+      : key === "outer" ? "open"
+      : key === "hem" ? (bottom && ROLLED_BY_NATURE.test(bottom.name) ? "rolled" : "full")
+      : dress && BELTED_BY_NATURE.test(dress.name) ? "belted" : "loose";
+    if (options.includes(want)) out[key] = want;
+  }
+  return out as Styling;
+}
+
+/**
+ * Choices the engine draws that way anyway: the drape prompt already wears an
+ * outer layer open, sleeves down and hems full, so these add no line. Tucking
+ * always gets a line, because without one the engine copies the body photo.
+ */
+const ALREADY_SO: Partial<Record<StylingKey, string>> = { outer: "open", sleeves: "down", hem: "full", belt: "loose" };
+
+/** Which picked piece a choice is about. */
+function pieceFor(key: StylingKey, pieces: Array<Piece & { name: string }>) {
+  const outer = pieces.find((piece) => piece.category === "outerwear" && !isDress(piece));
+  const top = pieces.find((piece) => piece.category === "tops" && !isDress(piece));
+  if (key === "tuck") return top;
+  if (key === "sleeves") return outer && !DRAPED_WRAP.test(outer.name.toLowerCase()) ? outer : top;
+  if (key === "outer") return outer;
+  if (key === "hem") return pieces.find((piece) => piece.category === "bottoms");
+  return pieces.find(isDress);
+}
+
+/**
+ * The styling sentence for each picked piece, keyed by its name, so it can sit
+ * on that piece's own line in the drape prompt (a note at the end of the
+ * prompt was ignored: "untucked" came back tucked).
+ */
+export function stylingByPiece(styling: Styling, pieces: Piece[]): Map<string, string> {
+  const named = pieces.map((piece) => ({ ...piece, name: piece.name ?? "" }));
+  const out = new Map<string, string>();
+  for (const [key, value] of Object.entries(styling) as Array<[StylingKey, string | undefined]>) {
+    if (!value || ALREADY_SO[key] === value) continue;
+    const piece = pieceFor(key, named);
+    const line = (STYLING[key]?.options as Record<string, readonly [string, string]> | undefined)?.[value]?.[1];
+    if (!piece || !line) continue;
+    const short = PIECE_PHRASE[`${key}:${value}`] ?? line;
+    out.set(piece.name, [out.get(piece.name), short].filter(Boolean).join("; "));
+  }
+  return out;
+}
+
+/** Short wording for a piece's own prompt line. */
+const PIECE_PHRASE: Record<string, string> = {
+  "tuck:in": "fully TUCKED IN to the waistband of the bottoms",
+  "tuck:half": "with only the front of its hem tucked into the waistband, the back and sides hanging loose",
+  "tuck:out": "UNTUCKED: its hem hangs loose OUTSIDE and over the waistband of the bottoms, covering it; not tucked in anywhere",
+  "sleeves:elbow": "sleeves rolled up in neat folds to just below the elbow",
+  "sleeves:pushed": "sleeves pushed up the forearms",
+  "outer:closed": "buttoned or zipped closed",
+  "outer:shoulders": "draped over the shoulders with the sleeves empty and hanging",
+  "hem:cuffed": "hems turned up once in a neat cuff at the ankle",
+  "hem:rolled": "hems rolled up twice, showing the ankle",
+  "belt:belted": "cinched at the waist with a thin matching belt",
+};
+
 /**
  * The prompt sentences for the chosen styling. Under an outer layer, the tuck
  * names the inner top and says the outer layer is never tucked.
@@ -129,7 +208,7 @@ export function stylingLines(styling: Styling, pieces: Piece[] = []): string[] {
   return (Object.entries(styling) as Array<[StylingKey, string | undefined]>)
     .map(([key, value]) => {
       const options = STYLING[key]?.options as Record<string, readonly [string, string]> | undefined;
-      const line = value ? options?.[value]?.[1] : undefined;
+      const line = value && ALREADY_SO[key] !== value ? options?.[value]?.[1] : undefined;
       if (!line || key !== "tuck" || !outer) return line;
       const inner = top?.name ? `the inner ${top.name.toLowerCase()}` : "the inner top";
       return `${line.replace("The top", `Only ${inner}`).replace("the top", inner)} The ${(outer.name || "outer layer").toLowerCase()} is worn over it and is never tucked in.`;

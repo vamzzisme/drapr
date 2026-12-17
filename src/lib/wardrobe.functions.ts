@@ -289,6 +289,21 @@ export const tagOutfitPhoto = createServerFn({ method: "POST" })
     return autoTagOutfit(data.imageDataUrl);
   });
 
+/** The stylist's pick for how the picked pieces are worn; one small AI call per outfit. */
+export const suggestStyling = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({ garmentIds: z.array(z.string().uuid()).min(1).max(12) }).parse(input))
+  .handler(async ({ data }) => {
+    const [{ requireClosetId }, { ownerSql }, { pickStyling }] = await Promise.all([
+      import("./closet.server"),
+      import("./db.server"),
+      import("./styling-pick.server"),
+    ]);
+    const closetId = await requireClosetId();
+    const rows = (await ownerSql()`select name, category from public.garments
+      where closet_id = ${closetId} and id = any(${data.garmentIds})`) as Array<{ name: string; category: string }>;
+    return pickStyling(closetId, rows);
+  });
+
 /** One tagging call against today's allowance (throws when it's used up). */
 async function spendTagging() {
   const [{ requireClosetId }, { spendTag }] = await Promise.all([
