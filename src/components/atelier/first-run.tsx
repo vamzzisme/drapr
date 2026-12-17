@@ -246,7 +246,7 @@ function Onboarding({ onDone }: { onDone: () => void }) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && finish()}>
-      <DialogContent className="gap-5 sm:max-w-sm" onInteractOutside={(event) => event.preventDefault()}>
+      <DialogContent className="gap-5 lg:max-w-sm" onInteractOutside={(event) => event.preventDefault()}>
         <div className="flex gap-1.5" aria-hidden>
           {steps.map((_, index) => (
             <span

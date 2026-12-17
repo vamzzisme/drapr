@@ -15,7 +15,7 @@ export function CompareLooks({ looks, onClose }: { looks: [TryOnJob, TryOnJob] |
 
   return (
     <Dialog open={Boolean(looks)} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto p-3 sm:p-5">
+      <DialogContent className="max-h-[92vh] lg:max-w-3xl overflow-y-auto p-3 sm:p-5">
         <DialogTitle className="display text-display-xs px-1 pr-12">Two looks. One decision.</DialogTitle>
         <div className="grid grid-cols-2 gap-2.5">
           {[a, b].map((job) =>

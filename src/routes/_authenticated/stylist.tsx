@@ -392,7 +392,7 @@ function ChatPage() {
       <KeyIssueNotice className="mb-4" />
 
       <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
-        <DialogContent className="max-h-[80vh] max-w-md overflow-y-auto p-3 sm:p-4">
+        <DialogContent className="max-h-[80vh] lg:max-w-md overflow-y-auto p-3 sm:p-4">
           <DialogTitle className="display text-display-xs px-1 pr-12">Your chats</DialogTitle>
           {chatList}
         </DialogContent>

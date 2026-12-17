@@ -37,15 +37,16 @@ const DialogContent = React.forwardRef<
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
-      // Phones: a bottom sheet with a grab handle. Desktop: a centred card. Never
+      // Phones and tablets: a full-width bottom sheet with a grab handle (a width a
+      // caller sets only applies on desktop). Desktop: a centred card. Never
       // bigger than the screen; the body scrolls inside and Close stays pinned.
       className={cn(
-        "fixed inset-x-0 bottom-0 z-50 flex max-h-[calc(100dvh-1.5rem)] w-full flex-col rounded-t-[1.75rem] border-0 bg-background p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45)] duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom sm:inset-x-auto sm:bottom-auto sm:left-[50%] sm:top-[50%] sm:max-h-[calc(100dvh-2rem)] sm:max-w-lg sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-[1.75rem] sm:p-6 sm:duration-200 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=closed]:zoom-out-95 sm:data-[state=open]:zoom-in-95",
+        "fixed inset-x-0 bottom-0 z-50 flex max-h-[calc(100dvh-1.5rem)] w-full flex-col rounded-t-[1.75rem] border-0 bg-background p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45)] duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom max-lg:!max-w-none lg:inset-x-auto lg:bottom-auto lg:left-[50%] lg:top-[50%] lg:max-h-[calc(100dvh-2rem)] lg:max-w-lg lg:translate-x-[-50%] lg:translate-y-[-50%] lg:rounded-[1.75rem] lg:p-6 lg:duration-200 lg:data-[state=closed]:slide-out-to-bottom-0 lg:data-[state=open]:slide-in-from-bottom-0 lg:data-[state=closed]:zoom-out-95 lg:data-[state=open]:zoom-in-95",
         className,
       )}
       {...props}
     >
-      <div aria-hidden className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-border sm:hidden" />
+      <div aria-hidden className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-border lg:hidden" />
       <div className="-mx-1 grid min-h-0 flex-1 gap-4 overflow-y-auto overflow-x-hidden overscroll-contain px-1">
         {children}
       </div>

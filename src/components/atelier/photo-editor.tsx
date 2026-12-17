@@ -176,7 +176,7 @@ export function PhotoEditor({ file, aspect, onCancel, onConfirm }: Props) {
 
   return (
     <Dialog open={Boolean(file)} onOpenChange={(open) => (open ? null : onCancel())}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="lg:max-w-md">
         <DialogHeader>
           <DialogTitle className="copy">Crop &amp; rotate</DialogTitle>
           <DialogDescription className="micro">

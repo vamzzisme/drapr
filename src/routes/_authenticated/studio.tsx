@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowUpRight, Check, ChevronRight, Clock, Palette, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Check, ChevronRight, Clock, Palette, Plus, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import { cardMedia, softCard } from "@/components/atelier/page-top";
+import { GarmentDialog } from "@/components/atelier/garment-dialog";
+import { cardMedia, primaryPill, softCard } from "@/components/atelier/page-top";
 import { QuickPicks, ShuffleFit } from "@/components/atelier/shuffle-fit";
 import { PagedRail } from "@/components/atelier/paged-rail";
 import { PieceStack } from "@/components/atelier/piece-stack";
@@ -72,13 +73,22 @@ function StudioPage() {
   ] as const;
 
   const [style, setStyle] = useState<Style | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
   const latest = feed.recent[0];
   const firstName = (account?.profile?.displayName || "").trim().split(/\s+/).find((word) => word.length > 1);
 
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 pb-8 pt-2 sm:px-8 sm:pt-6">
-      <h1 className="display text-display-xs">{firstName ? `Hi, ${firstName}.` : "Hi there."}</h1>
-      <p className="copy-sm mt-0.5 text-muted-foreground">Let's find your next look.</p>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="display text-display-xs">{firstName ? `Hi, ${firstName}.` : "Hi there."}</h1>
+          <p className="copy-sm mt-0.5 text-muted-foreground">Let's find your next look.</p>
+        </div>
+        <button type="button" onClick={() => setAddOpen(true)} className={`${primaryPill} shrink-0`}>
+          <Plus className="h-4 w-4" /> Add piece
+        </button>
+      </div>
+      <GarmentDialog open={addOpen} onOpenChange={setAddOpen} />
 
       {/* Wide screens: the feature card and the outfit roulette share the first row, style picks below. */}
       <div className="lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-x-5">

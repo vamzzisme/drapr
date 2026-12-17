@@ -1263,7 +1263,7 @@ function TryOnPage() {
       />
 
       <Dialog open={Boolean(previewJob)} onOpenChange={(open) => !open && setPreviewId(null)}>
-        <DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto p-3 sm:p-4">
+        <DialogContent className="max-h-[92vh] lg:max-w-4xl overflow-y-auto p-3 sm:p-4">
           <DialogTitle className="ui-label truncate px-1 pr-12 font-semibold">
             {previewJob?.garmentName ?? "Try-on result"}
           </DialogTitle>

@@ -45,7 +45,7 @@ export function ShareDialog({
     <>
       {children(ask)}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="lg:max-w-md">
           <DialogHeader>
             <DialogTitle className="display text-display-xs">{title}</DialogTitle>
             <DialogDescription>

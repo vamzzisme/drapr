@@ -93,7 +93,7 @@ export function OutfitSuggestionCard({ outfit, garments, bodyShot = null }: Prop
       </article>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-3xl">
+        <DialogContent className="lg:max-w-3xl">
           <DialogHeader>
             <DialogTitle className="display text-display-xs">{outfit.title}</DialogTitle>
           </DialogHeader>

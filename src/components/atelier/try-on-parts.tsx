@@ -264,7 +264,7 @@ export function BodyShotsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="lg:max-w-lg">
         <DialogTitle className="display text-display-xs">Your body shots</DialogTitle>
         {photos.length ? (
           <>
@@ -347,7 +347,7 @@ export function BodyShotsDialog({
 
       {/* Full-size preview of one body shot, with the same actions along its bottom. */}
       <Dialog open={Boolean(preview)} onOpenChange={(next) => !next && setPreviewId(null)}>
-        <DialogContent className="max-w-md p-3 sm:p-3">
+        <DialogContent className="lg:max-w-md p-3 sm:p-3">
           <DialogTitle className="sr-only">Body shot</DialogTitle>
           {preview ? (
             <div className="relative overflow-hidden rounded-[1.25rem] bg-secondary">
@@ -589,7 +589,7 @@ export function ReportDrape({
     <>
       {children(() => setOpen(true))}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="lg:max-w-sm">
           <DialogTitle>What's wrong with this drape?</DialogTitle>
           <div className="flex flex-wrap gap-2">
             {REPORT_REASONS.map((label) => (

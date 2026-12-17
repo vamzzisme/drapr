@@ -737,7 +737,7 @@ export function GarmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto p-5 sm:max-w-3xl sm:p-6">
+      <DialogContent className="max-h-[92vh] overflow-y-auto p-5 lg:max-w-3xl sm:p-6">
         <DialogHeader>
           <DialogTitle className="display text-display-xs">
             {garment ? "Edit piece" : "New piece"}
