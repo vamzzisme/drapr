@@ -35,6 +35,31 @@ export function garmentCategory<C extends string>(name: string, category: C): C 
   return isDress({ name, category }) ? "dresses" : category;
 }
 
+/** Types inside the mixed categories: earrings and a necklace are both jewellery but go on together. */
+const MIXED_TYPES: Array<[string, RegExp]> = [
+  ["earrings", /earring|jhumka|stud|hoop/],
+  ["necklace", /necklace|chain|pendant|choker|mangalsutra/],
+  ["ring", /\brings?\b/],
+  ["bracelet", /bracelet|bangle|kada|cuff/],
+  ["anklet", /anklet|payal/],
+  ["nose pin", /nose/],
+  ["belt", /belt/],
+  ["scarf", /scarf|stole|dupatta|muffler/],
+  ["tie", /\btie\b|bow ?tie/],
+  ["socks", /sock/],
+];
+
+/**
+ * What a piece counts as for "one of each per drape": its category, or for
+ * jewellery and accessories the type in its name (a piece of unknown type
+ * counts as its own kind).
+ */
+export function pieceKind(piece: { name: string; category: string }): string {
+  if (piece.category !== "jewellery" && piece.category !== "accessories") return garmentCategory(piece.name, piece.category);
+  const name = piece.name.toLowerCase();
+  return MIXED_TYPES.find(([, test]) => test.test(name))?.[0] ?? `${piece.category}:${name}`;
+}
+
 /** "indian" for ethnic pieces, "western" otherwise; accessories have none. */
 export function traditionOf(piece: RulePiece): "indian" | "western" | null {
   if (has(piece, /kurta|kurti|pathani|sherwani|achkan|bandhgala|jodhpuri|nehru|anarkali|saree|\bsari\b|lehenga|choli|dupatta|mojari|jutti|kolhapuri/))

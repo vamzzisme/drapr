@@ -3,6 +3,9 @@ import { z } from "zod";
 
 import { SHOT_LABELS } from "./body-shots";
 
+/** Every uploaded photo: an image data URL of at most about 9 MB. */
+const photoData = z.string().max(12_000_000).refine((value) => value.startsWith("data:image/"), "Upload a photo");
+
 const category = z.enum([
   "tops",
   "bottoms",
@@ -35,7 +38,7 @@ const garmentSchema = z.object({
   occasion,
   fitFor: z.enum(["men", "women", "unisex"]).optional(),
   notes: z.string().max(600).nullish(),
-  imageDataUrl: z.string().nullish(),
+  imageDataUrl: photoData.nullish(),
   sourceUrl: z.string().max(2000).nullish(),
   retailer: z.string().max(120).nullish(),
   price: z.coerce.number().min(0).max(10_000_000).nullish(),
@@ -93,7 +96,7 @@ export const saveCutout = createServerFn({ method: "POST" })
     z
       .object({
         id: z.string().uuid(),
-        imageDataUrl: z.string().max(12_000_000).refine((v) => v.startsWith("data:image/")),
+        imageDataUrl: photoData,
       })
       .parse(input),
   )
@@ -119,7 +122,7 @@ export const favouriteGarment = createServerFn({ method: "POST" })
 /** Swaps only the stored image, used to re-encode formats the AI engines reject. */
 export const replaceGarmentImage = createServerFn({ method: "POST" })
   .inputValidator((input) =>
-    z.object({ id: z.string().uuid(), imageDataUrl: z.string().min(1) }).parse(input),
+    z.object({ id: z.string().uuid(), imageDataUrl: photoData }).parse(input),
   )
   .handler(async ({ data }) => {
     const { swapGarmentImage } = await import("./wardrobe.server");
@@ -135,7 +138,7 @@ export const removeGarment = createServerFn({ method: "POST" })
 
 export const addBodyShot = createServerFn({ method: "POST" })
   .inputValidator((input) =>
-    z.object({ label: z.enum(SHOT_LABELS).nullish(), imageDataUrl: z.string().min(1) }).parse(input),
+    z.object({ label: z.enum(SHOT_LABELS).nullish(), imageDataUrl: photoData }).parse(input),
   )
   .handler(async ({ data }) => {
     const { addBodyPhoto } = await import("./wardrobe.server");
@@ -256,7 +259,7 @@ export const tagGarmentPhoto = createServerFn({ method: "POST" })
   .inputValidator((input) =>
     z
       .object({
-        imageDataUrl: z.string().min(1).optional(),
+        imageDataUrl: photoData.optional(),
         /** A saved piece: its stored photo is read here, not fetched by the browser. */
         garmentId: z.string().uuid().optional(),
       })
@@ -282,7 +285,7 @@ export const readGarmentImage = createServerFn({ method: "POST" })
   });
 
 export const tagOutfitPhoto = createServerFn({ method: "POST" })
-  .inputValidator((input) => z.object({ imageDataUrl: z.string().min(1) }).parse(input))
+  .inputValidator((input) => z.object({ imageDataUrl: photoData }).parse(input))
   .handler(async ({ data }) => {
     await spendTagging();
     const { autoTagOutfit } = await import("./tagging.server");
@@ -387,6 +390,9 @@ export const getFeedbackList = createServerFn({ method: "POST" })
 export const importGarmentLink = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ url: z.string().trim().min(8).max(2000) }).parse(input))
   .handler(async ({ data }) => {
+    // Signed-in only: otherwise anyone could use the server to fetch pages for them.
+    const { requireClosetId } = await import("./closet.server");
+    await requireClosetId();
     const { importGarmentFromUrl } = await import("./import-garment.server");
     return importGarmentFromUrl(data.url);
   });
@@ -427,7 +433,7 @@ export const saveEditedTryOn = createServerFn({ method: "POST" })
     z
       .object({
         jobId: z.string().uuid(),
-        imageDataUrl: z.string().max(12_000_000).refine((v) => v.startsWith("data:image/")),
+        imageDataUrl: photoData,
         addedIds: z.array(z.string().uuid()).min(1).max(20),
       })
       .parse(input),
@@ -456,7 +462,7 @@ export const saveFacePastedTryOn = createServerFn({ method: "POST" })
     z
       .object({
         jobId: z.string().uuid(),
-        imageDataUrl: z.string().max(12_000_000).refine((v) => v.startsWith("data:image/")),
+        imageDataUrl: photoData,
       })
       .parse(input),
   )
@@ -491,7 +497,7 @@ export const rateStylistOutfit = createServerFn({ method: "POST" })
     z
       .object({
         chatId: z.string().uuid().nullable().default(null),
-        imageDataUrl: z.string().max(9_000_000).refine((v) => v.startsWith("data:image/")),
+        imageDataUrl: photoData,
         note: z.string().max(300).default(""),
       })
       .parse(input),

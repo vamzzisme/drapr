@@ -1,7 +1,7 @@
 import { applicableStyling, stylingByPiece, stylingLines, wantsFineDetail, type Styling } from "./drape-styling";
 import { closeUpHint, fitsShot, isCloseUp, regionOf } from "./body-shots";
 import { requireClosetId } from "./closet.server";
-import { garmentCategory } from "./style-rules";
+import { garmentCategory, pieceKind } from "./style-rules";
 import { getAdmin } from "./db.server";
 import { cleanKey, isMarked, MARKED } from "./marked";
 import { putObject, resolveImage } from "./storage.server";
@@ -60,6 +60,23 @@ export function remixRule(pieces: Array<{ name: string; category: string; inBase
   const outers = pieces.filter((piece) => slotFor(piece.category, piece.name) === "outer");
   if (added.some((piece) => slotFor(piece.category, piece.name) === "outer") && outers.length > 1) {
     throw new Error("This look already has an outer layer.");
+  }
+}
+
+/**
+ * One of each kind per drape: one top, one bottom, one outer layer, one dress,
+ * and extras of different types (a watch and a necklace, not two watches).
+ */
+export function onePerKind(pieces: Array<{ name: string; category: string }>): void {
+  const label: Record<string, string> = {
+    tops: "top", bottoms: "pair of bottoms", dresses: "dress", outerwear: "outer layer", footwear: "pair of shoes",
+    caps: "cap", eyewear: "pair of glasses", bags: "bag", watches: "watch",
+  };
+  const seen = new Set<string>();
+  for (const piece of pieces) {
+    const kind = pieceKind(piece);
+    if (seen.has(kind)) throw new Error(`Only one ${label[kind] ?? kind} per drape.`);
+    seen.add(kind);
   }
 }
 
@@ -123,6 +140,7 @@ export async function createTryOnJobForCloset(
   if (dressClash((ownedGarments ?? []).map((row) => garmentCategory(row.name, row.category)))) {
     throw new Error("A dress goes on alone. Pick a dress, or a top and bottoms.");
   }
+  onePerKind(ownedGarments ?? []);
   if (base) remixRule((ownedGarments ?? []).map((row) => ({ ...row, inBase: baseIds.includes(row.id) })));
 
   // Keep the layering order stable so the render prompt reads top-down.

@@ -14,8 +14,9 @@ const hits = new Map<string, number[]>();
 function callerKey(): string {
   const headers = getRequest()?.headers;
   const ip =
-    headers?.get("cf-connecting-ip") ??
+    // Vercel writes these itself; a cf-connecting-ip header would be the caller's own and spoofable.
     headers?.get("x-real-ip") ??
+    headers?.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ??
     headers?.get("x-forwarded-for")?.split(",")[0]?.trim() ??
     null;
   return ip ? `ip:${ip}` : "ip:unknown";

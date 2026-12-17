@@ -37,6 +37,8 @@ export function decodeDataUrl(dataUrl: string): { bytes: Uint8Array; contentType
   const match = /^data:([^;]+);base64,(.+)$/.exec(dataUrl);
   if (!match) throw new Error("Unsupported image payload");
   let contentType = match[1]!.toLowerCase();
+  // An SVG is a document that can carry script, not a photo.
+  if (contentType.includes("svg")) throw new Error("That file isn't a photo");
   // Shopping sites serve product shots as avif/gif/heic or a generic binary
   // type - accept anything image-ish and normalise the rest to JPEG.
   if (!contentType.startsWith("image/")) {

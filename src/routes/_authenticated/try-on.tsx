@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { isDress } from "@/lib/style-rules";
+import { isDress, pieceKind } from "@/lib/style-rules";
 import { applicableStyling, naturalStyling, STYLING, stylingChoices, wantsFineDetail, type Styling, type StylingKey } from "@/lib/drape-styling";
 import { closeUpHint, fitsShot, isCloseUp, REGIONS, regionOf, type ShotLabel } from "@/lib/body-shots";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -184,10 +184,16 @@ function TryOnPage() {
   const pagedJobs = shownJobs.slice(safePage * pageSize, safePage * pageSize + pageSize);
 
   // Declared before `wearable`, which reads it (a later const crashed the page).
-  const selectedIds = [topId, bottomId, outerId, ...accessoryIds].filter(
-    (id): id is string =>
-      !!id && fitsShot(closeUp, garments.find((garment) => garment.id === id)?.category ?? ""),
-  );
+  // One of each kind (an older saved pick could hold two tops or two watches): the first wins.
+  const kinds = new Set<string>();
+  const selectedIds = [topId, bottomId, outerId, ...accessoryIds].filter((id): id is string => {
+    const garment = id ? garments.find((item) => item.id === id) : undefined;
+    if (!id || !fitsShot(closeUp, garment?.category ?? "")) return false;
+    const kind = garment ? pieceKind(garment) : id;
+    if (kinds.has(kind)) return false;
+    kinds.add(kind);
+    return true;
+  });
 
   // Pieces cut for the other side don't drape well on this wearer, so they're
   // left out of the rails (anything already picked stays visible). The owner
@@ -362,23 +368,16 @@ function TryOnPage() {
     }
   }
 
-  /**
-   * A second top or outer layer goes on over the first (a shirt open over a
-   * tee, a jacket over an overshirt). It rides in accessoryIds, so the saved
-   * selection needs no new field; the server drapes it over the first.
-   */
-  const categoryOf = (id: string) => garments.find((garment) => garment.id === id)?.category;
+  const kindOf = (id: string) => {
+    const garment = garments.find((item) => item.id === id);
+    return garment ? pieceKind(garment) : id;
+  };
+  /** One top and one outer layer per drape: a new pick replaces the old one. */
   function pickLayer(slot: "topId" | "outerId", id: string) {
-    const category = slot === "topId" ? "tops" : "outerwear";
     const first = slot === "topId" ? topId : outerId;
-    const second = accessoryIds.find((value) => categoryOf(value) === category) ?? null;
-    const others = accessoryIds.filter((value) => value !== second);
-    if (first === id) setSelection({ [slot]: second, accessoryIds: others });
-    else if (second === id) setSelection({ accessoryIds: others });
-    else if (!first) setSelection({ [slot]: id });
-    else setSelection({ accessoryIds: [...others, id] });
+    setSelection({ [slot]: first === id ? null : id });
   }
-  const isLayer = (first: string | null, id: string) => first === id || accessoryIds.includes(id);
+  const isLayer = (first: string | null, id: string) => first === id;
 
   /**
    * After a drape, the next tap starts a new outfit instead of adding to the one
@@ -395,11 +394,12 @@ function TryOnPage() {
       setFreshNext(false);
     };
 
+  /** Extras of different types together; a second of the same type replaces the first. */
   function toggleAccessory(id: string) {
     setSelection({
       accessoryIds: accessoryIds.includes(id)
         ? accessoryIds.filter((value) => value !== id)
-        : [...accessoryIds, id],
+        : [...accessoryIds.filter((value) => kindOf(value) !== kindOf(id)), id],
     });
   }
 

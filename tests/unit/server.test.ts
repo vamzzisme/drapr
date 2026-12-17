@@ -31,7 +31,7 @@ mock.module("../../src/lib/storage.server", () => ({
 
 const { deleteBodyPhoto } = await import("../../src/lib/wardrobe.server");
 const { deleteAllChats } = await import("../../src/lib/account-data.server");
-const { dressClash, layerPieces, remixRule, slotFor, SLOT_ORDER } = await import("../../src/lib/tryon.server");
+const { dressClash, layerPieces, onePerKind, remixRule, slotFor, SLOT_ORDER } = await import("../../src/lib/tryon.server");
 const { loadSavedAdvice, forgetAppearanceRead, refreshColouring } = await import("../../src/lib/stylist.server");
 const { buildChain, configuredSpaces, kleinOutputSize, kleinPrompt, runChain, spacesFor, splitPasses } = await import(
   "../../src/lib/tryon/providers.server"
@@ -269,5 +269,17 @@ describe("Drapr Free engine (Cloudflare FLUX.2 klein)", () => {
     expect(kleinPrompt(pieces)).not.toContain("How the pieces are worn");
     const prompt = kleinPrompt(pieces, null, ["The top is fully tucked into the waistband."]);
     expect(prompt).toContain("How the pieces are worn (this overrides the placement above):\n- The top is fully tucked");
+  });
+});
+
+describe("one of each kind per drape", () => {
+  test("one top, one bottom, extras of different types", () => {
+    const tee = { name: "White tee", category: "tops" };
+    const jeans = { name: "Blue jeans", category: "bottoms" };
+    expect(() => onePerKind([tee, jeans, { name: "Steel watch", category: "watches" }, { name: "Gold chain", category: "jewellery" }, { name: "Silver studs earrings", category: "jewellery" }])).not.toThrow();
+    expect(() => onePerKind([tee, { name: "Gold chain", category: "jewellery" }, { name: "Pearl necklace", category: "jewellery" }])).toThrow("Only one necklace");
+    expect(() => onePerKind([tee, { name: "Plaid shirt", category: "tops" }, jeans])).toThrow("Only one top");
+    expect(() => onePerKind([tee, jeans, { name: "Chinos", category: "bottoms" }])).toThrow("Only one pair of bottoms");
+    expect(() => onePerKind([tee, { name: "Steel watch", category: "watches" }, { name: "Gold watch", category: "watches" }])).toThrow("Only one watch");
   });
 });
