@@ -28,7 +28,7 @@ export const STYLING = {
     options: {
       open: ["Open", "The outer layer is worn open, hanging straight, so the top shows down the front."],
       closed: ["Closed", "The outer layer is buttoned or zipped closed over the top."],
-      shoulders: ["On the shoulders", "The outer layer is draped over the shoulders, sleeves empty and hanging."],
+      shoulders: ["Over the shoulders", "The outer layer is draped over both shoulders like a cape, with both arms outside it and not in its sleeves; its empty sleeves hang down in front."],
     },
   },
   hem: {
@@ -80,7 +80,7 @@ const INDIAN_BOTTOM = /churidar|salwar|patiala|dhoti|pyjama|pajama|lehenga|shara
  * read from each piece's type: a shirt tucks and rolls, a tee tucks but its
  * sleeves don't roll, a kurta or saree takes none, joggers don't cuff.
  */
-export function stylingChoices(pieces: Piece[]): Array<{ key: StylingKey; options: string[]; title: string }> {
+export function stylingChoices(pieces: Piece[], chosen: Styling = {}): Array<{ key: StylingKey; options: string[]; title: string }> {
   const named = pieces.map((piece) => ({ ...piece, name: (piece.name ?? "").toLowerCase() }));
   const is = (piece: { name: string } | undefined, yes: RegExp, no: RegExp) => !!piece && yes.test(piece.name) && !no.test(piece.name);
   const dress = named.find(isDress);
@@ -95,8 +95,9 @@ export function stylingChoices(pieces: Piece[]): Array<{ key: StylingKey; option
   // Tucking needs a waistband to go into, and not a churidar or salwar's.
   if (is(top, TUCKABLE, NO_TUCK) && bottom && !INDIAN_BOTTOM.test(bottom.name)) out.push({ key: "tuck", options: all("tuck"), title: STYLING.tuck.title });
   // The sleeves you see are the outer layer's when there is one; a top alone
-  // only gets the choice when it's full-sleeved.
-  const outerSleeves = !!outer && !DRAPED_WRAP.test(outer.name);
+  // only gets the choice when it's full-sleeved. An outer layer over the
+  // shoulders has no arms in its sleeves, so then it's the top's sleeves.
+  const outerSleeves = !!outer && !DRAPED_WRAP.test(outer.name) && chosen.outer !== "shoulders";
   const sleeved = outerSleeves ? outer : top;
   if (is(sleeved, ROLLABLE, NO_ROLL) || is(sleeved, LONG_SLEEVE, NEVER_ROLL)) {
     out.push({ key: "sleeves", options: all("sleeves"), title: outerSleeves ? "Sleeves (outer layer)" : STYLING.sleeves.title });
@@ -117,7 +118,7 @@ export function stylingKeys(pieces: Piece[]): StylingKey[] {
 
 /** Only the choices, and options, that apply to these pieces. */
 export function applicableStyling(styling: Styling, pieces: Piece[]): Styling {
-  const allowed = new Map(stylingChoices(pieces).map((choice) => [choice.key, choice.options]));
+  const allowed = new Map(stylingChoices(pieces, styling).map((choice) => [choice.key, choice.options]));
   return Object.fromEntries(
     Object.entries(styling).filter(([key, value]) => value && allowed.get(key as StylingKey)?.includes(value)),
   );
@@ -156,11 +157,11 @@ export function naturalStyling(pieces: Piece[]): Styling {
 const ALREADY_SO: Partial<Record<StylingKey, string>> = { outer: "open", sleeves: "down", hem: "full", belt: "loose" };
 
 /** Which picked piece a choice is about. */
-function pieceFor(key: StylingKey, pieces: Array<Piece & { name: string }>) {
+function pieceFor(key: StylingKey, pieces: Array<Piece & { name: string }>, styling: Styling) {
   const outer = pieces.find((piece) => piece.category === "outerwear" && !isDress(piece));
   const top = pieces.find((piece) => piece.category === "tops" && !isDress(piece));
   if (key === "tuck") return top;
-  if (key === "sleeves") return outer && !DRAPED_WRAP.test(outer.name.toLowerCase()) ? outer : top;
+  if (key === "sleeves") return outer && !DRAPED_WRAP.test(outer.name.toLowerCase()) && styling.outer !== "shoulders" ? outer : top;
   if (key === "outer") return outer;
   if (key === "hem") return pieces.find((piece) => piece.category === "bottoms");
   return pieces.find(isDress);
@@ -176,7 +177,7 @@ export function stylingByPiece(styling: Styling, pieces: Piece[]): Map<string, s
   const out = new Map<string, string>();
   for (const [key, value] of Object.entries(styling) as Array<[StylingKey, string | undefined]>) {
     if (!value || ALREADY_SO[key] === value) continue;
-    const piece = pieceFor(key, named);
+    const piece = pieceFor(key, named, styling);
     const line = (STYLING[key]?.options as Record<string, readonly [string, string]> | undefined)?.[value]?.[1];
     if (!piece || !line) continue;
     const short = PIECE_PHRASE[`${key}:${value}`] ?? line;
@@ -193,7 +194,7 @@ const PIECE_PHRASE: Record<string, string> = {
   "sleeves:elbow": "sleeves rolled up in neat folds to just below the elbow",
   "sleeves:pushed": "sleeves pushed up the forearms",
   "outer:closed": "buttoned or zipped closed",
-  "outer:shoulders": "draped over the shoulders with the sleeves empty and hanging",
+  "outer:shoulders": "draped over BOTH shoulders like a cape: both arms are OUTSIDE the jacket and NOT in its sleeves, and the empty sleeves hang down loosely in front of the chest",
   "hem:cuffed": "hems turned up once in a neat cuff at the ankle",
   "hem:rolled": "hems rolled up twice, showing the ankle",
   "belt:belted": "cinched at the waist with a thin matching belt",

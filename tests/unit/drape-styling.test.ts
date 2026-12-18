@@ -88,3 +88,16 @@ describe("natural styling and per-piece lines", () => {
     expect(stylingLines({ outer: "open", sleeves: "down" }, [tee, trousers, bomber])).toEqual([]);
   });
 });
+
+describe("outer layer over the shoulders", () => {
+  test("its sleeves aren't worn, so the sleeves choice goes back to the top", () => {
+    const pieces = [p("White oxford shirt", "tops"), p("Grey wool overshirt jacket", "outerwear"), p("Blue jeans", "bottoms")];
+    expect(stylingChoices(pieces).find((c) => c.key === "sleeves")?.title).toBe("Sleeves (outer layer)");
+    expect(stylingChoices(pieces, { outer: "shoulders" }).find((c) => c.key === "sleeves")?.title).toBe("Sleeves");
+    const tee = [p("White crew neck t-shirt", "tops"), p("Grey wool overshirt jacket", "outerwear")];
+    expect(stylingKeys(tee)).toContain("sleeves");
+    expect(stylingChoices(tee, { outer: "shoulders" }).map((c) => c.key)).not.toContain("sleeves");
+    expect(applicableStyling({ outer: "shoulders", sleeves: "elbow" }, tee)).toEqual({ outer: "shoulders" });
+    expect(stylingByPiece({ outer: "shoulders" }, tee).get("Grey wool overshirt jacket")).toContain("NOT in its sleeves");
+  });
+});

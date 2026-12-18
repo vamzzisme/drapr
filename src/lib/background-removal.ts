@@ -342,8 +342,10 @@ export async function cutPieces(
       }
     }
 
-    // A mask that barely touches the box is a miss - fall back to the plain crop.
-    if (mask && kept < w * h * 0.03) {
+    // A garment fills a good part of its own tight box. A mask that keeps less
+    // than a quarter of it missed (on a flat lay the person-trained clothes model
+    // kept a thin strip of a shirt), so fall back to the plain crop.
+    if (mask && kept < w * h * 0.25) {
       transparent = false;
       for (let i = 0; i < plain.length; i += 1) {
         pixels.data[i * 4 + 3] = plain[i]!;

@@ -276,7 +276,7 @@ function TryOnPage() {
   const pickedPieces = selectedIds
     .map((id) => garments.find((garment) => garment.id === id))
     .filter((garment): garment is Garment => !!garment);
-  const styleChoices = closeUp ? [] : stylingChoices(pickedPieces);
+  const styleChoices = closeUp ? [] : stylingChoices(pickedPieces, { ...naturalStyling(pickedPieces), ...styling });
   // The garment's own way of being worn is pre-selected; taps only change it.
   const chosenStyling = applicableStyling({ ...naturalStyling(pickedPieces), ...styling }, pickedPieces);
   const styled = Object.keys(applicableStyling(styling, pickedPieces)).length > 0;
