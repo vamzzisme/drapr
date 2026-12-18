@@ -71,7 +71,7 @@ const FAQS = [
   },
   {
     q: "Does it cost anything?",
-    a: "It's free, with a daily number of try-ons per account so there's enough for everyone. Paid try-ons beyond that may come later, and we'll say so first. You can also use your own Gemini or OpenAI key in Settings.",
+    a: "It's free, with about 8 try-ons a day per account so there's enough for everyone; the count resets at 5:30 am. A Pro plan with the extras comes later, and we'll say so before anything costs money. You can also use your own Gemini or OpenAI key in Settings.",
   },
   {
     q: "How many photos of myself can I keep?",

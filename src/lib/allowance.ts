@@ -2,7 +2,7 @@
  * The daily allowance every account gets: one budget of units shared by
  * drapes, tagging and the stylist, sized so a day holds about 8 drapes.
  * Resets at midnight UTC (5:30 am IST), when Cloudflare's free allowance does.
- * ponytail: one fixed budget for everyone; per-plan budgets come with Pro.
+ * ponytail: one fixed budget for everyone; per-plan budgets come with Pro (see /pricing).
  */
 export const DAILY_UNITS = 100;
 

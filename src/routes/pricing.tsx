@@ -12,12 +12,12 @@ export const Route = createFileRoute("/pricing")({
         {
           name: "description",
           content:
-            "Drapr is free while it finds its feet: catalogue your wardrobe, drape fits on your own photo and save looks. A Pro tier is on the way.",
+            "Drapr is free: about 8 drapes a day on your own photo, your whole wardrobe tagged, looks saved and shared. Pro, with the fancy extras, is on the way.",
         },
         { property: "og:title", content: "Pricing · Drapr" },
         {
           property: "og:description",
-          content: "Free today, Pro coming soon.",
+          content: "Free today. Pro, for people with standards, coming soon.",
         },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" },
@@ -30,34 +30,37 @@ export const Route = createFileRoute("/pricing")({
 });
 
 const FREE = [
-  "Unlimited garments in your wardrobe",
-  "AI auto-tagging on upload",
-  "Drape fits with your own Gemini or OpenAI key",
+  "About 8 drapes a day on your own photo, reset at 5:30 am",
+  "Unlimited pieces in your wardrobe, tagged for you",
+  "Several pieces from one photo, each with its own tags",
+  "The AI stylist, with ratings for your looks",
   "Save looks and share them as a link",
-  "The AI stylist",
 ];
 
+/** The nice extras, written for people who already own three white shirts. */
 const PRO = [
-  "Drapes included, no key of your own needed",
-  "Higher quality draping for jewellery and detail",
-  "Priority queue when the studio is busy",
-  "Batch drapes across a whole outfit set",
-  "Longer history and full-resolution downloads",
-];
+  ["Complete this piece", "Your shirt was folded in a heap. We lay it out flat like it costs four figures."],
+  ["Compare looks", "Two outfits side by side, so you can still pick the one you were always going to pick."],
+  ["Several body shots", "Poses and a face close-up, because one angle never did you justice."],
+  ["Jewellery and watch close-ups", "Earrings, glasses and that watch you bring up in every conversation, in detail."],
+  ["Detailed drapes", "The finer model, for when the stitching matters more than the weather."],
+  ["More drapes a day", "For people who try on 40 outfits and wear the first one."],
+] as const;
 
 function PricingPage() {
   return (
     <div className="mx-auto w-full max-w-[1100px] px-4 pb-12 pt-6 sm:px-8 sm:pb-16 sm:pt-10">
       <h1 className="display text-display-md">Pricing</h1>
       <p className="copy mt-3 max-w-xl text-muted-foreground">
-        Free for now. A paid plan comes later, once we can cover the renders for you.
+        Free for now. Pro comes later, for the ones who can't leave the house without a second opinion. The
+        Pro extras are free while we're early, so enjoy them before we remember to charge.
       </p>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <section className={`${softPanel} flex flex-col p-6 sm:p-8`}>
           <p className="micro text-muted-foreground">Free</p>
           <p className="display mt-3 text-display-sm">₹0</p>
-          <p className="copy-sm mt-2 text-muted-foreground">Everything shipped today.</p>
+          <p className="copy-sm mt-2 text-muted-foreground">Everything you need to get dressed.</p>
           <ul className="mb-8 mt-6 space-y-3">
             {FREE.map((item) => (
               <li key={item} className="copy-sm flex gap-3">
@@ -81,13 +84,16 @@ function PricingPage() {
               Coming soon
             </span>
           </div>
-          <p className="display mt-3 text-display-sm">TBA</p>
-          <p className="copy-sm mt-2 text-muted-foreground">Drapes on us, at a fair monthly rate.</p>
+          <p className="display mt-3 text-display-sm">Less than your last impulse buy</p>
+          <p className="copy-sm mt-2 text-muted-foreground">For people with standards. Or at least opinions.</p>
           <ul className="mb-8 mt-6 space-y-3">
-            {PRO.map((item) => (
-              <li key={item} className="copy-sm flex gap-3 text-muted-foreground">
-                <Check className="mt-0.5 size-4 shrink-0" />
-                {item}
+            {PRO.map(([title, line]) => (
+              <li key={title} className="copy-sm flex gap-3">
+                <Check className="mt-0.5 size-4 shrink-0 text-accent" />
+                <span>
+                  <span className="font-medium">{title}.</span>{" "}
+                  <span className="text-muted-foreground">{line}</span>
+                </span>
               </li>
             ))}
           </ul>
@@ -96,7 +102,7 @@ function PricingPage() {
             disabled
             className="micro mt-auto w-full cursor-not-allowed rounded-full bg-secondary px-5 py-3 text-muted-foreground sm:w-auto sm:self-start"
           >
-            Not yet available
+            Not yet. Your wallet can relax
           </button>
         </section>
       </div>
