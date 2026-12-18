@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 
+import { CompletePiece } from "@/components/atelier/complete-piece";
 import { ImageField } from "@/components/atelier/image-field";
 import { PhotoTips } from "@/components/atelier/photo-tips";
 import {
@@ -24,8 +25,6 @@ import {
   stylistAdviceQuery,
   wardrobeQuery,
 } from "@/lib/queries";
-import { COST } from "@/lib/allowance";
-import { guessLength, lengthChoices, PIECE_LENGTHS, type PieceLength } from "@/lib/piece-length";
 import { palettePairings } from "@/lib/colour-shades";
 import { DUPLICATE_THRESHOLD, distance, fingerprint } from "@/lib/image-fingerprint";
 import { getBgRemovalEnabled } from "@/lib/preferences";
@@ -33,7 +32,6 @@ import { extractLink } from "@/lib/utils";
 import {
   addGarment,
   addGarmentBatch,
-  completePiece,
   editGarment,
   importGarmentLink,
   tagGarmentPhoto,
@@ -177,6 +175,19 @@ function LookPieceRow({
           </p>
         </div>
       </div>
+        {piece.imageDataUrl ? (
+          <div className="mt-2.5">
+            <CompletePiece
+              key={piece.imageDataUrl}
+              compact
+              preview={piece.imageDataUrl}
+              source={{ imageDataUrl: piece.imageDataUrl }}
+              name={piece.name}
+              category={piece.category}
+              onUse={(value) => onChange({ imageDataUrl: value })}
+            />
+          </div>
+        ) : null}
       <details className="group mt-2">
         <summary className="ui-label inline-flex cursor-pointer list-none items-center gap-1 rounded-full bg-secondary px-3 py-1.5 [&::-webkit-details-marker]:hidden">
           Tags <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden />
@@ -541,27 +552,6 @@ export function GarmentDialog({
 
   const preview = draft.imageDataUrl ?? garment?.imageSrc ?? null;
 
-  // The piece redrawn whole and laid flat, held for a side-by-side check before it replaces the photo.
-  const [completed, setCompleted] = useState<string | null>(null);
-  useEffect(() => setCompleted(null), [open, preview]);
-  // Sleeve or leg length, guessed from the name, so it doesn't draw full sleeves on a half-sleeve shirt.
-  const [length, setLength] = useState<PieceLength | null>(null);
-  const lengths = lengthChoices(draft.category);
-  const pickedLength = length && lengths.includes(length) ? length : guessLength(draft.name, draft.category);
-  const complete = useMutation({
-    mutationFn: () =>
-      completePiece({
-        data: {
-          ...(draft.imageDataUrl ? { imageDataUrl: draft.imageDataUrl } : { garmentId: garment?.id }),
-          name: draft.name,
-          category: draft.category,
-          ...(pickedLength ? { length: pickedLength } : {}),
-        },
-      }),
-    onSuccess: (result) => setCompleted(result.imageDataUrl),
-    onError: (error: Error) => toast.error(error.message),
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["allowance"] }),
-  });
   // Name, colour and notes are what the tagger fills; once all three are there it has nothing to add.
   const alreadyTagged =
     taggedSource === preview ||
@@ -815,63 +805,15 @@ export function GarmentDialog({
               />
             </div>
             {preview ? null : <PhotoTips kind="piece" />}
-            {preview && !completed && lengths.length ? (
-              <div className="flex flex-wrap justify-center gap-1.5" role="radiogroup" aria-label="Length">
-                {lengths.map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    role="radio"
-                    aria-checked={pickedLength === key}
-                    onClick={() => setLength(key)}
-                    className={`ui-label rounded-full px-3 py-1.5 transition-colors ${pickedLength === key ? "bg-foreground text-background" : "bg-secondary hover:bg-sand"}`}
-                  >
-                    {PIECE_LENGTHS[key][0]}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            {preview && !completed ? (
-              <button
-                type="button"
-                onClick={() => complete.mutate()}
-                disabled={complete.isPending}
-                className="ui-label flex w-full items-center justify-center rounded-full bg-secondary px-4 py-3 transition-colors hover:bg-sand disabled:opacity-40"
-              >
-                {complete.isPending ? "Completing…" : `Complete this piece (${COST.complete} units)`}
-              </button>
-            ) : null}
-            {preview && completed ? (
-              <div className="space-y-3 rounded-2xl bg-secondary/60 p-3">
-                <div className="grid grid-cols-2 gap-2">
-                  {[
-                    ["Your photo", preview],
-                    ["Completed", completed],
-                  ].map(([label, src]) => (
-                    <figure key={label} className="space-y-1">
-                      <img src={src} alt={label} className="aspect-[3/4] w-full rounded-xl bg-white object-contain" />
-                      <figcaption className="micro text-center text-muted-foreground">{label}</figcaption>
-                    </figure>
-                  ))}
-                </div>
-                <p className="copy-sm text-muted-foreground">Anything your photo didn't show is the AI's guess. Check it matches.</p>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setCompleted(null)}
-                    className="ui-label flex-1 rounded-full bg-card px-4 py-2.5"
-                  >
-                    Keep mine
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDraft((prev) => ({ ...prev, imageDataUrl: completed }))}
-                    className="ui-label flex-1 rounded-full bg-foreground px-4 py-2.5 text-background"
-                  >
-                    Use completed
-                  </button>
-                </div>
-              </div>
+            {preview ? (
+              <CompletePiece
+                key={preview}
+                preview={preview}
+                source={draft.imageDataUrl ? { imageDataUrl: draft.imageDataUrl } : { garmentId: garment!.id }}
+                name={draft.name}
+                category={draft.category}
+                onUse={(value) => setDraft((prev) => ({ ...prev, imageDataUrl: value }))}
+              />
             ) : null}
             {garment || preview ? null : (
               <label className="ui-label flex w-full cursor-pointer items-center justify-center rounded-full bg-secondary px-4 py-3 transition-colors hover:bg-sand has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40">
