@@ -220,3 +220,16 @@ describe("Quick picks (stylesOf, rollFit with a style)", () => {
     expect(rollFit(wardrobe, 3, "streetwear").length).toBe(2);
   });
 });
+
+import { guessLength, lengthChoices } from "../../src/lib/piece-length";
+describe("piece length for completing a piece", () => {
+  test("guesses from the name and only offers what fits", () => {
+    expect(guessLength("White crew neck t-shirt", "tops")).toBe("half");
+    expect(guessLength("Red striped casual shirt", "tops")).toBe("full");
+    expect(guessLength("Black tank top", "tops")).toBe("sleeveless");
+    expect(guessLength("Beige cargo shorts", "bottoms")).toBe("shorts");
+    expect(guessLength("Blue denim jeans", "bottoms")).toBe("fullLength");
+    expect(guessLength("Burgundy sneakers", "footwear")).toBeNull();
+    expect(lengthChoices("bottoms")).toEqual(["fullLength", "shorts"]);
+  });
+});

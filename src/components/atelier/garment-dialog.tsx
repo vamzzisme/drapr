@@ -25,6 +25,7 @@ import {
   wardrobeQuery,
 } from "@/lib/queries";
 import { COST } from "@/lib/allowance";
+import { guessLength, lengthChoices, PIECE_LENGTHS, type PieceLength } from "@/lib/piece-length";
 import { palettePairings } from "@/lib/colour-shades";
 import { DUPLICATE_THRESHOLD, distance, fingerprint } from "@/lib/image-fingerprint";
 import { getBgRemovalEnabled } from "@/lib/preferences";
@@ -543,6 +544,10 @@ export function GarmentDialog({
   // The piece redrawn whole and laid flat, held for a side-by-side check before it replaces the photo.
   const [completed, setCompleted] = useState<string | null>(null);
   useEffect(() => setCompleted(null), [open, preview]);
+  // Sleeve or leg length, guessed from the name, so it doesn't draw full sleeves on a half-sleeve shirt.
+  const [length, setLength] = useState<PieceLength | null>(null);
+  const lengths = lengthChoices(draft.category);
+  const pickedLength = length && lengths.includes(length) ? length : guessLength(draft.name, draft.category);
   const complete = useMutation({
     mutationFn: () =>
       completePiece({
@@ -550,6 +555,7 @@ export function GarmentDialog({
           ...(draft.imageDataUrl ? { imageDataUrl: draft.imageDataUrl } : { garmentId: garment?.id }),
           name: draft.name,
           category: draft.category,
+          ...(pickedLength ? { length: pickedLength } : {}),
         },
       }),
     onSuccess: (result) => setCompleted(result.imageDataUrl),
@@ -809,6 +815,22 @@ export function GarmentDialog({
               />
             </div>
             {preview ? null : <PhotoTips kind="piece" />}
+            {preview && !completed && lengths.length ? (
+              <div className="flex flex-wrap justify-center gap-1.5" role="radiogroup" aria-label="Length">
+                {lengths.map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="radio"
+                    aria-checked={pickedLength === key}
+                    onClick={() => setLength(key)}
+                    className={`ui-label rounded-full px-3 py-1.5 transition-colors ${pickedLength === key ? "bg-foreground text-background" : "bg-secondary hover:bg-sand"}`}
+                  >
+                    {PIECE_LENGTHS[key][0]}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             {preview && !completed ? (
               <button
                 type="button"

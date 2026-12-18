@@ -285,6 +285,7 @@ export const completePiece = createServerFn({ method: "POST" })
         garmentId: z.string().uuid().optional(),
         name: z.string().trim().max(120).default(""),
         category: z.string().max(40).default(""),
+        length: z.enum(["full", "half", "sleeveless", "fullLength", "shorts"]).optional(),
       })
       .refine((value) => value.imageDataUrl || value.garmentId, "Add a photo of the piece first")
       .parse(input),
@@ -302,7 +303,9 @@ export const completePiece = createServerFn({ method: "POST" })
     const closetId = await requireClosetId();
     await assertAllowance(closetId, "complete");
     const source = data.imageDataUrl ?? (await garmentImageDataUrl(data.garmentId!));
-    const bytes = await completePieceImage(decodeDataUrl(source).bytes, data.name || "a piece of clothing", data.category);
+    const { PIECE_LENGTHS } = await import("./piece-length");
+    const length = data.length ? PIECE_LENGTHS[data.length][1] : undefined;
+    const bytes = await completePieceImage(decodeDataUrl(source).bytes, data.name || "a piece of clothing", data.category, length);
     await ownerSql()`insert into public.ai_usage (closet_id, kind) values (${closetId}, 'complete')`;
     return { imageDataUrl: `data:image/png;base64,${Buffer.from(bytes).toString("base64")}` };
   });

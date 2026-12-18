@@ -258,20 +258,20 @@ function stylingBrief(styling: string[] | undefined): string {
  * off, folded or overlapped. Parts the photo doesn't show are guessed, so the
  * person always compares it with the original before it replaces anything.
  */
-export async function completePieceImage(bytes: Uint8Array, name: string, category: string): Promise<Uint8Array> {
+export async function completePieceImage(bytes: Uint8Array, name: string, category: string, length?: string): Promise<Uint8Array> {
   const cf = cloudflareAccount();
   if (!cf) throw new Error("Piece completion isn't set up yet");
   const shoes = category === "footwear";
   const layout = shoes
     ? "a matching pair seen from the side, with laces, panels and the full soles visible, on a wide frame"
     : category === "bottoms"
-      ? "front facing up, the waistband, both legs and the full hems visible"
-      : "front facing up, collar, both sleeves spread out and the full hem visible";
+      ? `front facing up, the waistband, both legs and their hems visible, with ${length ?? "the same leg length as in image 0"}`
+      : `front facing up, the collar and full hem visible, with ${length ?? "the same sleeve length as in image 0"}${length === "no sleeves at all" ? "" : ", both sleeves laid out"}`;
   const ref = await kleinImage(new Uint8Array(await (await flattenOnWhite(new Blob([bytes as BlobPart], { type: "image/png" }))).arrayBuffer()));
   const form = new FormData();
   form.append(
     "prompt",
-    `Image 0 shows ${name}, possibly cut off, folded or overlapped by other things. Recreate this exact same item as a clean e-commerce flat-lay product photo: the whole item fully visible, laid flat, fully open and smoothed out, ${layout}, centred on a plain white background in soft even daylight. Keep its colour, fabric, stripes or print, panels, stitching, buttons, labels and logos exactly as in image 0. Nothing else in the frame.`,
+    `Image 0 shows ${name}, possibly cut off, folded or overlapped by other things. Recreate this exact same item as a clean e-commerce flat-lay product photo: the whole item fully visible, laid flat, fully open and smoothed out, ${layout}, centred on a plain white background in soft even daylight. Keep its colour, fabric, stripes or print, panels, stitching, buttons, labels and logos exactly as in image 0. Do not make the sleeves or legs longer or shorter than stated. Nothing else in the frame.`,
   );
   form.append("width", String(shoes ? 1024 : 768));
   form.append("height", String(shoes ? 768 : 1024));
