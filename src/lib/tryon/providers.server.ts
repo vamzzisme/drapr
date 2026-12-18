@@ -174,6 +174,13 @@ const KLEIN_INPUT_EDGE = 504;
 const KLEIN_OUTPUT_PIXELS = 768 * 1024;
 const KLEIN_PIECES_PER_PASS = 3;
 
+/** Cloudflare refused for quota: the gentle message, and later requests stop before calling it. */
+async function quotaOut(): Promise<Error> {
+  const [{ markFreeQuotaOut }, { FREE_QUOTA_OUT }] = await Promise.all([import("../allowance.server"), import("../allowance")]);
+  markFreeQuotaOut();
+  return new Error(FREE_QUOTA_OUT);
+}
+
 function cloudflareAccount(): { account: string; token: string } | null {
   const token = process.env["CLOUDFLARE_AI_TOKEN"];
   const account = process.env["CLOUDFLARE_ACCOUNT_ID"] || process.env["R2_ACCOUNT_ID"];
@@ -286,7 +293,7 @@ export async function completePieceImage(bytes: Uint8Array, name: string, catego
   const image = json?.result?.image;
   if (!res.ok || !image) {
     const message = json?.errors?.[0]?.message ?? "";
-    if (res.status === 429 || /neuron|daily|limit|quota/i.test(message)) throw new Error("Today's free allowance is used up. Try again tomorrow.");
+    if (res.status === 429 || /neuron|daily|limit|quota/i.test(message)) throw await quotaOut();
     throw new Error("Couldn't complete this piece. Try again in a minute.");
   }
   return Uint8Array.from(atob(image), (c) => c.charCodeAt(0));
@@ -338,9 +345,7 @@ const kleinProvider: TryOnProvider = {
       const image = json?.result?.image;
       if (!res.ok || !image) {
         const message = json?.errors?.[0]?.message ?? "";
-        if (res.status === 429 || /neuron|daily|limit|quota/i.test(message)) {
-          throw new Error("Drapr Free has used today's free allowance. Try again tomorrow.");
-        }
+        if (res.status === 429 || /neuron|daily|limit|quota/i.test(message)) throw await quotaOut();
         throw new Error(`Drapr Free couldn't render this (${res.status}${message ? `: ${message.slice(0, 120)}` : ""})`);
       }
       result = fromBase64(image);

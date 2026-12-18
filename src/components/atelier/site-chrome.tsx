@@ -27,7 +27,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ConfirmDelete } from "@/components/atelier/confirm-delete";
 import { FeedbackDialog } from "@/components/atelier/feedback-dialog";
 import { FirstRun, startTour } from "@/components/atelier/first-run";
-import { AllowanceMeter } from "@/components/atelier/allowance-meter";
+import { AllowanceMeter, FreeQuotaBanner } from "@/components/atelier/allowance-meter";
 import { NotificationsBell } from "@/components/atelier/notifications-bell";
 import { RollText } from "@/components/atelier/roll-text";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -428,7 +428,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
           </Button>
           </div>
         </div>
-
+        {account?.signedIn ? <FreeQuotaBanner /> : null}
       </header>
 
       {/* Mobile panel - kept OUTSIDE <header>: the header's backdrop-blur

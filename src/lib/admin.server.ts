@@ -122,7 +122,7 @@ export type OwnerBoard = {
 const num = (value: unknown) => Number(value ?? 0);
 
 /** Today's Workers AI use from Cloudflare's GraphQL analytics (needs Account Analytics: Read). */
-async function cloudflareUsage(): Promise<CloudflareUsage> {
+export async function cloudflareUsage(): Promise<CloudflareUsage> {
   const token = process.env["CLOUDFLARE_AI_TOKEN"];
   const account = process.env["CLOUDFLARE_ACCOUNT_ID"] || process.env["R2_ACCOUNT_ID"];
   if (!token || !account) return { ok: false, reason: "CLOUDFLARE_AI_TOKEN is not set on this deploy" };

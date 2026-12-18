@@ -1,15 +1,26 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { COST } from "@/lib/allowance";
+import { COST, FREE_QUOTA_OUT } from "@/lib/allowance";
 import { allowanceQuery } from "@/lib/queries";
+
+/** A quiet strip under the header once the shared free quota is spent for the day. */
+export function FreeQuotaBanner() {
+  const { data } = useQuery(allowanceQuery);
+  if (!data?.freeQuotaOut) return null;
+  return (
+    <p role="status" className="copy-sm bg-secondary px-4 py-2.5 text-center text-muted-foreground">
+      {FREE_QUOTA_OUT}
+    </p>
+  );
+}
 
 /** Header pill: how many drapes are left today, with the day's use on tap. */
 export function AllowanceMeter() {
   const { data } = useQuery(allowanceQuery);
   if (!data) return null;
   const share = Math.min(1, data.used / data.limit);
-  const low = !data.unlimited && data.drapesLeft <= 1;
+  const low = data.freeQuotaOut || (!data.unlimited && data.drapesLeft <= 1);
   const ring = 2 * Math.PI * 7;
 
   const rows = [
@@ -66,7 +77,9 @@ export function AllowanceMeter() {
           />
         </div>
         <p className="copy-sm mt-3">
-          {data.unlimited
+          {data.freeQuotaOut
+            ? FREE_QUOTA_OUT
+            : data.unlimited
             ? "You're the owner, so nothing is capped."
             : `About ${data.drapesLeft} ${data.drapesLeft === 1 ? "drape" : "drapes"} left today.`}
         </p>

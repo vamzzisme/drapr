@@ -47,6 +47,8 @@ export async function runGuestTryOn(input: {
   garmentDescription: string;
   clientId: string;
 }) {
+  const [{ freeQuotaOut }, { FREE_QUOTA_OUT }] = await Promise.all([import("./allowance.server"), import("./allowance")]);
+  if (await freeQuotaOut()) throw new Error(FREE_QUOTA_OUT);
   throttle(callerKey());
 
   const { output, engine } = await runChain("cloudflare_klein", {

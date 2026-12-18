@@ -19,6 +19,10 @@ export const COST = {
   complete: 6,
 } as const;
 
+/** Shown when Cloudflare's 10,000 free neurons for the day are spent across everyone. */
+export const FREE_QUOTA_OUT =
+  "Drapr's free AI for today is all used up. It comes back at 5:30 am tomorrow, so please check back then.";
+
 export type UsageCounts = { drapes: number; specialDrapes: number; tags: number; stylist: number; completes: number };
 
 export type Allowance = UsageCounts & {
@@ -28,6 +32,8 @@ export type Allowance = UsageCounts & {
   drapesLeft: number;
   /** The owner isn't capped; the meter still shows what was used. */
   unlimited: boolean;
+  /** The shared free quota is spent for today, for everyone. */
+  freeQuotaOut: boolean;
 };
 
 export function unitsUsed(counts: UsageCounts): number {
@@ -40,7 +46,7 @@ export function unitsUsed(counts: UsageCounts): number {
   );
 }
 
-export function allowanceOf(counts: UsageCounts, unlimited = false): Allowance {
+export function allowanceOf(counts: UsageCounts, unlimited = false, freeQuotaOut = false): Allowance {
   const used = unitsUsed(counts);
   return {
     ...counts,
@@ -48,6 +54,7 @@ export function allowanceOf(counts: UsageCounts, unlimited = false): Allowance {
     limit: DAILY_UNITS,
     drapesLeft: Math.max(0, Math.floor((DAILY_UNITS - used) / COST.drape)),
     unlimited,
+    freeQuotaOut,
   };
 }
 
