@@ -84,7 +84,7 @@ function PricingPage() {
               Coming soon
             </span>
           </div>
-          <p className="display mt-3 text-display-sm">Less than your last impulse buy</p>
+          <p className="display mt-3 text-display-sm">Less than your last buy</p>
           <p className="copy-sm mt-2 text-muted-foreground">For people with standards. Or at least opinions.</p>
           <ul className="mb-8 mt-6 space-y-3">
             {PRO.map(([title, line]) => (
