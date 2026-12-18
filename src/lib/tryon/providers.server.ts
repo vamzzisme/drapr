@@ -253,6 +253,45 @@ function stylingBrief(styling: string[] | undefined): string {
   return styling?.length ? `\nHow the pieces are worn (this overrides the placement above):\n${styling.map((line) => `- ${line}`).join("\n")}` : "";
 }
 
+/**
+ * Redraws one piece whole, laid flat on white, from a photo where it's cut
+ * off, folded or overlapped. Parts the photo doesn't show are guessed, so the
+ * person always compares it with the original before it replaces anything.
+ */
+export async function completePieceImage(bytes: Uint8Array, name: string, category: string): Promise<Uint8Array> {
+  const cf = cloudflareAccount();
+  if (!cf) throw new Error("Piece completion isn't set up yet");
+  const shoes = category === "footwear";
+  const layout = shoes
+    ? "a matching pair seen from the side, with laces, panels and the full soles visible, on a wide frame"
+    : category === "bottoms"
+      ? "front facing up, the waistband, both legs and the full hems visible"
+      : "front facing up, collar, both sleeves spread out and the full hem visible";
+  const ref = await kleinImage(new Uint8Array(await (await flattenOnWhite(new Blob([bytes as BlobPart], { type: "image/png" }))).arrayBuffer()));
+  const form = new FormData();
+  form.append(
+    "prompt",
+    `Image 0 shows ${name}, possibly cut off, folded or overlapped by other things. Recreate this exact same item as a clean e-commerce flat-lay product photo: the whole item fully visible, laid flat, fully open and smoothed out, ${layout}, centred on a plain white background in soft even daylight. Keep its colour, fabric, stripes or print, panels, stitching, buttons, labels and logos exactly as in image 0. Nothing else in the frame.`,
+  );
+  form.append("width", String(shoes ? 1024 : 768));
+  form.append("height", String(shoes ? 768 : 1024));
+  form.append("input_image_0", ref.blob, "piece.jpg");
+  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cf.account}/ai/run/${KLEIN_MODEL}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${cf.token}` },
+    body: form,
+    signal: AbortSignal.timeout(60_000),
+  });
+  const json = (await res.json().catch(() => null)) as { result?: { image?: string }; errors?: Array<{ message?: string }> } | null;
+  const image = json?.result?.image;
+  if (!res.ok || !image) {
+    const message = json?.errors?.[0]?.message ?? "";
+    if (res.status === 429 || /neuron|daily|limit|quota/i.test(message)) throw new Error("Today's free allowance is used up. Try again tomorrow.");
+    throw new Error("Couldn't complete this piece. Try again in a minute.");
+  }
+  return Uint8Array.from(atob(image), (c) => c.charCodeAt(0));
+}
+
 const kleinProvider: TryOnProvider = {
   id: "cloudflare_klein",
   label: "Drapr Free",

@@ -15,9 +15,11 @@ export const COST = {
   tag: 1,
   /** One message to the stylist. */
   stylist: 1,
+  /** One piece redrawn whole and laid flat: one fast render with one small image, about half a drape. */
+  complete: 6,
 } as const;
 
-export type UsageCounts = { drapes: number; specialDrapes: number; tags: number; stylist: number };
+export type UsageCounts = { drapes: number; specialDrapes: number; tags: number; stylist: number; completes: number };
 
 export type Allowance = UsageCounts & {
   used: number;
@@ -33,7 +35,8 @@ export function unitsUsed(counts: UsageCounts): number {
     counts.drapes * COST.drape +
     counts.specialDrapes * COST.specialDrape +
     counts.tags * COST.tag +
-    counts.stylist * COST.stylist
+    counts.stylist * COST.stylist +
+    counts.completes * COST.complete
   );
 }
 
@@ -50,6 +53,13 @@ export function allowanceOf(counts: UsageCounts, unlimited = false): Allowance {
 
 /** Why an action was refused, in words the person can act on. */
 export function outOfAllowance(action: keyof typeof COST): string {
-  const what = action === "drape" || action === "specialDrape" ? "drape" : action === "tag" ? "tag" : "stylist message";
+  const what =
+    action === "drape" || action === "specialDrape"
+      ? "drape"
+      : action === "tag"
+        ? "tag"
+        : action === "complete"
+          ? "piece completion"
+          : "stylist message";
   return `That's today's free allowance used up, so this ${what} has to wait. It resets at 5:30 am.`;
 }

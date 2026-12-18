@@ -17,6 +17,7 @@ export function AllowanceMeter() {
     { label: "Detailed drapes", count: data.specialDrapes, cost: COST.specialDrape },
     { label: "Tagging", count: data.tags, cost: COST.tag },
     { label: "Stylist messages", count: data.stylist, cost: COST.stylist },
+    { label: "Completed pieces", count: data.completes, cost: COST.complete },
   ];
 
   return (

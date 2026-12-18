@@ -24,6 +24,7 @@ import {
   stylistAdviceQuery,
   wardrobeQuery,
 } from "@/lib/queries";
+import { COST } from "@/lib/allowance";
 import { palettePairings } from "@/lib/colour-shades";
 import { DUPLICATE_THRESHOLD, distance, fingerprint } from "@/lib/image-fingerprint";
 import { getBgRemovalEnabled } from "@/lib/preferences";
@@ -31,6 +32,7 @@ import { extractLink } from "@/lib/utils";
 import {
   addGarment,
   addGarmentBatch,
+  completePiece,
   editGarment,
   importGarmentLink,
   tagGarmentPhoto,
@@ -537,6 +539,23 @@ export function GarmentDialog({
   });
 
   const preview = draft.imageDataUrl ?? garment?.imageSrc ?? null;
+
+  // The piece redrawn whole and laid flat, held for a side-by-side check before it replaces the photo.
+  const [completed, setCompleted] = useState<string | null>(null);
+  useEffect(() => setCompleted(null), [open, preview]);
+  const complete = useMutation({
+    mutationFn: () =>
+      completePiece({
+        data: {
+          ...(draft.imageDataUrl ? { imageDataUrl: draft.imageDataUrl } : { garmentId: garment?.id }),
+          name: draft.name,
+          category: draft.category,
+        },
+      }),
+    onSuccess: (result) => setCompleted(result.imageDataUrl),
+    onError: (error: Error) => toast.error(error.message),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["allowance"] }),
+  });
   // Name, colour and notes are what the tagger fills; once all three are there it has nothing to add.
   const alreadyTagged =
     taggedSource === preview ||
@@ -790,6 +809,48 @@ export function GarmentDialog({
               />
             </div>
             {preview ? null : <PhotoTips kind="piece" />}
+            {preview && !completed ? (
+              <button
+                type="button"
+                onClick={() => complete.mutate()}
+                disabled={complete.isPending}
+                className="ui-label flex w-full items-center justify-center rounded-full bg-secondary px-4 py-3 transition-colors hover:bg-sand disabled:opacity-40"
+              >
+                {complete.isPending ? "Completing…" : `Complete this piece (${COST.complete} units)`}
+              </button>
+            ) : null}
+            {preview && completed ? (
+              <div className="space-y-3 rounded-2xl bg-secondary/60 p-3">
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    ["Your photo", preview],
+                    ["Completed", completed],
+                  ].map(([label, src]) => (
+                    <figure key={label} className="space-y-1">
+                      <img src={src} alt={label} className="aspect-[3/4] w-full rounded-xl bg-white object-contain" />
+                      <figcaption className="micro text-center text-muted-foreground">{label}</figcaption>
+                    </figure>
+                  ))}
+                </div>
+                <p className="copy-sm text-muted-foreground">Anything your photo didn't show is the AI's guess. Check it matches.</p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCompleted(null)}
+                    className="ui-label flex-1 rounded-full bg-card px-4 py-2.5"
+                  >
+                    Keep mine
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDraft((prev) => ({ ...prev, imageDataUrl: completed }))}
+                    className="ui-label flex-1 rounded-full bg-foreground px-4 py-2.5 text-background"
+                  >
+                    Use completed
+                  </button>
+                </div>
+              </div>
+            ) : null}
             {garment || preview ? null : (
               <label className="ui-label flex w-full cursor-pointer items-center justify-center rounded-full bg-secondary px-4 py-3 transition-colors hover:bg-sand has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40">
                 {tagMany.isPending ? lookStage : "Add several photos"}

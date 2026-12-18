@@ -276,6 +276,37 @@ export const tagGarmentPhoto = createServerFn({ method: "POST" })
     return autoTagGarment(imageDataUrl);
   });
 
+/** The piece redrawn whole and laid flat; returned for the person to compare, never saved here. */
+export const completePiece = createServerFn({ method: "POST" })
+  .inputValidator((input) =>
+    z
+      .object({
+        imageDataUrl: photoData.optional(),
+        garmentId: z.string().uuid().optional(),
+        name: z.string().trim().max(120).default(""),
+        category: z.string().max(40).default(""),
+      })
+      .refine((value) => value.imageDataUrl || value.garmentId, "Add a photo of the piece first")
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const [{ requireClosetId }, { assertAllowance }, { garmentImageDataUrl }, { decodeDataUrl }, { completePieceImage }, { ownerSql }] =
+      await Promise.all([
+        import("./closet.server"),
+        import("./allowance.server"),
+        import("./wardrobe.server"),
+        import("./storage.server"),
+        import("./tryon/providers.server"),
+        import("./db.server"),
+      ]);
+    const closetId = await requireClosetId();
+    await assertAllowance(closetId, "complete");
+    const source = data.imageDataUrl ?? (await garmentImageDataUrl(data.garmentId!));
+    const bytes = await completePieceImage(decodeDataUrl(source).bytes, data.name || "a piece of clothing", data.category);
+    await ownerSql()`insert into public.ai_usage (closet_id, kind) values (${closetId}, 'complete')`;
+    return { imageDataUrl: `data:image/png;base64,${Buffer.from(bytes).toString("base64")}` };
+  });
+
 /** A saved piece's photo as a data URL, for browser-side work like the AVIF repair. */
 export const readGarmentImage = createServerFn({ method: "POST" })
   .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))

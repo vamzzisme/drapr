@@ -105,11 +105,15 @@ describe("face paste", () => {
 
 describe("daily allowance", () => {
   test("holds about 8 drapes, and tags and stylist messages come out of the same budget", () => {
-    expect(allowanceOf({ drapes: 0, specialDrapes: 0, tags: 0, stylist: 0 }).drapesLeft).toBe(8);
-    const busy = allowanceOf({ drapes: 5, specialDrapes: 1, tags: 10, stylist: 6 });
+    expect(allowanceOf({ drapes: 0, specialDrapes: 0, tags: 0, stylist: 0, completes: 0 }).drapesLeft).toBe(8);
+    const busy = allowanceOf({ drapes: 5, specialDrapes: 1, tags: 10, stylist: 6, completes: 0 });
     expect(busy.used).toBe(5 * COST.drape + COST.specialDrape + 10 + 6);
     expect(busy.drapesLeft).toBe(Math.floor((DAILY_UNITS - busy.used) / COST.drape));
-    expect(allowanceOf({ drapes: 9, specialDrapes: 0, tags: 0, stylist: 0 }).drapesLeft).toBe(0);
+    expect(allowanceOf({ drapes: 9, specialDrapes: 0, tags: 0, stylist: 0, completes: 0 }).drapesLeft).toBe(0);
+  });
+  test("a completed piece costs half a drape", () => {
+    expect(COST.complete * 2).toBe(COST.drape);
+    expect(allowanceOf({ drapes: 0, specialDrapes: 0, tags: 0, stylist: 0, completes: 2 }).used).toBe(COST.drape);
   });
 });
 
