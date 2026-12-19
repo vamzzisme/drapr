@@ -33,6 +33,14 @@ const SLOT_WORDS: Record<TryOnPiece["slot"], string> = {
 };
 
 /** Turns saved measurements into fit guidance the image model can act on. */
+/**
+ * Engines like to "improve" the wearer: slimmer waist, broader shoulders,
+ * more muscle. Said on its own line in every prompt; it can't be guaranteed,
+ * but a plain, specific rule cuts most of it.
+ */
+export const KEEP_BODY =
+  "Do NOT change the person's body in any way: keep the same height, build, weight, shoulder width, chest, belly, waist, hips, arm and leg thickness, muscle (no added or removed muscle or definition) and proportions as in the person photo. Fit the clothes to that body as it is; never slim it, bulk it up, lengthen it or reshape it. Where the person photo shows the body's outline, the clothes follow that outline.";
+
 function fitBrief(fit?: FitProfile | null): string {
   if (!fit) return "";
   const rows = [
@@ -65,6 +73,7 @@ export function buildTryOnPrompt(input: TryOnInput): string {
 ${manifest}
 Generate a single photorealistic image of the SAME person from image 1 now wearing ALL of the pieces above together as one complete outfit.
 Keep the person's face, hair, skin tone, body shape, pose, camera angle, lighting and background exactly as in image 1.
+${KEEP_BODY}
 Every piece must be genuinely worn: drape it with realistic folds, wrinkles, shadows, seams and contact with the body, replacing whatever occupied that layer before.
 Match each piece's exact colour, pattern, print, texture, collar, buttons, hardware and cut.${fitBrief(input.fit)}${stylingBrief(input.styling)}
 Do NOT paste, overlay or collage the flat garment images on top of the photo. No text, labels, borders or watermarks. Output only the final image.`;
@@ -250,6 +259,7 @@ export function kleinPrompt(pieces: TryOnPiece[], fit?: FitProfile | null, styli
 ${lines.join("\n")}
 Take only the garment or accessory itself from each image; ignore any model, other clothing or background shown with it.
 ${keep}
+${KEEP_BODY}
 Every piece must be genuinely worn, with realistic fit, folds, shadows and seams, and must match its exact colour, pattern, fabric, collar, buttons and pockets.
 Copy every colour, pattern and panel from the images, not from the names: a piece with different colours on the body and sleeves keeps them.${fitBrief(fit)}${stylingBrief(styling)}
 Photorealistic. No text, labels or borders.`;

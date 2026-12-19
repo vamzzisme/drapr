@@ -177,6 +177,8 @@ function TryOnPage() {
   const [savedOnly, setSavedOnly] = useState(false);
   /** Compare mode: null is off, otherwise the ids picked so far (two opens the dialog). */
   const [comparing, setComparing] = useState<string[] | null>(null);
+  /** A look opened from Compare: closing it brings the comparison back. */
+  const [compareBack, setCompareBack] = useState<string[] | null>(null);
   const savedCount = allJobs.filter((job) => job.is_saved).length;
   const shownJobs = savedOnly ? allJobs.filter((job) => job.is_saved) : allJobs;
   const pageCount = Math.max(1, Math.ceil(shownJobs.length / pageSize));
@@ -345,6 +347,7 @@ function TryOnPage() {
     setRemixId(job.id);
     setFreshNext(false);
     setPreviewId(null);
+    setCompareBack(null);
     // From Results, go back to the stage where the pieces are picked.
     void navigate({ to: "/try-on", search: {} }).then(() => requestAnimationFrame(showStage));
     toast.info("Remixing this look", { description: "Add an outer layer or extras, then Drape. Everything already in it stays." });
@@ -1245,6 +1248,11 @@ function TryOnPage() {
             : null
         }
         onClose={() => setComparing(null)}
+        onOpenLook={(id) => {
+          setCompareBack(comparing);
+          setComparing(null);
+          setPreviewId(id);
+        }}
       />
 
       {/* Body shots: upload and manage, kept out of the main flow. */}
@@ -1262,7 +1270,17 @@ function TryOnPage() {
         onDelete={(id) => dropPhoto.mutate(id)}
       />
 
-      <Dialog open={Boolean(previewJob)} onOpenChange={(open) => !open && setPreviewId(null)}>
+      <Dialog
+        open={Boolean(previewJob)}
+        onOpenChange={(open) => {
+          if (open) return;
+          setPreviewId(null);
+          if (compareBack) {
+            setComparing(compareBack);
+            setCompareBack(null);
+          }
+        }}
+      >
         <DialogContent className="max-h-[92vh] lg:max-w-4xl overflow-y-auto p-3 sm:p-4">
           <DialogTitle className="ui-label truncate px-1 pr-12 font-semibold">
             {previewJob?.garmentName ?? "Try-on result"}
@@ -1352,6 +1370,7 @@ function TryOnPage() {
                     onConfirm={() => {
                       const id = previewJob.id;
                       setPreviewId(null);
+                      setCompareBack(null);
                       dropResult(id);
                     }}
                   >

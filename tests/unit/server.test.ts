@@ -283,3 +283,27 @@ describe("one of each kind per drape", () => {
     expect(() => onePerKind([tee, { name: "Steel watch", category: "watches" }, { name: "Gold watch", category: "watches" }])).toThrow("Only one watch");
   });
 });
+
+describe("a new drape starts from an earlier one with the same extras", () => {
+  const g = (id: string, name: string, category: string) => ({ id, name, category });
+  const dressA = g("a", "Printed botanical midi dress", "dresses");
+  const dressB = g("b", "Black slip dress", "dresses");
+  const necklace = g("n", "Gold star necklace", "jewellery");
+  const bag = g("t", "Pink tote bag", "bags");
+  const tee = g("tee", "White t-shirt", "tops");
+  const jeans = g("j", "Blue jeans", "bottoms");
+  const jacket = g("jk", "Navy bomber jacket", "outerwear");
+  test("swapping the dress keeps the extras", async () => {
+    const { canStartFrom } = await import("../../src/lib/tryon.server");
+    expect(canStartFrom([dressB, necklace, bag], [dressA, necklace, bag])).toBe(true);
+    expect(canStartFrom([tee, jeans, necklace], [dressA, necklace])).toBe(true);
+  });
+  test("not when an extra would have to come off, or a piece isn't covered", async () => {
+    const { canStartFrom } = await import("../../src/lib/tryon.server");
+    expect(canStartFrom([dressB, necklace], [dressA, necklace, bag])).toBe(false);
+    expect(canStartFrom([tee, necklace], [dressA, necklace])).toBe(false);
+    expect(canStartFrom([tee, jeans, necklace], [tee, jeans, jacket, necklace])).toBe(false);
+    expect(canStartFrom([dressB], [dressA])).toBe(false);
+    expect(canStartFrom([dressA, necklace], [dressA, necklace])).toBe(false);
+  });
+});

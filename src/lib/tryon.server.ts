@@ -64,6 +64,34 @@ export function remixRule(pieces: Array<{ name: string; category: string; inBase
 }
 
 /**
+ * Whether a new drape can start from an earlier one on the same photo, so the
+ * extras already on it (watch, shoes, bag) aren't drawn again: it shares at
+ * least one extra, keeps every extra it has (nothing can be taken off a
+ * drape), and every piece of clothing it had is replaced by one that covers
+ * the same place. Then only the changed pieces are drawn.
+ */
+export function canStartFrom(
+  next: Array<{ id: string; name: string; category: string }>,
+  base: Array<{ id: string; name: string; category: string }>,
+): boolean {
+  const nextIds = new Set(next.map((piece) => piece.id));
+  const baseIds = new Set(base.map((piece) => piece.id));
+  if (!next.some((piece) => !baseIds.has(piece.id))) return false;
+  const slot = (piece: { name: string; category: string }) => slotFor(piece.category, piece.name);
+  const baseExtras = base.filter((piece) => slot(piece) === "accessory");
+  if (!baseExtras.some((piece) => nextIds.has(piece.id))) return false;
+  if (baseExtras.some((piece) => !nextIds.has(piece.id))) return false;
+  const has = new Set(next.map(slot));
+  const covers: Record<string, boolean> = {
+    top: has.has("top") || has.has("full"),
+    bottom: has.has("bottom") || has.has("full"),
+    full: has.has("full") || (has.has("top") && has.has("bottom")),
+    outer: has.has("outer"),
+  };
+  return base.filter((piece) => slot(piece) !== "accessory" && !nextIds.has(piece.id)).every((piece) => covers[slot(piece)]);
+}
+
+/**
  * One of each kind per drape: one top, one bottom, one outer layer, one dress,
  * and extras of different types (a watch and a necklace, not two watches).
  */
@@ -149,6 +177,9 @@ export async function createTryOnJobForCloset(
   );
   const orderedIds = ordered.map((row) => row.id);
 
+  // Same extras as an earlier drape on this photo: start from it and draw only the changed clothes.
+  if (!base) base = await reusableDrape(closetId, input.bodyPhotoId, ownedGarments ?? []);
+
   const { data, error } = await admin
     .from("tryon_jobs")
     .insert({
@@ -163,6 +194,38 @@ export async function createTryOnJobForCloset(
     .single();
   if (error || !data) throw new Error(error?.message ?? "Could not queue this try-on");
   return { id: data.id };
+}
+
+/** The newest finished drape on this photo that a new drape can start from, if any. */
+async function reusableDrape(
+  closetId: string,
+  bodyPhotoId: string,
+  next: Array<{ id: string; name: string; category: string }>,
+): Promise<{ id: string; body_photo_id: string | null; garment_ids: string[] | null } | null> {
+  if (!next.some((piece) => slotFor(piece.category, piece.name) === "accessory")) return null;
+  const admin = getAdmin();
+  const { data: jobs } = await admin
+    .from("tryon_jobs")
+    .select("id, body_photo_id, garment_ids, skipped_garment_ids, result_key")
+    .eq("closet_id", closetId)
+    .eq("body_photo_id", bodyPhotoId)
+    .eq("status", "succeeded")
+    .order("created_at", { ascending: false })
+    .limit(10);
+  // Only finished ones: extras still waiting for the browser pass aren't on the picture yet.
+  const done = (jobs ?? []).filter((job) => job.result_key && !(job.skipped_garment_ids ?? []).length && (job.garment_ids ?? []).length);
+  if (!done.length) return null;
+  const ids = Array.from(new Set(done.flatMap((job) => job.garment_ids ?? [])));
+  const { data: rows } = await admin.from("garments").select("id, name, category").in("id", ids).eq("closet_id", closetId);
+  const byId = new Map((rows ?? []).map((row) => [row.id, row]));
+  for (const job of done) {
+    const pieces = (job.garment_ids ?? []).map((id) => byId.get(id));
+    if (pieces.some((piece) => !piece)) continue;
+    if (canStartFrom(next, pieces as Array<{ id: string; name: string; category: string }>)) {
+      return { id: job.id, body_photo_id: job.body_photo_id, garment_ids: job.garment_ids };
+    }
+  }
+  return null;
 }
 
 /** Shoes only: nothing for the main engines to draw, the edit pass starts from the photo itself. */

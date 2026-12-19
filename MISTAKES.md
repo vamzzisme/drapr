@@ -139,3 +139,10 @@
 - Symptom: the account passed Cloudflare's 10,000-neuron free daily allowance (20,300 used); klein then failed with "Drapr Free has used today's free allowance" locally and in production.
 - Cause: `.env.local` uses the same `CLOUDFLARE_AI_TOKEN` / account as production, and the account is on the free allowance, so every test render spends production's daily budget.
 - Rule: before any test render, check today's neurons (the GraphQL query in `cloudflareUsage()` in `src/lib/admin.server.ts`), test on 4B (about 58 neurons) unless 9B is the point, keep 9B tests to 2 or 3, and say the cost up front.
+
+## Catchy taglines in product UI
+- When: the Compare dialog title in `src/components/atelier/compare-looks.tsx`.
+- Did: wrote "Two looks. One decision." as the dialog title.
+- Symptom: Vamshi asked for it to be removed as non-human, non-relatable copy.
+- Cause: a slogan where a plain label was needed; it says nothing a person needs to act.
+- Rule: titles, buttons and messages in the app name the thing or the action in plain words ("Compare looks"). No two-beat slogans or clever phrasing unless he asks for a playful tone (the Pro plan on /pricing is the one place he did).

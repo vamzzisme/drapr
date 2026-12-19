@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { COST } from "@/lib/allowance";
 import { guessLength, lengthChoices, PIECE_LENGTHS, type PieceLength } from "@/lib/piece-length";
 import { completePiece } from "@/lib/wardrobe.functions";
 
@@ -96,7 +95,7 @@ export function CompletePiece({
         disabled={complete.isPending}
         className={`ui-label flex items-center justify-center rounded-full bg-secondary transition-colors hover:bg-sand disabled:opacity-40 ${compact ? "px-3 py-1.5" : "w-full px-4 py-3"}`}
       >
-        {complete.isPending ? "Completing…" : `Complete this piece (${COST.complete} units)`}
+        {complete.isPending ? "Completing…" : "Complete this piece"}
       </button>
     </div>
   );

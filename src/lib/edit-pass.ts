@@ -56,7 +56,7 @@ export function buildEditPrompt(
     "Image 1 is a photo of a person.",
     ...lines,
     "Every item must look genuinely worn, at realistic scale, with matching lighting and reflections.",
-    "Keep everything else exactly the same as image 1: their face, hair, skin tone, hands, body, pose, other clothes, lighting and background.",
+    "Keep everything else exactly the same as image 1: their face, hair, skin tone, hands, body, pose, other clothes, lighting and background. Do not change their body shape, build, muscle or proportions in any way.",
   ].join(" ");
 }
 
