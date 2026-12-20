@@ -4,6 +4,7 @@ import { requireClosetId } from "./closet.server";
 import { garmentCategory, pieceKind } from "./style-rules";
 import { getAdmin } from "./db.server";
 import { cleanKey, isMarked, MARKED } from "./marked";
+import { completionOf, lengthWords, type PieceLength } from "./piece-length";
 import { putObject, resolveImage } from "./storage.server";
 import { runChain, type RunResult } from "./tryon/providers.server";
 import type { TryOnEngine, TryOnPiece } from "./tryon/types";
@@ -13,6 +14,12 @@ async function absoluteSource(key: string | null, url: string | null): Promise<s
   const src = await resolveImage(key, url);
   if (!src) throw new Error("That image is missing from storage");
   return src;
+}
+
+/** A piece's description with the sleeve or leg length it was completed with, so a half-sleeve shirt isn't drawn full-sleeved. */
+export function withLength(description: string, length: PieceLength | null | undefined): string {
+  const words = lengthWords(length);
+  return words ? `${description}, with ${words}` : description;
 }
 
 /** Where a garment sits on the body, for layering in the prompt. A dress filed under tops by name is still "full". */
@@ -307,9 +314,12 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string, held
 
     // Preserve the layering order chosen when the job was queued.
     const byId = new Map(garmentRows.map((row) => [row.id, row]));
+    // A piece completed with half sleeves (or shorts) carries that length: the
+    // styling choices and the drape both follow it, not the name.
     const rows = garmentIds
       .map((id) => byId.get(id))
-      .filter((row): row is NonNullable<typeof row> => !!row);
+      .filter((row): row is NonNullable<typeof row> => !!row)
+      .map((row) => ({ ...row, pieceLength: completionOf(row.image_key)?.length ?? null }));
 
     // A remix drapes only the new pieces, onto the finished drape it started from.
     const { data: base } = job.base_job_id
@@ -333,8 +343,10 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string, held
     const worn = stylingByPiece(applicableStyling(styling, rows), rows);
     const layered = layerPieces(rows.map((row) => ({ id: row.id, url: "", description: row.name, slot: slotFor(row.category, row.name) })))
       .map((piece) => {
-        const name = rows.find((row) => row.id === piece.id)?.name ?? "";
-        return worn.has(name) ? { ...piece, description: `${piece.description}, worn ${worn.get(name)}` } : piece;
+        const row = rows.find((item) => item.id === piece.id);
+        const name = row?.name ?? "";
+        const described = withLength(piece.description, row?.pieceLength);
+        return { ...piece, description: worn.has(name) ? `${described}, worn ${worn.get(name)}` : described };
       });
     const pieces: TryOnPiece[] = await Promise.all(
       toDrape.map(async (row) => ({
@@ -645,7 +657,7 @@ export async function editPassInputs(
         id: row.id,
         slot: slotFor(row.category, row.name) as EditPassItem["slot"],
         category: row.category,
-        description: row.name,
+        description: withLength(row.name, completionOf(row.image_key)?.length),
         imageDataUrl,
       },
     ];

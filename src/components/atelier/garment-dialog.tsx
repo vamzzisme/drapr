@@ -26,6 +26,7 @@ import {
   wardrobeQuery,
 } from "@/lib/queries";
 import { palettePairings } from "@/lib/colour-shades";
+import { PIECE_LENGTHS, type PieceLength } from "@/lib/piece-length";
 import { DUPLICATE_THRESHOLD, distance, fingerprint } from "@/lib/image-fingerprint";
 import { getBgRemovalEnabled } from "@/lib/preferences";
 import { extractLink } from "@/lib/utils";
@@ -49,6 +50,8 @@ type Draft = {
   fitFor: "men" | "women" | "unisex";
   notes: string;
   imageDataUrl: string | null;
+  /** Set when `imageDataUrl` came from "Complete this piece", with the length chosen there. */
+  completed: { length: PieceLength | null } | null;
   /** Optional shopping details - blank for pieces already owned. */
   sourceUrl: string;
   retailer: string;
@@ -68,6 +71,7 @@ type GarmentPayload = {
   fitFor: Draft["fitFor"];
   notes: string | null;
   imageDataUrl: string | null;
+  completed?: { length: PieceLength | null } | null;
   sourceUrl?: string | null;
   retailer?: string | null;
   price?: number | null;
@@ -109,6 +113,9 @@ function previewGarment(payload: GarmentPayload, previous: Garment | null, id: s
     acquisition: payload.acquisition ?? "owned",
     imageSrc: image ?? previous?.imageSrc ?? null,
     thumbSrc: image ?? previous?.thumbSrc ?? null,
+    // A new photo brings its own completion; otherwise the saved one stands.
+    completed: image ? Boolean(payload.completed) : (previous?.completed ?? false),
+    pieceLength: image ? (payload.completed?.length ?? null) : (previous?.pieceLength ?? null),
   };
 }
 
@@ -122,6 +129,7 @@ const EMPTY: Draft = {
   fitFor: "unisex",
   notes: "",
   imageDataUrl: null,
+  completed: null,
   sourceUrl: "",
   retailer: "",
   price: "",
@@ -139,6 +147,15 @@ function selectClass() {
  * under it, so what you typed leads, not the label. The inner control is
  * styled by `.field` in styles.css.
  */
+/** Shown in place of "Complete this piece" once the photo is a completed one. */
+function CompletedNote({ length, compact = false }: { length: PieceLength | null; compact?: boolean }) {
+  return (
+    <p className={`micro text-muted-foreground ${compact ? "" : "text-center"}`}>
+      Completed{length ? ` with ${PIECE_LENGTHS[length][0].toLowerCase()}` : ""}
+    </p>
+  );
+}
+
 /** One piece found in a multi-piece photo: keep it or not, its name, and its own tags. */
 function LookPieceRow({
   index,
@@ -175,7 +192,11 @@ function LookPieceRow({
           </p>
         </div>
       </div>
-        {piece.imageDataUrl ? (
+        {piece.imageDataUrl && piece.completed ? (
+          <div className="mt-2.5">
+            <CompletedNote length={piece.completed.length} compact />
+          </div>
+        ) : piece.imageDataUrl ? (
           <div className="mt-2.5">
             <CompletePiece
               key={piece.imageDataUrl}
@@ -184,7 +205,7 @@ function LookPieceRow({
               source={{ imageDataUrl: piece.imageDataUrl }}
               name={piece.name}
               category={piece.category}
-              onUse={(value) => onChange({ imageDataUrl: value })}
+              onUse={(value, length) => onChange({ imageDataUrl: value, completed: { length } })}
             />
           </div>
         ) : null}
@@ -380,6 +401,7 @@ export function GarmentDialog({
             fitFor: (garment.fit_for as Draft["fitFor"]) ?? "unisex",
             notes: garment.notes ?? "",
             imageDataUrl: null,
+            completed: null,
             sourceUrl: garment.source_url ?? "",
             retailer: garment.retailer ?? "",
             price: garment.price != null ? String(garment.price) : "",
@@ -512,6 +534,7 @@ export function GarmentDialog({
         fitFor: draft.fitFor,
         notes: draft.notes || null,
         imageDataUrl: draft.imageDataUrl,
+        completed: draft.imageDataUrl ? draft.completed : null,
         sourceUrl: draft.sourceUrl || null,
         retailer: draft.retailer || null,
         price: draft.price ? Number(draft.price) : null,
@@ -551,6 +574,12 @@ export function GarmentDialog({
   });
 
   const preview = draft.imageDataUrl ?? garment?.imageSrc ?? null;
+  // The photo on show was already completed: a staged one just now, or the saved one.
+  const shownCompletion = draft.imageDataUrl
+    ? draft.completed
+    : garment?.completed
+      ? { length: garment.pieceLength }
+      : null;
 
   // Name, colour and notes are what the tagger fills; once all three are there it has nothing to add.
   const alreadyTagged =
@@ -701,6 +730,7 @@ export function GarmentDialog({
         fitFor: piece.fitFor,
         notes: piece.notes || null,
         imageDataUrl: piece.imageDataUrl,
+        completed: piece.imageDataUrl ? piece.completed : null,
       })),
       tempIds: picked.map(() => `${PENDING_PREFIX}${crypto.randomUUID()}`),
     });
@@ -715,6 +745,7 @@ export function GarmentDialog({
       setDraft((prev) => ({
         ...prev,
         imageDataUrl: imageDataUrl ?? prev.imageDataUrl,
+        completed: imageDataUrl ? null : prev.completed,
         name: tags.name,
         brand: tags.brand ?? prev.brand,
         colour: tags.colour ?? prev.colour,
@@ -799,20 +830,22 @@ export function GarmentDialog({
             <div className="mx-auto max-w-[220px] sm:max-w-none">
               <ImageField
                 value={preview}
-                onChange={(value) => setDraft((prev) => ({ ...prev, imageDataUrl: value }))}
+                onChange={(value) => setDraft((prev) => ({ ...prev, imageDataUrl: value, completed: null }))}
                 label="Garment photo"
                 acceptPaste={open}
               />
             </div>
             {preview ? null : <PhotoTips kind="piece" />}
-            {preview ? (
+            {preview && shownCompletion ? (
+              <CompletedNote length={shownCompletion.length} />
+            ) : preview ? (
               <CompletePiece
                 key={preview}
                 preview={preview}
                 source={draft.imageDataUrl ? { imageDataUrl: draft.imageDataUrl } : { garmentId: garment!.id }}
                 name={draft.name}
                 category={draft.category}
-                onUse={(value) => setDraft((prev) => ({ ...prev, imageDataUrl: value }))}
+                onUse={(value, length) => setDraft((prev) => ({ ...prev, imageDataUrl: value, completed: { length } }))}
               />
             ) : null}
             {garment || preview ? null : (

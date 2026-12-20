@@ -24,18 +24,19 @@ export function CompletePiece({
   source: { imageDataUrl: string } | { garmentId: string };
   name: string;
   category: string;
-  onUse: (imageDataUrl: string) => void;
+  /** The completed photo, and the sleeve or leg length it was completed with, for the piece to keep. */
+  onUse: (imageDataUrl: string, length: PieceLength | null) => void;
   compact?: boolean;
 }) {
   const queryClient = useQueryClient();
-  const [completed, setCompleted] = useState<string | null>(null);
+  const [completed, setCompleted] = useState<{ image: string; length: PieceLength | null } | null>(null);
   // Guessed from the name so it doesn't draw full sleeves on a half-sleeve shirt.
   const [length, setLength] = useState<PieceLength | null>(null);
   const lengths = lengthChoices(category);
   const picked = length && lengths.includes(length) ? length : guessLength(name, category);
   const complete = useMutation({
     mutationFn: () => completePiece({ data: { ...source, name, category, ...(picked ? { length: picked } : {}) } }),
-    onSuccess: (result) => setCompleted(result.imageDataUrl),
+    onSuccess: (result) => setCompleted({ image: result.imageDataUrl, length: picked }),
     onError: (error: Error) => toast.error(error.message),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: ["allowance"] }),
   });
@@ -46,7 +47,7 @@ export function CompletePiece({
         <div className="grid grid-cols-2 gap-2">
           {[
             ["Your photo", preview],
-            ["Completed", completed],
+            ["Completed", completed.image],
           ].map(([label, src]) => (
             <figure key={label} className="space-y-1">
               <img src={src} alt={label} className="aspect-[3/4] w-full rounded-xl bg-white object-contain" />
@@ -61,7 +62,7 @@ export function CompletePiece({
           </button>
           <button
             type="button"
-            onClick={() => onUse(completed)}
+            onClick={() => onUse(completed.image, completed.length)}
             className="ui-label flex-1 rounded-full bg-foreground px-4 py-2.5 text-background"
           >
             Use completed

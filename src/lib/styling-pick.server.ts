@@ -1,6 +1,6 @@
 import { STYLING, stylingChoices, type Styling, type StylingKey } from "./drape-styling";
 
-type Piece = { name: string; category: string };
+type Piece = { name: string; category: string; pieceLength?: string | null };
 
 /**
  * The stylist's pick for how these pieces are worn (tuck, sleeves, outer

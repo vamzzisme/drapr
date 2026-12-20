@@ -51,7 +51,8 @@ export const STYLING = {
 export type StylingKey = keyof typeof STYLING;
 export type Styling = { [K in StylingKey]?: keyof (typeof STYLING)[K]["options"] | undefined };
 
-type Piece = { category: string; name?: string | null };
+/** `pieceLength` is the sleeve or leg length chosen when the piece was completed; it outranks the name. */
+type Piece = { category: string; name?: string | null; pieceLength?: string | null };
 
 // ponytail: garment types read from the tagged name (the tagger is told to name
 // the exact type). Add a `kind` column if names prove too loose.
@@ -74,6 +75,18 @@ const NO_CUFF = /jogger|track|sweatpant|legging|jegging|churidar|salwar|patiala|
 /** One-pieces that take a belt; a saree, lehenga or anarkali is never belted. */
 const NO_BELT = /saree|\bsari\b|lehenga|anarkali|kurta|kurti|kaftan|abaya|sharara|salwar|gown/;
 const INDIAN_BOTTOM = /churidar|salwar|patiala|dhoti|pyjama|pajama|lehenga|sharara|gharara/;
+
+/**
+ * Whether a piece's sleeves can be rolled or pushed up. A length chosen when
+ * the piece was completed decides it: half sleeves or none never roll, full
+ * sleeves do unless it's a kurta or wrap. Otherwise it's read from the name.
+ */
+function hasRollableSleeves(piece: { name: string; pieceLength?: string | null } | undefined): boolean {
+  if (!piece) return false;
+  if (piece.pieceLength === "half" || piece.pieceLength === "sleeveless") return false;
+  if (piece.pieceLength === "full") return !NEVER_ROLL.test(piece.name);
+  return (ROLLABLE.test(piece.name) && !NO_ROLL.test(piece.name)) || (LONG_SLEEVE.test(piece.name) && !NEVER_ROLL.test(piece.name));
+}
 
 /**
  * The choices, and which of their options, that make sense for these pieces,
@@ -99,7 +112,7 @@ export function stylingChoices(pieces: Piece[], chosen: Styling = {}): Array<{ k
   // shoulders has no arms in its sleeves, so then it's the top's sleeves.
   const outerSleeves = !!outer && !DRAPED_WRAP.test(outer.name) && chosen.outer !== "shoulders";
   const sleeved = outerSleeves ? outer : top;
-  if (is(sleeved, ROLLABLE, NO_ROLL) || is(sleeved, LONG_SLEEVE, NEVER_ROLL)) {
+  if (hasRollableSleeves(sleeved)) {
     out.push({ key: "sleeves", options: all("sleeves"), title: outerSleeves ? "Sleeves (outer layer)" : STYLING.sleeves.title });
   }
   if (outer && !DRAPED_WRAP.test(outer.name)) {
@@ -107,7 +120,7 @@ export function stylingChoices(pieces: Piece[], chosen: Styling = {}): Array<{ k
   }
   // Under a kurta the hem isn't styled on its own.
   const indianTop = !!top && /kurta|kurti|pathani|tunic/.test(top.name);
-  if (is(bottom, CUFFABLE, NO_CUFF) && !indianTop) out.push({ key: "hem", options: all("hem"), title: STYLING.hem.title });
+  if (is(bottom, CUFFABLE, NO_CUFF) && bottom?.pieceLength !== "shorts" && !indianTop) out.push({ key: "hem", options: all("hem"), title: STYLING.hem.title });
   return out;
 }
 

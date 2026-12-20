@@ -728,11 +728,8 @@ export function SiteChrome({ children }: { children: ReactNode }) {
                   </p>
                 ) : (
                   <div className="mt-5 max-w-sm">
-                    <p className="copy text-muted-foreground">
-                      This closet only lives in this browser. Clear the browser and it's gone.
-                    </p>
-                    <p className="copy mt-2 text-foreground">
-                      Sign in to keep it.
+                    <p className="copy text-foreground">
+                      Sign in to keep your closet.
                     </p>
                     <Link
                       to="/auth"

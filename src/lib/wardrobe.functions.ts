@@ -29,6 +29,8 @@ const engine = z.enum([
   "gemini_shared",
 ]);
 
+const pieceLength = z.enum(["full", "half", "sleeveless", "fullLength", "shorts"]);
+
 const garmentSchema = z.object({
   name: z.string().min(1).max(120),
   brand: z.string().max(120).nullish(),
@@ -39,6 +41,8 @@ const garmentSchema = z.object({
   fitFor: z.enum(["men", "women", "unisex"]).optional(),
   notes: z.string().max(600).nullish(),
   imageDataUrl: photoData.nullish(),
+  /** The photo came from "Complete this piece", with the length it was completed with. */
+  completed: z.object({ length: pieceLength.nullish() }).nullish(),
   sourceUrl: z.string().max(2000).nullish(),
   retailer: z.string().max(120).nullish(),
   price: z.coerce.number().min(0).max(10_000_000).nullish(),
@@ -285,7 +289,7 @@ export const completePiece = createServerFn({ method: "POST" })
         garmentId: z.string().uuid().optional(),
         name: z.string().trim().max(120).default(""),
         category: z.string().max(40).default(""),
-        length: z.enum(["full", "half", "sleeveless", "fullLength", "shorts"]).optional(),
+        length: pieceLength.optional(),
       })
       .refine((value) => value.imageDataUrl || value.garmentId, "Add a photo of the piece first")
       .parse(input),
@@ -336,9 +340,13 @@ export const suggestStyling = createServerFn({ method: "POST" })
       import("./styling-pick.server"),
     ]);
     const closetId = await requireClosetId();
-    const rows = (await ownerSql()`select name, category from public.garments
-      where closet_id = ${closetId} and id = any(${data.garmentIds})`) as Array<{ name: string; category: string }>;
-    return pickStyling(closetId, rows);
+    const { completionOf } = await import("./piece-length");
+    const rows = (await ownerSql()`select name, category, image_key from public.garments
+      where closet_id = ${closetId} and id = any(${data.garmentIds})`) as Array<{ name: string; category: string; image_key: string | null }>;
+    return pickStyling(
+      closetId,
+      rows.map(({ image_key, ...row }) => ({ ...row, pieceLength: completionOf(image_key)?.length ?? null })),
+    );
   });
 
 /** One tagging call against today's allowance (throws when it's used up). */

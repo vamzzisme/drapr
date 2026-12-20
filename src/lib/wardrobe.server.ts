@@ -2,6 +2,7 @@ import { isCloseUp, isExtraShot, MAX_EXTRA_SHOTS, MAX_FULL_SHOTS } from "./body-
 import { requireClosetId } from "./closet.server";
 import { getAdmin } from "./db.server";
 import { decodeDataUrl, putObject, removeObject, resolveImage, storageBackend } from "./storage.server";
+import { completedSuffix, completionOf, type PieceLength } from "./piece-length";
 import { stripMetadata } from "./strip-metadata";
 import type { TryOnEngine } from "./tryon/types";
 import type { Database } from "@/integrations/supabase/types";
@@ -16,6 +17,10 @@ export type TryOnJobRow = Tables["tryon_jobs"]["Row"];
 export type Garment = Omit<GarmentRow, "image_key" | "thumb_key"> & {
   imageSrc: string | null;
   thumbSrc: string | null;
+  /** The photo was made with "Complete this piece", so there's nothing left to complete. */
+  completed: boolean;
+  /** The sleeve or leg length chosen when it was completed; drapes and styling follow it. */
+  pieceLength: PieceLength | null;
 };
 export type BodyPhoto = Omit<BodyPhotoRow, "image_key" | "thumb_key"> & {
   imageSrc: string | null;
@@ -64,6 +69,8 @@ export type GarmentInput = {
   fitFor?: "men" | "women" | "unisex" | undefined;
   notes?: string | null | undefined;
   imageDataUrl?: string | null | undefined;
+  /** Set when `imageDataUrl` came from "Complete this piece", with the length it was completed with. */
+  completed?: { length?: PieceLength | null | undefined } | null | undefined;
   /** Optional shopping details - only link-imported pieces carry these. */
   sourceUrl?: string | null | undefined;
   retailer?: string | null | undefined;
@@ -100,12 +107,14 @@ export async function storeImageWithThumb(
   prefix: string,
   dataUrl: string,
   withThumb = true,
+  /** Added to the file name before the extension, like `completedSuffix()`. */
+  suffix = "",
 ): Promise<{ key: string; thumbKey: string | null }> {
   const decoded = decodeDataUrl(dataUrl);
   const { contentType } = decoded;
   const bytes = stripMetadata(decoded.bytes);
   const ext = (contentType.split("/")[1] ?? "png").replace("+xml", "");
-  const key = `${prefix}/${crypto.randomUUID()}.${ext}`;
+  const key = `${prefix}/${crypto.randomUUID()}${suffix}.${ext}`;
   const [, thumbKey] = await Promise.all([
     putObject(key, bytes, contentType),
     withThumb
@@ -176,8 +185,13 @@ async function toGarment(row: GarmentRow): Promise<Garment> {
     resolveImage(key, row.image_url),
     thumbKey ? resolveImage(thumbKey, null) : Promise.resolve(null),
   ]);
-  return { ...rest, imageSrc, thumbSrc: thumbSrc ?? imageSrc };
+  const completion = completionOf(key);
+  return { ...rest, imageSrc, thumbSrc: thumbSrc ?? imageSrc, completed: !!completion, pieceLength: completion?.length ?? null };
 }
+
+/** Where a piece's photo is stored: a completed one carries its length in the name. */
+const garmentImage = (input: GarmentInput, dataUrl: string) =>
+  storeImageWithThumb("garments", dataUrl, true, input.completed ? completedSuffix(input.completed.length) : "");
 
 async function toBodyPhoto(row: BodyPhotoRow): Promise<BodyPhoto> {
   const { image_key: key, thumb_key: thumbKey, ...rest } = row;
@@ -261,7 +275,7 @@ export async function saveSettings(input: {
 
 export async function createGarment(input: GarmentInput) {
   const closetId = await requireClosetId();
-  const stored = input.imageDataUrl ? await storeImageWithThumb("garments", input.imageDataUrl) : null;
+  const stored = input.imageDataUrl ? await garmentImage(input, input.imageDataUrl) : null;
 
   const { data, error } = await getAdmin()
     .from("garments")
@@ -293,12 +307,13 @@ export async function createGarment(input: GarmentInput) {
 export async function createGarments(pieces: GarmentInput[]) {
   const closetId = await requireClosetId();
   const keys = new Map<string, Promise<{ key: string; thumbKey: string | null }>>();
-  const keyFor = (image: string) => {
-    if (!keys.has(image)) keys.set(image, storeImageWithThumb("garments", image));
-    return keys.get(image)!;
+  const keyFor = (piece: GarmentInput, image: string) => {
+    const id = `${piece.completed ? completedSuffix(piece.completed.length) : ""}|${image}`;
+    if (!keys.has(id)) keys.set(id, garmentImage(piece, image));
+    return keys.get(id)!;
   };
   const imageKeys = await Promise.all(
-    pieces.map((piece) => (piece.imageDataUrl ? keyFor(piece.imageDataUrl) : null)),
+    pieces.map((piece) => (piece.imageDataUrl ? keyFor(piece, piece.imageDataUrl) : null)),
   );
 
   const rows = pieces.map((piece, index) => ({
@@ -382,7 +397,7 @@ export async function updateGarment(input: GarmentInput & { id: string }) {
   };
   const previous = input.imageDataUrl ? await garmentKeys(input.id, closetId) : null;
   if (input.imageDataUrl) {
-    const stored = await storeImageWithThumb("garments", input.imageDataUrl);
+    const stored = await garmentImage(input, input.imageDataUrl);
     patch.image_key = stored.key;
     patch.thumb_key = stored.thumbKey;
   }
