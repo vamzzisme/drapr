@@ -101,3 +101,14 @@ describe("outer layer over the shoulders", () => {
     expect(stylingByPiece({ outer: "shoulders" }, tee).get("Grey wool overshirt jacket")).toContain("NOT in its sleeves");
   });
 });
+
+describe("a piece completed with a length", () => {
+  test("half sleeves or sleeveless: no sleeves choice; shorts: no hem choice", () => {
+    const shirt = { name: "Beige striped casual shirt", category: "tops" };
+    const chinos = { name: "Khaki chinos", category: "bottoms" };
+    expect(stylingKeys([shirt, chinos])).toContain("sleeves");
+    expect(stylingKeys([{ ...shirt, pieceLength: "half" }, chinos])).not.toContain("sleeves");
+    expect(stylingKeys([{ ...shirt, pieceLength: "sleeveless" }, chinos])).not.toContain("sleeves");
+    expect(stylingKeys([shirt, { ...chinos, pieceLength: "shorts" }])).not.toContain("hem");
+  });
+});

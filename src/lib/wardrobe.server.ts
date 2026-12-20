@@ -400,6 +400,8 @@ export async function updateGarment(input: GarmentInput & { id: string }) {
     const stored = await garmentImage(input, input.imageDataUrl);
     patch.image_key = stored.key;
     patch.thumb_key = stored.thumbKey;
+    // Drapes use the cut-out before the photo, so the old one has to go with the old photo.
+    patch.cutout_key = null;
   }
 
   const { data, error } = await admin
@@ -418,7 +420,7 @@ export async function updateGarment(input: GarmentInput & { id: string }) {
 async function garmentKeys(id: string, closetId: string) {
   const { data } = await getAdmin()
     .from("garments")
-    .select("image_key, thumb_key")
+    .select("image_key, thumb_key, cutout_key")
     .eq("id", id)
     .eq("closet_id", closetId)
     .maybeSingle();
@@ -427,13 +429,13 @@ async function garmentKeys(id: string, closetId: string) {
 
 /** Removes the files a photo replace left behind (only ones the row no longer names). */
 async function removeReplaced(
-  previous: { image_key: string | null; thumb_key: string | null } | null,
-  current: { image_key: string | null; thumb_key: string | null },
+  previous: { image_key: string | null; thumb_key: string | null; cutout_key?: string | null } | null,
+  current: { image_key: string | null; thumb_key: string | null; cutout_key?: string | null },
 ) {
   if (!previous) return;
-  const keep = new Set([current.image_key, current.thumb_key]);
+  const keep = new Set([current.image_key, current.thumb_key, current.cutout_key]);
   await removeObjects(
-    ...[previous.image_key, previous.thumb_key].filter((key) => key && !keep.has(key)),
+    ...[previous.image_key, previous.thumb_key, previous.cutout_key].filter((key) => key && !keep.has(key)),
   );
 }
 
