@@ -309,7 +309,8 @@ export const completePiece = createServerFn({ method: "POST" })
     const source = data.imageDataUrl ?? (await garmentImageDataUrl(data.garmentId!));
     const { PIECE_LENGTHS } = await import("./piece-length");
     const length = data.length ? PIECE_LENGTHS[data.length][1] : undefined;
-    const bytes = await completePieceImage(decodeDataUrl(source).bytes, data.name || "a piece of clothing", data.category, length);
+    const { withoutColours } = await import("./studio-feed");
+    const bytes = await completePieceImage(decodeDataUrl(source).bytes, withoutColours(data.name) || "a piece of clothing", data.category, length);
     await ownerSql()`insert into public.ai_usage (closet_id, kind) values (${closetId}, 'complete')`;
     return { imageDataUrl: `data:image/png;base64,${Buffer.from(bytes).toString("base64")}` };
   });

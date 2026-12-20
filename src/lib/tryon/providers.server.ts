@@ -261,7 +261,7 @@ Take only the garment or accessory itself from each image; ignore any model, oth
 ${keep}
 ${KEEP_BODY}
 Every piece must be genuinely worn, with realistic fit, folds, shadows and seams, and must match its exact colour, pattern, fabric, collar, buttons and pockets.
-Copy every colour, pattern and panel from the images, not from the names: a piece with different colours on the body and sleeves keeps them.${fitBrief(fit)}${stylingBrief(styling)}
+Copy every colour, pattern and panel from the images, not from the names: a piece with different colours on the body and sleeves keeps them. Keep each piece's exact shade from its image: an off-white stays off-white; never warm it, darken it, yellow it or make it more saturated.${fitBrief(fit)}${stylingBrief(styling)}
 Photorealistic. No text, labels or borders.`;
 }
 

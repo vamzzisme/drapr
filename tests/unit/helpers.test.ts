@@ -233,3 +233,15 @@ describe("piece length for completing a piece", () => {
     expect(lengthChoices("bottoms")).toEqual(["fullLength", "shorts"]);
   });
 });
+
+import { withoutColours } from "../../src/lib/studio-feed";
+describe("drape prompts leave colour to the picture", () => {
+  test("colour words come out of a piece's name, fabric and type stay", () => {
+    expect(withoutColours("Beige striped casual shirt")).toBe("striped casual shirt");
+    expect(withoutColours("Light blue oxford shirt")).toBe("oxford shirt");
+    expect(withoutColours("Blue denim jeans")).toBe("denim jeans");
+    expect(withoutColours("Black-and-white checked shirt")).toBe("checked shirt");
+    expect(withoutColours("Tank top")).toBe("Tank top");
+    expect(withoutColours("Red")).toBe("Red");
+  });
+});

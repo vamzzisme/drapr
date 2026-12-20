@@ -5,6 +5,7 @@ import { garmentCategory, pieceKind } from "./style-rules";
 import { getAdmin } from "./db.server";
 import { cleanKey, isMarked, MARKED } from "./marked";
 import { completionOf, lengthWords, type PieceLength } from "./piece-length";
+import { withoutColours } from "./studio-feed";
 import { putObject, resolveImage } from "./storage.server";
 import { runChain, type RunResult } from "./tryon/providers.server";
 import type { TryOnEngine, TryOnPiece } from "./tryon/types";
@@ -341,7 +342,7 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string, held
     // and the engine trusts words over the picture. The image carries colour and pattern.
     // How each piece is worn goes on that piece's own line, where the engine heeds it.
     const worn = stylingByPiece(applicableStyling(styling, rows), rows);
-    const layered = layerPieces(rows.map((row) => ({ id: row.id, url: "", description: row.name, slot: slotFor(row.category, row.name) })))
+    const layered = layerPieces(rows.map((row) => ({ id: row.id, url: "", description: withoutColours(row.name), slot: slotFor(row.category, row.name) })))
       .map((piece) => {
         const row = rows.find((item) => item.id === piece.id);
         const name = row?.name ?? "";
@@ -657,7 +658,7 @@ export async function editPassInputs(
         id: row.id,
         slot: slotFor(row.category, row.name) as EditPassItem["slot"],
         category: row.category,
-        description: withLength(row.name, completionOf(row.image_key)?.length),
+        description: withLength(withoutColours(row.name), completionOf(row.image_key)?.length),
         imageDataUrl,
       },
     ];

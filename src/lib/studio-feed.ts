@@ -166,6 +166,22 @@ const COLOUR_WORDS: Array<[string, [number, number, number]]> = (
   ] as Array<[string, [number, number, number]]>
 ).sort((a, b) => b[0].length - a[0].length);
 
+/**
+ * A piece's name without its colour words, for drape prompts: the engines
+ * trust a word over the picture, so "Beige striped shirt" came out brownish
+ * when the photo was nearly white. The picture carries the colour. Denim stays
+ * (it's a fabric); a name that is only a colour is kept as it is.
+ */
+export function withoutColours(name: string): string {
+  const out = COLOUR_WORDS.filter(([word]) => word !== "denim")
+    .reduce((text, [word]) => text.replace(new RegExp(`\\b(?:(?:light|dark|pale|deep|bright)\\s+)?${word}\\b`, "gi"), " "), name)
+    // Leftover joiners from "black-and-white", "navy & white", "blue/grey".
+    .replace(/(^|\s)(?:[-&/]|-?and-?)+(?=\s|$)/gi, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return out || name;
+}
+
 /** RGB of a tagged colour word ("olive green", "White"), or null when unknown. */
 export function colourRgb(word: string | null | undefined): [number, number, number] | null {
   const text = (word ?? "").toLowerCase();
