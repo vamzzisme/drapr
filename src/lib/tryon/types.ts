@@ -12,6 +12,10 @@ export type TryOnPiece = {
   slot: "top" | "bottom" | "full" | "outer" | "accessory";
   /** Wardrobe category ("eyewear", "footwear"…), for pieces that need their own placement. */
   category?: string;
+  /** The tagged colour word; only used to find the cloth in the photo, never sent as a colour. */
+  colour?: string | null;
+  /** The cloth's own colour measured from its photo, as hex (see cloth-colour.ts). */
+  cloth?: string | null;
 };
 
 /** Body measurements used to size the drape correctly. */

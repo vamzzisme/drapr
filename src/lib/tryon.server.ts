@@ -355,6 +355,7 @@ export async function runTryOnJobForCloset(closetId: string, jobId: string, held
         // The cut-out when there is one: the engine copies whatever else is in the photo.
         url: await absoluteSource(row.cutout_key ?? row.image_key, row.image_url),
         category: row.category,
+        colour: row.colour || row.name,
       })),
     );
 

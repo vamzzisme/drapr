@@ -192,7 +192,7 @@ describe("privacy opt-ins (P12, P13)", () => {
 describe("Drapr Free engine (Cloudflare FLUX.2 klein)", () => {
   const input = { personUrl: "p", garmentUrl: "g", garmentDescription: "shirt" };
 
-  test("leads for outfits; a single piece goes to the Spaces first", () => {
+  test("leads for outfits and single pieces; the Spaces back it up", () => {
     process.env["CLOUDFLARE_AI_TOKEN"] = "t";
     process.env["R2_ACCOUNT_ID"] = "a";
     const outfit = {
@@ -204,8 +204,8 @@ describe("Drapr Free engine (Cloudflare FLUX.2 klein)", () => {
     };
     for (const picked of ["hf_spaces", "mock", "gemini_shared", "cloudflare_klein"] as const) {
       expect(buildChain(picked, outfit)[0]?.id).toBe("cloudflare_klein");
-      // A single piece goes to the Spaces first: they keep the face untouched.
-      expect(buildChain(picked, input).map((p) => p.id).slice(0, 2)).toEqual(["hf_spaces", "cloudflare_klein"]);
+      // A single piece too: the Spaces take no prompt, so they recolour the cloth.
+      expect(buildChain(picked, input).map((p) => p.id).slice(0, 2)).toEqual(["cloudflare_klein", "hf_spaces"]);
     }
     // An own key still goes first.
     expect(buildChain("gemini_byok", { ...input, geminiKey: "k" })[0]?.id).toBe("gemini_byok");

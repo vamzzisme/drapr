@@ -146,3 +146,10 @@
 - Symptom: Vamshi asked for it to be removed as non-human, non-relatable copy.
 - Cause: a slogan where a plain label was needed; it says nothing a person needs to act.
 - Rule: titles, buttons and messages in the app name the thing or the action in plain words ("Compare looks"). No two-beat slogans or clever phrasing unless he asks for a playful tone (the Pro plan on /pricing is the one place he did).
+
+## Pink kurta draped orange, then neon
+- When: draping "Embroidered pink kurta set" (tagged pink) on a night photo, 24 Dec 2026 (jobs 5039f267, f69a9c1e).
+- Did: on 20 Dec (bdea8d8) took colour words out of the drape prompt and relied on the photo alone for the colour.
+- Symptom: cloth near rgb(173,81,80) came out near (246,196,162); a green set came out pale mint. WeShopAI, tried first for a single piece, gave neon pink.
+- Cause: FLUX.2 klein relights clothes like a studio shot and drifts without a colour to hold on to. The Hugging Face Spaces take no prompt, so no rule reaches them.
+- Rule: send the colour measured from the photo (`src/lib/cloth-colour.ts`), tied to "the parts that are #hex", never "its cloth is #hex" (that repainted a maroon dupatta green). Check colour changes on a dark photo and a two-colour set, not only daylight shirts.

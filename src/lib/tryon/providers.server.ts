@@ -41,6 +41,10 @@ const SLOT_WORDS: Record<TryOnPiece["slot"], string> = {
 export const KEEP_BODY =
   "Do NOT change the person's body in any way: keep the same height, build, weight, shoulder width, chest, belly, waist, hips, arm and leg thickness, muscle (no added or removed muscle or definition) and proportions as in the person photo. Fit the clothes to that body as it is; never slim it, bulk it up, lengthen it or reshape it. Where the person photo shows the body's outline, the clothes follow that outline.";
 
+/** Engines relight a drape like a studio shot: a deep pink kurta in a night photo came out bright orange. */
+export const KEEP_LIGHT =
+  "Colour and light: this is a plain unedited photo, not a graded or retouched one. Keep the person photo's own exposure, white balance and contrast everywhere: a dark scene stays dark, and the background and skin keep the same colours and brightness. Light the clothes with that same light, no brighter than the person's skin allows: no glow, no extra flash, no overexposure, no washed-out or pastel cloth. Each piece keeps the hue and depth of colour it has in its own image.";
+
 function fitBrief(fit?: FitProfile | null): string {
   if (!fit) return "";
   const rows = [
@@ -74,6 +78,7 @@ ${manifest}
 Generate a single photorealistic image of the SAME person from image 1 now wearing ALL of the pieces above together as one complete outfit.
 Keep the person's face, hair, skin tone, body shape, pose, camera angle, lighting and background exactly as in image 1.
 ${KEEP_BODY}
+${KEEP_LIGHT}
 Every piece must be genuinely worn: drape it with realistic folds, wrinkles, shadows, seams and contact with the body, replacing whatever occupied that layer before.
 Match each piece's exact colour, pattern, print, texture, collar, buttons, hardware and cut.${fitBrief(input.fit)}${stylingBrief(input.styling)}
 Do NOT paste, overlay or collage the flat garment images on top of the photo. No text, labels, borders or watermarks. Output only the final image.`;
@@ -222,6 +227,16 @@ async function kleinImage(bytes: Uint8Array): Promise<{ blob: Blob; width: numbe
   }
 }
 
+async function clothColourOf(ref: Blob, tag: string | null | undefined): Promise<string | null> {
+  const [{ PhotonImage }, { clothColour }] = await Promise.all([import("@cf-wasm/photon"), import("../cloth-colour")]);
+  const image = PhotonImage.new_from_byteslice(new Uint8Array(await ref.arrayBuffer()));
+  try {
+    return clothColour(image.get_raw_pixels(), image.get_width(), image.get_height(), tag);
+  } finally {
+    image.free();
+  }
+}
+
 /** Output size with the person photo's shape, in multiples of 16. */
 export function kleinOutputSize(width: number, height: number): { width: number; height: number } {
   const aspect = width / height;
@@ -245,12 +260,19 @@ const KLEIN_SLOT: Record<TryOnPiece["slot"], string> = {
 const KLEIN_EYEWEAR =
   "glasses worn ON THE FACE: seen from the front, the lenses sit over both eyes, sized to the face; the arms fold back behind the head out of sight, so nothing sticks out sideways past the face. Add nothing else to the face or ears. Not hanging from the shirt, collar or pocket, not pushed up on the head, not held in a hand";
 
+/** The measured cloth colour, tied to the parts that have it: said of the whole piece, it repainted a maroon dupatta green. */
+function clothBrief(cloth: string | null | undefined): string {
+  return cloth
+    ? ` The parts of it that are ${cloth} in the image stay exactly ${cloth}; parts in a different colour there, such as a contrasting scarf, sleeve, panel or stripe, keep that different colour.`
+    : "";
+}
+
 /** Klein numbers its images from 0; image 0 is always the person. */
 export function kleinPrompt(pieces: TryOnPiece[], fit?: FitProfile | null, styling: string[] = []): string {
   const eyewear = pieces.some((piece) => piece.category === "eyewear");
   const lines = pieces.map(
     (piece, index) =>
-      `- Image ${index + 1}: ${piece.description || "a clothing item"}. Wear it as ${piece.category === "eyewear" ? KLEIN_EYEWEAR : KLEIN_SLOT[piece.slot]}.`,
+      `- Image ${index + 1}: ${piece.description || "a clothing item"}.${clothBrief(piece.cloth)} Wear it as ${piece.category === "eyewear" ? KLEIN_EYEWEAR : KLEIN_SLOT[piece.slot]}.`,
   );
   const keep = eyewear
     ? "Keep the person's face and features, hair, skin tone, body shape, pose, hands, anything they hold, and the background as in image 0; the only change to the face is the new glasses over the eyes."
@@ -262,6 +284,7 @@ ${keep}
 ${KEEP_BODY}
 Every piece must be genuinely worn, with realistic fit, folds, shadows and seams, and must match its exact colour, pattern, fabric, collar, buttons and pockets.
 Copy every colour, pattern and panel from the images, not from the names: a piece with different colours on the body and sleeves keeps them. Keep each piece's exact shade from its image: an off-white stays off-white; never warm it, darken it, yellow it or make it more saturated.${fitBrief(fit)}${stylingBrief(styling)}
+${KEEP_LIGHT}
 Photorealistic. No text, labels or borders.`;
 }
 
@@ -329,6 +352,14 @@ const kleinProvider: TryOnProvider = {
     const size = kleinOutputSize(first.width, first.height);
     const refs = await Promise.all(
       pieceBlobs.map(async (blob) => (await kleinImage(new Uint8Array(await (await flattenOnWhite(blob)).arrayBuffer()))).blob),
+    );
+
+    // Each piece's real shade, read off its photo: the picture alone drifts, and a tagged word is only roughly right.
+    await Promise.all(
+      pieces.map(async (piece, index) => {
+        if (piece.slot === "accessory") return;
+        piece.cloth = await clothColourOf(refs[index]!, piece.colour).catch(() => null);
+      }),
     );
 
     const render = async (model: string) => {
@@ -1005,20 +1036,17 @@ export function providerLabel(engine: TryOnEngine): string {
 /** Ordered fallback chain, starting from the visitor's preferred engine. */
 export function buildChain(requested: TryOnEngine, input: TryOnInput): TryOnProvider[] {
   // Retired choices (the mock, Lovable AI, the Spaces as a pick) fall back to
-  // the free engines, ordered by how many pieces there are.
+  // the free engines.
   const preferred: TryOnEngine =
     requested === "gemini_byok" || requested === "openai_byok" ? requested : "cloudflare_klein";
   // A try-on should never fail while any engine can render it, so every
   // available engine is in the chain; only the order changes.
   const ownFirst = Boolean(input.geminiKey || input.openaiKey) || preferred !== "cloudflare_klein";
 
-  // One piece (a dress, a shirt): the Hugging Face Spaces repaint only the
-  // clothing area, so the face stays exactly as photographed. Two or more
-  // pieces or any layering: Drapr Free draws them together in one pass.
-  // Only a piece that replaces what's worn: the Spaces can't layer an outer piece or add an extra.
-  const list = pieceList(input);
-  const single = list.length === 1 && ["top", "bottom", "full"].includes(list[0]!.slot);
-  const free: TryOnEngine[] = single ? ["hf_spaces", "cloudflare_klein"] : ["cloudflare_klein", "hf_spaces"];
+  // Drapr Free first, also for a single piece: the Hugging Face Spaces take no
+  // prompt, so they can't be told to keep the cloth's colour (a dusty pink kurta
+  // came back neon). They cover when Drapr Free fails; the face is put back after.
+  const free: TryOnEngine[] = ["cloudflare_klein", "hf_spaces"];
 
   // Own-key users: their keys, then the free engines. Drapr Studio (Drapr's
   // own Gemini key) runs only if that key is ever set.
