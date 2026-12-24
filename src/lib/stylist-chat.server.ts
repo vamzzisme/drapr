@@ -260,13 +260,16 @@ export async function* streamChat(input: ChatInput): AsyncGenerator<ChatEvent> {
   const [{ data: past, error: pastError }, ctx] = await Promise.all([
     admin
       .from("stylist_messages")
-      .select("role, content, image_key")
+      .select("role, content, image_key, garment_ids")
       .eq("chat_id", chatId)
       .order("created_at", { ascending: false })
       .limit(HISTORY),
     context(),
   ]);
   if (pastError) throw new Error(NOT_SET_UP);
+
+  // Looked up in the client's own wardrobe, so another closet's ids find nothing.
+  const asked = input.garmentIds.flatMap((id) => ctx.garments.find((garment) => garment.id === id) ?? []);
 
   let imageKey: string | null = null;
   if (input.imageDataUrl) {
@@ -275,24 +278,46 @@ export async function* streamChat(input: ChatInput): AsyncGenerator<ChatEvent> {
   }
   const { data: userRow, error: userError } = await admin
     .from("stylist_messages")
-    .insert({ closet_id: closetId, chat_id: chatId, role: "user", content: text, image_key: imageKey })
+    .insert({ closet_id: closetId, chat_id: chatId, role: "user", content: text, image_key: imageKey, garment_ids: asked.map((g) => g.id) })
     .select(COLUMNS)
     .single();
   if (userError || !userRow) throw new Error(NOT_SET_UP);
   yield { type: "user", message: await toMessage(userRow) };
 
-  const history = (past ?? []).reverse().map((row) => ({
-    role: row.role === "assistant" ? "assistant" : "user",
-    content: row.image_key
-      ? `${row.content}\n[${row.role === "assistant" ? "showed their try-on" : "sent a photo"}]`.trim()
-      : row.content,
-  }));
+  const nameOf = new Map(ctx.garments.map((garment) => [garment.id, garment.name]));
+  const history = (past ?? []).reverse().map((row) => {
+    const mine = row.role !== "assistant";
+    const picked = mine ? (row.garment_ids ?? []).map((id) => nameOf.get(id)).filter(Boolean) : [];
+    return {
+      role: mine ? "user" : "assistant",
+      content: [
+        row.content,
+        row.image_key ? `[${mine ? "sent a photo" : "showed their try-on"}]` : null,
+        picked.length ? `[asked about these wardrobe pieces: ${picked.join(" | ")}]` : null,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    };
+  });
   const ask = text || "What do you think of this outfit on me?";
   // Follow-ups ("swap the trousers?") are about the latest image, so it rides along
   // on turns that don't attach a new one. Only that one image, never older ones.
   const latest = input.imageDataUrl ? null : (past ?? []).find((row) => row.image_key);
   const carried = latest?.image_key ? await inlineStored(latest.image_key) : null;
   const image = input.imageDataUrl ?? carried;
+  // The picked pieces' own photos, so the answer is about the real cloth and shade, not just the tags.
+  const { pieceLine } = await import("./style-rules");
+  const pieceParts = (
+    await Promise.all(
+      asked.map(async (garment, index) => {
+        const photo = await storedDataUrl(null, garment.thumbSrc).catch(() => null);
+        return [
+          { type: "text", text: `Picked piece ${index + 1}: ${pieceLine(garment)}${photo ? " (its photo follows)" : ""}` },
+          ...(photo ? [{ type: "image_url", image_url: { url: photo } }] : []),
+        ];
+      }),
+    )
+  ).flat();
 
   let full = "";
   let shown = 0;
@@ -302,17 +327,25 @@ export async function* streamChat(input: ChatInput): AsyncGenerator<ChatEvent> {
     ...history,
     {
       role: "user",
-      content: image
-        ? [
-            {
-              type: "text",
-              text: carried
-                ? `${ask}\n(The image is the latest one in this chat - ${latest?.role === "assistant" ? "their virtual try-on" : "the photo they sent"}.)`
-                : ask,
-            },
-            { type: "image_url", image_url: { url: image } },
-          ]
-        : ask,
+      content:
+        image || pieceParts.length
+          ? [
+              {
+                type: "text",
+                text: [
+                  ask,
+                  asked.length ? "(They picked the wardrobe pieces below to ask about. Answer about those pieces first.)" : null,
+                  carried
+                    ? `(The ${asked.length ? "first " : ""}image is the latest one in this chat - ${latest?.role === "assistant" ? "their virtual try-on" : "the photo they sent"}.)`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join("\n"),
+              },
+              ...(image ? [{ type: "image_url", image_url: { url: image } }] : []),
+              ...pieceParts,
+            ]
+          : ask,
     },
   ])) {
     full += piece;
@@ -424,7 +457,7 @@ export async function bodyShotFromRating(messageId: string): Promise<{ id: strin
 }
 
 /** Wraps {@link streamChat} as a newline-delimited JSON response. */
-export type ChatInput = { chatId: string | null; text: string; imageDataUrl: string | null };
+export type ChatInput = { chatId: string | null; text: string; imageDataUrl: string | null; garmentIds: string[] };
 
 export function streamChatResponse(input: ChatInput): Response {
   const encoder = new TextEncoder();

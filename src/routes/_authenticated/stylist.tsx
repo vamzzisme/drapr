@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CloudSun, History, ImagePlus, Palette, Plus, Send, Star, Trash2, X } from "lucide-react";
+import { CloudSun, History, ImagePlus, Palette, Plus, Send, Shirt, Star, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { AskPiecesDialog, AskPiecesTray } from "@/components/atelier/ask-pieces";
 import { RatingCard } from "@/components/atelier/rate-outfit";
 import { PageTop } from "@/components/atelier/page-top";
 import { KeyIssueNotice } from "@/components/atelier/key-issue-notice";
@@ -25,6 +26,7 @@ import {
   type StylistChatsData,
 } from "@/lib/queries";
 import type { ChatEvent, ChatMessage } from "@/lib/stylist-chat.server";
+import type { Garment } from "@/lib/wardrobe.server";
 import { rateStylistOutfit, removeStylistChat } from "@/lib/wardrobe.functions";
 import { todaysWeather } from "@/lib/weather";
 
@@ -66,6 +68,9 @@ function ChatPage() {
   const wardrobe = useQuery(wardrobeQuery);
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
+  /** Wardrobe pieces the next message is about. */
+  const [pieceIds, setPieceIds] = useState<string[]>([]);
+  const [pickingPieces, setPickingPieces] = useState(false);
   const [occasion, setOccasion] = useState("casual");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [readingWeather, setReadingWeather] = useState(false);
@@ -75,6 +80,7 @@ function ChatPage() {
   const endRef = useRef<HTMLDivElement>(null);
 
   const garments = new Map((wardrobe.data?.garments ?? []).map((g) => [g.id, g]));
+  const askPieces = pieceIds.flatMap((id) => garments.get(id) ?? []);
   const messages = chatId ? (chat.data ?? []) : [];
 
   const openChat = (id: string | null) => navigate({ search: id ? { c: id } : {}, replace: false, viewTransition: false });
@@ -125,9 +131,10 @@ function ChatPage() {
     void queryClient.invalidateQueries({ queryKey: stylistChatsQuery.queryKey });
   }, [turn, shown, queryClient]);
 
-  async function send(value: string, imageDataUrl: string | null) {
+  async function send(value: string, imageDataUrl: string | null, garmentIds: string[]) {
     setText("");
     setPhoto(null);
+    setPieceIds([]);
     setShown(0);
     setTurn({
       chatId,
@@ -136,7 +143,7 @@ function ChatPage() {
         role: "user",
         content: value,
         imageSrc: imageDataUrl,
-        garmentIds: [],
+        garmentIds,
         createdAt: new Date().toISOString(),
         rating: null,
       },
@@ -152,7 +159,7 @@ function ChatPage() {
           "content-type": "application/json",
           ...(token ? { authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({ chatId, text: value, imageDataUrl }),
+        body: JSON.stringify({ chatId, text: value, imageDataUrl, garmentIds }),
       });
       if (!response.ok || !response.body) {
         const body = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -204,6 +211,7 @@ function ChatPage() {
       // Hand the draft back so nothing typed is lost.
       setText(value);
       setPhoto(imageDataUrl);
+      setPieceIds(garmentIds);
       toast.error(error instanceof Error ? error.message : "The stylist couldn't answer");
       void queryClient.invalidateQueries({ queryKey: ["stylist-chat"] });
       void queryClient.invalidateQueries({ queryKey: stylistChatsQuery.queryKey });
@@ -222,8 +230,15 @@ function ChatPage() {
   }, [messages.length, sending, shown]);
 
   function submit(value = text) {
-    if (sending || (!value.trim() && !photo)) return;
-    void send(value.trim(), photo);
+    if (sending || (!value.trim() && !photo && !askPieces.length)) return;
+    const question =
+      value.trim() ||
+      (photo || !askPieces.length
+        ? ""
+        : askPieces.length === 1
+          ? "What goes well with this?"
+          : "What do you think of these together?");
+    void send(question, photo, askPieces.map((garment) => garment.id));
   }
 
   /** Rates an outfit photo inside this chat; the reply arrives as a rating card. */
@@ -391,6 +406,14 @@ function ChatPage() {
 
       <KeyIssueNotice className="mb-4" />
 
+      <AskPiecesDialog
+        open={pickingPieces}
+        onOpenChange={setPickingPieces}
+        garments={wardrobe.data?.garments ?? []}
+        picked={pieceIds}
+        onChange={setPieceIds}
+      />
+
       <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
         <DialogContent className="max-h-[80vh] lg:max-w-md overflow-y-auto p-3 sm:p-4">
           <DialogTitle className="display text-display-xs px-1 pr-12">Your chats</DialogTitle>
@@ -516,32 +539,7 @@ function ChatPage() {
                       {message.content}
                     </p>
                   ) : null}
-                  {message.garmentIds.length ? (
-                    <ul className="mt-2 flex gap-2 overflow-x-auto pb-1">
-                      {message.garmentIds.map((id) => {
-                        const garment = garments.get(id);
-                        if (!garment) return null;
-                        return (
-                          <li key={id} className="w-20 shrink-0">
-                            <ZoomImage
-                              src={garment.thumbSrc}
-                              fullSrc={garment.imageSrc}
-                              alt={garment.name}
-                              className="aspect-[3/4] w-full overflow-hidden rounded-xl"
-                            />
-                            <Link
-                              to="/try-on"
-                              search={{ pieces: message.garmentIds.join(",") }}
-                              aria-label={`Try on ${garment.name}`}
-                              className="micro mt-1 block truncate hover:underline"
-                            >
-                              {garment.name}
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ) : null}
+                  <PieceRow ids={message.garmentIds} garments={garments} mine={message.role === "user"} />
                 </div>
               ))
             )}
@@ -558,6 +556,7 @@ function ChatPage() {
                       {turn.user.content}
                     </p>
                   ) : null}
+                  <PieceRow ids={turn.user.garmentIds} garments={garments} mine />
                 </div>
                 {shown > 0 ? (
                   <p className="copy-sm mr-auto max-w-[92%] whitespace-pre-wrap rounded-3xl rounded-bl-lg bg-card px-4 py-3 shadow-[0_1px_2px_rgb(0_0_0/0.05)]">
@@ -583,6 +582,10 @@ function ChatPage() {
             }}
             className="sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] rounded-[1.75rem] bg-card/95 p-2 shadow-[0_1px_2px_rgb(0_0_0/0.06),0_18px_40px_-16px_rgb(0_0_0/0.3)] ring-1 ring-border/60 backdrop-blur-xl md:bottom-4"
           >
+            <AskPiecesTray
+              garments={askPieces}
+              onRemove={(id) => setPieceIds((prev) => prev.filter((other) => other !== id))}
+            />
             {photo ? (
               <div className="relative mb-3 h-24 w-18">
                 <img src={photo} alt="Attached outfit" className="h-24 w-18 rounded-xl object-cover" />
@@ -604,6 +607,15 @@ function ChatPage() {
                 className="shrink-0 rounded-full bg-secondary p-2.5 hover:bg-sand"
               >
                 <ImagePlus className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setPickingPieces(true)}
+                aria-label="Choose clothes to ask about"
+                title="Choose clothes to ask about"
+                className="shrink-0 rounded-full bg-secondary p-2.5 hover:bg-sand"
+              >
+                <Shirt className="h-4 w-4" />
               </button>
               <button
                 type="button"
@@ -634,14 +646,14 @@ function ChatPage() {
                     submit();
                   }
                 }}
-                placeholder={photo ? "Ask about this outfit (optional)" : "Ask your stylist…"}
+                placeholder={photo ? "Ask about this…" : askPieces.length ? "Ask about these…" : "Ask your stylist…"}
                 rows={1}
                 maxLength={2000}
                 className="min-h-10 resize-none rounded-2xl border-0 bg-transparent shadow-none focus-visible:ring-0"
               />
               <button
                 type="submit"
-                disabled={sending || (!text.trim() && !photo)}
+                disabled={sending || (!text.trim() && !photo && !askPieces.length)}
                 aria-label="Send"
                 className="shrink-0 rounded-full bg-foreground p-2.5 text-background transition-transform active:scale-90 disabled:opacity-40"
               >
@@ -652,5 +664,33 @@ function ChatPage() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** The clothes a message is about: the ones you picked, or the ones the stylist named. */
+function PieceRow({ ids, garments, mine }: { ids: string[]; garments: Map<string, Garment>; mine: boolean }) {
+  const pieces = ids.flatMap((id) => garments.get(id) ?? []);
+  if (!pieces.length) return null;
+  return (
+    <ul className={`mt-2 flex gap-2 overflow-x-auto pb-1 ${mine ? "ml-auto w-fit max-w-full" : ""}`}>
+      {pieces.map((garment) => (
+        <li key={garment.id} className="w-20 shrink-0">
+          <ZoomImage
+            src={garment.thumbSrc}
+            fullSrc={garment.imageSrc}
+            alt={garment.name}
+            className="aspect-[3/4] w-full overflow-hidden rounded-xl"
+          />
+          <Link
+            to="/try-on"
+            search={{ pieces: ids.join(",") }}
+            aria-label={`Try on ${garment.name}`}
+            className="micro mt-1 block truncate hover:underline"
+          >
+            {garment.name}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

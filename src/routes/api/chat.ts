@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
+import { MAX_ASK_PIECES } from "@/lib/ask-pieces";
+
 const schema = z.object({
   chatId: z.string().uuid().nullable().default(null),
   text: z.string().max(2000).default(""),
@@ -10,6 +12,8 @@ const schema = z.object({
     .refine((value) => value.startsWith("data:image/"))
     .nullable()
     .default(null),
+  /** Wardrobe pieces picked in the chat bar to ask about. */
+  garmentIds: z.array(z.string().uuid()).max(MAX_ASK_PIECES).default([]),
 });
 
 /**

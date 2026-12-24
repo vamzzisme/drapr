@@ -836,16 +836,39 @@ export function GarmentDialog({
               />
             </div>
             {preview ? null : <PhotoTips kind="piece" />}
+            {preview && alreadyTagged && !autoTag.isPending ? (
+              <p className="copy-sm flex items-center justify-center gap-1.5 text-muted-foreground">
+                <Check className="h-4 w-4" /> Tagged
+              </p>
+            ) : preview ? (
+              <button
+                type="button"
+                disabled={alreadyTagged || autoTag.isPending}
+                onClick={() => autoTag.mutate()}
+                className="ui-label w-full rounded-full bg-foreground px-4 py-3 text-background transition-opacity disabled:cursor-not-allowed disabled:opacity-30"
+              >
+                {autoTag.isPending
+                  ? "Reading the piece…"
+                  : alreadyTagged
+                    ? "Tagged"
+                    : "Tag it for me"}
+              </button>
+            ) : null}
             {preview && shownCompletion ? (
               <CompletedNote length={shownCompletion.length} />
-            ) : preview ? (
+            ) : preview && (garment || alreadyTagged) && !autoTag.isPending ? (
+              // After tagging: until then the category is only the default, so a pair of trousers would offer sleeves.
               <CompletePiece
                 key={preview}
                 preview={preview}
                 source={draft.imageDataUrl ? { imageDataUrl: draft.imageDataUrl } : { garmentId: garment!.id }}
                 name={draft.name}
                 category={draft.category}
-                onUse={(value, length) => setDraft((prev) => ({ ...prev, imageDataUrl: value, completed: { length } }))}
+                onUse={(value, length) => {
+                  setDraft((prev) => ({ ...prev, imageDataUrl: value, completed: { length } }));
+                  // Same piece redrawn, so its tags still stand.
+                  if (taggedSource === preview) setTaggedSource(value);
+                }}
               />
             ) : null}
             {garment || preview ? null : (
@@ -870,25 +893,6 @@ export function GarmentDialog({
                 This shop won't share its photo. Paste a screenshot (⌘V) or add one, and we've
                 filled in the rest.
               </p>
-            ) : null}
-
-            {preview && alreadyTagged && !autoTag.isPending ? (
-              <p className="copy-sm flex items-center justify-center gap-1.5 text-muted-foreground">
-                <Check className="h-4 w-4" /> Tagged
-              </p>
-            ) : preview ? (
-              <button
-                type="button"
-                disabled={alreadyTagged || autoTag.isPending}
-                onClick={() => autoTag.mutate()}
-                className="ui-label w-full rounded-full bg-foreground px-4 py-3 text-background transition-opacity disabled:cursor-not-allowed disabled:opacity-30"
-              >
-                {autoTag.isPending
-                  ? "Reading the piece…"
-                  : alreadyTagged
-                    ? "Tagged"
-                    : "Tag it for me"}
-              </button>
             ) : null}
 
             {garment || !draft.imageDataUrl ? null : (
