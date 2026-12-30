@@ -81,7 +81,7 @@ function FeedbackAdminPage() {
       <header>
         <h1 className="display text-display-md leading-none">Owner board</h1>
         <p className="copy-sm mt-2 max-w-prose text-muted-foreground">
-          How Drapr is being used. Counts only, no names, emails or photos. Updates every minute.
+          How Drapr is being used. Counts and account names, no emails or photos. Updates every minute.
         </p>
       </header>
 
@@ -318,7 +318,9 @@ function Board({ data }: { data: OwnerBoard }) {
             <tbody>
               {data.accounts.map((row) => (
                 <tr key={row.code} className="copy-sm border-t border-border">
-                  <td className="py-2 pr-4 font-mono">{row.code}</td>
+                  <td className="py-2 pr-4">
+                    {row.name || "No name"} <span className="micro font-mono text-muted-foreground">{row.code}</span>
+                  </td>
                   <td className="py-2 pr-4">{row.signIn}</td>
                   <td className="py-2 pr-4 tabular-nums">{row.joined.slice(0, 10)}</td>
                   <td className="py-2 pr-4 tabular-nums">{row.pieces}</td>

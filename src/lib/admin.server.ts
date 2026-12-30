@@ -106,9 +106,10 @@ export type OwnerBoard = {
   wardrobe: { pieces: number; added7d: number; owned: number; wishlist: number };
   topRetailers: Array<{ retailer: string; count: number }>;
   stylistMessages7d: number;
-  /** One row per account, no names or emails: a stable short code instead. */
+  /** One row per account. `name` is their display name, or the part of the email before the @. */
   accounts: Array<{
     code: string;
+    name: string;
     signIn: string;
     joined: string;
     pieces: number;
@@ -169,8 +170,9 @@ export async function cloudflareUsage(): Promise<CloudflareUsage> {
 
 /**
  * Everything the owner needs to see how Drapr is used. Admin-only; reads as
- * the database owner because it counts across every closet. Aggregates and
- * anonymous account codes only: no names, emails, photos or wardrobe items.
+ * the database owner because it counts across every closet. Counts, and each
+ * account's name so the owner knows whose closet it is: no full emails, photos
+ * or wardrobe items.
  */
 export async function loadOwnerBoard(): Promise<OwnerBoard> {
   await requireAdmin();
@@ -231,6 +233,10 @@ export async function loadOwnerBoard(): Promise<OwnerBoard> {
     sql`select count(*) as n from public.stylist_messages where created_at > now() - interval '7 days'`,
     sql`
       select left(md5(u.id::text), 6) as code,
+        coalesce(
+          (select nullif(trim(p.display_name), '') from public.profiles p where p.user_id = u.id),
+          nullif(trim(u.name), ''),
+          split_part(u.email, '@', 1)) as name,
         coalesce((select string_agg(distinct a."providerId", ', ') from neon_auth.account a where a."userId" = u.id), 'email') as sign_in,
         u."createdAt" as joined,
         (select count(*) from public.garments g where g.closet_id = c.id) as pieces,
@@ -277,6 +283,7 @@ export async function loadOwnerBoard(): Promise<OwnerBoard> {
     stylistMessages7d: num(stylist[0]?.["n"]),
     accounts: accounts.map((row) => ({
       code: String(row["code"]),
+      name: String(row["name"] ?? ""),
       signIn: String(row["sign_in"]),
       joined: new Date(String(row["joined"])).toISOString(),
       pieces: num(row["pieces"]),
